@@ -1,0 +1,155 @@
+// Pure: which task sits on which day of a week, in what order, and how full
+// each day is. No React, no Supabase.
+import type { IsoDate } from '@contracts/enums.contract';
+import { courseLabel } from '@entities/course';
+import { cardGroupsOf, toTaskCardModel, workMinutes, type Task, type TaskCardModel, type TaskGroup } from '@entities/task';
+import { addDays, formatMinutes } from '@shared/lib/date';
+
+/** One task on a day: its card, plus what a single line needs. */
+export interface WeekItem {
+  card: TaskCardModel;
+  /** "MATH 102" (the code, else the name). */
+  course: string;
+  topic: string;
+  /** "Sınav", "Ödev", "Öğrenme"… */
+  kind: string;
+  /** The day's work on it (its same-day steps' when they carry it). */
+  minutes: number;
+}
+
+export interface WeekDay {
+  date: IsoDate;
+  isToday: boolean;
+  isPast: boolean;
+  /** Estimated minutes of the day's work, finished or not. */
+  minutes: number;
+  doneMinutes: number;
+  /** Open work first (urgent at the top), then what is finished. */
+  items: WeekItem[];
+  doneCount: number;
+}
+
+export interface WeekBoard {
+  days: WeekDay[];
+  counts: Record<TaskGroup, number>;
+  done: number;
+  total: number;
+}
+
+const orderOf = (item: WeekItem): number => (item.card.isDone ? 2 : item.card.isUrgent ? 0 : 1);
+
+/**
+ * A step is shown inside its parent's card, but only on the day they share: a
+ * learning task whose two halves fell on different days is still one task, and
+ * the calendar still has to show Monday's half on Monday.
+ */
+export function buildWeekBoard(
+  tasks: readonly Task[],
+  weekStart: IsoDate,
+  today: IsoDate,
+  filter: TaskGroup | 'all',
+): WeekBoard {
+  const byId = new Map(tasks.map((task) => [task.id, task]));
+  const stepsByParent = new Map<string, Task[]>();
+  for (const task of tasks) {
+    const parent = task.parentTaskId === null ? undefined : byId.get(task.parentTaskId);
+    if (!parent || parent.dueDate !== task.dueDate) continue;
+    stepsByParent.set(parent.id, [...(stepsByParent.get(parent.id) ?? []), task]);
+  }
+  const isOwnCard = (task: Task): boolean => {
+    if (task.parentTaskId === null) return true;
+    const parent = byId.get(task.parentTaskId);
+    return parent === undefined || parent.dueDate !== task.dueDate;
+  };
+  const stepsOf = (card: Task) => stepsByParent.get(card.id) ?? [];
+  const groupsOf = (card: Task) => cardGroupsOf(card, stepsOf(card));
+
+  const cards = tasks.filter(isOwnCard);
+  const counts: Record<TaskGroup, number> = { concepts: 0, quiz: 0, feynman: 0, homework: 0 };
+  for (const card of cards) for (const group of groupsOf(card)) counts[group]++;
+
+  const shown = filter === 'all' ? cards : cards.filter((card) => groupsOf(card).has(filter));
+  const toItem = (card: Task): WeekItem => {
+    const model = toTaskCardModel(card, today, undefined, stepsOf(card));
+    return {
+      card: model,
+      course: courseLabel(card.course),
+      topic: card.topic.title,
+      kind: model.meta[0] ?? '',
+      // Each card's work counted once: on its steps when they carry it.
+      minutes: workMinutes([card, ...stepsOf(card)]),
+    };
+  };
+
+  const days = Array.from({ length: 7 }, (_, index): WeekDay => {
+    const date = addDays(weekStart, index);
+    // A stable sort: within a band the plan's own order stays.
+    const items = shown
+      .filter((card) => card.dueDate === date)
+      .map(toItem)
+      .sort((a, b) => orderOf(a) - orderOf(b));
+    const done = items.filter((item) => item.card.isDone);
+    return {
+      date,
+      isToday: date === today,
+      isPast: date < today,
+      minutes: items.reduce((sum, item) => sum + item.minutes, 0),
+      doneMinutes: done.reduce((sum, item) => sum + item.minutes, 0),
+      items,
+      doneCount: done.length,
+    };
+  });
+
+  return {
+    days,
+    counts,
+    done: cards.filter((card) => card.status === 'completed').length,
+    total: cards.length,
+  };
+}
+
+/** How full a day is: finished and open work against what the day can hold. */
+export interface DayLoad {
+  /** Shares of the bar, 0–1: finished work, then open work. */
+  doneShare: number;
+  openShare: number;
+  /** Where the day's budget ends on the bar when the work runs past it; else null. */
+  budgetAt: number | null;
+  /** A day's column: its work ("2 sa 45 dk")… */
+  planned: string | null;
+  /** …and what to know about it ("+55 dk" past the budget, "45 dk boş", "3 sa yer var", "dinlenme günü"). */
+  note: string | null;
+  /** The list: all of it on one line ("2 sa 45 dk / 3 sa"); null when there is nothing to say. */
+  label: string | null;
+  tone: 'muted' | 'warning';
+}
+
+/**
+ * The bar under a day's name. `budget` is the minutes the planner may fill
+ * that day (class hours and side-project time already taken off; 0 = a day
+ * off; null = not known yet, or not comparable while a label filter is on).
+ */
+export function dayLoad(day: Pick<WeekDay, 'minutes' | 'doneMinutes' | 'isPast'>, budget: number | null): DayLoad {
+  const planned = day.minutes;
+  const done = Math.min(day.doneMinutes, planned);
+  const scale = Math.max(planned, budget ?? 0, 1);
+  const over = budget !== null && planned > budget;
+  const bar = { doneShare: done / scale, openShare: (planned - done) / scale, budgetAt: over && budget > 0 ? budget / scale : null };
+
+  const work = planned > 0 ? formatMinutes(planned) : null;
+  const only = (note: string | null) => ({ ...bar, planned: null, note, label: note, tone: 'muted' as const });
+
+  if (budget === null) return { ...bar, planned: work, note: null, label: work, tone: 'muted' };
+  if (budget === 0) {
+    if (work) return { ...bar, planned: work, note: 'dinlenme günü', label: `${work} · dinlenme günü`, tone: 'warning' };
+    return only(day.isPast ? null : 'dinlenme günü');
+  }
+  if (!work) return only(day.isPast ? null : `${formatMinutes(budget)} yer var`);
+  const total = `${work} / ${formatMinutes(budget)}`;
+  if (over) {
+    const extra = `+${formatMinutes(planned - budget)}`;
+    return { ...bar, planned: work, note: extra, label: `${total} · ${extra}`, tone: 'warning' };
+  }
+  const free = budget - planned;
+  return { ...bar, planned: work, note: day.isPast || free === 0 ? null : `${formatMinutes(free)} boş`, label: total, tone: 'muted' };
+}

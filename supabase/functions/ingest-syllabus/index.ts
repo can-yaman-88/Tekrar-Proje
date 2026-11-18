@@ -15,6 +15,7 @@ import { HttpError, LlmError } from '../_shared/errors.ts';
 import { createHandler, jsonResponse, readJson } from '../_shared/http.ts';
 import { createLlmProvider } from '../_shared/llm/index.ts';
 import { readUserLlmSettings } from '../_shared/user-model.ts';
+import { enforceRateLimit } from '../_shared/rate-limit.ts';
 import { authenticate, createServiceClient } from '../_shared/supabase.ts';
 import { mapSyllabus } from './mapper.ts';
 import { extractPdfText } from './pdf.ts';
@@ -22,11 +23,13 @@ import { buildUserPrompt, SYSTEM_PROMPT } from './prompt.ts';
 import { SyllabusRepository } from './repository.ts';
 
 Deno.serve(
-  createHandler('ingest-syllabus', async (req, { log }) => {
+  createHandler('ingest-syllabus', async (req, { log, identify }) => {
     const env = getEnv();
     const service = createServiceClient(env);
     const { userId, userClient } = await authenticate(req, env, service);
+    identify(userId);
     const { uploadId } = SyllabusIngestRequestSchema.parse(await readJson(req));
+    await enforceRateLimit(service, userId, 'syllabus');
 
     const repo = new SyllabusRepository(service, userClient, userId);
     const upload = await repo.claim(uploadId);
@@ -38,7 +41,7 @@ Deno.serve(
       log.info('extracted_text', { pages, chars: text.length });
 
       const settings = await readUserLlmSettings(service, userId);
-      const llm = createLlmProvider(env, settings.model, settings.apiKey);
+      const llm = createLlmProvider(env, settings.model, settings.apiKey, settings.effort);
       const today = SyllabusRepository.today(req.headers.get('x-local-date'));
       const startedAt = performance.now();
       const { data: extraction, model } = await llm.generateStructured({
@@ -65,6 +68,7 @@ Deno.serve(
         courseId: applied.courseId,
         courseName: payload.course.name,
         topicsAdded: applied.topicsAdded,
+        outOfCycleTopics: applied.outOfCycleTopics,
         examsAdded: applied.examsAdded,
         warnings,
       };

@@ -1,0 +1,209 @@
+/**
+ * Every address in the app, in one place: links and redirects use these, so a
+ * route can move without a hunt for string literals.
+ */
+export const paths = {
+  home: '/',
+  signIn: '/sign-in',
+  week: '/week',
+  weekShape: '/week/shape',
+  checkIn: '/check-in',
+  history: '/history',
+  weeklySummary: '/weekly-summary',
+  notebook: '/notebook',
+  reviewRadar: '/review-radar',
+  progress: '/progress',
+  settings: '/settings',
+  assistant: '/assistant',
+  courses: '/courses',
+  files: '/files',
+  cards: '/cards',
+  cardReview: '/cards/review',
+  examAnalysis: '/exam-analysis',
+  automation: '/automation',
+  mas: '/mas',
+  masWeekly: '/mas/weekly',
+  masMonthly: '/mas/monthly',
+  projects: '/projects',
+  radar: '/radar',
+  notes: '/notes',
+  notesGraph: '/notes/graph',
+  /** Supabase Auth's OAuth server sends the student here when an outside AI asks to connect (MCP). */
+  oauthConsent: '/oauth/consent',
+} as const;
+
+export type AppPath = (typeof paths)[keyof typeof paths];
+
+/** Route patterns with parameters, as the router declares them. */
+export const routePatterns = {
+  task: '/tasks/:taskId',
+  topic: '/topics/:topicId',
+  exam: '/exams/:examId',
+  assistantThread: '/assistant/:threadId',
+  course: '/courses/:courseId',
+  file: '/files/:fileId',
+  document: '/documents/:messageId',
+  quiz: '/quizzes/:messageId',
+  note: '/notes/:noteId',
+  project: '/projects/:projectId',
+  projectPage: '/projects/:projectId/pages/:pageId',
+} as const;
+
+export const taskPath = (taskId: string): string => `/tasks/${encodeURIComponent(taskId)}`;
+export const topicPath = (topicId: string): string => `/topics/${encodeURIComponent(topicId)}`;
+export const examPath = (examId: string): string => `/exams/${encodeURIComponent(examId)}`;
+export const assistantThreadPath = (threadId: string): string => `/assistant/${encodeURIComponent(threadId)}`;
+export const coursePath = (courseId: string): string => `/courses/${encodeURIComponent(courseId)}`;
+/** A file of the library on its own page. */
+export const filePath = (fileId: string): string => `/files/${encodeURIComponent(fileId)}`;
+/** A document the assistant wrote (a study material or a research report) on its own page. */
+export const documentPath = (messageId: string): string => `/documents/${encodeURIComponent(messageId)}`;
+/** A canvas quiz (mini sınav, karışık set) on its own page, solved full size. */
+export const quizPath = (messageId: string): string => `/quizzes/${encodeURIComponent(messageId)}`;
+/**
+ * A note of the library — an answer kept, the student's own — on its own page;
+ * `edit` opens it for writing, `heading` scrolls to one of its headings,
+ * `beside` opens another note next to it (split view), `pdf` a library PDF
+ * next to it, `zen` the distraction-free writing mode.
+ */
+export const notePath = (
+  noteId: string,
+  options: { edit?: boolean; heading?: string | null; beside?: string | null; pdf?: string | null; page?: number | null; zen?: boolean } = {},
+): string => {
+  const query = new URLSearchParams();
+  if (options.edit) query.set('edit', '1');
+  if (options.heading) query.set('h', options.heading);
+  if (options.beside) query.set('yan', options.beside);
+  if (options.pdf) query.set('pdf', options.pdf);
+  if (options.pdf && options.page) query.set('s', String(options.page));
+  if (options.zen) query.set('zen', '1');
+  const search = query.toString();
+  return `/notes/${encodeURIComponent(noteId)}${search ? `?${search}` : ''}`;
+};
+
+/** Not merkezi, on a view: a kind, a tag, starred, archived, orphans… (see pages/notes). */
+export const notesPath = (options: { view?: string | null; tag?: string | null; course?: string | null; q?: string | null } = {}): string => {
+  const query = new URLSearchParams();
+  if (options.view) query.set('view', options.view);
+  if (options.tag) query.set('tag', options.tag);
+  if (options.course) query.set('course', options.course);
+  if (options.q) query.set('q', options.q);
+  const search = query.toString();
+  return search ? `/notes?${search}` : '/notes';
+};
+
+/** The knowledge graph; `focus` centres it on one note. */
+export const notesGraphPath = (options: { focus?: string | null } = {}): string => (options.focus ? `/notes/graph?focus=${encodeURIComponent(options.focus)}` : '/notes/graph');
+
+/** A row a question arrives pointing at, as if picked with @ or # — or a past exam question, a card. */
+export interface AskRef {
+  kind: 'course' | 'topic' | 'exam' | 'task' | 'attachment' | 'mistake' | 'question' | 'card' | 'note' | 'quiz';
+  id: string;
+}
+
+/** "Bu kartı aklımda tutamıyorum": what the assistant (or an outside AI) is asked about a card. */
+export const CARD_ASK_TEXT =
+  'C1 kartını bir türlü aklımda tutamıyorum. Önce bana başka bir yoldan kısaca anlat, sonra onu daha küçük kartlara böl.';
+
+/** "Bu kartı aklımda tutamıyorum": the card goes to the assistant, which may rewrite it as drafts. */
+export const cardAskPath = (cardId: string): string => assistantAskPath(CARD_ASK_TEXT, { kind: 'card', id: cardId }, { needs: 'files' });
+
+/** Kartlar, opened on one card or on the drafts waiting for approval. */
+export const cardsPath = (options: { card?: string; drafts?: boolean; topic?: string } = {}): string => {
+  const query = new URLSearchParams();
+  if (options.card) query.set('card', options.card);
+  if (options.drafts) query.set('drafts', '1');
+  if (options.topic) query.set('topic', options.topic);
+  const search = query.toString();
+  return search ? `/cards?${search}` : '/cards';
+};
+
+/** A study session, all due cards or only a topic's, a course's or an exam's — `from: 'today'` leads back to Bugün. */
+export const cardReviewPath = (
+  filter: { topic?: string | null; course?: string | null; exam?: string | null; from?: 'today' | null } = {},
+): string => {
+  const query = new URLSearchParams();
+  if (filter.topic) query.set('topic', filter.topic);
+  if (filter.course) query.set('course', filter.course);
+  if (filter.exam) query.set('exam', filter.exam);
+  if (filter.from) query.set('from', filter.from);
+  const search = query.toString();
+  return search ? `/cards/review?${search}` : '/cards/review';
+};
+
+/** Sınav analizi, on a course — and a question in view. */
+export const examAnalysisPath = (options: { course?: string | null; question?: string | null } = {}): string => {
+  const query = new URLSearchParams();
+  if (options.course) query.set('course', options.course);
+  if (options.question) query.set('q', options.question);
+  const search = query.toString();
+  return search ? `/exam-analysis?${search}` : '/exam-analysis';
+};
+
+/**
+ * A new assistant conversation with a question already in the box — and,
+ * optionally, the rows it is about pointed at, and a toggle it needs turned
+ * on ("files" for a worksheet or a quiz). With `threadId` the question goes
+ * into that conversation instead; with `send` it is sent at once.
+ */
+export const assistantAskPath = (
+  text: string,
+  ref?: AskRef | readonly AskRef[],
+  options: { needs?: 'files' | 'web' | 'write'; threadId?: string | null; send?: boolean } = {},
+): string => {
+  const query = new URLSearchParams({ ask: text });
+  const refs = ref === undefined ? [] : 'kind' in ref ? [ref] : ref;
+  for (const one of refs) query.append('ref', `${one.kind}:${one.id}`);
+  if (options.needs) query.set('needs', options.needs);
+  if (options.send) query.set('send', '1');
+  return `${options.threadId ? assistantThreadPath(options.threadId) : '/assistant'}?${query.toString()}`;
+};
+
+/**
+ * "Asistanla çalış" on a task's page: a new conversation pointed at the task
+ * (its chip already in the box), kept among the task's attachments once sent.
+ */
+export const assistantTaskPath = (taskId: string): string => `/assistant?${new URLSearchParams({ task: taskId }).toString()}`;
+
+/** The file library, opened in a folder: "course:<id>", "topic:<id>", "exam:<id>", "starred"… */
+export const filesPath = (folder?: string | null): string =>
+  folder ? `/files?${new URLSearchParams({ in: folder }).toString()}` : '/files';
+
+/** The notebook page, opened on its reviews or mistakes tab. */
+export const notebookPath = (tab: 'reviews' | 'mistakes' = 'reviews'): string =>
+  tab === 'mistakes' ? '/notebook?tab=mistakes' : '/notebook';
+
+/** Not otomasyonu's tabs. */
+export type AutomationTab = 'notes' | 'exam' | 'prompt' | 'logs';
+
+/**
+ * Not otomasyonu, on a tab — and, from a library PDF, ready to clean it
+ * (`clean`) or with it among an exam's sources (`source`); `job` opens a
+ * job's log on the Loglar tab.
+ */
+export const automationPath = (options: { tab?: AutomationTab; clean?: string; source?: string; job?: string } = {}): string => {
+  const query = new URLSearchParams();
+  if (options.tab && options.tab !== 'notes') query.set('tab', options.tab);
+  if (options.clean) query.set('clean', options.clean);
+  if (options.source) query.set('source', options.source);
+  if (options.job) query.set('job', options.job);
+  const search = query.toString();
+  return search ? `/automation?${search}` : '/automation';
+};
+
+/** MAS · Haftalık, on the week that starts on `weekStart` (a Monday); none: this week. */
+export const masWeekPath = (weekStart?: string | null): string => (weekStart ? `/mas/weekly?week=${encodeURIComponent(weekStart)}` : '/mas/weekly');
+
+/** MAS · Aylık, on a month ("2026-11-01" or "2026-11"); none: this month. */
+export const masMonthPath = (month?: string | null): string => (month ? `/mas/monthly?month=${encodeURIComponent(month.slice(0, 7))}` : '/mas/monthly');
+
+/** A MAS project's own room (Projeler › P1). */
+export const projectPath = (projectId: string): string => `/projects/${encodeURIComponent(projectId)}`;
+
+/** A page of a MAS project (Projeler › P1 › a book, a module). */
+export const projectPagePath = (projectId: string, pageId: string): string =>
+  `/projects/${encodeURIComponent(projectId)}/pages/${encodeURIComponent(pageId)}`;
+
+/** The day's board with the backlog dialog open. */
+export const backlogPath = '/?backlog=open';
+

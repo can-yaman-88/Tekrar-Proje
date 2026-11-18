@@ -18,3 +18,58 @@ verify_jwt = true
 
 [functions.llm-models]
 verify_jwt = true
+
+[functions.assistant-chat]
+verify_jwt = true
+
+[functions.file-text]
+verify_jwt = true
+
+[functions.past-exam]
+verify_jwt = true
+
+[functions.card-writer]
+verify_jwt = true
+
+[functions.session-coach]
+verify_jwt = true
+
+# Not merkezi: the Feynman check of a note (reads it with the student's JWT, writes nothing).
+[functions.note-coach]
+verify_jwt = true
+
+# Okul radarı: the student's Moodle (key in Vault, updates through the check-in planner).
+[functions.lms-sync]
+verify_jwt = true
+
+# MAS: the Gmail radar (read-only) and the MAS page's command box.
+[functions.mas-gmail-radar]
+verify_jwt = true
+
+[functions.mas-manage]
+verify_jwt = true
+
+# Called by the student's own worker (automation/sync.py), which has no
+# Supabase session: the function checks its pairing token (x-worker-token).
+[functions.note-automation]
+verify_jwt = false
+
+# Called by the Focus Timer app, which has no Supabase session: the function
+# checks its own pairing token (x-timer-token) instead.
+[functions.focus-timer]
+verify_jwt = false
+
+# Tekrar as an MCP server for outside AIs (Claude, ChatGPT, Gemini CLI…). Its
+# callers sign in with Supabase Auth's OAuth server below; the function checks
+# their token itself, so its 401 can say where to sign in (WWW-Authenticate).
+[functions.mcp-server]
+verify_jwt = false
+
+# Supabase Auth as the OAuth 2.1 server outside AIs sign in with. The student
+# approves each one on the web app's /oauth/consent page; dynamic client
+# registration lets Claude, ChatGPT & co. register themselves. On the hosted
+# project the same is set in the dashboard: Authentication → OAuth Server.
+[auth.oauth_server]
+enabled = true
+authorization_url_path = "/oauth/consent"
+allow_dynamic_registration = true

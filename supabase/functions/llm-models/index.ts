@@ -12,6 +12,7 @@ import { getEnv } from '../_shared/env.ts';
 import { errorMessage } from '../_shared/errors.ts';
 import { createHandler, jsonResponse, readJson } from '../_shared/http.ts';
 import { createLlmProvider } from '../_shared/llm/index.ts';
+import { enforceRateLimit } from '../_shared/rate-limit.ts';
 import { authenticate, createServiceClient } from '../_shared/supabase.ts';
 import { readUserLlmSettings } from '../_shared/user-model.ts';
 import { listModels } from './catalog.ts';
@@ -48,11 +49,13 @@ const ProbeSchema = z.object({
 });
 
 Deno.serve(
-  createHandler('llm-models', async (req, { log }) => {
+  createHandler('llm-models', async (req, { log, identify }) => {
     const env = getEnv();
     const service = createServiceClient(env);
     const { userId } = await authenticate(req, env, service);
-    const { test } = LlmModelsRequestSchema.parse(await readJson(req));
+    identify(userId);
+    const { test, effort: testEffort } = LlmModelsRequestSchema.parse(await readJson(req));
+    await enforceRateLimit(service, userId, test ? 'llm_test' : 'llm_models');
 
     // The list must reflect the key that will pay for the calls, so the
     // student's own key is used for the catalogue too.
@@ -62,10 +65,12 @@ Deno.serve(
 
     let result: LlmModelsResponse['test'] = null;
     if (test) {
+      // Tried the way it would be used: with the level asked for, else the saved one.
+      const effort = testEffort === undefined ? settings.effort : testEffort;
       const startedAt = performance.now();
       try {
-        const llm = createLlmProvider(env, test, settings.apiKey);
-        await llm.generateStructured({
+        const llm = createLlmProvider(env, test, settings.apiKey, effort);
+        const { effortIgnored = false } = await llm.generateStructured({
           system: 'You answer with strict JSON only.',
           user: 'Set ok to true and language to "türkçe".',
           schema: ProbeSchema,
@@ -74,8 +79,12 @@ Deno.serve(
         result = {
           model: test,
           ok: true,
-          message: 'Model çalışıyor ve yapılandırılmış çıktı döndürüyor.',
+          message: effortIgnored
+            ? 'Model çalışıyor, ama seçtiğin düşünme seviyesini kabul etmedi: kendi varsayılanıyla cevap verdi.'
+            : 'Model çalışıyor ve yapılandırılmış çıktı döndürüyor.',
           ms: Math.round(performance.now() - startedAt),
+          effort,
+          effortIgnored,
         };
       } catch (error) {
         result = {
@@ -83,15 +92,18 @@ Deno.serve(
           ok: false,
           message: explainFailure(errorMessage(error)),
           ms: Math.round(performance.now() - startedAt),
+          effort,
+          effortIgnored: false,
         };
       }
-      log.info('model_test', { model: test, ok: result.ok, ms: result.ms });
+      log.info('model_test', { model: test, ok: result.ok, ms: result.ms, effort, effortIgnored: result.effortIgnored });
     }
 
     const body: LlmModelsResponse = {
       provider: env.LLM_PROVIDER,
       defaultModel: env.LLM_MODEL ?? DEFAULT_MODELS[env.LLM_PROVIDER],
       selectedModel,
+      selectedEffort: settings.effort,
       models,
       test: result,
     };

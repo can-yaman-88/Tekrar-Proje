@@ -1,0 +1,66 @@
+import { confirmAction } from '@shared/lib/confirm';
+import { Button, Card, CardHeader, PasswordField, Skeleton } from '@shared/ui';
+import { KeyRound } from 'lucide-react';
+import type { LlmApiKeyController } from '../model/useLlmApiKey';
+
+export function LlmApiKeyCard({ apiKey }: { apiKey: LlmApiKeyController }) {
+  return (
+    <Card>
+      <CardHeader
+        icon={KeyRound}
+        title="Yapay zekâ anahtarı"
+        description="Kendi OpenRouter anahtarını girersen değerlendirme, izlence ve haftalık plan çağrıları senin hesabından geçer. Anahtar sunucuda şifreli saklanır; uygulamaya bir daha inmez, bu yüzden kutucuk her zaman boş açılır."
+      />
+      <div className="space-y-3 px-5 pb-5">
+        {apiKey.isLoading ? (
+          <Skeleton className="h-11 w-full" />
+        ) : apiKey.hasKey ? (
+          <div className="flex flex-wrap items-center gap-3 rounded-lg bg-success-muted/40 px-3 py-2.5">
+            <p className="flex-1 text-sm text-success">Anahtar tanımlı: {apiKey.keyLabel}</p>
+            <Button
+              variant="secondary"
+              size="sm"
+              loading={apiKey.isClearing}
+              onClick={() => {
+                void confirmAction({
+                  title: 'Anahtar silinsin mi?',
+                  message: 'Bundan sonra çağrılar sunucudaki varsayılan anahtardan geçer.',
+                  confirmLabel: 'Sil',
+                  tone: 'danger',
+                }).then((confirmed) => {
+                  if (confirmed) apiKey.onClear();
+                });
+              }}
+            >
+              Sil
+            </Button>
+          </div>
+        ) : (
+          <p className="text-sm text-fg-muted">Şu an sunucudaki varsayılan anahtar kullanılıyor.</p>
+        )}
+        <form
+          className="space-y-3"
+          onSubmit={(event) => {
+            event.preventDefault();
+            apiKey.onSave();
+          }}
+        >
+          <PasswordField
+            label={apiKey.hasKey ? 'Yeni anahtar' : 'OpenRouter anahtarı'}
+            placeholder="sk-or-v1-…"
+            autoComplete="off"
+            value={apiKey.draft}
+            onChange={(event) => apiKey.onChangeDraft(event.target.value)}
+          />
+          <Button type="submit" loading={apiKey.isSaving} disabled={!apiKey.canSave}>
+            {apiKey.hasKey ? 'Anahtarı değiştir' : 'Anahtarı kaydet'}
+          </Button>
+        </form>
+        <p className="text-[13px] text-fg-muted">
+          Anahtarı openrouter.ai → Keys sayfasından alabilirsin. Bakiye yetmezse çağrılar “bakiye yetmedi” hatasıyla
+          döner.
+        </p>
+      </div>
+    </Card>
+  );
+}

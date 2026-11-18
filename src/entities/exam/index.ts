@@ -4,12 +4,13 @@ export {
   examUrgency,
   nextExamDaysByCourse,
   SELECTABLE_EXAM_KINDS,
+  topicIdsInWeeks,
   type Exam,
   type ExamUrgency,
   type NewExam,
 } from './domain/exam';
 export { examRepository } from './data/exam.repository';
-export { examKeys, useCourseExams, useUpcomingExams } from './model/exam.queries';
+export { examKeys, useCourseExams, useExamTopicIds, useSetExamTopics, useUpcomingExams } from './model/exam.queries';
 export {
   examModeKeys,
   examModeMutationKeys,
@@ -22,7 +23,6 @@ export {
   type CramTaskInput,
   type ExamModeContext,
   type ExamModeTopic,
-  type ExamTopicReview,
 } from './data/exam-mode.repository';
 export { toExamChipModel, type ExamChipModel } from './model/exam.view-model';
 export { ExamChip, ExamChipSkeleton } from './ui/ExamChip';

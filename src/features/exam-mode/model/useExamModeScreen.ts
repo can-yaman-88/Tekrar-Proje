@@ -1,13 +1,21 @@
-import { daysUntil, EXAM_KIND_LABEL, useApplyCramPlan, useApplyExamRetro, useExamMode as useExamModeQuery } from '@entities/exam';
+import {
+  daysUntil,
+  EXAM_KIND_LABEL,
+  useApplyCramPlan,
+  useApplyExamRetro,
+  useExamMode as useExamModeQuery,
+  type CramTaskInput,
+} from '@entities/exam';
 import { taskKeys } from '@entities/task';
 import { mistakeLabel, useTopicMistakesFor } from '@entities/topic-mistake';
 import { useQueryClient } from '@tanstack/react-query';
+import * as Crypto from 'expo-crypto';
 import { formatLongDate, todayLocal } from '@shared/lib/date';
 import { describeError } from '@shared/lib/errors';
 import { showToast } from '@shared/lib/toast';
 import { useCallback, useMemo, useState } from 'react';
 import { buildCramPlan, CRAM_WINDOW_DAYS, MASTERY_LABEL, type CramPlan } from '../domain/cram-plan';
-import { buildExamReviews, EXAM_OUTCOME_LABEL, type ExamOutcome } from '../domain/exam-retro';
+import { EXAM_OUTCOME_LABEL, type ExamOutcome } from '../domain/exam-retro';
 
 export interface ReadinessRow {
   id: string;
@@ -57,6 +65,7 @@ export function useExamModeScreen(examId: string, { capacityByWeekday }: ExamMod
       examDate: context.exam.examDate,
       topics: context.topics,
       capacityByWeekday,
+      committedByDate: context.committedByDate,
     });
   }, [capacityByWeekday, context, today]);
 
@@ -74,12 +83,11 @@ export function useExamModeScreen(examId: string, { capacityByWeekday }: ExamMod
       title: row.title,
       mastery: row.mastery,
       masteryLabel: MASTERY_LABEL[row.mastery],
-      detail:
-        row.steps.length === 0
-          ? 'Hazır'
-          : row.steps.length === 1
-            ? '1 adım kaldı'
-            : `${row.steps.length} adım kaldı`,
+      detail: row.isReview
+        ? 'Döngü bitti · 5 soruluk tekrar'
+        : row.steps.length === 1
+          ? '1 adım kaldı'
+          : `${row.steps.length} adım kaldı`,
       // Before an exam, the thing worth reading is what went wrong last time.
       mistakes: byTopic.get(row.id) ?? [],
     }));
@@ -87,17 +95,48 @@ export function useExamModeScreen(examId: string, { capacityByWeekday }: ExamMod
 
   const onCreateTasks = useCallback(() => {
     if (!context || !plan) return;
-    const tasks = plan.days.flatMap((day) =>
+    const steps: CramTaskInput[] = plan.days.flatMap((day) =>
       day.items.map((item) => ({
         topic_id: item.topicId,
         type: item.type,
         title: item.title,
         instructions: item.instructions,
-        target_count: item.step === 'quiz' ? 10 : null,
+        target_count: item.targetCount,
         estimated_minutes: item.estimatedMinutes,
         due_date: item.dueDate,
       })),
     );
+    // A mixed set is a container with one step per topic: each topic's score
+    // then reaches its own review schedule.
+    const sets: CramTaskInput[] = plan.mixedSets.flatMap((set) => {
+      const id = Crypto.randomUUID();
+      const lead = set.parts[0];
+      if (!lead) return [];
+      return [
+        {
+          id,
+          topic_id: lead.topicId,
+          type: 'mock_exam' as const,
+          title: set.title,
+          instructions: set.instructions,
+          target_count: null,
+          estimated_minutes: set.estimatedMinutes,
+          due_date: set.dueDate,
+        },
+        ...set.parts.map((part) => ({
+          id: Crypto.randomUUID(),
+          parent_id: id,
+          topic_id: part.topicId,
+          type: 'problem_set' as const,
+          title: part.title,
+          instructions: part.instructions,
+          target_count: part.problems,
+          estimated_minutes: part.minutes,
+          due_date: set.dueDate,
+        })),
+      ];
+    });
+    const tasks = [...steps, ...sets];
     if (tasks.length === 0) {
       showToast('Eklenecek adım yok.', 'info');
       return;
@@ -107,7 +146,11 @@ export function useExamModeScreen(examId: string, { capacityByWeekday }: ExamMod
       {
         onSuccess: (result) => {
           refreshTasks();
-          showToast(`${result.inserted} görev eklendi.`, 'success');
+          const setCount = plan.mixedSets.length;
+          showToast(
+            `${result.inserted - result.steps} görev eklendi${setCount > 0 ? `; ${setCount} tanesi karışık tekrar seti` : ''}.`,
+            'success',
+          );
         },
         onError: (error) => showToast(describeError(error).title, 'danger'),
       },
@@ -122,9 +165,8 @@ export function useExamModeScreen(examId: string, { capacityByWeekday }: ExamMod
 
   const onSubmitRetro = useCallback(() => {
     if (!context || outcome === null) return;
-    const reviews = buildExamReviews(context.topics, outcome, flagged, today);
     applyRetro.mutate(
-      { examId: context.exam.id, outcome, note: note.trim() || null, reviews },
+      { examId: context.exam.id, outcome, note: note.trim() || null, flaggedTopicIds: flagged },
       {
         onSuccess: (result) => {
           refreshTasks();
@@ -138,7 +180,7 @@ export function useExamModeScreen(examId: string, { capacityByWeekday }: ExamMod
         onError: (error) => showToast(describeError(error).title, 'danger'),
       },
     );
-  }, [applyRetro, context, flagged, note, outcome, refreshTasks, today]);
+  }, [applyRetro, context, flagged, note, outcome, refreshTasks]);
 
   return {
     isLoading: query.isPending && context === null,
@@ -155,6 +197,10 @@ export function useExamModeScreen(examId: string, { capacityByWeekday }: ExamMod
           isUrgent: days >= 0 && days <= 3,
         }
       : null,
+    /** Where the exam's topic list is edited: its course's topics. */
+    courseId: context?.exam.course.id ?? null,
+    /** Studied topics on the exam; with none there is nothing to plan or score. */
+    hasTopics: (context?.topics.length ?? 0) > 0,
     /** Past exams show the retro instead of the sprint plan. */
     isPast: days < 0 || (days === 0 && context?.exam.reviewedAt !== null),
     isReviewed: context?.exam.reviewedAt != null,
@@ -169,6 +215,13 @@ export function useExamModeScreen(examId: string, { capacityByWeekday }: ExamMod
         key: `${item.topicId}-${item.step}`,
         title: item.title,
         minutes: item.estimatedMinutes,
+      })),
+      sets: day.sets.map((set) => ({
+        key: set.key,
+        title: set.title,
+        minutes: set.estimatedMinutes,
+        legend: set.parts.map((part) => `${part.letter}: ${part.topicTitle} (${part.problems})`).join(' · '),
+        sequence: set.sequence.join(' '),
       })),
     })),
     notes: plan?.notes ?? [],

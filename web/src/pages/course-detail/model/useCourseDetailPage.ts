@@ -1,0 +1,219 @@
+import { teachingWeekOf } from '@domain/term';
+import { courseAccent, useCourse, useCourseTerms, useDeleteCourse } from '@entities/course';
+import { EXAM_KIND_LABEL, useCourseExams } from '@entities/exam';
+import { entriesBetween, summarizeByTopic, totalMinutes, useCourseStudyTime } from '@entities/study-time';
+import { isWeak, MASTERY_LABEL, masteryOf, type Topic, type TopicRowModel, useCourseTopics, useSetAdvancedMaterial } from '@entities/topic';
+import { useExamEditor } from '@features/exam-edit';
+import { useTopicStudyCycle } from '@features/topic-study-cycle';
+import { paths } from '@shared/config';
+import { confirmAction } from '@shared/lib/confirm';
+import { diffInDays, formatMinutes, formatShortDate, useToday, weekStartOf } from '@shared/lib/date';
+import { describeError } from '@shared/lib/errors';
+import { showToast } from '@shared/lib/toast';
+import { useMemo, useState } from 'react';
+import { useNavigate } from 'react-router';
+
+/** Topics listed under "Çalışma süresi"; the rest show their time in the topic list. */
+const STUDY_ROWS = 8;
+
+function toRowModel(topic: Topic, today: string, currentWeek: number | null, studiedMinutes: number): TopicRowModel {
+  const mastery = masteryOf(topic);
+  const weekLabel = topic.weekNumber === null ? null : `${topic.weekNumber}. hafta`;
+  if (!topic.inStudyCycle) {
+    // Nothing is scheduled for it, so there is no review date or progress to show.
+    return {
+      id: topic.id,
+      title: topic.title,
+      weekLabel: null,
+      mastery,
+      masteryLabel: MASTERY_LABEL[mastery],
+      reviewLabel: null,
+      statsLabel: topic.openTasks > 0 ? `${topic.openTasks} açık görev` : null,
+      hasAdvancedMaterial: topic.hasAdvancedMaterial,
+      inStudyCycle: false,
+    };
+  }
+  const stats: string[] = [];
+  if (topic.solvedProblems > 0) stats.push(`${topic.solvedProblems} problem`);
+  if (topic.openTasks > 0) stats.push(`${topic.openTasks} açık görev`);
+  if (studiedMinutes > 0) stats.push(`${formatMinutes(studiedMinutes)} çalışıldı`);
+  const reviewIsDue = topic.nextReviewOn !== null && topic.nextReviewOn <= today;
+  return {
+    id: topic.id,
+    title: topic.title,
+    // The list is grouped by week already; a row only says when its week has not come yet.
+    weekLabel:
+      weekLabel !== null && currentWeek !== null && (topic.weekNumber ?? 0) > currentWeek && topic.openTasks === 0 && topic.nextReviewOn === null
+        ? 'sırası gelmedi'
+        : null,
+    mastery,
+    masteryLabel: MASTERY_LABEL[mastery],
+    reviewLabel:
+      topic.nextReviewOn === null
+        ? null
+        : reviewIsDue
+          ? 'Tekrar zamanı geldi'
+          : `Tekrar: ${formatShortDate(topic.nextReviewOn)} (${diffInDays(today, topic.nextReviewOn)} gün)`,
+    reviewIsDue,
+    statsLabel: stats.join(' · ') || null,
+    hasAdvancedMaterial: topic.hasAdvancedMaterial,
+    inStudyCycle: true,
+  };
+}
+
+
+/** One course: its topics in syllabus order, its exams, the time that went into it. */
+export function useCourseDetailPage(courseId: string) {
+  const navigate = useNavigate();
+  const today = useToday();
+  const courseQuery = useCourse(courseId);
+  const topicsQuery = useCourseTopics(courseId);
+  const examsQuery = useCourseExams(courseId);
+  const studyQuery = useCourseStudyTime(courseId);
+  const terms = useCourseTerms();
+  const advanced = useSetAdvancedMaterial();
+  const studyCycle = useTopicStudyCycle();
+  const examEditor = useExamEditor(courseId);
+  const deleteCourse = useDeleteCourse();
+  const [isEditing, setIsEditing] = useState(false);
+  const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
+  const [showExamForm, setShowExamForm] = useState(false);
+
+  const termStart = terms.data?.find((row) => row.id === courseId)?.termStartDate ?? null;
+  const currentWeek = termStart ? teachingWeekOf(termStart, today) : null;
+  const queries = [courseQuery, topicsQuery, examsQuery];
+  const failed = queries.find((query) => query.isError && query.data === undefined);
+
+  const view = useMemo(() => {
+    const course = courseQuery.data;
+    if (!course) return null;
+    const allTopics = topicsQuery.data ?? [];
+    const inCycle = allTopics.filter((topic) => topic.inStudyCycle);
+    const entries = studyQuery.data ?? [];
+    const studyRows = summarizeByTopic(entries);
+    const minutesByTopic = new Map(studyRows.map((row) => [row.topicId, row.minutes]));
+    const longest = Math.max(1, ...studyRows.map((row) => row.minutes));
+    const rowModel = (topic: Topic) => toRowModel(topic, today, currentWeek, minutesByTopic.get(topic.id) ?? 0);
+    const weeks = new Map<number | null, TopicRowModel[]>();
+    for (const topic of allTopics) weeks.set(topic.weekNumber, [...(weeks.get(topic.weekNumber) ?? []), rowModel(topic)]);
+    const solid = inCycle.filter((topic) => masteryOf(topic) === 'solid').length;
+
+    return {
+      title: course.name,
+      code: course.code,
+      accent: courseAccent(course),
+      weekLabel: currentWeek === null ? 'Dönem haftası girilmedi' : `Dönemin ${currentWeek}. haftası`,
+      stats: [
+        { label: 'Konu', value: String(inCycle.length), hint: allTopics.length > inCycle.length ? `${allTopics.length - inCycle.length} döngü dışı` : null },
+        { label: 'Sağlam', value: inCycle.length ? `%${Math.round((solid / inCycle.length) * 100)}` : '—', hint: `${solid} konu` },
+        { label: 'Açık görev', value: String(allTopics.reduce((sum, topic) => sum + topic.openTasks, 0)), hint: null },
+        { label: 'Bu hafta', value: formatMinutes(totalMinutes(entriesBetween(entries, weekStartOf(today), today))), hint: `toplam ${formatMinutes(totalMinutes(entries))}` },
+      ],
+      // Out of their week's group, weak topics say which week they are from.
+      weakTopics: inCycle.filter(isWeak).map((topic) => ({ ...rowModel(topic), weekLabel: topic.weekNumber === null ? null : `${topic.weekNumber}. hafta` })),
+      weeks: [...weeks.entries()].sort(([a], [b]) => (a ?? 99) - (b ?? 99)),
+      outOfCycleCount: allTopics.length - inCycle.length,
+      study: studyQuery.isError
+        ? null
+        : {
+            isLoading: studyQuery.isPending,
+            hasAny: entries.length > 0,
+            rows: studyRows.slice(0, STUDY_ROWS).map((row) => ({
+              key: row.topicId ?? 'no-topic',
+              topicId: row.topicId,
+              title: row.title,
+              minutesLabel: formatMinutes(row.minutes),
+              ratio: row.minutes / longest,
+              meta: `${row.sessions} oturum · son ${formatShortDate(row.lastStudiedOn)}`,
+            })),
+            hiddenCount: Math.max(0, studyRows.length - STUDY_ROWS),
+          },
+      exams: (examsQuery.data ?? []).map((exam) => ({
+        id: exam.id,
+        title: exam.title,
+        date: exam.examDate,
+        kindLabel: EXAM_KIND_LABEL[exam.kind],
+        dateLabel: formatShortDate(exam.examDate),
+        countdown: exam.examDate < today ? 'geçti' : exam.examDate === today ? 'bugün' : `${diffInDays(today, exam.examDate)} gün`,
+        isPast: exam.examDate < today,
+        soon: exam.examDate >= today && diffInDays(today, exam.examDate) <= 7,
+        topicsLabel: exam.topicCount > 0 ? `${exam.topicCount} konu` : 'konu seçilmedi',
+        hasTopics: exam.topicCount > 0,
+      })),
+    };
+  }, [courseQuery.data, topicsQuery.data, examsQuery.data, studyQuery.data, studyQuery.isError, studyQuery.isPending, today, currentWeek]);
+
+  return {
+    isLoading: queries.some((query) => query.isPending && query.data === undefined),
+    error: failed ? describeError(failed.error) : null,
+    retry: () => queries.forEach((query) => void query.refetch()),
+    view,
+    examEditor,
+    showExamForm,
+    toggleExamForm: () => setShowExamForm((value) => !value),
+    onToggleAdvanced: (topicId: string, hasAdvancedMaterial: boolean) =>
+      advanced.mutate({ topicId, hasAdvancedMaterial }, { onError: (error) => showToast(describeError(error).message, 'danger') }),
+    isTogglingAdvanced: advanced.isPending,
+    topicEditor: {
+      isEditing,
+      selected,
+      isSaving: studyCycle.isSaving,
+      selectedIn: (topicsQuery.data ?? []).filter((topic) => selected.has(topic.id) && topic.inStudyCycle).length,
+      selectedOut: (topicsQuery.data ?? []).filter((topic) => selected.has(topic.id) && !topic.inStudyCycle).length,
+      onStart: () => setIsEditing(true),
+      onStop: () => {
+        setIsEditing(false);
+        setSelected(new Set());
+      },
+      onToggle: (topicId: string) =>
+        setSelected((current) => {
+          const next = new Set(current);
+          if (next.has(topicId)) next.delete(topicId);
+          else next.add(topicId);
+          return next;
+        }),
+      /** Moves the ticked topics that are not there yet; the others are left as they are. */
+      onApply: (inStudyCycle: boolean) => {
+        const topicIds = (topicsQuery.data ?? []).filter((topic) => selected.has(topic.id) && topic.inStudyCycle !== inStudyCycle).map((topic) => topic.id);
+        if (topicIds.length === 0) return;
+        studyCycle.set(
+          { topicIds, inStudyCycle },
+          {
+            onSuccess: () => {
+              setIsEditing(false);
+              setSelected(new Set());
+            },
+          },
+        );
+      },
+    },
+    onRemoveExam: async (examId: string, title: string) => {
+      const ok = await confirmAction({
+        title: `${title} silinsin mi?`,
+        message: 'Sınav ve kapsadığı konuların bağı silinir. Sınav planı görevleri yerinde kalır.',
+        confirmLabel: 'Sil',
+        tone: 'danger',
+      });
+      if (ok) examEditor.onRemove(examId);
+    },
+    onDelete: async () => {
+      const course = courseQuery.data;
+      if (!course) return;
+      const ok = await confirmAction({
+        title: `${course.name} silinsin mi?`,
+        message: 'Konuları, sınavları, görevleri ve program satırları da silinir. Bu geri alınamaz.',
+        confirmLabel: 'Dersi sil',
+        tone: 'danger',
+      });
+      if (!ok) return;
+      deleteCourse.mutate(courseId, {
+        onSuccess: () => {
+          showToast('Ders ve ona bağlı her şey silindi.', 'success');
+          navigate(paths.courses);
+        },
+        onError: (error) => showToast(describeError(error).message, 'danger'),
+      });
+    },
+    isDeleting: deleteCourse.isPending,
+  };
+}

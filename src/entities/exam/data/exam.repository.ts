@@ -3,12 +3,14 @@ import { toCourseRef } from '@entities/course';
 import { BaseRepository } from '@shared/api/repository';
 import type { Exam, NewExam } from '../domain/exam';
 
-const EXAM_SELECT = 'id, kind, title, exam_date, start_time, course:courses!exams_course_fk(id, name, code, color_hex)';
+const EXAM_SELECT =
+  'id, kind, title, exam_date, start_time, course:courses!exams_course_fk(id, name, code, color_hex), exam_topics(count)';
 
 export class ExamRepository extends BaseRepository {
-  async create(exam: NewExam): Promise<void> {
+  /** Returns the new exam's id, so its topics can be linked right after. */
+  async create(exam: NewExam): Promise<string> {
     const userId = await this.requireUserId();
-    await this.execute(
+    const row = await this.execute(
       'exams.create',
       this.db
         .from('exams')
@@ -22,6 +24,25 @@ export class ExamRepository extends BaseRepository {
         .select('id')
         .single(),
     );
+    return row.id;
+  }
+
+  /** The topics an exam covers, out-of-loop ones included. */
+  async listTopicIds(examId: string): Promise<string[]> {
+    const rows = await this.execute(
+      'exams.listTopicIds',
+      this.db.from('exam_topics').select('topic_id').eq('exam_id', examId),
+    );
+    return rows.map((row) => row.topic_id);
+  }
+
+  /** Replaces the whole list; only topics of the exam's own course are taken. */
+  async setTopics(examId: string, topicIds: readonly string[]): Promise<number> {
+    const count = await this.execute(
+      'exams.setTopics',
+      this.db.rpc('set_exam_topics', { p_exam_id: examId, p_topic_ids: [...new Set(topicIds)] }),
+    );
+    return typeof count === 'number' ? count : 0;
   }
 
   async updateDate(examId: string, examDate: string): Promise<void> {
@@ -69,6 +90,7 @@ type ExamRow = {
   exam_date: string;
   start_time: string | null;
   course: { id: string; name: string; code: string | null; color_hex: string | null };
+  exam_topics: { count: number }[];
 };
 
 const toExam = (row: ExamRow): Exam => ({
@@ -78,6 +100,7 @@ const toExam = (row: ExamRow): Exam => ({
   examDate: row.exam_date,
   startTime: row.start_time,
   course: toCourseRef(row.course),
+  topicCount: row.exam_topics[0]?.count ?? 0,
 });
 
 export const examRepository = new ExamRepository();

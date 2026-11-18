@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="tr">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="description" content="Mühendislik öğrencileri için çalışma planlayıcısı: izlence, haftalık plan, günlük değerlendirme ve tekrar takvimi." />
+    <meta name="theme-color" content="#F6F7F9" media="(prefers-color-scheme: light)" />
+    <meta name="theme-color" content="#0E1116" media="(prefers-color-scheme: dark)" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <title>Tekrar</title>
+    <script>
+      // The chosen theme and skin are applied before the first paint, so a
+      // dark or neon screen never flashes white. One to one the same as
+      // src/shared/ui/theme/theme.store.ts (keys, values, resolveScheme,
+      // applyTheme): change both together; theme.store.test.ts runs this.
+      (function () {
+        function read(key, fallback, valid) {
+          try {
+            var value = JSON.parse(localStorage.getItem(key));
+            return valid.indexOf(value) >= 0 ? value : fallback;
+          } catch (e) {
+            return fallback;
+          }
+        }
+        try {
+          var preference = read('tekrar.theme', 'system', ['system', 'light', 'dark']);
+          var skin = read('tekrar.skin', 'classic', ['classic', 'neon']);
+          var dark =
+            skin === 'neon' ||
+            preference === 'dark' ||
+            (preference === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+          var root = document.documentElement;
+          root.classList.toggle('dark', dark);
+          if (skin === 'neon') root.setAttribute('data-skin', 'neon');
+          root.style.colorScheme = dark ? 'dark' : 'light';
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body>
+    <noscript>Tekrar'ı kullanmak için tarayıcında JavaScript'i aç.</noscript>
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

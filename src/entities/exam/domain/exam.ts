@@ -9,6 +9,8 @@ export interface Exam {
   examDate: IsoDate;
   startTime: string | null;
   course: CourseRef;
+  /** Topics linked to it: none means no readiness and no sprint plan. */
+  topicCount: number;
 }
 
 export interface NewExam {
@@ -48,4 +50,26 @@ export function nextExamDaysByCourse(exams: readonly Exam[], today: IsoDate): Ma
     if (days >= 0 && (current === undefined || days < current)) result.set(exam.course.id, days);
   }
   return result;
+}
+
+/**
+ * The topics of a course whose syllabus week falls inside a stretch. An open
+ * end runs to the course's first or last week: "5. haftaya kadar", "6. haftadan
+ * sonra". Topics outside the study loop are never put on an exam.
+ */
+export function topicIdsInWeeks(
+  topics: readonly { id: string; weekNumber: number | null; inStudyCycle: boolean }[],
+  fromWeek: number | null,
+  untilWeek: number | null,
+): string[] {
+  if (fromWeek === null && untilWeek === null) return [];
+  return topics
+    .filter(
+      (topic) =>
+        topic.inStudyCycle &&
+        topic.weekNumber !== null &&
+        topic.weekNumber >= (fromWeek ?? 1) &&
+        topic.weekNumber <= (untilWeek ?? Number.MAX_SAFE_INTEGER),
+    )
+    .map((topic) => topic.id);
 }

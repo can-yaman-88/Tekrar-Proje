@@ -3,32 +3,60 @@
 # schema, Edge Functions and their secrets.
 #
 #   scripts/deploy-backend.sh
+#   SUPABASE_PROJECT_REF=<ref> scripts/deploy-backend.sh   # another project (CLI 3.x)
 #
-# Requires an already linked project (supabase login && supabase link).
+# Requires an already linked project (supabase login && supabase link). The
+# account holds more than one project, so every command names the target
+# instead of letting the CLI ask.
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-FUNCTIONS=(daily-checkin ingest-syllabus generate-weekly-plan llm-models)
+FUNCTIONS=(daily-checkin ingest-syllabus generate-weekly-plan llm-models focus-timer assistant-chat file-text past-exam card-writer note-automation session-coach note-coach mas-gmail-radar mas-manage lms-sync mcp-server)
 FUNCTION_ENV="supabase/functions/.env"
 
+LINKED_REF="$(cat supabase/.temp/project-ref 2>/dev/null || true)"
+REF="${SUPABASE_PROJECT_REF:-$LINKED_REF}"
+if [[ -z "$REF" ]]; then
+  echo "✗ Bağlı proje yok: npx supabase link --project-ref <ref>" >&2
+  exit 1
+fi
+
+# package.json pins CLI 2.x, but without node_modules npx fetches the newest:
+# since 3.0 the database commands aim at the local stack unless given --remote,
+# and the project is named with --remote=<ref> instead of --project-ref.
+CLI_VERSION="$(npx supabase --version 2>/dev/null | tail -n 1)"
+if [[ "$CLI_VERSION" =~ ^([0-9]+)\. ]] && (( BASH_REMATCH[1] >= 3 )); then
+  DB_TARGET=(--remote="$REF")
+  TARGET=(--remote="$REF")
+else
+  if [[ "$REF" != "$LINKED_REF" ]]; then
+    echo "✗ CLI $CLI_VERSION şemayı yalnız bağlı projeye gönderir: önce npx supabase link --project-ref $REF" >&2
+    exit 1
+  fi
+  DB_TARGET=(--linked)
+  TARGET=(--project-ref "$REF")
+fi
+echo "Hedef proje: $REF (Supabase CLI $CLI_VERSION)"
+
 echo "→ Şema (migrations)"
-npx supabase db push
+npx supabase db push "${DB_TARGET[@]}"
 
 echo "→ Edge Function sırları"
 if [[ -f "$FUNCTION_ENV" ]]; then
-  # Local-only keys stay out: the hosted project injects its own.
-  grep -E '^(LLM_PROVIDER|LLM_MODEL|LLM_TIMEOUT_MS|OPENAI_API_KEY|OPENROUTER_API_KEY|GEMINI_API_KEY)=' "$FUNCTION_ENV" \
+  # Local-only keys stay out: the hosted project injects its own. So does
+  # EDGE_WALL_CLOCK_MS: it belongs to the hosted plan, set it there by hand.
+  grep -E '^(LLM_PROVIDER|LLM_MODEL|LLM_TIMEOUT_MS|OPENAI_API_KEY|OPENROUTER_API_KEY|GEMINI_API_KEY|BRAVE_SEARCH_API_KEY|TAVILY_API_KEY)=' "$FUNCTION_ENV" \
     > /tmp/tekrar-secrets.env
-  npx supabase secrets set --env-file /tmp/tekrar-secrets.env
+  npx supabase secrets set "${TARGET[@]}" --env-file /tmp/tekrar-secrets.env
   rm -f /tmp/tekrar-secrets.env
 else
-  echo "  ⚠ $FUNCTION_ENV yok; sırları elle ayarla: npx supabase secrets set LLM_PROVIDER=... "
+  echo "  ⚠ $FUNCTION_ENV yok; sırları elle ayarla: npx supabase secrets set ${TARGET[*]} LLM_PROVIDER=... "
 fi
 
 echo "→ Edge Functions"
 for fn in "${FUNCTIONS[@]}"; do
   echo "  · $fn"
-  npx supabase functions deploy "$fn"
+  npx supabase functions deploy "$fn" "${TARGET[@]}"
 done
 
 echo "✓ Backend yayında. Şimdi APK'yı üret: scripts/build-apk.sh"

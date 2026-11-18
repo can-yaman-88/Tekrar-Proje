@@ -5,7 +5,7 @@
 // student timed their work the minutes are real; if they did not, the summary
 // says so rather than quietly showing estimates as fact.
 import type { IsoDate, TaskType } from '@contracts/enums.contract';
-import { addDays } from '@shared/lib/date';
+import { addDays, localDateOf } from '@shared/lib/date';
 
 /** The same labels the task board uses, homework included. */
 export type TaskGroup = 'concepts' | 'quiz' | 'feynman' | 'homework';
@@ -28,6 +28,12 @@ export interface SummarySession {
   startedAt: string;
   minutes: number;
   estimatedMinutes: number | null;
+}
+
+/** Time from the Focus Timer app: real minutes, but not tied to a task. */
+export interface SummaryTimerSession {
+  startedAt: string;
+  minutes: number;
 }
 
 export interface SummaryTopic {
@@ -106,6 +112,8 @@ export interface WeekSummaryInput {
   weekStart: IsoDate;
   tasks: readonly SummaryTask[];
   sessions: readonly SummarySession[];
+  /** Focus Timer stretches: counted as measured time, never in the estimate calibration. */
+  timerSessions?: readonly SummaryTimerSession[];
   /** Days with a processed check-in. */
   checkinDates: readonly IsoDate[];
   topics: readonly SummaryTopic[];
@@ -115,6 +123,7 @@ export function buildWeekSummary({
   weekStart,
   tasks,
   sessions,
+  timerSessions = [],
   checkinDates,
   topics,
 }: WeekSummaryInput): WeekSummary {
@@ -126,16 +135,18 @@ export function buildWeekSummary({
   const open = inWeek.filter((task) => task.status === 'pending' || task.status === 'in_progress').length;
   const total = inWeek.length;
 
-  const weekSessions = sessions.filter((session) => {
-    const day = session.startedAt.slice(0, 10);
+  const inThisWeek = (session: { startedAt: string }) => {
+    const day = localDateOf(session.startedAt);
     return day >= weekStart && day <= weekEnd;
-  });
-  const measuredMinutes = weekSessions.reduce((sum, session) => sum + session.minutes, 0);
+  };
+  const weekSessions = sessions.filter(inThisWeek);
+  const weekTimerSessions = timerSessions.filter(inThisWeek);
+  const measuredMinutes = [...weekSessions, ...weekTimerSessions].reduce((sum, session) => sum + session.minutes, 0);
   const estimatedMinutes = completedTasks.reduce((sum, task) => sum + (task.estimatedMinutes ?? 0), 0);
 
   const minutesByDay = new Map<IsoDate, number>();
-  for (const session of weekSessions) {
-    const day = session.startedAt.slice(0, 10) as IsoDate;
+  for (const session of [...weekSessions, ...weekTimerSessions]) {
+    const day = localDateOf(session.startedAt);
     minutesByDay.set(day, (minutesByDay.get(day) ?? 0) + session.minutes);
   }
 

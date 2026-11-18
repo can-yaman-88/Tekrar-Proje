@@ -1,0 +1,64 @@
+import { SkinToggleButton, ThemeToggleButton } from '@features/theme-switch';
+import { formatLongDate, useToday } from '@shared/lib/date';
+import { useIsOnline } from '@shared/lib/network';
+import { useRouteTitle } from '@shared/lib/router';
+import { paths } from '@shared/config';
+import { openPalette } from '@shared/lib/palette';
+import { Badge, buttonStyles, IconButton } from '@shared/ui';
+import { Menu as MenuIcon, NotebookPen, Search, WifiOff } from 'lucide-react';
+import { Link, useLocation } from 'react-router';
+import { RunningTimerPill } from './RunningTimerPill';
+import { UserMenu } from './UserMenu';
+
+export interface AppTopBarProps {
+  /** Opens the sidebar drawer; the button shows only below the desktop breakpoint. */
+  onOpenNav: () => void;
+}
+
+export function AppTopBar({ onOpenNav }: AppTopBarProps) {
+  const title = useRouteTitle();
+  const today = useToday();
+  const isOnline = useIsOnline();
+  const { pathname } = useLocation();
+
+  return (
+    <header className="relative z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface/80 px-3 backdrop-blur sm:px-4 lg:px-6">
+      <IconButton icon={MenuIcon} label="Menüyü aç" className="lg:hidden" onClick={onOpenNav} />
+      <p className="min-w-0 flex-1 truncate text-[15px] font-semibold text-fg">{title}</p>
+
+      <button
+        type="button"
+        onClick={openPalette}
+        className="hidden h-8 items-center gap-2 rounded-lg border border-border bg-surface px-2.5 text-[13px] text-fg-muted hover:border-border-strong hover:text-fg md:inline-flex"
+        title="Ara ve komutlar (Ctrl+K)"
+      >
+        <Search className="size-3.5" aria-hidden />
+        Ara
+        <kbd className="rounded border border-border px-1 text-[10px] text-fg-subtle">Ctrl K</kbd>
+      </button>
+      <IconButton icon={Search} label="Ara (Ctrl+K)" className="md:hidden" onClick={openPalette} />
+      <RunningTimerPill />
+      {isOnline ? null : (
+        <Badge tone="warning" role="status">
+          <WifiOff className="size-3.5" aria-hidden />
+          Çevrimdışı
+        </Badge>
+      )}
+      {pathname === paths.checkIn ? null : (
+        <Link to={paths.checkIn} className={buttonStyles({ variant: 'primary', size: 'sm' })} title="Günlük değerlendirme yaz">
+          <NotebookPen className="size-3.5" aria-hidden />
+          <span className="hidden sm:inline">Değerlendir</span>
+          <span className="sr-only sm:hidden">Günlük değerlendirme</span>
+        </Link>
+      )}
+      <time dateTime={today} className="hidden px-2 text-sm text-fg-muted first-letter:uppercase md:block">
+        {formatLongDate(today)}
+      </time>
+      <div className="flex items-center gap-1">
+        <SkinToggleButton />
+        <ThemeToggleButton />
+        <UserMenu />
+      </div>
+    </header>
+  );
+}

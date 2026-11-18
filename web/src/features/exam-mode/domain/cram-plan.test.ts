@@ -1,0 +1,99 @@
+import { describe, expect, it } from 'vitest';
+import { allocateProblems, buildCramPlan, interleave, type CramTopic } from './cram-plan';
+
+const DONE = ['concept_note', 'quiz', 'feynman'] as const;
+
+const topic = (over: Partial<CramTopic> & { id: string; title: string }): CramTopic => ({
+  weekNumber: 1,
+  position: 0,
+  easeFactor: 2.5,
+  repetitions: 1,
+  nextReviewOn: null,
+  completedSteps: [],
+  recentFailures: 0,
+  lastAccuracy: null,
+  openMistakes: 0,
+  ...over,
+});
+
+describe('buildCramPlan', () => {
+  it('eşit riskte izlence sırasına uyar, alfabeye değil', () => {
+    const plan = buildCramPlan({
+      today: '2026-09-25',
+      examDate: '2026-09-30',
+      topics: [
+        topic({ id: 'late', title: 'Akı', weekNumber: 6 }),
+        topic({ id: 'early', title: 'Yük', weekNumber: 2 }),
+      ],
+    });
+
+    expect(plan.readiness.map((row) => row.id)).toEqual(['early', 'late']);
+  });
+
+  it('sıralamayı en zayıf konudan başlatır', () => {
+    const plan = buildCramPlan({
+      today: '2026-09-25',
+      examDate: '2026-09-30',
+      topics: [
+        topic({ id: 'solid', title: 'Sağlam', completedSteps: [...DONE], easeFactor: 2.8 }),
+        topic({ id: 'weak', title: 'Zayıf', easeFactor: 1.8, recentFailures: 2 }),
+      ],
+    });
+
+    expect(plan.readiness.map((row) => row.id)).toEqual(['weak', 'solid']);
+    expect(plan.readiness[0]?.mastery).toBe('weak');
+    expect(plan.readiness[1]?.mastery).toBe('solid');
+  });
+
+  it('yarım kalan döngüyü sırasıyla tamamlatır', () => {
+    const plan = buildCramPlan({
+      today: '2026-09-25',
+      examDate: '2026-09-30',
+      topics: [topic({ id: 't', title: 'Entropi', completedSteps: ['concept_note'] })],
+    });
+
+    const steps = plan.days.flatMap((day) => day.items.map((item) => item.step));
+    expect(steps).toEqual(['feynman', 'quiz']);
+    const dates = plan.days.flatMap((day) => day.items.map((item) => item.dueDate));
+    expect((dates[0] ?? '') <= (dates[1] ?? '')).toBe(true);
+  });
+
+  it('döngüsü biten konuya tek tür tekrar koyar: 5 soru', () => {
+    const plan = buildCramPlan({
+      today: '2026-09-25',
+      examDate: '2026-09-29',
+      topics: [
+        topic({
+          id: 't',
+          title: 'Kafesler',
+          completedSteps: [...DONE],
+          easeFactor: 2.9,
+          repetitions: 3,
+        }),
+      ],
+    });
+
+    const items = plan.days.flatMap((day) => day.items);
+    expect(items.map((item) => [item.type, item.targetCount, item.estimatedMinutes])).toEqual([
+      ['spaced_review', 5, 15],
+    ]);
+    expect(items[0]?.title).toBe('Tekrar: Kafesler — 5 soru');
+    expect(plan.readiness[0]?.isReview).toBe(true);
+  });
+});
+
+describe('soru dağılımı ve sıra', () => {
+  it('her konuya en az iki soru verir, kalanı zayıflığa göre böler', () => {
+    expect(allocateProblems([3, 2, 1], 12)).toEqual([5, 4, 3]);
+    expect(allocateProblems([1, 1], 7)).toEqual([4, 3]);
+    expect(allocateProblems([3, 3, 3, 3], 8)).toEqual([2, 2, 2, 2]);
+  });
+
+  it('aynı konuyu art arda vermez ve hep aynı sırayı üretir', () => {
+    const order = interleave([5, 4, 3]);
+    expect(order).toHaveLength(12);
+    expect(order.some((topicIndex, i) => i > 0 && topicIndex === order[i - 1])).toBe(false);
+    expect([0, 1, 2].map((t) => order.filter((x) => x === t).length)).toEqual([5, 4, 3]);
+    expect(interleave([5, 4, 3])).toEqual(order);
+  });
+});

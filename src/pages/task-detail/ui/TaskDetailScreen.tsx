@@ -1,11 +1,15 @@
 import { NoteItem } from '@entities/task-note';
 import { MistakeList } from '@entities/topic-mistake';
+import { isMixedSet } from '@entities/task';
+import { AttachmentSection } from '@features/attachments';
+import { MixedSetCard, MixedSetSheet, useMixedSet } from '@features/mixed-set';
 import { NoteComposer } from '@features/task-note-add';
+import { PriorityToggle, useTaskPriority } from '@features/task-priority';
 import { TaskTimerCard } from '@features/task-timer';
-import { formatShortDate } from '@shared/lib/date';
+import { formatShortDate, localDateOf } from '@shared/lib/date';
 import { AppText, Card, ErrorState, Screen, Skeleton, makeStyles } from '@shared/ui';
 import { useLocalSearchParams } from 'expo-router';
-import { KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
+import { KeyboardAvoidingView, Platform, Pressable, ScrollView, View } from 'react-native';
 import { useTaskDetail } from '../model/useTaskDetail';
 import { TaskAllocationSection } from './TaskAllocationSection';
 import { TaskEditSection } from './TaskEditSection';
@@ -14,6 +18,8 @@ import { TaskSubtaskSection } from './TaskSubtaskSection';
 export function TaskDetailScreen() {
   const { taskId } = useLocalSearchParams<{ taskId: string }>();
   const detail = useTaskDetail(taskId);
+  const mixedSet = useMixedSet();
+  const priority = useTaskPriority(detail.task);
   const styles = useStyles();
 
   if (detail.error) {
@@ -63,13 +69,37 @@ export function TaskDetailScreen() {
                 {detail.header.accuracyLabel}
               </AppText>
             ) : null}
+            {detail.review ? (
+              <Pressable accessibilityRole="button" onPress={detail.review.onOpen} hitSlop={8} style={styles.reviewLink}>
+                <AppText variant="caption" tone={detail.review.isDue ? 'warning' : 'primary'}>
+                  {detail.review.label} ›
+                </AppText>
+              </Pressable>
+            ) : null}
           </View>
+
+          {detail.task.planReason ? (
+            <Card style={styles.reason}>
+              <AppText variant="label">Neden bu görev?</AppText>
+              <AppText variant="caption" tone="muted">
+                {detail.task.planReason}
+              </AppText>
+            </Card>
+          ) : null}
+
+          {detail.task.status === 'pending' || detail.task.status === 'in_progress' ? (
+            <PriorityToggle priority={priority} />
+          ) : null}
 
           <MistakeList
             mistakes={detail.mistakes}
             onResolve={detail.onResolveMistake}
             resolvingId={detail.resolvingMistakeId}
           />
+
+          {isMixedSet(detail.task) ? <MixedSetCard task={detail.task} controller={mixedSet} /> : null}
+
+          <AttachmentSection taskId={detail.task.id} topicId={detail.task.topic.id} />
 
           <TaskSubtaskSection task={detail.task} />
 
@@ -95,7 +125,7 @@ export function TaskDetailScreen() {
                 <NoteItem
                   key={note.id}
                   note={note}
-                  dateLabel={formatShortDate(note.createdAt.slice(0, 10))}
+                  dateLabel={formatShortDate(localDateOf(note.createdAt))}
                   onDelete={detail.noteForm.onDelete}
                   deleteDisabled={detail.noteForm.isDeleting}
                 />
@@ -104,6 +134,7 @@ export function TaskDetailScreen() {
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
+      <MixedSetSheet controller={mixedSet} />
     </Screen>
   );
 }
@@ -112,5 +143,7 @@ const useStyles = makeStyles(({ spacing }) => ({
   flex: { flex: 1 },
   content: { padding: spacing.lg, gap: spacing.md, paddingBottom: spacing.xxl },
   headerBlock: { gap: spacing.xxs },
+  reviewLink: { alignSelf: 'flex-start', paddingTop: spacing.xs },
+  reason: { gap: spacing.xxs, padding: spacing.md },
   notes: { gap: spacing.sm, marginTop: spacing.lg },
 }));

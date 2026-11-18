@@ -72,6 +72,51 @@ export function ExamForm({ form }: { form: ExamEditorController }) {
         )}
       />
 
+      <View style={styles.group}>
+        <View style={styles.row}>
+          <Controller
+            control={form.control}
+            name="fromWeek"
+            render={({ field }) => (
+              <View style={styles.weekField}>
+                <TextField
+                  label="İlk hafta"
+                  value={field.value}
+                  onChangeText={field.onChange}
+                  onBlur={field.onBlur}
+                  keyboardType="number-pad"
+                  maxLength={2}
+                  placeholder="1"
+                  error={form.errors.fromWeek}
+                />
+              </View>
+            )}
+          />
+          <Controller
+            control={form.control}
+            name="untilWeek"
+            render={({ field }) => (
+              <View style={styles.weekField}>
+                <TextField
+                  label="Son hafta"
+                  value={field.value}
+                  onChangeText={field.onChange}
+                  onBlur={field.onBlur}
+                  keyboardType="number-pad"
+                  maxLength={2}
+                  placeholder="5"
+                  error={form.errors.untilWeek}
+                />
+              </View>
+            )}
+          />
+        </View>
+        <AppText variant="caption" tone="muted">
+          Kapsadığı haftalar (isteğe bağlı): o haftaların konuları sınava bağlanır. Boş bırakırsan konuları sonra sınav
+          ekranından seçersin.
+        </AppText>
+      </View>
+
       <Button label="Sınavı ekle" loading={form.isSaving} onPress={form.onSubmit} />
     </Card>
   );
@@ -82,4 +127,5 @@ const useStyles = makeStyles(({ spacing }) => ({
   group: { gap: spacing.xs },
   row: { flexDirection: 'row', gap: spacing.sm },
   shortcut: { flex: 1, minHeight: 36, paddingHorizontal: spacing.xs },
+  weekField: { flex: 1 },
 }));

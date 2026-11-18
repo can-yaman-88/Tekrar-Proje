@@ -21,8 +21,8 @@ export function WeeklyPlanCard({ autoEnabled, isSaving, onToggleAuto }: WeeklyPl
           <AppText>Otomatik oluştur</AppText>
           <AppText variant="caption" tone="muted">
             {autoEnabled
-              ? 'Pazartesi sabahları plan kendiliğinden üretilir. Senin dokunduğun görevler korunur.'
-              : 'Kapalı. Planı aşağıdan ya da Ayarlar → Dersler üzerinden kendin üretirsin.'}
+              ? 'Pazartesi sabahları plan kendiliğinden üretilir; kalıcı talimatlarına uyar. Dokunduğun görevler korunur, her plan geri alınabilir.'
+              : 'Kapalı. Planı aşağıdan kendin kurarsın; isteğini yazıp önce önizleyebilirsin.'}
           </AppText>
         </View>
         <Switch
@@ -34,6 +34,9 @@ export function WeeklyPlanCard({ autoEnabled, isSaving, onToggleAuto }: WeeklyPl
       </View>
 
       <GeneratePlanButton variant="secondary" />
+      <AppText variant="caption" tone="muted">
+        Plan ekranında bu haftaya ya da gelecek haftaya isteğini yazar, önizler, uygular ve geçmiş planları geri alırsın.
+      </AppText>
     </Card>
   );
 }

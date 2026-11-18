@@ -1,4 +1,5 @@
 import { assertEquals } from 'jsr:@std/assert@1';
+import { EMPTY_DIRECTIVES } from './directives.ts';
 import { planWeek, type PlanExam, type PlanTopic } from './planner.ts';
 
 const MONDAY = '2026-09-21';
@@ -11,6 +12,7 @@ const topic = (id: string, over: Partial<PlanTopic> = {}): PlanTopic => ({
   courseId: 'c1',
   courseLabel: 'ME 201',
   weekNumber: 1,
+  position: 0,
   easeFactor: 2.5,
   repetitions: 2,
   nextReviewOn: null,
@@ -20,6 +22,7 @@ const topic = (id: string, over: Partial<PlanTopic> = {}): PlanTopic => ({
   recentFailures: 0,
   hasAdvancedMaterial: false,
   hasTeacherMaterial: false,
+  hasOpenReview: false,
   ...over,
 });
 
@@ -40,10 +43,10 @@ Deno.test('görevler dersin işlendiği günlere dağıtılır', () => {
     exams: [],
     courseClassDays: { c1: [3, 5] }, // çarşamba, cuma
   });
-  // Konsept ve Feynman aynı oturum: ikisi de çarşamba. Sınav araya girmez,
-  // cumaya kalır — aradan geçen zaman onu hatırlama testi yapar.
+  // Konsept ve Feynman aynı oturum: ikisi de çarşamba. Yer olduğu için sınav da
+  // aynı gün — Feynman'dan önceye düşmedikçe aynı gün de olabilir.
   assertEquals(slots.map((s) => s.step), ['concept_note', 'feynman', 'quiz']);
-  assertEquals(slots.map((s) => s.dueDate), [WEDNESDAY, WEDNESDAY, FRIDAY]);
+  assertEquals(slots.map((s) => s.dueDate), [WEDNESDAY, WEDNESDAY, WEDNESDAY]);
   assertEquals(slots.every((s) => s.dueDate !== MONDAY), true);
 });
 
@@ -116,7 +119,7 @@ Deno.test('vize günü boş bırakılır ama deneme görevi üretilmez', () => {
   assertEquals(slots[0]?.reason, 'exam'); // yaklaşan vize önceliği yükseltir
 });
 
-Deno.test('tekrar zamanı gelen konu Feynman + sınav ikilisi alır', () => {
+Deno.test('tekrar zamanı gelen konu tek bir 5 soruluk tekrar görevi alır', () => {
   const { slots } = planWeek({
     weekStart: MONDAY,
     topics: [
@@ -124,8 +127,53 @@ Deno.test('tekrar zamanı gelen konu Feynman + sınav ikilisi alır', () => {
     ],
     exams: [],
   });
-  assertEquals(slots.map((s) => s.step), ['feynman', 'quiz']);
-  assertEquals(slots[0]?.title.startsWith('Tekrar:'), true);
+  assertEquals(
+    slots.map((s) => [s.type, s.targetCount, s.estimatedMinutes]),
+    [['spaced_review', 5, 15]],
+  );
+  assertEquals(slots[0]?.title, 'Tekrar: Konu a — 5 soru');
+});
+
+Deno.test('bekleyen bir tekrar görevi varken ikincisi planlanmaz', () => {
+  const { slots } = planWeek({
+    weekStart: MONDAY,
+    topics: [
+      topic('a', { completedSteps: ['feynman', 'quiz'], nextReviewOn: MONDAY, hasOpenReview: true }),
+    ],
+    exams: [],
+  });
+  assertEquals(slots.length, 0);
+});
+
+Deno.test('döngüsü bitmemiş konuya tekrar tarihi gelse de tekrar görevi değil döngü adımı verilir', () => {
+  const { slots } = planWeek({
+    weekStart: MONDAY,
+    // Konsept ve Feynman bitti, sınav yapılmadı; takvim yine de bir tarih vermiş.
+    topics: [topic('a', { completedSteps: ['concept_note', 'feynman'], nextReviewOn: MONDAY })],
+    exams: [],
+  });
+  assertEquals(slots.map((s) => [s.type, s.reason]), [['quiz', 'cycle']]);
+});
+
+Deno.test('döngüsü bitmiş konu, tekrar günü gelmeden konsept sayfasını geri almaz', () => {
+  const { slots } = planWeek({
+    weekStart: MONDAY,
+    // Feynman ve sınav bitti, konsept sayfası hiç yapılmadı; tekrar ileride.
+    topics: [topic('a', { completedSteps: ['feynman', 'quiz'], nextReviewOn: '2026-10-10' })],
+    exams: [],
+    dailyCapacityMinutes: 400,
+  });
+  assertEquals(slots.length, 0);
+});
+
+Deno.test('döngüsü bitmiş konuya yalnızca söz verilen zor sorular kalır', () => {
+  const { slots } = planWeek({
+    weekStart: MONDAY,
+    topics: [topic('a', { completedSteps: ['feynman', 'quiz'], hasAdvancedMaterial: true })],
+    exams: [],
+    dailyCapacityMinutes: 400,
+  });
+  assertEquals(slots.map((s) => s.step), ['advanced_problems']);
 });
 
 Deno.test('açık görevi olan adım ikinci kez planlanmaz', () => {
@@ -161,7 +209,9 @@ Deno.test('gün bazlı kapasite kullanılır: yoğun güne az, boş güne çok i
   const minutesOn = (date: string) =>
     slots.filter((s) => s.dueDate === date).reduce((sum, s) => sum + s.estimatedMinutes, 0);
   assertEquals(minutesOn(MONDAY) <= 30, true);
-  assertEquals(minutesOn('2026-09-26') <= 60, true); // cuma
+  assertEquals(minutesOn(FRIDAY) <= 60, true);
+  // Cumartesi (26 Eylül) boş gün: en çok iş oraya düşer.
+  assertEquals(minutesOn('2026-09-26') > 60, true);
 });
 
 Deno.test('ödev haftanın kapasitesinden önce pay alır', () => {
@@ -171,6 +221,7 @@ Deno.test('ödev haftanın kapasitesinden önce pay alır', () => {
     courseId,
     courseLabel: 'ME201',
     weekNumber: 1,
+    position: 0,
     easeFactor: 2.5,
     repetitions: 0,
     nextReviewOn: null,
@@ -180,6 +231,7 @@ Deno.test('ödev haftanın kapasitesinden önce pay alır', () => {
     recentFailures: 0,
     hasAdvancedMaterial: false,
     hasTeacherMaterial: false,
+    hasOpenReview: false,
   });
 
   const input = {
@@ -215,6 +267,7 @@ Deno.test('kapasite dolduğunda ödev döngü adımlarını haftaya sığmaz hal
     courseId: 'c1',
     courseLabel: 'ME201',
     weekNumber: 1,
+    position: 0,
     easeFactor: 2.5,
     repetitions: 0,
     nextReviewOn: null,
@@ -224,6 +277,7 @@ Deno.test('kapasite dolduğunda ödev döngü adımlarını haftaya sığmaz hal
     recentFailures: 0,
     hasAdvancedMaterial: false,
     hasTeacherMaterial: false,
+    hasOpenReview: false,
   });
 
   const input = {
@@ -246,12 +300,26 @@ Deno.test('kapasite dolduğunda ödev döngü adımlarını haftaya sığmaz hal
   );
 });
 
-Deno.test('konsept ve Feynman aynı güne, sınav kesinlikle sonraki güne düşer', () => {
+Deno.test('konsept ve Feynman aynı güne; yer varsa sınav da aynı güne düşer', () => {
   const { slots } = planWeek({
     weekStart: MONDAY,
     topics: [topic('a')],
     exams: [],
     dailyCapacityMinutes: 400,
+  });
+
+  const dayOf = (step: string) => slots.find((s) => s.step === step)?.dueDate;
+  assertEquals(dayOf('concept_note'), dayOf('feynman'));
+  assertEquals(dayOf('quiz'), dayOf('feynman'));
+});
+
+Deno.test('sınav Feynman gününe sığmazsa sonraki bir güne gider, asla önceye değil', () => {
+  const { slots } = planWeek({
+    weekStart: MONDAY,
+    topics: [topic('a')],
+    exams: [],
+    // Konsept + Feynman 55 dakika: 60 dakikalık günde 25 dakikalık sınava yer kalmaz.
+    dailyCapacityMinutes: 60,
   });
 
   const dayOf = (step: string) => slots.find((s) => s.step === step)?.dueDate;
@@ -271,4 +339,306 @@ Deno.test('ikisi bir güne sığmazsa ayrılır ve bu bildirilir', () => {
   const dayOf = (step: string) => slots.find((s) => s.step === step)?.dueDate;
   assertEquals(dayOf('concept_note') === dayOf('feynman'), false);
   assertEquals(notes.some((n) => n.includes('aynı güne sığmadı')), true);
+});
+
+Deno.test('kapalı güne hiç iş düşmez — kapasitesi sıfır olsa bile yarım saate yuvarlanmaz', () => {
+  const { slots } = planWeek({
+    weekStart: MONDAY,
+    topics: ['a', 'b', 'c', 'd'].map((id) => topic(id)),
+    exams: [],
+    capacityByWeekday: { 1: 60, 2: 60, 3: 60, 4: 60, 5: 60, 6: 60, 7: 0 },
+    blockedWeekdays: [7],
+  });
+  const SUNDAY = '2026-09-27';
+  assertEquals(slots.length > 0, true);
+  assertEquals(slots.some((s) => s.dueDate === SUNDAY), false);
+});
+
+Deno.test('tekrar, vadesi gelmeden önceki bir güne konmaz', () => {
+  const THURSDAY = '2026-09-24';
+  const { slots } = planWeek({
+    weekStart: MONDAY,
+    topics: [topic('a', { completedSteps: ['concept_note', 'quiz', 'feynman'], nextReviewOn: THURSDAY })],
+    exams: [],
+    dailyCapacityMinutes: 400,
+  });
+  assertEquals(slots.map((s) => [s.type, s.dueDate >= THURSDAY]), [['spaced_review', true]]);
+});
+
+Deno.test('öğrenilmiş bütçeden ders saati ikinci kez düşülmez', () => {
+  const mondaySteps = (source: 'learned' | 'default') =>
+    planWeek({
+      weekStart: MONDAY,
+      topics: [topic('a')],
+      exams: [],
+      courseClassDays: { c1: [1] },
+      // Pazartesi 6 saat ders; öğrenci pazartesileri gerçekten 100 dakika çalışıyor.
+      classLoad: { 1: 360 },
+      capacityByWeekday: { 1: 100, 2: 100, 3: 100, 4: 100, 5: 100, 6: 100, 7: 100 },
+      capacitySources: { 1: source, 2: source, 3: source, 4: source, 5: source, 6: source, 7: source },
+    })
+      .slots.filter((s) => s.dueDate === MONDAY)
+      .map((s) => s.step);
+
+  // Ölçülmüş 100 dakika: konsept + Feynman (55) ve sınav (25) pazartesiye sığar.
+  assertEquals(mondaySteps('learned'), ['concept_note', 'feynman', 'quiz']);
+  // Tahmini bütçede 6 saatlik ders günü 60 dakikalık tabana iner: sınav başka güne kayar.
+  assertEquals(mondaySteps('default'), ['concept_note', 'feynman']);
+});
+
+Deno.test('henüz işlenmemiş haftanın konusu plana girmez, işlenmiş olan girer', () => {
+  // Dönem 14 Eylül'de başladı: 21 Eylül haftası 2. hafta.
+  const { slots, notes } = planWeek({
+    weekStart: MONDAY,
+    topics: [topic('w2', { weekNumber: 2 }), topic('w5', { weekNumber: 5 })],
+    exams: [],
+    termStartByCourse: { c1: '2026-09-14' },
+    dailyCapacityMinutes: 400,
+  });
+  assertEquals([...new Set(slots.map((s) => s.topicId))], ['w2']);
+  assertEquals(notes.some((note) => note.includes('henüz işlenmediği')), true);
+});
+
+Deno.test('ileri haftanın konusuna öğrenci zaten başladıysa geri tutulmaz', () => {
+  const { slots } = planWeek({
+    weekStart: MONDAY,
+    topics: [topic('w5', { weekNumber: 5, completedSteps: ['concept_note'] })],
+    exams: [],
+    termStartByCourse: { c1: '2026-09-14' },
+    dailyCapacityMinutes: 400,
+  });
+  assertEquals(slots.length > 0, true);
+});
+
+Deno.test('bu hafta işlenecek konu dersin ilk gününden önceye konmaz', () => {
+  const { slots } = planWeek({
+    weekStart: MONDAY,
+    topics: [topic('w2', { weekNumber: 2 })],
+    exams: [],
+    courseClassDays: { c1: [3] }, // çarşamba
+    termStartByCourse: { c1: '2026-09-14' },
+    dailyCapacityMinutes: 400,
+  });
+  assertEquals(slots.every((s) => s.dueDate >= WEDNESDAY), true);
+});
+// ---------------------------------------------------------------------------
+// Öğrenme görevi: konsept + Feynman tek görev
+// ---------------------------------------------------------------------------
+Deno.test('konsept ve Feynman aynı öğrenme görevinin adımları olur', () => {
+  const { slots } = planWeek({ weekStart: MONDAY, topics: [topic('a')], exams: [] });
+
+  const keyOf = (step: string) => slots.find((s) => s.step === step)?.learningGroupKey ?? null;
+  assertEquals(keyOf('concept_note'), keyOf('feynman'));
+  assertEquals(keyOf('concept_note') === null, false);
+  // Sınav kendi başına bir görev: öğrenme görevine girmez.
+  assertEquals(keyOf('quiz'), null);
+});
+
+Deno.test('çift ayrı günlere düşse bile tek öğrenme görevi kalır', () => {
+  const { slots, notes } = planWeek({
+    weekStart: MONDAY,
+    topics: [topic('a')],
+    exams: [],
+    // İkisini bir arada tutamayacak kadar dar günler.
+    capacityByWeekday: { 1: 30, 2: 30, 3: 30, 4: 30, 5: 30, 6: 30, 7: 30 },
+  });
+
+  const concept = slots.find((s) => s.step === 'concept_note');
+  const feynman = slots.find((s) => s.step === 'feynman');
+  assertEquals(concept?.learningGroupKey === null, false);
+  assertEquals(concept?.learningGroupKey, feynman?.learningGroupKey);
+  assertEquals(concept?.dueDate === feynman?.dueDate, false);
+  assertEquals(notes.some((note) => note.includes('aynı güne sığmadı')), true);
+});
+
+Deno.test('tekrar turunda öğrenme görevi açılmaz', () => {
+  const { slots } = planWeek({
+    weekStart: MONDAY,
+    topics: [topic('a', { completedSteps: ['concept_note', 'feynman', 'quiz'], nextReviewOn: MONDAY })],
+    exams: [],
+  });
+
+  assertEquals(slots.map((s) => s.type), ['spaced_review']);
+  assertEquals(slots.every((s) => s.learningGroupKey === null), true);
+});
+
+Deno.test('eşit puanda konu seçimi izlence sırasıyla yapılır, alfabeyle değil', () => {
+  const { slots } = planWeek({
+    weekStart: MONDAY,
+    topics: [
+      // Alfabetik sırada önde, izlencede geride.
+      topic('capacitance', { title: 'Capacitance and dielectrics', weekNumber: 6, repetitions: 0, lastReviewedAt: null }),
+      topic('charge', { title: 'Electric charge', weekNumber: 2, repetitions: 0, lastReviewedAt: null }),
+      topic('gauss', { title: 'Gauss law', weekNumber: 2, position: 1, repetitions: 0, lastReviewedAt: null }),
+    ],
+    exams: [],
+    // Tam döngünün sığdığı tek gün pazartesi: kim alır? Diğer günlerde tek adımlık yer var.
+    capacityByWeekday: { 1: 80, 2: 30, 3: 30, 4: 30, 5: 30, 6: 30, 7: 30 },
+  });
+
+  // İzlencede ilk olan (2. hafta, ilk konu) pazartesiyi alır; alfabede önde
+  // olan 6. hafta konusu en sona, artan yere kalır.
+  assertEquals([...new Set(slots.filter((s) => s.dueDate === MONDAY).map((s) => s.topicId))], ['charge']);
+  const firstDay = (id: string) => slots.filter((s) => s.topicId === id).map((s) => s.dueDate).sort()[0] ?? '';
+  assertEquals(firstDay('charge') < firstDay('gauss') && firstDay('gauss') < firstDay('capacitance'), true);
+});
+
+Deno.test('ders dolu gün bile bir konsept + Feynman oturumu kadar yer tutar', () => {
+  const { slots } = planWeek({
+    weekStart: MONDAY,
+    topics: [topic('a', { repetitions: 0, lastReviewedAt: null })],
+    exams: [],
+    courseClassDays: { c1: [3] },
+    // Çarşamba 440 dakika ders: bütçenin yarısından fazlası gider.
+    classLoad: { 3: 440 },
+    capacityByWeekday: { 1: 150, 2: 150, 3: 150, 4: 150, 5: 150, 6: 150, 7: 150 },
+  });
+
+  const dayOf = (step: string) => slots.find((s) => s.step === step)?.dueDate;
+  // 30 dakikalık tabanla oturum çarşambaya sığmazdı; 60 ile ikisi birlikte orada.
+  assertEquals([dayOf('concept_note'), dayOf('feynman')], [WEDNESDAY, WEDNESDAY]);
+});
+
+Deno.test('taban, günün kendi bütçesini aşmaz: kapalı gün kapalı kalır', () => {
+  const { slots } = planWeek({
+    weekStart: MONDAY,
+    topics: [topic('a', { repetitions: 0, lastReviewedAt: null })],
+    exams: [],
+    classLoad: { 1: 300 },
+    // Pazartesi öğrencinin kapattığı gün: bütçesi sıfır.
+    capacityByWeekday: { 1: 0, 2: 150, 3: 150, 4: 150, 5: 150, 6: 150, 7: 150 },
+  });
+
+  assertEquals(slots.some((s) => s.dueDate === MONDAY), false);
+});
+
+Deno.test('hafta ortasında yapılan plan geçmiş günlere iş koymaz', () => {
+  const { slots } = planWeek({
+    weekStart: MONDAY,
+    today: WEDNESDAY,
+    topics: [topic('a', { repetitions: 0, lastReviewedAt: null }), topic('b', { repetitions: 0, lastReviewedAt: null })],
+    exams: [],
+    dailyCapacityMinutes: 400,
+  });
+
+  assertEquals(slots.length > 0, true);
+  assertEquals(slots.every((s) => s.dueDate >= WEDNESDAY), true);
+});
+
+Deno.test('haftanın günü kalmadıysa plan boş döner ve nedenini söyler', () => {
+  const { slots, notes } = planWeek({
+    weekStart: MONDAY,
+    today: '2026-09-28',
+    topics: [topic('a', { repetitions: 0, lastReviewedAt: null })],
+    exams: [],
+  });
+
+  assertEquals([slots, notes], [[], ['Bu haftanın planlanacak günü kalmadı.']]);
+});
+
+Deno.test('vizesi yaklaşan ders on konunun hepsini alamaz: her ders sırasını alır', () => {
+  const course = (courseId: string, courseLabel: string) => (id: string, over: Partial<PlanTopic> = {}) =>
+    topic(id, { courseId, courseLabel, repetitions: 0, lastReviewedAt: null, ...over });
+  const math = course('math', 'MATH 212');
+  const chem = course('chem', 'CHEM-111');
+  const eng = course('eng', 'ENG 102');
+  const halfDone = { completedSteps: ['concept_note', 'feynman'] as const };
+
+  const { slots } = planWeek({
+    weekStart: MONDAY,
+    topics: [
+      // Yarım kalmış dört konu ve sekiz yeni konu: hepsi CHEM ve ENG'in her konusundan yüksek puanlı.
+      ...['m1', 'm2', 'm3', 'm4'].map((id) => math(id, halfDone)),
+      ...['m5', 'm6', 'm7', 'm8', 'm9', 'm10', 'm11', 'm12'].map((id) => math(id)),
+      chem('c1'),
+      chem('c2', { position: 1 }),
+      chem('c3', { position: 2 }),
+      eng('e1'),
+      eng('e2', { position: 1 }),
+      eng('e3', { position: 2 }),
+    ],
+    // Vize üç hafta sonra: baskı var ama bu haftayı tek başına doldurmaya yetmez.
+    exams: [exam({ courseId: 'math', examDate: '2026-10-11' })],
+  });
+
+  const topicsOf = (courseId: string) => new Set(slots.filter((s) => s.courseId === courseId).map((s) => s.topicId));
+  assertEquals([topicsOf('math').size, topicsOf('chem').size, topicsOf('eng').size], [4, 3, 3]);
+  // Turun içinde acil olan önce seçer: haftanın ilk işi yine vizesi olan dersin.
+  assertEquals(slots[0]?.courseId, 'math');
+});
+
+Deno.test('kapasite dar olsa da ilk ders haftanın tüm vaktini yemez', () => {
+  const course = (courseId: string) => (id: string, over: Partial<PlanTopic> = {}) =>
+    topic(id, { courseId, repetitions: 0, lastReviewedAt: null, ...over });
+  const math = course('math');
+  const chem = course('chem');
+  const eng = course('eng');
+  const halfDone = { completedSteps: ['concept_note', 'feynman'] as const };
+
+  const { slots } = planWeek({
+    weekStart: MONDAY,
+    topics: [
+      ...['m1', 'm2', 'm3'].map((id) => math(id, halfDone)),
+      ...['m4', 'm5', 'm6'].map((id) => math(id)),
+      chem('c1'),
+      eng('e1'),
+    ],
+    exams: [exam({ courseId: 'math', examDate: '2026-10-11' })],
+    // Az tamamlanmış görevden öğrenilmiş, kısa günler.
+    capacityByWeekday: { 1: 40, 2: 40, 3: 40, 4: 40, 5: 40, 6: 40, 7: 40 },
+  });
+
+  const courses = new Set(slots.map((s) => s.courseId));
+  assertEquals([courses.has('math'), courses.has('chem'), courses.has('eng')], [true, true, true]);
+});
+
+Deno.test('hafta her dersin tam turuna yetmezse önce her ders oturumunu alır, sınav bekler', () => {
+  const courses = ['c1', 'c2', 'c3', 'c4', 'c5', 'c6'];
+  const { slots, notes } = planWeek({
+    weekStart: MONDAY,
+    topics: courses.map((courseId) => topic(`${courseId}-t1`, { courseId, repetitions: 0, lastReviewedAt: null })),
+    exams: [],
+    // Günde bir saat: altı tam tur (6 × 80 dk) sığmaz, altı oturum (6 × 55 dk) sığar.
+    capacityByWeekday: { 1: 60, 2: 60, 3: 60, 4: 60, 5: 60, 6: 60, 7: 60 },
+  });
+
+  const sat = (step: string) => new Set(slots.filter((s) => s.step === step).map((s) => s.courseId));
+  assertEquals([sat('concept_note').size, sat('feynman').size], [6, 6]);
+  // Sığmayan sınavlar gelecek haftaya kalır ve bu söylenir.
+  assertEquals(sat('quiz').size < 6, true);
+  assertEquals(notes.some((n) => n.includes('gelecek haftaya')), true);
+});
+
+Deno.test('MAS derin işi günün akademik bütçesinden düşer ve açıkça söylenir', () => {
+  const input = {
+    weekStart: MONDAY,
+    topics: [topic('a'), topic('b'), topic('c'), topic('d')],
+    exams: [],
+    capacityByWeekday: { 1: 120, 2: 120, 3: 120, 4: 120, 5: 120, 6: 120, 7: 120 },
+  };
+  const minutesOn = (result: ReturnType<typeof planWeek>, date: string) =>
+    result.slots.filter((s) => s.dueDate === date).reduce((sum, s) => sum + s.estimatedMinutes, 0);
+
+  const plain = planWeek(input);
+  // Perşembe 24 Eylül: yan projeye 90 dk ayrılmış, akademik iş için 30 dk kalır.
+  const narrowed = planWeek({ ...input, sideReservedByDate: { '2026-09-24': 90 } });
+
+  assertEquals(minutesOn(narrowed, '2026-09-24') <= 30, true);
+  assertEquals(minutesOn(narrowed, '2026-09-24') <= minutesOn(plain, '2026-09-24'), true);
+  assertEquals(narrowed.notes.includes('Perşembe: MAS proje görevleri nedeniyle 90 dk ayrıldı.'), true);
+  assertEquals(plain.notes.some((note) => note.includes('MAS')), false);
+});
+
+Deno.test('öğrencinin o gün için verdiği süre MAS ayrımıyla küçülmez', () => {
+  const { slots, notes } = planWeek({
+    weekStart: MONDAY,
+    topics: [topic('a'), topic('b')],
+    exams: [],
+    capacityByWeekday: { 1: 120, 2: 120, 3: 120, 4: 120, 5: 120, 6: 120, 7: 120 },
+    // "Perşembe 120 dk çalışacağım": akademik süre olarak alınır.
+    directives: { ...EMPTY_DIRECTIVES, dayBudgets: [{ weekday: 4, minutes: 120, scale: null }] },
+    sideReservedByDate: { '2026-09-24': 90 },
+  });
+  assertEquals(notes.some((note) => note.includes('MAS')), false);
+  assertEquals(slots.length > 0, true);
 });

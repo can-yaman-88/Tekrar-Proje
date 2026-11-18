@@ -44,8 +44,8 @@ export function BacklogScreenContent({ backlog }: { backlog: BacklogController }
           {backlog.count} görev {backlog.cutoffDays} günden eski
         </AppText>
         <AppText variant="caption" tone="muted">
-          Bunlar bugünün planı değil, geçmişin borcu. Hâlâ gerekli olanları önümüzdeki {backlog.spreadDays} güne
-          dağıt, gerekmeyenleri kapat — ikisi de dürüst cevap, listede durmaları değil.
+          Bunlar bugünün planı değil, geçmişin borcu. Artık gerekmeyenleri seçip kapat; listede durmaları bir
+          cevap değil.
         </AppText>
         <View style={styles.selectRow}>
           <Pressable accessibilityRole="button" onPress={backlog.onSelectAll} hitSlop={8}>
@@ -92,15 +92,7 @@ export function BacklogScreenContent({ backlog }: { backlog: BacklogController }
 
       <View style={styles.actions}>
         <Button
-          label={`Bu ${backlog.spreadDays} güne dağıt`}
-          loading={backlog.isBusy}
-          disabled={backlog.selectedCount === 0}
-          onPress={backlog.onSpread}
-          style={styles.action}
-        />
-        <Button
           label="Kapat"
-          variant="secondary"
           loading={backlog.isBusy}
           disabled={backlog.selectedCount === 0}
           onPress={backlog.onClose}

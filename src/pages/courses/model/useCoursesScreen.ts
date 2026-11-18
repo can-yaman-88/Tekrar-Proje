@@ -69,6 +69,7 @@ export function useCoursesScreen() {
       onRetry: upload.retry,
       canRetry: upload.canRetry,
       warnings: upload.result?.warnings ?? [],
+      outOfCycleTopics: upload.result?.outOfCycleTopics ?? [],
       onDismissWarnings: upload.reset,
     },
   };

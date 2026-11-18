@@ -1,0 +1,24 @@
+# systemd servisi: sync.py makine açıldığında başlasın, çökerse yeniden başlasın.
+#
+#   sudo cp tekrar-otomasyon.service /etc/systemd/system/
+#   (WorkingDirectory ve ExecStart yollarını kendi klasörüne göre düzelt; ExecStart klasördeki venv'i kullanır)
+#   sudo systemctl daemon-reload && sudo systemctl enable --now tekrar-otomasyon
+#   journalctl -u tekrar-otomasyon -f        # canlı log (site Loglar sekmesinde de görünür)
+[Unit]
+Description=Tekrar Not otomasyonu (sync.py)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=/root/automation
+ExecStart=/root/automation/venv/bin/python /root/automation/sync.py
+Environment=PYTHONUNBUFFERED=1
+Restart=on-failure
+RestartSec=15
+# Çalışan iş bitince kapanır (bir sınav birkaç dakika sürebilir); ikinci sinyalde hemen kapanır.
+KillSignal=SIGTERM
+TimeoutStopSec=900
+
+[Install]
+WantedBy=multi-user.target

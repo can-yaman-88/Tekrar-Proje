@@ -15,18 +15,18 @@ Deno.test('normalises topics: trims, de-duplicates, positions within a week', ()
   const { payload, warnings } = mapSyllabus(
     extraction({
       topics: [
-        { title: '  First   law  ', weekNumber: 4 },
-        { title: 'FIRST LAW', weekNumber: 4 },
-        { title: 'Entropy', weekNumber: 4 },
-        { title: 'Carnot cycle', weekNumber: 99 },
+        { title: '  First   law  ', weekNumber: 4, isStudyContent: true },
+        { title: 'FIRST LAW', weekNumber: 4, isStudyContent: true },
+        { title: 'Entropy', weekNumber: 4, isStudyContent: true },
+        { title: 'Carnot cycle', weekNumber: 99, isStudyContent: true },
       ],
     }),
     TODAY,
   );
   assertEquals(payload?.topics, [
-    { title: 'First law', week_number: 4, position: 0 },
-    { title: 'Entropy', week_number: 4, position: 1 },
-    { title: 'Carnot cycle', week_number: null, position: 0 },
+    { title: 'First law', week_number: 4, position: 0, in_study_cycle: true },
+    { title: 'Entropy', week_number: 4, position: 1, in_study_cycle: true },
+    { title: 'Carnot cycle', week_number: null, position: 0, in_study_cycle: true },
   ]);
   assertEquals(warnings.includes('1 tekrar eden konu atlandı.'), true);
 });
@@ -108,4 +108,35 @@ Deno.test('hiç sınav tarihi çıkmazsa elle girme önerilir', () => {
     TODAY,
   );
   assertEquals(warnings.some((w) => w.includes('elle ekleyebilirsin')), true);
+});
+
+Deno.test('içeriksiz haftalar döngü dışı başlar: modelin kararı, bariz başlıklarla birlikte', () => {
+  const { payload } = mapSyllabus(
+    extraction({
+      topics: [
+        { title: 'Dersin tanıtımı', weekNumber: 1, isStudyContent: true },
+        { title: 'Introduction to Thermodynamics', weekNumber: 1, isStudyContent: true },
+        { title: 'Giriş: temel kavramlar', weekNumber: 2, isStudyContent: true },
+        { title: 'Ara Sınav', weekNumber: 8, isStudyContent: true },
+        { title: 'MIDTERM EXAM 1', weekNumber: 8, isStudyContent: true },
+        { title: '29 Ekim Cumhuriyet Bayramı', weekNumber: 5, isStudyContent: true },
+        { title: 'Proje sunumları', weekNumber: 14, isStudyContent: false },
+        { title: 'Entropy', weekNumber: 4, isStudyContent: true },
+      ],
+    }),
+    TODAY,
+  );
+  assertEquals(
+    payload?.topics.map((t) => [t.title, t.in_study_cycle]),
+    [
+      ['Dersin tanıtımı', false],
+      ['Introduction to Thermodynamics', true],
+      ['Giriş: temel kavramlar', true],
+      ['Ara Sınav', false],
+      ['MIDTERM EXAM 1', false],
+      ['29 Ekim Cumhuriyet Bayramı', false],
+      ['Proje sunumları', false],
+      ['Entropy', true],
+    ],
+  );
 });

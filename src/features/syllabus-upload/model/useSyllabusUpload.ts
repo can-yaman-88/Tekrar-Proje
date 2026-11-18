@@ -60,7 +60,12 @@ export function useSyllabusUpload() {
         queryClient.invalidateQueries({ queryKey: examKeys.all }),
         queryClient.invalidateQueries({ queryKey: syllabusKeys.all }),
       ]);
-      showToast(`${result.courseName}: ${result.topicsAdded} konu, ${result.examsAdded} sınav eklendi.`, 'success');
+      const outOfCycle = result.outOfCycleTopics.length;
+      showToast(
+        `${result.courseName}: ${result.topicsAdded} konu, ${result.examsAdded} sınav eklendi.` +
+          (outOfCycle > 0 ? ` ${outOfCycle} konu döngü dışı başladı.` : ''),
+        'success',
+      );
     },
     onError: (error) => {
       // The stored row keeps its own message; the toast is for the moment.

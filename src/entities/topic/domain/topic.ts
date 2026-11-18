@@ -7,10 +7,17 @@ export interface Topic {
   weekNumber: number | null;
   easeFactor: number;
   repetitions: number;
+  /** Days between the last counted review and the next one. */
+  intervalDays: number;
   nextReviewOn: IsoDate | null;
   lastReviewedAt: string | null;
   /** Only the student sets this; the planner refuses advanced work without it. */
   hasAdvancedMaterial: boolean;
+  /**
+   * False for a syllabus row with nothing to study ("Dersin tanıtımı"): no
+   * plan work, no reviews, not counted in progress.
+   */
+  inStudyCycle: boolean;
   /** Rollups over this topic's tasks. */
   openTasks: number;
   failedTasks: number;

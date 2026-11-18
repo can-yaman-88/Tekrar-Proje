@@ -14,6 +14,12 @@ export const SyllabusIngestResponseSchema = z.object({
   courseId: z.uuid(),
   courseName: z.string(),
   topicsAdded: z.number().int(),
+  /**
+   * Titles of the topics just added that start outside the study loop
+   * (course introduction, exam week…). Defaults to empty so an app newer than
+   * its backend still reads the answer.
+   */
+  outOfCycleTopics: z.array(z.string()).default([]),
   examsAdded: z.number().int(),
   /** Things the parser dropped or could not read — shown to the user. */
   warnings: z.array(z.string()),
@@ -40,6 +46,13 @@ export const SyllabusExtractionSchema = z.object({
       z.object({
         title: z.string().describe('One week-by-week topic, e.g. "Carnot cycle and entropy".'),
         weekNumber: z.number().int().nullable().describe('Week number in the schedule, else null.'),
+        isStudyContent: z
+          .boolean()
+          .describe(
+            'false only for rows with no subject matter to study: course introduction or syllabus overview, ' +
+              'exam weeks, holidays, project presentations, general review sessions. true otherwise, ' +
+              'and true when unsure.',
+          ),
       }),
     )
     .describe('Week-by-week schedule, in document order.'),

@@ -1,0 +1,81 @@
+import { AuthForm, useAuthForm } from '@features/auth';
+import { SkinToggleButton, ThemeToggleButton } from '@features/theme-switch';
+import { useDocumentTitle } from '@shared/lib/router';
+import { Logo } from '@shared/ui';
+import { BookOpenCheck, CalendarRange, MessageSquareText, type LucideIcon } from 'lucide-react';
+
+const HIGHLIGHTS: { icon: LucideIcon; title: string; text: string }[] = [
+  {
+    icon: BookOpenCheck,
+    title: 'İzlenceden plana',
+    text: 'Derslerin, haftalık konuların ve sınav tarihlerin izlence PDF’inden çıkar.',
+  },
+  {
+    icon: CalendarRange,
+    title: 'Haftana göre bir plan',
+    text: 'Kapasitene, ders programına ve yaklaşan sınavlara göre görevler.',
+  },
+  {
+    icon: MessageSquareText,
+    title: 'Akşam iki cümle yeter',
+    text: 'Gününü yaz; ne yaptığını anlayıp planı ve tekrar takvimini günceller.',
+  },
+];
+
+export function SignInPage() {
+  const form = useAuthForm();
+  useDocumentTitle(form.mode === 'signIn' ? 'Giriş yap' : 'Hesap oluştur');
+
+  return (
+    <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
+      <aside className="relative hidden overflow-hidden border-r border-border bg-surface lg:flex lg:flex-col lg:justify-between lg:p-12 xl:p-16">
+        <div
+          aria-hidden
+          className="pointer-events-none absolute -top-40 -left-40 size-[34rem] rounded-full bg-primary-muted opacity-70 blur-3xl"
+        />
+        <Logo className="relative" />
+        <div className="relative max-w-lg space-y-10">
+          <div className="space-y-3">
+            <h1 className="text-4xl leading-tight font-semibold tracking-tight text-fg">
+              Daha çok çöz,
+              <br />
+              daha az unut.
+            </h1>
+            <p className="text-base text-fg-muted">
+              Mühendislik öğrencileri için, gününe göre kendini güncelleyen bir çalışma planı.
+            </p>
+          </div>
+          <ul className="space-y-5">
+            {HIGHLIGHTS.map(({ icon: Icon, title, text }) => (
+              <li key={title} className="flex gap-4">
+                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-muted text-primary">
+                  <Icon className="size-5" aria-hidden />
+                </span>
+                <div>
+                  <p className="font-medium text-fg">{title}</p>
+                  <p className="text-sm text-fg-muted">{text}</p>
+                </div>
+              </li>
+            ))}
+          </ul>
+        </div>
+        <p className="relative text-xs text-fg-subtle">Telefondaki Tekrar uygulamasıyla aynı hesap ve aynı veriler.</p>
+      </aside>
+
+      <main className="flex flex-col">
+        <div className="flex items-center justify-between p-4 sm:p-6">
+          <Logo className="lg:invisible" />
+          <div className="flex items-center gap-1">
+            <SkinToggleButton />
+            <ThemeToggleButton />
+          </div>
+        </div>
+        <div className="flex flex-1 items-center justify-center px-4 pb-16 sm:px-6">
+          <div className="w-full max-w-sm">
+            <AuthForm form={form} />
+          </div>
+        </div>
+      </main>
+    </div>
+  );
+}

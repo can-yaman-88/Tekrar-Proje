@@ -1,36 +1,39 @@
-// POST /functions/v1/generate-weekly-plan  { weekStart?, userId? }
+// POST /functions/v1/generate-weekly-plan
+//   { action: 'preview', weekStart?, today?, request?, day?, mode? }  → a plan, nothing written
+//   { action: 'apply', runId }                                → the preview, written
+//   { action: 'generate', weekStart?, today?, userId? }        → both (the Monday job)
 //
 // 1. Authenticate (a student's JWT, or the service key for the cron job).
-// 2. Score every topic: exam proximity, spaced-repetition due dates, recent
-//    failures, never-studied — all in deterministic code.
-// 3. Lay the chosen work out across the week within a daily time budget.
-// 4. Ask the LLM only to phrase each slot; fall back to templates if it fails.
-// 5. Replace this week's untouched generated tasks in one transaction.
+// 2. Plan the week as a preview (preview.ts): the student's words read into
+//    planner settings, every topic scored and laid out in deterministic code,
+//    the slots phrased, the plan recorded as a run.
+// 3. A run is a preview until applied, and once applied, everything it
+//    replaced is kept so it can be undone.
 import {
-  PlanPhrasingSchema,
   WeeklyPlanRequestSchema,
+  type WeeklyPlanApplyResponse,
   type WeeklyPlanResponse,
 } from '../_shared/contracts/weekly-plan.contract.ts';
-import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
-import { addDays } from '../_shared/domain/dates.ts';
 import { getEnv } from '../_shared/env.ts';
-import { errorMessage, HttpError } from '../_shared/errors.ts';
+import { HttpError } from '../_shared/errors.ts';
 import { createHandler, jsonResponse, readJson } from '../_shared/http.ts';
-import { createLlmProvider } from '../_shared/llm/index.ts';
-import { readUserLlmSettings, type UserLlmSettings } from '../_shared/user-model.ts';
+import { readUserLlmSettings } from '../_shared/user-model.ts';
+import { enforceRateLimit } from '../_shared/rate-limit.ts';
 import { authenticate, createServiceClient } from '../_shared/supabase.ts';
-import { fallbackCopy, planWeek, type PlanSlot } from './planner.ts';
-import { buildUserPrompt, SYSTEM_PROMPT } from './prompt.ts';
+import { previewWeek } from './preview.ts';
 import { WeeklyPlanRepository } from './repository.ts';
 
-/** Monday of the week containing `date`. */
-function weekStartOf(date: IsoDate): IsoDate {
-  const weekday = new Date(`${date}T00:00:00Z`).getUTCDay(); // 0 = Sunday
-  return addDays(date, -((weekday + 6) % 7));
-}
+/**
+ * The whole request's budget for the model. Reading the request and phrasing
+ * the plan are two answers in a row; together they must stay inside the app's
+ * own wait (FUNCTION_TIMEOUT_MS: 140 s, 120 s on phones with an older build),
+ * or the student gets a dropped request instead of a plan.
+ */
+const MODEL_BUDGET_MS = 100_000;
 
 Deno.serve(
-  createHandler('generate-weekly-plan', async (req, { log }) => {
+  createHandler('generate-weekly-plan', async (req, { log, identify }) => {
+    const startedAt = Date.now();
     const env = getEnv();
     const service = createServiceClient(env);
     const body = WeeklyPlanRequestSchema.parse(await readJson(req));
@@ -39,93 +42,52 @@ Deno.serve(
     const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '');
     const isCron = token === env.SUPABASE_SERVICE_ROLE_KEY;
     if (isCron && !body.userId) throw new HttpError('bad_request', 'userId is required for service-role calls.');
+    if (isCron && body.action !== 'generate') throw new HttpError('bad_request', 'The Monday job only generates.');
     const userId = isCron && body.userId ? body.userId : (await authenticate(req, env, service)).userId;
+    identify(userId);
 
-    const weekStart = weekStartOf(body.weekStart ?? new Date().toISOString().slice(0, 10));
     const repo = new WeeklyPlanRepository(service, userId);
-    const context = await repo.loadContext(weekStart, addDays(weekStart, 6));
 
-    const { weekEnd, slots, notes } = planWeek({
-      weekStart,
-      topics: context.topics,
-      exams: context.exams,
-      commitments: context.commitments,
-      classLoad: context.classLoad,
-      courseClassDays: context.courseClassDays,
-      capacityByWeekday: context.capacity.minutesByWeekday,
-    });
-    log.info('planned', { userId, weekStart, slots: slots.length, topics: context.topics.length });
-
-    if (slots.length === 0) {
-      const empty: WeeklyPlanResponse = {
-        weekStart,
-        weekEnd,
-        created: 0,
-        replaced: 0,
-        tasks: [],
-        notes,
-        capacityByWeekday: context.capacity.minutesByWeekday,
-        learnedWeekdays: context.capacity.learnedWeekdays,
+    if (body.action === 'apply') {
+      if (!body.runId) throw new HttpError('bad_request', 'runId is required to apply a plan.');
+      const applied = await repo.applyRun(body.runId);
+      log.info('applied', { userId, runId: body.runId, ...applied });
+      const response: WeeklyPlanApplyResponse = {
+        runId: body.runId,
+        status: 'applied',
+        created: applied.inserted,
+        replaced: applied.deleted,
       };
-      return jsonResponse(empty);
+      return jsonResponse(response);
     }
 
-    const copy = await phrase(slots, env, log, await readUserLlmSettings(service, userId));
-    const applied = await repo.apply(weekStart, weekEnd, copy);
+    // The Monday job is the server's own; only a student's taps count.
+    if (!isCron) await enforceRateLimit(service, userId, 'weekly_plan');
 
-    const response: WeeklyPlanResponse = {
-      weekStart,
-      weekEnd,
-      created: applied.inserted,
-      replaced: applied.deleted,
-      tasks: copy.map(({ slot, title }) => ({
-        title,
-        type: slot.type,
-        step: slot.step,
-        dueDate: slot.dueDate,
-        courseLabel: slot.courseLabel,
-        topicTitle: slot.topicTitle,
-        estimatedMinutes: slot.estimatedMinutes,
-      })),
-      notes,
-      capacityByWeekday: context.capacity.minutesByWeekday,
-      learnedWeekdays: context.capacity.learnedWeekdays,
-    };
+    // The phone sends its own date; the Monday job sends none, and its "today"
+    // is the student's own, in their time zone — never the server's UTC day.
+    const today = body.today ?? (await repo.localToday());
+    const settings = await readUserLlmSettings(service, userId);
+    const preview = await previewWeek(
+      { service, userId, env, log, settings },
+      {
+        today,
+        weekOf: body.weekStart ?? today,
+        day: body.day ?? null,
+        mode: body.mode,
+        request: body.request ?? null,
+        source: isCron ? 'auto' : 'manual',
+        deadline: startedAt + MODEL_BUDGET_MS,
+        phrase: true,
+      },
+    );
+    if (preview.response.runId === null) return jsonResponse(preview.response);
+
+    let response: WeeklyPlanResponse = preview.response;
+    if (body.action === 'generate') {
+      const applied = await repo.applyRun(preview.response.runId);
+      response = { ...response, status: 'applied', created: applied.inserted, replaced: applied.deleted };
+    }
     return jsonResponse(response);
   }),
 );
-
-/** Wording is a nicety: if the model misbehaves, the templates still ship a usable plan. */
-async function phrase(
-  slots: PlanSlot[],
-  env: ReturnType<typeof getEnv>,
-  log: { info: (event: string, data?: Record<string, unknown>) => void },
-  settings: UserLlmSettings,
-): Promise<{ slot: PlanSlot; title: string; instructions: string }[]> {
-  const result = slots.map((slot) => ({ slot, ...fallbackCopy(slot) }));
-
-  try {
-    const llm = createLlmProvider(env, settings.model, settings.apiKey);
-    const { data, model } = await llm.generateStructured({
-      system: SYSTEM_PROMPT,
-      user: buildUserPrompt(slots),
-      schema: PlanPhrasingSchema,
-      schemaName: 'plan_phrasing',
-    });
-    let applied = 0;
-    for (const item of data.tasks) {
-      const target = result[item.index];
-      if (!target) continue;
-      const title = item.title.trim();
-      const instructions = item.instructions.trim();
-      if (title) target.title = title;
-      if (instructions) target.instructions = instructions;
-      applied++;
-    }
-    log.info('phrased', { model, applied, slots: slots.length });
-  } catch (error) {
-    log.info('phrasing_failed_using_templates', { message: errorMessage(error) });
-  }
-
-  return result;
-}

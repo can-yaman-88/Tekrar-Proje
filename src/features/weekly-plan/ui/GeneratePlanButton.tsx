@@ -1,20 +1,23 @@
 import { Button } from '@shared/ui';
+import { useRouter } from 'expo-router';
 import type { StyleProp, ViewStyle } from 'react-native';
-import { useWeeklyPlan } from '../model/useWeeklyPlan';
 
 export interface GeneratePlanButtonProps {
   variant?: 'primary' | 'secondary' | 'ghost';
   style?: StyleProp<ViewStyle>;
 }
 
+/**
+ * Opens the plan screen rather than writing a plan on the spot: a plan is now
+ * previewed — and may be steered — before it replaces anything.
+ */
 export function GeneratePlanButton({ variant = 'primary', style }: GeneratePlanButtonProps) {
-  const plan = useWeeklyPlan();
+  const router = useRouter();
   return (
     <Button
-      label={plan.isGenerating ? 'Plan hazırlanıyor…' : 'Haftalık planı oluştur'}
+      label="Haftalık planı oluştur"
       variant={variant}
-      loading={plan.isGenerating}
-      onPress={plan.generate}
+      onPress={() => router.push('/weekly-plan')}
       style={style}
     />
   );

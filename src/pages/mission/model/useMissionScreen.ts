@@ -2,9 +2,10 @@ import type { IsoDate } from '@contracts/enums.contract';
 import { useLastCheckinDate } from '@entities/daily-log';
 import { nextExamDaysByCourse, toExamChipModel, useUpcomingExams } from '@entities/exam';
 import {
+  cardGroupsOf,
   isDeadlineWork,
+  isMixedSet,
   TASK_GROUPS,
-  taskGroupOf,
   useMissionTasks,
   useWeekTasks,
   type DailyShare,
@@ -12,14 +13,18 @@ import {
   type TaskGroup,
 } from '@entities/task';
 import { useSessionsSince } from '@entities/task-session';
+import { useReviewRadar } from '@entities/topic';
 import { useLearnedCapacity } from '@features/capacity';
 import { planDeadlineWork, WINDOW_DAYS, type DayBudget, type DeadlineTask } from '@domain/workload';
 import {
   useBannerStore,
   useExamReminderSync,
+  useReviewReminderSync,
   useSmartReminderSync,
   useWeeklySummaryReminder,
 } from '@features/reminders';
+import { useMixedSet } from '@features/mixed-set';
+import { useEnsureReviewTasks } from '@features/review-cycle';
 import { useToggleTaskStatus } from '@features/task-toggle-status';
 import { useQueuedChangeCount } from '@shared/api/query';
 import { addDays, diffInDays, formatLongDate, formatShortDate, useToday } from '@shared/lib/date';
@@ -41,7 +46,7 @@ export function useMissionScreen() {
   const today = useToday();
   const tasksQuery = useMissionTasks(today);
   const examsQuery = useUpcomingExams(today);
-  const { toggle, pendingTaskId } = useToggleTaskStatus(today);
+  const { toggle, pendingTaskId, rating } = useToggleTaskStatus(today);
   const lastCheckin = useLastCheckinDate();
   const [isPullRefreshing, setPullRefreshing] = useState(false);
   const [filter, setFilter] = useState<TaskGroupFilterValue>('all');
@@ -56,6 +61,7 @@ export function useMissionScreen() {
   useExamReminderSync(exams);
   useSmartReminderSync();
   useWeeklySummaryReminder();
+  useReviewReminderSync();
   const tasks = useMemo(() => tasksQuery.data ?? [], [tasksQuery.data]);
 
   // What the days ahead already hold, so a homework's share is carved out of
@@ -63,7 +69,8 @@ export function useMissionScreen() {
   const horizonEnd = useMemo(() => addDays(today, WINDOW_DAYS), [today]);
   const weekTasks = useWeekTasks(today, horizonEnd);
   const sessions = useSessionsSince(useMemo(() => addDays(today, -30), [today]));
-  const capacity = useLearnedCapacity();
+  // The same per-day budget the weekly planner fills, class hours included.
+  const { budgetByWeekday } = useLearnedCapacity();
 
   const workload = useMemo(
     () =>
@@ -73,34 +80,80 @@ export function useMissionScreen() {
         board: tasks,
         scheduled: weekTasks.data ?? [],
         measuredMinutes: measuredByTask(sessions.data ?? []),
-        capacityByWeekday: Object.fromEntries(capacity.rows.map((row) => [row.weekday, row.minutes])),
+        capacityByWeekday: budgetByWeekday,
       }),
-    [capacity.rows, horizonEnd, sessions.data, tasks, today, weekTasks.data],
+    [budgetByWeekday, horizonEnd, sessions.data, tasks, today, weekTasks.data],
   );
+
+  // A review that comes due today lands on today's board, within what is left
+  // of today's budget — not on next Monday's plan.
+  const radar = useReviewRadar();
+  const dueReviews = useMemo(
+    () => (radar.data ?? []).filter((topic) => topic.nextReviewOn !== null && topic.nextReviewOn <= today).length,
+    [radar.data, today],
+  );
+  const freeToday = useMemo(() => {
+    if (tasksQuery.data === undefined) return null;
+    const booked = tasks
+      .filter((task) => task.dueDate <= today && isOpenTask(task) && !isDeadlineWork(task, today))
+      .reduce((total, task) => total + (task.estimatedMinutes ?? 0), 0);
+    const homework = [...workload.shares.values()].reduce((total, share) => total + share.minutes, 0);
+    return (budgetByWeekday[isoWeekday(today)] ?? 0) - booked - homework;
+  }, [budgetByWeekday, tasks, tasksQuery.data, today, workload.shares]);
+  useEnsureReviewTasks(today, dueReviews, freeToday);
 
   // Two rules decide what the board shows: homework with no share today is
   // work for another day, and a step is shown inside its parent rather than
   // beside it.
+  //
+  // A container is the exception to the first rule. Its steps carry the work,
+  // so the split never gives the container a share of its own — and testing it
+  // like any other homework hid the whole group: the parent failed the share
+  // test, the steps were folded into a parent that was no longer there, and a
+  // student with a group homework due Friday saw nothing at all.
   const boardTasks = useMemo(() => {
     const visibleIds = new Set(tasks.map((task) => task.id));
+    const stepsByParent = new Map<string, Task[]>();
+    for (const task of tasks) {
+      if (task.parentTaskId === null) continue;
+      stepsByParent.set(task.parentTaskId, [...(stepsByParent.get(task.parentTaskId) ?? []), task]);
+    }
+
+    const earnsItsPlace = (task: Task): boolean => {
+      const steps = stepsByParent.get(task.id);
+      if (steps !== undefined) {
+        return steps.some((step) => workload.shares.has(step.id) || step.dueDate <= today);
+      }
+      return !isDeadlineWork(task, today) || workload.shares.has(task.id);
+    };
+
     return tasks.filter(
-      (task) =>
-        (task.parentTaskId === null || !visibleIds.has(task.parentTaskId)) &&
-        (!isDeadlineWork(task, today) || workload.shares.has(task.id)),
+      (task) => (task.parentTaskId === null || !visibleIds.has(task.parentTaskId)) && earnsItsPlace(task),
     );
   }, [tasks, today, workload.shares]);
 
-  // The chips count what the list actually shows: a group task is one card,
-  // so its steps are not counted again beside it.
+  // A card answers to its own label and to each of its steps': a learning
+  // card is Concepts and Feynman both, so the "Feynman" chip must find it.
+  const groupsOfCard = useMemo(() => {
+    const stepsByParent = new Map<string, Task[]>();
+    for (const task of tasks) {
+      if (task.parentTaskId === null) continue;
+      stepsByParent.set(task.parentTaskId, [...(stepsByParent.get(task.parentTaskId) ?? []), task]);
+    }
+    return (card: Task) => cardGroupsOf(card, stepsByParent.get(card.id) ?? []);
+  }, [tasks]);
+
+  // The chips count what the list actually shows: one card, once per label it
+  // carries — its steps are not counted again beside it.
   const groupCounts = useMemo(() => {
     const counts: Record<TaskGroup, number> = { concepts: 0, quiz: 0, feynman: 0, homework: 0 };
-    for (const task of boardTasks) counts[taskGroupOf(task)]++;
+    for (const task of boardTasks) for (const group of groupsOfCard(task)) counts[group]++;
     return counts;
-  }, [boardTasks]);
+  }, [boardTasks, groupsOfCard]);
 
   const visibleTasks = useMemo(
-    () => (filter === 'all' ? boardTasks : boardTasks.filter((task) => taskGroupOf(task) === filter)),
-    [boardTasks, filter],
+    () => (filter === 'all' ? boardTasks : boardTasks.filter((task) => groupsOfCard(task).has(filter))),
+    [boardTasks, filter, groupsOfCard],
   );
 
   const summary = useMemo(
@@ -137,12 +190,17 @@ export function useMissionScreen() {
     }
   }, [refetchTasks, refetchExams]);
 
+  // A mixed set is finished by scoring each topic, not by ticking the box.
+  const mixedSet = useMixedSet();
+  const { open: openMixedSet } = mixedSet;
   const onToggle = useCallback(
     (taskId: string) => {
       const task = taskById.get(taskId);
-      if (task) toggle(task);
+      if (!task) return;
+      if (isMixedSet(task)) openMixedSet(task);
+      else toggle(task);
     },
-    [taskById, toggle],
+    [openMixedSet, taskById, toggle],
   );
 
   return {
@@ -190,6 +248,8 @@ export function useMissionScreen() {
       onPressTask: (taskId: string) => router.push(`/task/${taskId}`),
       pendingTaskId,
     },
+    rating,
+    mixedSet,
     offline:
       isOnline && queuedChanges === 0
         ? null

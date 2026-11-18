@@ -1,26 +1,48 @@
 // Deterministic translation of an LLM extraction into database effects.
 // The LLM only classifies what happened; dates, SM-2 and task generation are
 // decided here so they are testable and cannot be hallucinated.
-import type { CheckinExtraction } from '../_shared/contracts/daily-checkin.contract.ts';
+import type { CheckinExtraction, CheckinReminder } from '../_shared/contracts/daily-checkin.contract.ts';
 import type {
   IsoDate,
+  StudyStep,
   TaskSource as TaskSourceValue,
   TaskStatus,
   TaskType,
 } from '../_shared/contracts/enums.contract.ts';
-import { DEFAULT_DAILY_CAPACITY } from '../_shared/domain/capacity.ts';
+import { academicBudget, DEFAULT_DAILY_CAPACITY, sideWorkNote } from '../_shared/domain/capacity.ts';
+import {
+  buildCramPlan,
+  composeMixedSet,
+  CRAM_WINDOW_DAYS,
+  type CramTopic,
+  MIXED_MAX_TOPICS,
+  MIXED_MIN_PER_TOPIC,
+  MIXED_MIN_PROBLEMS,
+  MIXED_MIN_TOPICS,
+  MIXED_TARGET_PROBLEMS,
+  MIXED_WEIGHT,
+  masteryOf,
+  riskOf,
+} from '../_shared/domain/cram-plan.ts';
 import { addDays, diffInDays, isoWeekday } from '../_shared/domain/dates.ts';
 import { type ClearedTask, planDayClearance } from '../_shared/domain/day-clearance.ts';
+import { effortOf, stepCopy, taskTypeOf } from '../_shared/domain/loop-tasks.ts';
+import { isLoopFinished, learningTitle, REVIEW_TASK, stepsDoneBy } from '../_shared/domain/study-loop.ts';
+import { bySyllabusOrder } from '../_shared/domain/syllabus-order.ts';
+import { planWeekShape, type ShapeDay, type ShapeTask, studyStepOf } from '../_shared/domain/week-shape.ts';
 import type { DayBudget } from '../_shared/domain/workload.ts';
 import {
   qualityForAccuracy,
   qualityForCompletion,
   qualityForFailure,
   type RecallQuality,
-  reviewSm2,
+  type ReviewDecision,
+  scheduleReview,
   type SrsState,
+  startAfterLoop,
   WEAK_ACCURACY,
 } from '../_shared/domain/spaced-repetition.ts';
+import { relativeDay, weekdayName } from './format.ts';
 
 export interface CandidateTask {
   id: string;
@@ -36,15 +58,72 @@ export interface CandidateTask {
   instructions: string | null;
   /** Where the task came from; homework carries a deadline that may not slip. */
   source: TaskSourceValue;
+  /** Set when the task is a step of another: steps travel with their card. */
+  parentTaskId: string | null;
+  /** The exam a sprint task was made for; null for everything else. */
+  originExamId: string | null;
+  /** Marked urgent: kept where it is when a day has to shed work. */
+  isPriority: boolean;
 }
 
 export interface CandidateTopic {
   id: string;
+  /** "Kimyayı bu hafta dondur" reaches a task through its topic's course. */
+  courseId: string;
   title: string;
   courseName: string;
   /** Which teaching week this topic belongs to; scopes "sadece ilk haftanın". */
   weekNumber: number | null;
+  /** Place within its week, as the syllabus lists it. */
+  position: number;
   srs: SrsState;
+  /** When the next review is due; null/absent = never scheduled (counts as due). */
+  nextReviewOn?: IsoDate | null;
+  /**
+   * The last day a review of this topic was counted — by a tap in the app or an
+   * earlier report. A report describing the same day must not count it again.
+   */
+  lastReviewedOn?: IsoDate | null;
+  /**
+   * The loop's finishing steps already done (Feynman page, quiz). While they
+   * are not both done the topic is in its loop, and a report about it is
+   * learning, not a review: the schedule waits for the loop to end.
+   */
+  loopSteps: readonly StudyStep[];
+}
+
+/** Where a topic stands in its loop, for a "/" command: read from every task it ever had. */
+export interface TopicLoopState {
+  /** Loop steps done, whatever kind of task did them. */
+  done: readonly StudyStep[];
+  /** Work waiting, by the step it does the job of — or 'review' — and its day. */
+  open: readonly { taskId: string; step: StudyStep | 'review'; dueDate: IsoDate }[];
+  /** Whether its lecture has happened: 'taught', later 'this_week', or 'not_yet'. */
+  taught: 'taught' | 'this_week' | 'not_yet';
+}
+
+/** One of the coming days: what it can hold and what is already on it. */
+export interface CommandDay {
+  date: IsoDate;
+  budgetMinutes: number;
+  plannedMinutes: number;
+  /** An earlier report lifted this day's limit ("kapasiteyi aşabilirsin"). */
+  uncapped: boolean;
+}
+
+/**
+ * The student's whole situation, sent with a "/" command so the model decides
+ * from it rather than from a course name. Loaded only for commands.
+ */
+export interface CommandState {
+  loops: Readonly<Record<string, TopicLoopState>>;
+  days: readonly CommandDay[];
+  /** Teaching weekdays per course (ISO, labs excluded). */
+  teachingDays: Readonly<Record<string, readonly number[]>>;
+  /** The teaching week each course is in on the report day; null when its term start is unknown. */
+  termWeek: Readonly<Record<string, number | null>>;
+  /** Topics each listed exam covers. */
+  examTopics: Readonly<Record<string, readonly string[]>>;
 }
 
 /** Courses, only so a newly announced exam can be attached to one. */
@@ -60,11 +139,41 @@ export interface CandidateExam {
   examDate: IsoDate;
 }
 
+/** What "vize için plan çıkar" needs to build the same plan the exam screen would. */
+export interface CramContext {
+  examId: string;
+  topics: CramTopic[];
+  /** Minutes other open work already holds on each day a sprint can cover. */
+  committedByDate: Record<IsoDate, number>;
+}
+
 /** Open entries in the mistake book, so the student can close one by saying so. */
 export interface CandidateMistake {
   id: string;
   topicId: string;
   body: string;
+}
+
+/**
+ * What the student wrote when the clock stopped on the report date (Yarış
+ * Mühendisi): context for reading the report, never an outcome by itself.
+ */
+export interface CandidateSessionNote {
+  taskId: string | null;
+  taskTitle: string | null;
+  topicId: string;
+  /** Their own sentence; null when they only picked a chip. */
+  body: string | null;
+  /** The chip, in Turkish ("İşlem / formül adımı"). */
+  cause: string | null;
+  estimate: number | null;
+  actual: number;
+}
+
+/** A file attached to this check-in (a row of daily_log_attachments). */
+export interface CandidateAttachment {
+  id: string;
+  filename: string;
 }
 
 // Row shapes consumed by public.apply_daily_checkin (snake_case on purpose).
@@ -87,9 +196,30 @@ export type TopicReviewRow = {
   interval_days: number;
   repetitions: number;
   next_review_on: IsoDate;
+  // The rest is for the review history (record_checkin_reviews); the
+  // transactional RPC reads only the columns above.
+  quality: RecallQuality;
+  /** The day the work happened, which is what the schedule counts from. */
+  reviewed_on: IsoDate;
+  confidence: number | null;
+  correct_count: number | null;
+  attempted_count: number | null;
+  /** Practice before the due day: logged, but the interval did not grow. */
+  early: boolean;
+  task_id: string | null;
 };
 
-export type TaskSource = 'ai_checkin_reschedule' | 'ai_attachment' | 'homework';
+/** A task this report closed for an earlier day: its completion is dated to that day. */
+export type CompletionDayRow = {
+  task_id: string;
+  completed_on: IsoDate;
+};
+
+/**
+ * `manual` is work the student set themselves in the report: a day to do it on,
+ * not a deadline. `exam_cram` is a sprint plan the report asked for.
+ */
+export type TaskSource = 'ai_checkin_reschedule' | 'ai_attachment' | 'homework' | 'manual' | 'exam_cram';
 
 /**
  * A task the report asks to get rid of. Whether it is deleted outright or
@@ -115,7 +245,8 @@ export type NewTaskRow = {
   target_count: number | null;
   estimated_minutes: number | null;
   due_date: IsoDate;
-  source: TaskSource;
+  /** What a report creates is one of `TaskSource`; a step takes its card's, whatever that is. */
+  source: TaskSourceValue;
   rescheduled_from_task_id: string | null;
 };
 
@@ -141,6 +272,22 @@ export type TopicMistakeRow = {
   concept: string | null;
   task_id: string | null;
   /** Written down, but already behind them: kept for the record, not for review. */
+  resolved: boolean;
+};
+
+/**
+ * A difficulty the report named. Only a concrete one ("kısmi integralde u'yu
+ * yanlış seçtim") is a mistake-book entry; a vague one ("integralde
+ * zorlandım", a failed set with no word on why) is not something a student
+ * can fix by reading it again — it moves the review forward and breeds a
+ * remedial task, and the app offers to find where exactly it goes wrong.
+ */
+export type StruggleRow = {
+  topic_id: string;
+  task_id: string | null;
+  label: string;
+  detail: string | null;
+  concrete: boolean;
   resolved: boolean;
 };
 
@@ -197,14 +344,105 @@ export type MistakeResolutionRow = {
   mistake_id: string;
 };
 
+/** Study outside the plan, written down as work that is finished the moment it exists. */
+export type ExtraWorkRow = {
+  id: string;
+  topic_id: string;
+  type: TaskType;
+  title: string;
+  target_count: number | null;
+  completed_count: number;
+  correct_count: number | null;
+  estimated_minutes: number;
+  on_date: IsoDate;
+  /** Minutes they said it took; a measured session, like one logged by hand. */
+  session_minutes: number | null;
+};
+
+/** How an exam went, on the exam itself; its topics' schedule travels as topic reviews. */
+export type ExamResultRow = {
+  exam_id: string;
+  outcome: number;
+  note: string | null;
+};
+
+export type PriorityRow = {
+  task_id: string;
+  is_priority: boolean;
+};
+
+/** The topics an exam covers, as the report states them. */
+export type ExamScopeRow = {
+  exam_id: string;
+  topic_ids: string[];
+  /** The whole list, or an addition to the one already there. */
+  replace: boolean;
+};
+
+/**
+ * A check-in file kept on a task or a topic, where the student will look for
+ * it next time — copied there after the transaction, like any side record.
+ */
+export type AttachmentFilingRow = {
+  /** The daily_log_attachments row the file comes from. */
+  attachment_id: string;
+  /** The task it is kept on; null keeps it on the topic alone. */
+  task_id: string | null;
+  topic_id: string;
+  /** Who decided: a task read out of it, the model's placement, or the only candidate there was. */
+  via: 'new_task' | 'placed' | 'inferred';
+};
+
+/** A sprint task created by this check-in, and the exam it belongs to. */
+export type ExamLinkRow = {
+  task_id: string;
+  exam_id: string;
+};
+
+/** A question from the report, with the day it asks about already worked out. */
+export interface PlanQuestion {
+  kind: CheckinExtraction['infoRequests'][number]['kind'];
+  /** The day for an agenda question; null for every other kind. */
+  date: IsoDate | null;
+}
+
+/**
+ * Decisions about the shape of the coming days that are not rows of their own
+ * but that the student should hear about: which days lost their work, which
+ * got a time limit, which courses were set aside.
+ */
+export interface ScheduleFacts {
+  /** Days a "hiç çalışamadım" emptied. */
+  missedDates: IsoDate[];
+  /** Days given a time limit, with the minutes they got. */
+  dayBudgets: { date: IsoDate; minutes: number }[];
+  holds: { mode: 'pause' | 'only'; courseIds: string[]; from: IsoDate; until: IsoDate }[];
+  /** Tasks closed by one "hepsini bitirdim", so the change list can say it in one line. */
+  bulkCompletedTaskIds: string[];
+  /**
+   * Sprint plans built for an exam, told as one line each rather than task by
+   * task. `kept`: tasks of an earlier sprint the new plan would have written
+   * again exactly as they are — left in place instead of swapped for a twin.
+   */
+  examPlans: { examId: string; tasks: number; days: number; mixedSets: number; kept: number }[];
+  swaps: { first: IsoDate; second: IsoDate }[];
+  syllabusOrders: { from: IsoDate; until: IsoDate; moved: number }[];
+  tidies: { from: IsoDate; until: IsoDate; paired: number }[];
+  backlog: { action: 'spread' | 'close'; tasks: number }[];
+}
+
 export interface CheckinPlan {
   summary: string;
   /** Distinct days the report talked about, oldest first. */
   coveredDates: IsoDate[];
   taskUpdates: TaskUpdateRow[];
+  /** Work finished on an earlier day than the report: capacity counts it there. */
+  completionDays: CompletionDayRow[];
   topicReviews: TopicReviewRow[];
   topicFlags: TopicFlagRow[];
   topicMistakes: TopicMistakeRow[];
+  /** Every difficulty named, concrete or not (StruggleRow); the concrete ones are also in topicMistakes. */
+  struggles: StruggleRow[];
   newTasks: NewTaskRow[];
   taskRemovals: TaskRemovalRow[];
   /** Re-specified work: title, instructions, size, estimate, start day, day split. */
@@ -220,11 +458,38 @@ export interface CheckinPlan {
   taskMoves: TaskMoveRow[];
   /** Weekdays the student said they can never work on; empty when unchanged. */
   blockWeekdays: number[];
+  /** Closed weekdays the student said they can work on again. */
+  reopenWeekdays: number[];
   /** Days that were emptied, for the sentence the app shows afterwards. */
   clearedDates: IsoDate[];
+  extraWork: ExtraWorkRow[];
+  /** Containers whose steps become cards of their own. */
+  taskUngroups: string[];
+  examScopes: ExamScopeRow[];
+  examResults: ExamResultRow[];
+  priorities: PriorityRow[];
+  examLinks: ExamLinkRow[];
+  /** Where each attached file is kept from now on. */
+  attachmentFilings: AttachmentFilingRow[];
+  /** Notifications for the phone to schedule. */
+  reminders: CheckinReminder[];
+  schedule: ScheduleFacts;
+  questions: PlanQuestion[];
+  /** What could not be done as asked, in the student's language. */
+  notes: string[];
+  /** Why a "/" command added each study task, by the new task's id. */
+  stepReasons: Readonly<Record<string, string>>;
+  /** The stretch this report lifted the capacity limit for; saved with it, gone if it is undone. */
+  capacityWaiver: CapacityWaiver | null;
   unmatchedMentions: string[];
   /** Ids the model returned that were not in the candidate lists (hallucinations). */
   droppedReferences: number;
+}
+
+/** Days a report let go over capacity: inclusive, on the student's calendar. */
+export interface CapacityWaiver {
+  from: IsoDate;
+  until: IsoDate;
 }
 
 export interface PlanInput {
@@ -240,6 +505,43 @@ export interface PlanInput {
   capacityByWeekday?: Readonly<Record<number, number>>;
   /** Weekdays already closed on the profile: work is never moved onto them. */
   blockedWeekdays?: readonly number[];
+  /** Topics each exam covers, for a result the report gives; loaded only then. */
+  examTopicIds?: Readonly<Record<string, readonly string[]>>;
+  /** Readiness of an exam's topics, for a plan the report asks for; loaded only then. */
+  cramContexts?: readonly CramContext[];
+  /** The whole state, for a "/" command; null for an ordinary report. */
+  commandState?: CommandState | null;
+  /** Days earlier reports lifted the capacity limit for. */
+  uncappedDates?: readonly IsoDate[];
+  /**
+   * MAS deep work on the coming days (read-only). It comes off a day's usual
+   * budget; a number the student gave for that day ("yarın 1 saatim var") is
+   * about study time and stays as it is.
+   */
+  sideReservedByDate?: Readonly<Record<IsoDate, number>>;
+  /** Files attached to this check-in: each is kept on the task or topic it belongs to. */
+  attachments?: readonly CandidateAttachment[];
+  /**
+   * Mixed sets asked for by name ("bugüne kimyadan karışık set koy"). No
+   * check-in reader offers them yet — only the assistant asks — so they come
+   * beside the extraction rather than in it.
+   */
+  mixedSetRequests?: readonly MixedSetRequest[];
+  /**
+   * Exams whose sprint is asked for in add mode ("mevcutlara dokunma"): every
+   * task already there stays, and only what is missing is added.
+   */
+  addOnlySprintExamIds?: readonly string[];
+}
+
+/** One interleaved set on named topics, on one day. */
+export interface MixedSetRequest {
+  /** Two to four topics; the weakest becomes "A" whatever the order given. */
+  topicIds: readonly string[];
+  /** Questions in the set; null = the sprint's usual twelve. */
+  problemCount: number | null;
+  /** The day, counted from the report date. */
+  dueInDays: number;
 }
 
 /** Caps applied to model output: the wire schema no longer advertises limits. */
@@ -250,12 +552,47 @@ const MAX_PROBLEMS_SOLVED = 9_999;
 
 /** Rescheduled work is spread so no single day receives more than this many new tasks. */
 const MAX_NEW_TASKS_PER_DAY = 3;
-const MAX_NEW_TASKS = 12;
+/** Room for a "/" command's study work (a learning task is three rows) beside everything else. */
+const MAX_NEW_TASKS = 24;
 const STRUGGLE_DRILL_PROBLEMS = 5;
 const MAX_ATTACHMENT_TASKS = 10;
 const MAX_PLANNED_WORK = 10;
+const MAX_WAIVERS = 5;
+/** How far ahead a capacity waiver may reach: the window every day-moving field works in. */
+const WAIVER_DAYS = 14;
+/** A "/" command's study steps: entries read, and rows they may write. */
+const MAX_STUDY_STEPS = 12;
+const MAX_STUDY_STEP_ROWS = 15;
+/** How far ahead a command places study work: the window its STATE shows. */
+const COMMAND_DAYS = 14;
+/** Mixed sets asked for by name, per report, and the most questions one may hold. */
+const MAX_ASKED_SETS = 3;
+const MAX_SET_PROBLEMS = 40;
+const LOOP_RANK: Record<StudyStep | 'review', number> = {
+  concept_note: 0,
+  feynman: 1,
+  quiz: 2,
+  advanced_problems: 3,
+  review: 4,
+};
+/** What each step needs before it. The harder set follows the quiz, and the quiz the Feynman page. */
+const PREREQUISITES: Record<StudyStep, readonly StudyStep[]> = {
+  concept_note: [],
+  feynman: ['concept_note'],
+  quiz: ['concept_note', 'feynman'],
+  advanced_problems: ['concept_note', 'feynman', 'quiz'],
+};
+const SAME_SITTING: readonly StudyStep[] = ['concept_note', 'feynman'];
+const LOOP_ORDER: readonly (StudyStep | 'review')[] = ['concept_note', 'feynman', 'quiz', 'advanced_problems', 'review'];
+const STEP_LABEL: Record<StudyStep, string> = {
+  concept_note: 'konsept sayfası',
+  feynman: 'Feynman sayfası',
+  quiz: '10 soruluk sınav',
+  advanced_problems: 'zor sorular',
+};
 const MAX_REMOVALS = 40;
-const MAX_EDITS = 20;
+/** "Tüm görevleri İngilizce yap" renames the whole week, not a handful. */
+const MAX_EDITS = 80;
 const MAX_GROUPS = 5;
 const MAX_GROUP_CHILDREN = 20;
 const MAX_NOTES = 10;
@@ -273,8 +610,69 @@ const MAX_DAYS_AGO = 14;
 const MAX_DAYS_AHEAD = 120;
 /** How far ahead a day may be closed, and how far the work may be spread. */
 const CLEAR_WINDOW_DAYS = 14;
+/** Days narrowed by MAS deep work that a report names; more would bury the rest. */
+const MAX_SIDE_NOTES = 3;
 const MAX_CLEARANCES = 7;
 const MAX_MOVES = 40;
+const MAX_DAY_TARGETS = 7;
+/** More cards than this in one day is not a target, it is a misread. */
+const MAX_MAIN_TASKS_PER_DAY = 12;
+const MAX_BULK_OUTCOMES = 7;
+const MAX_DAY_LOADS = 7;
+const MAX_HOLDS = 5;
+const MAX_QUESTIONS = 6;
+/**
+ * "Yarın çok yoğunum, hafif olsun" names no number, and the model is not
+ * allowed to invent one. The app's answer: half of what that weekday usually
+ * holds — enough to keep the cycle moving, light enough to be believed.
+ */
+const LIGHT_DAY_SHARE = 0.5;
+const MIN_LIGHT_DAY_MINUTES = 15;
+/** A final can sit a term away; a date past this is a misread year. */
+const MAX_EXAM_DAYS_AHEAD = 366;
+/** Which card gives up a crowded day first: the one furthest along the cycle. */
+const KEEP_RANK: Partial<Record<TaskType, number>> = {
+  learning: 0,
+  concept_note: 0,
+  feynman: 1,
+  quiz: 3,
+  advanced_problems: 4,
+};
+/** Homework and everything outside the loop sits between the page and the quiz. */
+const DEFAULT_KEEP_RANK = 2;
+const MAX_EXTRA_WORK = 10;
+const MAX_UNGROUPS = 30;
+const MAX_SWAPS = 3;
+const MAX_STRETCH_OPS = 2;
+const MAX_SCOPES = 5;
+/** "Haftayı düzenle" with no end named: the week that starts there. */
+const DEFAULT_STRETCH_DAYS = 6;
+/** The same words the weekly plan and the week tidier give a learning card. */
+const LEARNING_INSTRUCTIONS =
+  'Konsept sayfası ve Feynman anlatımı aynı oturum: önce sayfaya ekle, sonra kapat ve boş kâğıda anlat.';
+const MAX_PRIORITIES = 10;
+const MAX_EXAM_PLANS = 2;
+/** A sprint is a week of evenings; more steps than this is not a sprint. */
+const MAX_CRAM_TASKS = 40;
+const MAX_REMINDERS = 5;
+/** A reminder further out than this is the calendar's job, not a check-in's. */
+const MAX_REMINDER_DAYS_AHEAD = 60;
+/** "Yarın hatırlat" with no hour: the morning, when the day can still be arranged around it. */
+const DEFAULT_REMINDER_TIME = '09:00';
+/** A topic the student names as the hard part of an exam fails, however the exam went. */
+const HARD_TOPIC_QUALITY: RecallQuality = 2;
+
+/**
+ * A score, as a verdict. The score is the one objective thing an exam leaves
+ * behind, so when the student gives one it outranks how they felt about it.
+ */
+function outcomeForScore(percent: number): 1 | 2 | 3 | 4 | 5 {
+  if (percent >= 85) return 5;
+  if (percent >= 70) return 4;
+  if (percent >= 55) return 3;
+  if (percent >= 40) return 2;
+  return 1;
+}
 /**
  * Work that can still be moved: only what is left to do. A finished or set-aside
  * task keeps the day it happened on, and a `rescheduled` one has already been
@@ -290,6 +688,19 @@ const clamp = (text: string | null, max: number): string | null =>
 /** Confidence is a 1–5 scale; anything else is coerced rather than rejected. */
 const clampConfidence = (value: number | null): number | null =>
   value === null ? null : Math.min(5, Math.max(1, Math.round(value)));
+
+/**
+ * A `YYYY-MM-DD` the model wrote, when it is a real day inside the range.
+ * "2026-02-30" is not a date, however well it matches the pattern, and a date
+ * outside the range is a misread — dropped, never clamped into a wrong day.
+ */
+const validDate = (text: string | null, min: IsoDate, max: IsoDate): IsoDate | null => {
+  const value = text?.trim() ?? '';
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) return null;
+  const time = Date.parse(`${value}T00:00:00Z`);
+  if (Number.isNaN(time) || new Date(time).toISOString().slice(0, 10) !== value) return null;
+  return value >= min && value <= max ? value : null;
+};
 
 /** Keeps `problems_solved` inside the column's smallint range. */
 const clampSolved = (value: number | null): number | null =>
@@ -317,6 +728,16 @@ type Draft = Omit<NewTaskRow, 'due_date' | 'id' | 'parent_task_id'> & {
 
 const MAX_STEPS_PER_TASK = 10;
 
+/** What a review rested on: shown later as "güven 4/5 · 8/10 doğru". */
+interface ReviewDetail {
+  confidence: number | null;
+  correctCount: number | null;
+  attemptedCount: number | null;
+  taskId: string | null;
+}
+
+const NO_DETAIL: ReviewDetail = { confidence: null, correctCount: null, attemptedCount: null, taskId: null };
+
 export function planCheckinEffects({
   logDate,
   extraction,
@@ -327,6 +748,14 @@ export function planCheckinEffects({
   courses = [],
   exams = [],
   openMistakes = [],
+  examTopicIds = {},
+  cramContexts = [],
+  commandState = null,
+  uncappedDates = [],
+  attachments = [],
+  sideReservedByDate = {},
+  mixedSetRequests = [],
+  addOnlySprintExamIds = [],
 }: PlanInput): CheckinPlan {
   const taskById = new Map(tasks.map((t) => [t.id, t]));
   const topicById = new Map(topics.map((t) => [t.id, t]));
@@ -360,8 +789,11 @@ export function planCheckinEffects({
   // A catch-up report ("pazartesi şunu, dün bunu") spreads over several days;
   // the review schedule must start from the day the work really happened.
   const worstQualityByTopic = new Map<string, RecallQuality>();
+  /** What the worst review rested on, for the history the student reads later. */
+  const reviewDetailByTopic = new Map<string, ReviewDetail>();
   const reviewDateByTopic = new Map<string, IsoDate>();
   const coveredDates = new Set<IsoDate>();
+  const completionDays: CompletionDayRow[] = [];
 
   const dayOf = (daysAgo: number | null): IsoDate => {
     if (daysAgo === null || !Number.isFinite(daysAgo)) return logDate;
@@ -390,17 +822,133 @@ export function planCheckinEffects({
       { topic_id: topicId, body: text, concept: clamp(concept, 120), task_id: taskId, resolved },
     ]);
   };
+  const struggles: StruggleRow[] = [];
+  /**
+   * A difficulty the report named: always listed for the student, written into
+   * the mistake book only when it says what exactly went wrong.
+   */
+  const noteStruggle = (struggle: StruggleRow): void => {
+    const label = clamp(struggle.label, 120);
+    if (!label) return;
+    const detail = clamp(struggle.detail, 300);
+    const concrete = struggle.concrete && detail !== null;
+    if (concrete) noteMistake(struggle.topic_id, detail, label, struggle.task_id, struggle.resolved);
+    // Once a topic and label: the task's line and a struggle with the same name are one difficulty.
+    const key = `${struggle.topic_id}|${label.toLocaleLowerCase('tr')}`;
+    if (struggles.length >= MAX_STRUGGLES || struggles.some((row) => `${row.topic_id}|${row.label.toLocaleLowerCase('tr')}` === key)) {
+      return;
+    }
+    struggles.push({ ...struggle, label, detail, concrete });
+  };
   let droppedReferences = 0;
+  /** What could not be done as asked, in the student's language. */
+  const notes: string[] = [];
 
-  const recordQuality = (topicId: string, quality: RecallQuality, day: IsoDate) => {
+  // "Kapasiteyi aşabilirsin": those days stop being full. What this report
+  // lifts is added to what earlier reports still lift (their reports not
+  // undone); nothing is moved off such a day for being over its minutes.
+  const stretches: CapacityWaiver[] = extraction.capacityWaivers
+    .slice(0, MAX_WAIVERS)
+    .filter((waiver) => Number.isFinite(waiver.daysAhead))
+    .map((waiver) => {
+      const first = Math.min(WAIVER_DAYS, Math.max(0, Math.round(waiver.daysAhead)));
+      const last =
+        waiver.untilDaysAhead === null || !Number.isFinite(waiver.untilDaysAhead)
+          ? first
+          : Math.min(WAIVER_DAYS, Math.max(first, Math.round(waiver.untilDaysAhead)));
+      return { from: addDays(logDate, first), until: addDays(logDate, last) };
+    });
+  // One stretch per report: from the earliest day said to the latest.
+  const capacityWaiver: CapacityWaiver | null =
+    stretches.length === 0
+      ? null
+      : {
+          from: stretches.map((stretch) => stretch.from).sort()[0]!,
+          until: stretches.map((stretch) => stretch.until).sort().at(-1)!,
+        };
+  const uncapped = new Set<IsoDate>(uncappedDates);
+  if (capacityWaiver !== null) {
+    for (let day = capacityWaiver.from; day <= capacityWaiver.until; day = addDays(day, 1)) uncapped.add(day);
+  }
+
+  const recordQuality = (topicId: string, quality: RecallQuality, day: IsoDate, detail: ReviewDetail = NO_DETAIL) => {
     const previous = worstQualityByTopic.get(topicId);
-    if (previous === undefined || quality < previous) worstQualityByTopic.set(topicId, quality);
+    if (previous === undefined || quality < previous) {
+      worstQualityByTopic.set(topicId, quality);
+      reviewDetailByTopic.set(topicId, detail);
+    }
     // The most recent day wins: that is when the topic was last seen.
     const currentDay = reviewDateByTopic.get(topicId);
     if (currentDay === undefined || day > currentDay) reviewDateByTopic.set(topicId, day);
   };
 
-  for (const outcome of extraction.taskOutcomes.slice(0, MAX_TASK_OUTCOMES)) {
+  // --- Cards. A container and the steps listed under it are one piece of work:
+  // they finish together and they move together.
+  const leaderOf = (task: CandidateTask): string =>
+    task.parentTaskId !== null && taskById.has(task.parentTaskId) ? task.parentTaskId : task.id;
+  const cardMembers = new Map<string, CandidateTask[]>();
+  for (const task of tasks) cardMembers.set(leaderOf(task), [...(cardMembers.get(leaderOf(task)) ?? []), task]);
+  /** A container whose steps are listed: its status is theirs to decide, and its minutes are theirs. */
+  const hasListedSteps = new Set(tasks.filter((task) => leaderOf(task) !== task.id).map(leaderOf));
+  const courseOf = (task: CandidateTask): string | null => topicById.get(task.topicId)?.courseId ?? null;
+
+  // --- "Bugünkü her şeyi bitirdim", "bugün hiç çalışamadım".
+  //
+  // The model says which DAY and which courses; which tasks that means is read
+  // off the list here, where a missed task cannot be. A task the report names
+  // on its own keeps its own outcome; a statement narrowed to some courses
+  // beats the unnarrowed one ("fizikte hiçbir şey yapmadım, geri kalan her
+  // şeyi bitirdim").
+  /** The tasks named, and every step of any container among them. */
+  const withSteps = (ids: readonly string[]): Set<string> =>
+    new Set(
+      ids.flatMap((id) => {
+        const task = taskById.get(id);
+        if (!task) return [];
+        return leaderOf(task) === task.id ? (cardMembers.get(id) ?? [task]).map((member) => member.id) : [id];
+      }),
+    );
+  const named = withSteps(extraction.taskOutcomes.map((outcome) => outcome.taskId));
+  const bulkClaimed = new Set<string>();
+  const bulkCompleted: CheckinExtraction['taskOutcomes'] = [];
+  const missedTaskIds = new Set<string>();
+  const missedDates = new Set<IsoDate>();
+  const bulks = extraction.bulkOutcomes
+    .slice(0, MAX_BULK_OUTCOMES)
+    .sort((a, b) => Number(a.courseIds.length === 0) - Number(b.courseIds.length === 0));
+  for (const bulk of bulks) {
+    const day = dayOf(bulk.daysAgo);
+    const onlyCourses = new Set(bulk.courseIds);
+    const except = withSteps(bulk.exceptTaskIds);
+    for (const task of tasks) {
+      if (task.dueDate !== day || !MOVABLE_STATUSES.has(task.status) || bulkClaimed.has(task.id)) continue;
+      if (named.has(task.id) || except.has(task.id)) continue;
+      const course = courseOf(task);
+      if (onlyCourses.size > 0 && (course === null || !onlyCourses.has(course))) continue;
+      bulkClaimed.add(task.id);
+      if (bulk.outcome === 'not_attempted') {
+        missedTaskIds.add(task.id);
+        missedDates.add(day);
+      } else if (!hasListedSteps.has(task.id)) {
+        // A container is finished by its steps, never directly.
+        bulkCompleted.push({
+          taskId: task.id,
+          outcome: 'completed',
+          problemsSolved: null,
+          correctCount: null,
+          daysAgo: bulk.daysAgo,
+          correctsEarlierReport: false,
+          confidence: null,
+          weakConcept: null,
+          weakResolved: false,
+          weakDetail: null,
+          weakConcrete: false,
+        });
+      }
+    }
+  }
+
+  for (const outcome of [...extraction.taskOutcomes.slice(0, MAX_TASK_OUTCOMES), ...bulkCompleted]) {
     const task = taskById.get(outcome.taskId);
     if (!task) {
       droppedReferences++;
@@ -415,10 +963,26 @@ export function planCheckinEffects({
     // written down, but it neither shortens the review interval nor breeds a
     // remedial task.
     const weakResolved = outcome.weakResolved === true;
-    // A sticking point the student names goes in the book whatever the outcome
-    // was: "bitirdim ama molde hesaplamalarda takıldım" is exactly the sentence
-    // worth reading before the next round — in their words, not summarised.
-    noteMistake(task.topicId, weakDetail, weakConcept, task.id, weakResolved);
+    // A sticking point the student names is listed whatever the outcome was,
+    // and goes in the book when it is a concrete mistake: "bitirdim ama molde
+    // birimi ters çevirdim" is exactly the sentence worth reading before the
+    // next round — in their words, not summarised. "Molde zorlandım" is not.
+    if (weakConcept !== null || weakDetail !== null) {
+      noteStruggle({
+        topic_id: task.topicId,
+        task_id: task.id,
+        label: weakConcept ?? task.title,
+        detail: weakDetail,
+        concrete: outcome.weakConcrete === true,
+        resolved: weakResolved,
+      });
+    }
+    /** A struggle the report shows without naming it: no entry, only the offer to find it. */
+    const noteUnnamed = (detail: string): void => {
+      if (weakConcept === null && weakDetail === null) {
+        noteStruggle({ topic_id: task.topicId, task_id: task.id, label: task.title, detail, concrete: false, resolved: weakResolved });
+      }
+    };
     const confidence = clampConfidence(outcome.confidence);
     const problemsSolved = clampSolved(outcome.problemsSolved);
     const happenedOn = dayOf(outcome.daysAgo);
@@ -440,6 +1004,12 @@ export function planCheckinEffects({
     const qualityOf = (fallback: RecallQuality): RecallQuality =>
       accuracy === null ? fallback : qualityForAccuracy(accuracy);
     const accuracyIsWeak = accuracy !== null && accuracy < WEAK_ACCURACY;
+    const detail: ReviewDetail = {
+      confidence,
+      correctCount: accuracy === null ? null : correct,
+      attemptedCount: accuracy === null ? null : attempted,
+      taskId: task.id,
+    };
     /** A solved difficulty is scored as the finish it was, not as a failure. */
     const qualityAfterStruggle = (fallback: RecallQuality): RecallQuality =>
       weakResolved && accuracy === null ? qualityForCompletion(confidence) : qualityOf(fallback);
@@ -469,9 +1039,9 @@ export function planCheckinEffects({
       });
 
       if (outcome.outcome === 'failed') {
-        recordQuality(task.topicId, qualityOf(qualityForFailure(confidence)), happenedOn);
+        recordQuality(task.topicId, qualityOf(qualityForFailure(confidence)), happenedOn, detail);
       } else if (status === 'completed') {
-        recordQuality(task.topicId, qualityOf(qualityForCompletion(confidence)), happenedOn);
+        recordQuality(task.topicId, qualityOf(qualityForCompletion(confidence)), happenedOn, detail);
       }
       continue; // a correction never creates follow-up work on its own
     }
@@ -479,11 +1049,10 @@ export function planCheckinEffects({
     switch (outcome.outcome) {
       case 'completed': {
         taskUpdates.push({ ...base, new_status: 'completed', problems_solved: problemsSolved ?? remaining });
-        recordQuality(task.topicId, qualityOf(qualityForCompletion(confidence)), happenedOn);
+        if (happenedOn < logDate) completionDays.push({ task_id: task.id, completed_on: happenedOn });
+        recordQuality(task.topicId, qualityOf(qualityForCompletion(confidence)), happenedOn, detail);
         // Finished, but mostly wrong: the work is done and the topic is not.
-        if (accuracyIsWeak && weakConcept === null && weakDetail === null) {
-          noteMistake(task.topicId, `${task.title}: isabet ${correct}/${attempted}`, null, task.id);
-        }
+        if (accuracyIsWeak) noteUnnamed(`isabet ${correct}/${attempted}`);
         if (accuracyIsWeak && !remediatedTopicIds.has(task.topicId)) {
           remediatedTopicIds.add(task.topicId);
           drafts.push({
@@ -508,10 +1077,8 @@ export function planCheckinEffects({
         // that matters: it needs re-spacing and a remedial task.
         if (!finished && confidence !== null && confidence <= 2) {
           taskUpdates.push({ ...base, new_status: 'failed', problems_solved: solved });
-          if (weakConcept === null && weakDetail === null) {
-            noteMistake(task.topicId, `${task.title}: anlamadan ilerledim`, null, task.id, weakResolved);
-          }
-          recordQuality(task.topicId, qualityAfterStruggle(qualityForFailure(confidence)), happenedOn);
+          noteUnnamed('anlamadan ilerledim');
+          recordQuality(task.topicId, qualityAfterStruggle(qualityForFailure(confidence)), happenedOn, detail);
           if (weakResolved) break; // sorted out already: no remedial work
           remediatedTopicIds.add(task.topicId);
           const left = remaining === null ? null : remaining - (solved ?? 0);
@@ -529,14 +1096,13 @@ export function planCheckinEffects({
           break;
         }
         taskUpdates.push({ ...base, new_status: finished ? 'completed' : 'in_progress', problems_solved: solved });
+        if (finished && happenedOn < logDate) completionDays.push({ task_id: task.id, completed_on: happenedOn });
         break;
       }
       case 'failed': {
         taskUpdates.push({ ...base, new_status: 'failed', problems_solved: problemsSolved });
-        if (weakConcept === null && weakDetail === null) {
-          noteMistake(task.topicId, `${task.title}: takıldım`, null, task.id, weakResolved);
-        }
-        recordQuality(task.topicId, qualityAfterStruggle(qualityForFailure(confidence)), happenedOn);
+        noteUnnamed('takıldım');
+        recordQuality(task.topicId, qualityAfterStruggle(qualityForFailure(confidence)), happenedOn, detail);
         if (weakResolved) break; // sorted out already: no remedial work
         remediatedTopicIds.add(task.topicId);
         const left = remaining === null ? null : remaining - (problemsSolved ?? 0);
@@ -587,10 +1153,18 @@ export function planCheckinEffects({
         ? qualityForCompletion(clampConfidence(struggle.confidence))
         : qualityForFailure(clampConfidence(struggle.confidence)),
       struggleDay,
+      { ...NO_DETAIL, confidence: clampConfidence(struggle.confidence) },
     );
 
     const concept = clamp(struggle.concept, 120) ?? topic.title;
-    noteMistake(topic.id, clamp(struggle.detail, 300), concept, null, struggleResolved);
+    noteStruggle({
+      topic_id: topic.id,
+      task_id: null,
+      label: concept,
+      detail: struggle.detail,
+      concrete: struggle.concrete === true,
+      resolved: struggleResolved,
+    });
     // Written down, but nothing to drill: they already got past it.
     if (struggleResolved) continue;
     if (remediatedTopicIds.has(topic.id)) continue; // a retry task already covers it
@@ -611,7 +1185,57 @@ export function planCheckinEffects({
     });
   }
 
+  // --- Study outside the plan: "plan dışı 15 türev sorusu çözdüm, 12 doğru".
+  //
+  // It used to land in "bunları bir göreve bağlayamadım", and with it went the
+  // one thing it proves: that the topic was practised, and how well. It is now
+  // a finished task on the day it happened — counted by the capacity learner,
+  // shown in the week's summary — and its accuracy reaches the review schedule
+  // exactly as a planned task's would.
+  const extraWork: ExtraWorkRow[] = [];
+  for (const item of extraction.extraWork.slice(0, MAX_EXTRA_WORK)) {
+    const topic = topicById.get(item.topicId);
+    if (!topic) {
+      droppedReferences++;
+      continue;
+    }
+    const solved = clampSolved(item.problemsSolved);
+    const counted = solved !== null && solved > 0 ? solved : null;
+    // Never more right than were solved; unsaid is unknown, not "all of them".
+    const reportedCorrect = clampSolved(item.correctCount);
+    const correctCount = counted === null || reportedCorrect === null ? null : Math.min(counted, reportedCorrect);
+    const minutes =
+      item.minutes !== null && Number.isFinite(item.minutes) ? Math.min(600, Math.max(1, Math.round(item.minutes))) : null;
+    const day = dayOf(item.daysAgo);
+    coveredDates.add(day);
+
+    const accuracy = counted !== null && correctCount !== null ? correctCount / counted : null;
+    recordQuality(topic.id, accuracy === null ? qualityForCompletion(null) : qualityForAccuracy(accuracy), day);
+    if (accuracy !== null && accuracy < WEAK_ACCURACY) {
+      noteStruggle({ topic_id: topic.id, task_id: null, label: topic.title, detail: `ek çalışma: isabet ${correctCount}/${counted}`, concrete: false, resolved: false });
+    }
+
+    extraWork.push({
+      id: crypto.randomUUID(),
+      topic_id: topic.id,
+      type: counted === null ? 'concept_review' : 'problem_set',
+      title: clamp(`Ek çalışma: ${topic.title}${counted === null ? '' : ` — ${counted} soru`}`, 200) ?? 'Ek çalışma',
+      target_count: counted,
+      completed_count: counted ?? 0,
+      correct_count: correctCount,
+      estimated_minutes: minutes ?? (counted === null ? ASSUMED_TASK_MINUTES : Math.min(240, Math.max(10, counted * 6))),
+      on_date: day,
+      session_minutes: minutes,
+    });
+  }
+
   // --- Work found in attached files (homework sheets, photos of problem lists).
+  //
+  // The file such work was read out of, or that the report says is its own,
+  // is kept on the new task (see the filing below).
+  const filesOfNewWork = new Map<string, string[]>();
+  /** The task read out of each file, so the report's sentence about the same homework does not make a twin. */
+  const workByFile = new Map<string, Draft>();
   for (const proposal of extraction.attachmentTasks.slice(0, MAX_ATTACHMENT_TASKS)) {
     const topic = topicById.get(proposal.topicId);
     if (!topic) {
@@ -630,7 +1254,10 @@ export function planCheckinEffects({
         ? stated
         : undefined;
 
-    drafts.push({
+    const id = crypto.randomUUID();
+    filesOfNewWork.set(id, proposal.fileIds ?? []);
+    const draft: Draft = {
+      id,
       topic_id: topic.id,
       type: proposal.type,
       title,
@@ -640,7 +1267,9 @@ export function planCheckinEffects({
       source: 'ai_attachment',
       rescheduled_from_task_id: null,
       ...(validDeadline ? { fixed_due_date: validDeadline } : {}),
-    });
+    };
+    drafts.push(draft);
+    for (const fileId of proposal.fileIds ?? []) if (!workByFile.has(fileId)) workByFile.set(fileId, draft);
   }
 
   // --- Work the student states in the report itself: homework with deadlines.
@@ -669,6 +1298,12 @@ export function planCheckinEffects({
       .map((id) => taskById.get(id))
       .filter((task): task is CandidateTask => task !== undefined);
 
+    // "Fizikten ödev verildi, PDF'i ekte": the sentence and the file are one
+    // homework. The task read out of the file stands — its title says what
+    // the sheet says — and takes from the sentence what the sheet left out:
+    // the deadline and the parts.
+    const twin = (proposal.fileIds ?? []).map((fileId) => workByFile.get(fileId)).find((draft) => draft !== undefined);
+
     // The work has to live on a topic. The student's own choice first, then
     // the topic of the work it replaces — that is what "bu ödev o görevlerin
     // yerine geçiyor" means in practice.
@@ -678,7 +1313,7 @@ export function planCheckinEffects({
       topicForCourseMention(title) ??
       null;
 
-    if (topicId === null) {
+    if (topicId === null && twin === undefined) {
       droppedReferences++;
       continue;
     }
@@ -687,19 +1322,50 @@ export function planCheckinEffects({
 
     const count =
       proposal.problemCount === null ? null : Math.min(500, Math.max(1, Math.round(proposal.problemCount)));
+    // A named calendar date beats a count of days: it is what they wrote.
     const due =
-      proposal.dueInDays === null || !Number.isFinite(proposal.dueInDays)
+      validDate(proposal.dueDate, logDate, addDays(logDate, MAX_DAYS_AHEAD)) ??
+      (proposal.dueInDays === null || !Number.isFinite(proposal.dueInDays)
         ? undefined
-        : addDays(logDate, Math.min(MAX_DAYS_AHEAD, Math.max(0, Math.round(proposal.dueInDays))));
+        : addDays(logDate, Math.min(MAX_DAYS_AHEAD, Math.max(0, Math.round(proposal.dueInDays)))));
+    // "Yarın 20 türev sorusu çözeceğim" is a day they chose, not a deadline
+    // someone gave them: it must not be filed as homework, nor guarded like one.
+    const source: TaskSource = proposal.isHomework === false ? 'manual' : 'homework';
 
-    const parentId = crypto.randomUUID();
-    const totalMinutes = count === null ? 45 : Math.min(240, Math.max(20, count * 6));
     // Only the student's own breakdown creates steps; nothing is split here
     // on a hunch.
     const steps = (proposal.subtasks ?? [])
       .map((step) => clamp(step, 200))
       .filter((step): step is string => step !== null)
       .slice(0, MAX_STEPS_PER_TASK);
+
+    if (twin?.id !== undefined) {
+      if (twin.fixed_due_date === undefined && due !== undefined) twin.fixed_due_date = due;
+      if (!drafts.some((draft) => draft.parent_task_id === twin.id)) {
+        for (const step of steps) {
+          drafts.push({
+            id: crypto.randomUUID(),
+            parent_task_id: twin.id,
+            follows_parent: twin.id,
+            topic_id: twin.topic_id,
+            type: twin.type,
+            title: step,
+            instructions: null,
+            target_count: null,
+            estimated_minutes: Math.max(5, Math.round((twin.estimated_minutes ?? 45) / steps.length)),
+            source: twin.source,
+            rescheduled_from_task_id: null,
+            ...(twin.fixed_due_date ? { fixed_due_date: twin.fixed_due_date } : {}),
+          });
+        }
+      }
+      continue;
+    }
+
+    if (topicId === null) continue;
+    const parentId = crypto.randomUUID();
+    filesOfNewWork.set(parentId, proposal.fileIds ?? []);
+    const totalMinutes = count === null ? 45 : Math.min(240, Math.max(20, count * 6));
 
     drafts.push({
       id: parentId,
@@ -710,7 +1376,7 @@ export function planCheckinEffects({
       instructions: clamp(proposal.instructions, 2000),
       target_count: count,
       estimated_minutes: totalMinutes,
-      source: 'homework',
+      source,
       rescheduled_from_task_id: null,
       ...(due ? { fixed_due_date: due } : {}),
     });
@@ -726,10 +1392,320 @@ export function planCheckinEffects({
         instructions: null,
         target_count: null,
         estimated_minutes: Math.max(5, Math.round(totalMinutes / steps.length)),
-        source: 'homework',
+        source,
         rescheduled_from_task_id: null,
         ...(due ? { fixed_due_date: due } : {}),
       });
+    }
+  }
+
+  // --- A "/" command: loop work on named topics, held to the loop.
+  //
+  // The model chose the topics from the whole state; the loop's rules are
+  // still kept here. A step done or already waiting is not added again (the
+  // waiting one can be moved instead); a step never jumps the ones before it —
+  // what is missing in front of it comes first, on the same day; a review only
+  // follows a finished loop. The concept page and the Feynman page of one day
+  // are one learning task, as the weekly plan writes them.
+  const stepReasons: Record<string, string> = {};
+  /** Minutes of the work asked for by name, by day: study steps and mixed sets. */
+  const minutesAdded = new Map<IsoDate, number>();
+  if (extraction.studySteps.length > 0) {
+    const movedTo = new Map<string, IsoDate>();
+    for (const move of extraction.taskReschedules) {
+      if (!Number.isFinite(move.dueInDays)) continue;
+      movedTo.set(move.taskId, addDays(logDate, Math.min(MAX_DAYS_AHEAD, Math.max(0, Math.round(move.dueInDays)))));
+    }
+    const added = new Map<string, Map<StudyStep | 'review', IsoDate>>();
+    // One entry per topic and day: the steps asked for that day go together,
+    // so a concept page and a Feynman page asked side by side become one
+    // sitting. The furthest step decides; the ones before it come with it.
+    interface Target {
+      topicId: string;
+      date: IsoDate;
+      asked: Set<StudyStep | 'review'>;
+      reason: string | null;
+    }
+    const targets = new Map<string, Target>();
+    for (const proposal of extraction.studySteps.slice(0, MAX_STUDY_STEPS)) {
+      const offset = Number.isFinite(proposal.dueInDays)
+        ? Math.min(COMMAND_DAYS - 1, Math.max(0, Math.round(proposal.dueInDays)))
+        : 0;
+      const date = addDays(logDate, offset);
+      // A review is its own piece of work, never part of a sitting.
+      const key = `${proposal.topicId}|${date}|${proposal.step === 'review' ? 'review' : 'loop'}`;
+      const target = targets.get(key) ?? { topicId: proposal.topicId, date, asked: new Set(), reason: null };
+      target.asked.add(proposal.step);
+      target.reason ??= clamp(proposal.reason, 200);
+      targets.set(key, target);
+    }
+    const furthest = (target: Target) => Math.max(...[...target.asked].map((step) => LOOP_RANK[step]));
+    // Earlier days and earlier steps first: a prerequisite is in place before what needs it.
+    const ordered = [...targets.values()].sort((a, b) => a.date.localeCompare(b.date) || furthest(a) - furthest(b));
+
+    let rows = 0;
+    for (const target of ordered) {
+      const topic = topicById.get(target.topicId);
+      if (!topic) {
+        droppedReferences++;
+        continue;
+      }
+      const loop: TopicLoopState = commandState?.loops[topic.id] ?? { done: topic.loopSteps, open: [], taught: 'taught' };
+      const done = new Set(loop.done);
+      const waitingDay = (step: StudyStep | 'review'): IsoDate | null => {
+        const days = loop.open
+          .filter((entry) => entry.step === step)
+          .map((entry) => movedTo.get(entry.taskId) ?? entry.dueDate)
+          .sort();
+        return days[0] ?? null;
+      };
+      const mine = added.get(topic.id) ?? new Map<StudyStep | 'review', IsoDate>();
+      added.set(topic.id, mine);
+      const day = relativeDay(target.date, logDate);
+      const reason = target.reason;
+
+      if (target.asked.has('review')) {
+        if (!isLoopFinished(loop.done)) {
+          notes.push(`${topic.title}: döngüsü bitmeden tekrar eklenmez.`);
+          continue;
+        }
+        const waiting = waitingDay('review');
+        if (waiting !== null || mine.has('review')) {
+          if (waiting !== null) notes.push(`${topic.title}: tekrarı zaten ${relativeDay(waiting, logDate)} günü planda.`);
+          continue;
+        }
+        if (rows + 1 > MAX_STUDY_STEP_ROWS) break;
+        const id = crypto.randomUUID();
+        const effort = effortOf('quiz', true);
+        drafts.push({
+          id,
+          parent_task_id: null,
+          topic_id: topic.id,
+          type: taskTypeOf('quiz', true),
+          ...stepCopy('quiz', topic.title, { isReview: true, useTeacherMaterial: false }),
+          target_count: effort.targetCount,
+          estimated_minutes: effort.minutes,
+          source: 'manual',
+          rescheduled_from_task_id: null,
+          fixed_due_date: target.date,
+        });
+        rows++;
+        mine.set('review', target.date);
+        minutesAdded.set(target.date, (minutesAdded.get(target.date) ?? 0) + effort.minutes);
+        if (reason) stepReasons[id] = reason;
+        continue;
+      }
+
+      const step = LOOP_ORDER[furthest(target)] as StudyStep;
+      const label = STEP_LABEL[step];
+      // A finished loop is in its reviews; only the harder set is still work on it.
+      if (isLoopFinished(loop.done) && step !== 'advanced_problems') {
+        notes.push(`${topic.title}: döngüsü bitmiş; ${label} yerine tekrar eklenebilir.`);
+        continue;
+      }
+      if (done.has(step)) {
+        notes.push(`${topic.title}: ${label} zaten yapılmış; eklenmedi.`);
+        continue;
+      }
+      const waiting = waitingDay(step);
+      if (waiting !== null) {
+        notes.push(`${topic.title}: ${label} zaten ${relativeDay(waiting, logDate)} günü planda; eklenmedi.`);
+        continue;
+      }
+      if (mine.has(step)) continue;
+
+      // What has to come before it, and is neither done nor waiting by that day.
+      const chain: StudyStep[] = [];
+      let blocked: string | null = null;
+      for (const before of PREREQUISITES[step]) {
+        if (done.has(before)) continue;
+        const myDay = mine.get(before);
+        if (myDay !== undefined && myDay <= target.date) continue;
+        const waitingBefore = waitingDay(before);
+        if (waitingBefore !== null && waitingBefore <= target.date) continue;
+        const later = waitingBefore ?? myDay ?? null;
+        if (later !== null) {
+          blocked = `${topic.title}: önce ${STEP_LABEL[before]} gerekiyor, o ${relativeDay(later, logDate)} günü planda; ${label} ${day} için eklenmedi.`;
+          break;
+        }
+        chain.push(before);
+      }
+      if (blocked !== null) {
+        notes.push(blocked);
+        continue;
+      }
+      chain.push(step);
+
+      const pair = chain.includes('concept_note') && chain.includes('feynman');
+      const needed = chain.length + (pair ? 1 : 0);
+      if (rows + needed > MAX_STUDY_STEP_ROWS) {
+        notes.push(`${topic.title}: bir komutta eklenebilecek görev sınırına gelindi; ${label} eklenmedi.`);
+        break;
+      }
+
+      const containerId = pair ? crypto.randomUUID() : null;
+      if (containerId !== null) {
+        drafts.push({
+          id: containerId,
+          parent_task_id: null,
+          topic_id: topic.id,
+          type: 'learning',
+          title: learningTitle(topic.title).slice(0, 200),
+          instructions:
+            'Konsept sayfası ve Feynman anlatımı aynı oturum: önce sayfaya ekle, sonra kapat ve boş kâğıda anlat.',
+          target_count: null,
+          estimated_minutes: null,
+          source: 'manual',
+          rescheduled_from_task_id: null,
+          fixed_due_date: target.date,
+        });
+        rows++;
+        if (reason) stepReasons[containerId] = reason;
+      }
+      for (const piece of chain) {
+        const id = crypto.randomUUID();
+        const effort = effortOf(piece, false);
+        const grouped = containerId !== null && SAME_SITTING.includes(piece);
+        drafts.push({
+          id,
+          parent_task_id: grouped ? containerId : null,
+          topic_id: topic.id,
+          type: taskTypeOf(piece, false),
+          ...stepCopy(piece, topic.title, { isReview: false, useTeacherMaterial: false }),
+          target_count: effort.targetCount,
+          estimated_minutes: effort.minutes,
+          source: 'manual',
+          rescheduled_from_task_id: null,
+          fixed_due_date: target.date,
+        });
+        rows++;
+        if (!grouped && reason) stepReasons[id] = target.asked.has(piece) ? reason : 'sıra atlanmasın diye öne eklendi';
+        mine.set(piece, target.date);
+        minutesAdded.set(target.date, (minutesAdded.get(target.date) ?? 0) + effort.minutes);
+      }
+      const unasked = chain.filter((piece) => !target.asked.has(piece));
+      if (unasked.length > 0) {
+        notes.push(`${topic.title}: sıra atlanmasın diye ${unasked.map((piece) => STEP_LABEL[piece]).join(' ve ')} de eklendi.`);
+      }
+    }
+  }
+
+  // --- "Bugüne kimyadan karışık set koy": an interleaved set on named
+  // topics, built exactly as the sprint builds its own — the set is the
+  // container, each topic a step, so each topic's score reaches its own
+  // review schedule. It is the student's own work (manual): no sprint
+  // refresh ever takes it away.
+  const askedSetRows: NewTaskRow[] = [];
+  const askedSetKeys = new Set<string>();
+  for (const request of mixedSetRequests.slice(0, MAX_ASKED_SETS)) {
+    const chosen: CandidateTopic[] = [];
+    for (const topicId of request.topicIds) {
+      const topic = topicById.get(topicId);
+      if (!topic) {
+        droppedReferences++;
+        continue;
+      }
+      if (!chosen.includes(topic)) chosen.push(topic);
+    }
+    if (chosen.length < MIXED_MIN_TOPICS) {
+      notes.push('Karışık set için en az iki konu gerekir; set eklenmedi.');
+      continue;
+    }
+    const picked = chosen.slice(0, MIXED_MAX_TOPICS);
+    if (chosen.length > MIXED_MAX_TOPICS) {
+      notes.push(`Karışık sete en çok ${MIXED_MAX_TOPICS} konu girer; ilk ${MIXED_MAX_TOPICS} konu alındı.`);
+    }
+    const offset = Number.isFinite(request.dueInDays) ? Math.min(COMMAND_DAYS - 1, Math.max(0, Math.round(request.dueInDays))) : 0;
+    const date = addDays(logDate, offset);
+    const topicKey = picked.map((topic) => topic.id).sort().join(',');
+    const twin = tasks.find(
+      (task) =>
+        task.parentTaskId === null &&
+        task.type === 'mock_exam' &&
+        task.dueDate === date &&
+        MOVABLE_STATUSES.has(task.status) &&
+        tasks
+          .filter((step) => step.parentTaskId === task.id)
+          .map((step) => step.topicId)
+          .sort()
+          .join(',') === topicKey,
+    );
+    if (twin !== undefined || askedSetKeys.has(`${date}|${topicKey}`)) {
+      notes.push(`Bu konuların karışık seti ${relativeDay(date, logDate)} günü zaten planda; yenisi eklenmedi.`);
+      continue;
+    }
+    askedSetKeys.add(`${date}|${topicKey}`);
+
+    // Weakest first, so "A" is the topic that needs the set most — read the
+    // way the exam screen reads readiness, from what this report can see.
+    const mistakesOn = (topicId: string) => openMistakes.filter((mistake) => mistake.topicId === topicId).length;
+    const ranked = picked
+      .map((topic) => {
+        const risk = riskOf(
+          {
+            completedSteps: commandState?.loops[topic.id]?.done ?? topic.loopSteps,
+            easeFactor: topic.srs.easeFactor,
+            repetitions: topic.srs.repetitions,
+            nextReviewOn: topic.nextReviewOn ?? null,
+            recentFailures: 0,
+            lastAccuracy: null,
+            openMistakes: mistakesOn(topic.id),
+          },
+          date,
+        );
+        return { topic, risk };
+      })
+      .sort((a, b) => b.risk - a.risk || bySyllabusOrder(a.topic, b.topic));
+    const wanted = request.problemCount === null || !Number.isFinite(request.problemCount)
+      ? MIXED_TARGET_PROBLEMS
+      : Math.round(request.problemCount);
+    const problems = Math.min(MAX_SET_PROBLEMS, Math.max(MIXED_MIN_PROBLEMS, picked.length * MIXED_MIN_PER_TOPIC, wanted));
+    const set = composeMixedSet({
+      topics: ranked.map(({ topic, risk }) => ({ id: topic.id, title: topic.title, weight: MIXED_WEIGHT[masteryOf(risk)] })),
+      problems,
+      dueDate: date,
+    });
+    const setId = crypto.randomUUID();
+    askedSetRows.push({
+      id: setId,
+      parent_task_id: null,
+      topic_id: set.parts[0]?.topicId ?? picked[0]!.id,
+      type: 'mock_exam',
+      title: set.title,
+      instructions: set.instructions,
+      target_count: null,
+      estimated_minutes: set.estimatedMinutes,
+      due_date: date,
+      source: 'manual',
+      rescheduled_from_task_id: null,
+    });
+    for (const part of set.parts) {
+      askedSetRows.push({
+        id: crypto.randomUUID(),
+        parent_task_id: setId,
+        topic_id: part.topicId,
+        type: 'problem_set',
+        title: part.title,
+        instructions: part.instructions,
+        target_count: part.problems,
+        estimated_minutes: part.minutes,
+        due_date: date,
+        source: 'manual',
+        rescheduled_from_task_id: null,
+      });
+    }
+    minutesAdded.set(date, (minutesAdded.get(date) ?? 0) + set.estimatedMinutes);
+  }
+
+  // A day asked to carry more than it can: done as asked, but said so.
+  for (const [date, extra] of [...minutesAdded].sort(([a], [b]) => a.localeCompare(b))) {
+    const known = commandState?.days.find((d) => d.date === date);
+    if (!known || uncapped.has(date)) continue;
+    const total = known.plannedMinutes + extra;
+    if (total > known.budgetMinutes) {
+      notes.push(
+        `${relativeDay(date, logDate)} için planlı iş ${total} dk oldu; o günün bütçesi ${known.budgetMinutes} dk.`,
+      );
     }
   }
 
@@ -758,7 +1734,10 @@ export function planCheckinEffects({
         instructions: null,
         target_count: null,
         estimated_minutes: perStep,
-        source: 'homework',
+        // A step is part of its card's work: a Feynman page cut into steps is
+        // still a Feynman page, not homework that the board would spread over
+        // the days before a deadline nobody set.
+        source: parent.source,
         rescheduled_from_task_id: null,
         fixed_due_date: parent.dueDate,
       });
@@ -816,50 +1795,93 @@ export function planCheckinEffects({
     taskEdits.push({ task_id: task.id, fields });
   }
 
-  // --- "Şunları tek iş olarak grupla": only ever on request, one level deep.
-  const taskGroups: TaskGroupRow[] = [];
-  const groupedChildIds = new Set<string>();
-  for (const group of extraction.taskGroups.slice(0, MAX_GROUPS)) {
-    const children = [...new Set(group.childTaskIds)]
-      .map((id) => taskById.get(id))
-      .filter((task): task is CandidateTask => task !== undefined)
-      .filter((task) => !groupedChildIds.has(task.id))
-      .slice(0, MAX_GROUP_CHILDREN);
-    if (children.length === 0) continue;
-
-    const owner = group.parentTaskId === null ? undefined : taskById.get(group.parentTaskId);
-    if (owner) {
-      const steps = children.filter((child) => child.id !== owner.id);
-      if (steps.length === 0) continue;
-      for (const step of steps) groupedChildIds.add(step.id);
-      taskGroups.push({ parent_task_id: owner.id, child_task_ids: steps.map((s) => s.id) });
+  // --- "Grupları dağıt": the steps become cards of their own, and the empty
+  // container goes — SQL decides whether it is deleted or set aside, and does
+  // it after the steps are out, never before.
+  const taskUngroups: string[] = [];
+  for (const request of extraction.taskUngroups.slice(0, MAX_UNGROUPS)) {
+    const task = taskById.get(request.taskId);
+    if (!task) {
+      droppedReferences++;
       continue;
     }
+    const container = hasListedSteps.has(task.id) ? task : taskById.get(leaderOf(task));
+    if (!container || !hasListedSteps.has(container.id) || taskUngroups.includes(container.id)) continue;
+    taskUngroups.push(container.id);
+  }
+  const ungrouped = new Set(taskUngroups);
+  /** A step whose card is being taken apart in this same report is already free. */
+  const isLoose = (task: CandidateTask): boolean => task.parentTaskId === null || ungrouped.has(task.parentTaskId);
 
-    // No task among them is the whole, so the group gets a container of its
-    // own. Two is the smallest thing worth calling a group.
-    const title = clamp(group.newParentTitle, 200);
-    const first = children[0];
-    if (title === null || first === undefined || children.length < 2) continue;
-    const parentId = crypto.randomUUID();
-    // The container is due when its last step is: finishing it earlier would
-    // mean nothing, and finishing it later would hide the deadline.
-    const latest = [...children].map((child) => child.dueDate).sort().at(-1) ?? first.dueDate;
-    drafts.push({
-      id: parentId,
-      parent_task_id: null,
+  // --- "Şunları tek iş olarak grupla": only ever on request, one level deep.
+  //
+  // Two shapes, and the model is not trusted to tell them apart:
+  //   · a topic's concept page and Feynman page are ONE sitting — the learning
+  //     card the weekly plan makes. They get a learning container, and one day.
+  //   · anything else is a piece of work in parts; homework keeps its label.
+  // A study step is never the whole of anything. "Konsepti Feynman'ın üstüne
+  // koy" left a concept page that could no longer be ticked off by itself —
+  // a container's status is its steps', not its own.
+  const taskGroups: TaskGroupRow[] = [];
+  const groupedChildIds = new Set<string>();
+  /** Containers this report creates, and the steps whose final day they follow. */
+  const containerDrafts: (Omit<NewTaskRow, 'due_date' | 'parent_task_id'> & { steps: string[] })[] = [];
+  /** Learning pairs that must end up on one day. */
+  const pairsToJoin: string[][] = [];
+  const isDeadlineSource = (task: CandidateTask): boolean => task.source === 'homework' || task.source === 'ai_attachment';
+  const isLearningPair = (members: readonly CandidateTask[]): boolean =>
+    new Set(members.map((member) => member.topicId)).size === 1 &&
+    members.every((member) => member.type === 'concept_note' || member.type === 'feynman') &&
+    members.some((member) => member.type === 'concept_note') &&
+    members.some((member) => member.type === 'feynman');
+  const openContainer = (members: readonly CandidateTask[], title: string | null): string | null => {
+    const first = members[0];
+    if (!first) return null;
+    const learning = isLearningPair(members);
+    const topic = topicById.get(first.topicId);
+    const name = title ?? (learning && topic ? `${topic.title} — öğrenme görevi` : null);
+    if (name === null) return null;
+    const id = crypto.randomUUID();
+    containerDrafts.push({
+      id,
+      steps: members.map((member) => member.id),
       topic_id: first.topicId,
-      type: first.type,
-      title,
-      instructions: null,
+      type: learning ? 'learning' : first.type,
+      title: name,
+      instructions: learning ? LEARNING_INSTRUCTIONS : null,
       target_count: null,
       estimated_minutes: null,
-      source: 'homework',
+      // Only work that has a deadline behind it is filed as homework.
+      source: members.every(isDeadlineSource) ? 'homework' : 'manual',
       rescheduled_from_task_id: null,
-      fixed_due_date: latest,
     });
-    for (const child of children) groupedChildIds.add(child.id);
-    taskGroups.push({ parent_task_id: parentId, child_task_ids: children.map((c) => c.id) });
+    for (const member of members) groupedChildIds.add(member.id);
+    taskGroups.push({ parent_task_id: id, child_task_ids: members.map((member) => member.id) });
+    if (learning) pairsToJoin.push(members.map((member) => member.id));
+    return id;
+  };
+
+  for (const group of extraction.taskGroups.slice(0, MAX_GROUPS)) {
+    const owner = group.parentTaskId === null ? undefined : taskById.get(group.parentTaskId);
+    const ownerIsWhole = owner !== undefined && studyStepOf(owner.type) === null && owner.parentTaskId === null;
+    const members = [...new Set([...group.childTaskIds, ...(owner && !ownerIsWhole ? [owner.id] : [])])]
+      .map((id) => taskById.get(id))
+      .filter((task): task is CandidateTask => task !== undefined)
+      // A container cannot become a step, and a step stays in the card it is in.
+      .filter((task) => !hasListedSteps.has(task.id) && isLoose(task) && !groupedChildIds.has(task.id))
+      .filter((task) => !ownerIsWhole || task.id !== owner.id)
+      .slice(0, MAX_GROUP_CHILDREN);
+
+    if (ownerIsWhole) {
+      if (members.length === 0) continue;
+      for (const member of members) groupedChildIds.add(member.id);
+      taskGroups.push({ parent_task_id: owner.id, child_task_ids: members.map((member) => member.id) });
+      if (owner.type === 'learning') pairsToJoin.push([owner.id, ...members.map((member) => member.id)]);
+      continue;
+    }
+    // Two is the smallest thing worth calling a group.
+    if (members.length < 2) continue;
+    openContainer(members, clamp(group.newParentTitle, 200));
   }
 
   // --- A note against a task: something to remember, not something done.
@@ -896,10 +1918,13 @@ export function planCheckinEffects({
   const courseById = new Map(courses.map((course) => [course.id, course]));
   const touchedExamIds = new Set<string>();
   for (const change of extraction.examChanges.slice(0, MAX_EXAM_CHANGES)) {
+    // "Vize 5 Aralığa ertelendi" is a date, and counting sixty-odd days to it
+    // is the model's weakest arithmetic — so the date it copied wins.
     const examDate =
-      change.dateInDays === null || !Number.isFinite(change.dateInDays)
+      validDate(change.exactDate, addDays(logDate, -MAX_DAYS_AGO), addDays(logDate, MAX_EXAM_DAYS_AHEAD)) ??
+      (change.dateInDays === null || !Number.isFinite(change.dateInDays)
         ? null
-        : addDays(logDate, Math.min(MAX_DAYS_AHEAD, Math.max(-MAX_DAYS_AGO, Math.round(change.dateInDays))));
+        : addDays(logDate, Math.min(MAX_EXAM_DAYS_AHEAD, Math.max(-MAX_DAYS_AGO, Math.round(change.dateInDays)))));
 
     if (change.action === 'insert') {
       const course = change.courseId === null ? undefined : courseById.get(change.courseId);
@@ -953,9 +1978,297 @@ export function planCheckinEffects({
     mistakeResolutions.push({ mistake_id: resolution.mistakeId });
   }
 
+  // --- What an exam covers: "vize 1 ilk beş haftayı kapsıyor". Weeks become
+  // that course's topics here, from the list the student sees; a result or a
+  // plan in the same report already reads the new list.
+  const examScopes: ExamScopeRow[] = [];
+  const scopedTopicIds: Record<string, readonly string[]> = { ...examTopicIds };
+  for (const scope of extraction.examScopes.slice(0, MAX_SCOPES)) {
+    const exam = examById.get(scope.examId);
+    if (!exam) {
+      droppedReferences++;
+      continue;
+    }
+    if (examScopes.some((row) => row.exam_id === exam.id)) continue;
+    const from = scope.fromWeek !== null && Number.isFinite(scope.fromWeek) ? scope.fromWeek : null;
+    const until = scope.untilWeek !== null && Number.isFinite(scope.untilWeek) ? scope.untilWeek : null;
+    const byWeek =
+      from === null && until === null
+        ? []
+        : topics.filter(
+            (topic) =>
+              topic.courseId === exam.courseId &&
+              topic.weekNumber !== null &&
+              topic.weekNumber >= (from ?? 1) &&
+              topic.weekNumber <= (until ?? Number.MAX_SAFE_INTEGER),
+          );
+    const named = scope.topicIds.filter((id) => topicById.has(id));
+    const topicIds = [...new Set([...byWeek.map((topic) => topic.id), ...named])];
+    if (topicIds.length === 0) {
+      notes.push(`${exam.title} için söylenen haftalarda konu bulamadım; sınavın konuları değişmedi.`);
+      continue;
+    }
+    examScopes.push({ exam_id: exam.id, topic_ids: topicIds, replace: scope.replace });
+    scopedTopicIds[exam.id] = scope.replace
+      ? topicIds
+      : [...new Set([...(examTopicIds[exam.id] ?? []), ...topicIds])];
+  }
+
+  // --- How an exam went: "vizeden 65 aldım", "kötü geçti, Gauss'ta zorlandım".
+  //
+  // The same thing the exam screen's "Sınav nasıl geçti?" does, said instead
+  // of tapped: every topic the exam covered is reviewed at the exam's quality,
+  // a topic named as the hard part fails whatever the rest did, and what is
+  // left of the sprint is no longer work. All of it through the paths the undo
+  // already knows: topic reviews are snapshotted, removals are snapshotted.
+  const examResults: ExamResultRow[] = [];
+  for (const result of extraction.examResults.slice(0, MAX_EXAM_CHANGES)) {
+    const exam = examById.get(result.examId);
+    if (!exam) {
+      droppedReferences++;
+      continue;
+    }
+    if (examResults.some((row) => row.exam_id === exam.id)) continue;
+    if (exam.examDate > logDate) {
+      notes.push(`${exam.title} henüz yapılmadı; sonucunu sınavdan sonra yazabilirsin.`);
+      continue;
+    }
+
+    const max = result.maxScore !== null && Number.isFinite(result.maxScore) && result.maxScore > 0 ? result.maxScore : 100;
+    const percent =
+      result.score === null || !Number.isFinite(result.score)
+        ? null
+        : Math.min(100, Math.max(0, (result.score / max) * 100));
+    const outcome =
+      percent !== null
+        ? outcomeForScore(percent)
+        : result.outcome !== null && Number.isFinite(result.outcome)
+          ? (Math.min(5, Math.max(1, Math.round(result.outcome))) as 1 | 2 | 3 | 4 | 5)
+          : null;
+    if (outcome === null) continue;
+
+    const hard = new Set(result.hardTopicIds.filter((id) => topicById.has(id)));
+    for (const topicId of new Set([...(scopedTopicIds[exam.id] ?? []), ...hard])) {
+      if (!topicById.has(topicId)) continue;
+      recordQuality(topicId, hard.has(topicId) ? HARD_TOPIC_QUALITY : outcome, logDate);
+    }
+    for (const task of tasks) {
+      if (task.originExamId !== exam.id || task.source !== 'exam_cram' || !MOVABLE_STATUSES.has(task.status)) continue;
+      // A mixed set's step leaves with its set; the removal covers the group.
+      if (task.parentTaskId !== null && taskById.get(task.parentTaskId)?.originExamId === exam.id) continue;
+      requestRemoval(task.id, 'Sınav geçti');
+    }
+    examResults.push({
+      exam_id: exam.id,
+      outcome,
+      note: result.score === null || !Number.isFinite(result.score) ? null : `${result.score}/${max}`,
+    });
+  }
+
+  // --- "Vize için plan çıkar": the sprint the exam screen would have built,
+  // with the same rules — only in the last week, weakest topic first. Old
+  // sprint tasks nobody has started make way for the new ones.
+  const cramRows: NewTaskRow[] = [];
+  const examLinks: ExamLinkRow[] = [];
+  const examPlans: ScheduleFacts['examPlans'] = [];
+  for (const request of extraction.examPlans.slice(0, MAX_EXAM_PLANS)) {
+    const exam = examById.get(request.examId);
+    if (!exam) {
+      droppedReferences++;
+      continue;
+    }
+    if (examPlans.some((plan) => plan.examId === exam.id)) continue;
+    const daysLeft = diffInDays(logDate, exam.examDate);
+    if (daysLeft < 0) {
+      notes.push(`${exam.title} geçti; plan çıkarılmadı.`);
+      continue;
+    }
+    if (daysLeft > CRAM_WINDOW_DAYS) {
+      notes.push(
+        `${exam.title} için ${daysLeft} gün var; sınav planı son ${CRAM_WINDOW_DAYS} güne kurulur. O zamana kadar haftalık plan işini görür.`,
+      );
+      continue;
+    }
+    const context = cramContexts.find((candidate) => candidate.examId === exam.id);
+    if (!context) continue;
+
+    const cram = buildCramPlan({
+      today: logDate,
+      examDate: exam.examDate,
+      topics: context.topics,
+      capacityByWeekday,
+      committedByDate: context.committedByDate,
+    });
+    notes.push(...cram.notes);
+    const addOnly = addOnlySprintExamIds.includes(exam.id);
+    // What the new plan would write, keyed so an old task that is the very
+    // same work — same topic, kind and day; for a set the same day and topics —
+    // is recognised. Asked twice, the sprint used to take its own untouched
+    // tasks away and write their twins back: "4 kalkar, 4 yeni", nothing new.
+    const itemKey = (topicId: string, type: TaskType, date: IsoDate) => `${topicId}|${type}|${date}`;
+    const setKey = (date: IsoDate, topicIds: readonly string[]) => `set|${date}|${[...topicIds].sort().join(',')}`;
+    const planned = new Set([
+      ...cram.days.flatMap((day) => day.items).map((item) => itemKey(item.topicId, item.type, item.dueDate)),
+      ...cram.mixedSets.map((set) => setKey(set.dueDate, set.parts.map((part) => part.topicId))),
+    ]);
+    const untouched = (t: CandidateTask) => t.status === 'pending' && t.completedCount === 0;
+    const stillThere = new Set<string>();
+    for (const task of tasks) {
+      if (task.originExamId !== exam.id || task.source !== 'exam_cram') continue;
+      // A set goes whole or not at all: its steps are never taken one by one,
+      // and a set with a step already worked on stays.
+      if (task.parentTaskId !== null) continue;
+      const steps = tasks.filter((step) => step.parentTaskId === task.id);
+      if (!untouched(task) || !steps.every(untouched)) continue;
+      const key =
+        steps.length > 0 ? setKey(task.dueDate, steps.map((step) => step.topicId)) : itemKey(task.topicId, task.type, task.dueDate);
+      if (planned.has(key) && !stillThere.has(key)) {
+        stillThere.add(key);
+        continue;
+      }
+      // Add mode: every task already there stays.
+      if (!addOnly) requestRemoval(task.id, 'Sınav planı yenilendi');
+    }
+    // Add mode: a step some open task already does for this exam's days is not added again.
+    const openOn = (topicId: string, step: StudyStep, isReview: boolean): boolean =>
+      tasks.some(
+        (task) =>
+          task.topicId === topicId &&
+          MOVABLE_STATUSES.has(task.status) &&
+          task.dueDate >= logDate &&
+          task.dueDate <= exam.examDate &&
+          (isReview ? task.type === REVIEW_TASK.type : stepsDoneBy(task.type).includes(step)),
+      );
+    const openSetOn = (date: IsoDate): boolean =>
+      tasks.some(
+        (task) => task.parentTaskId === null && task.type === 'mock_exam' && task.dueDate === date && MOVABLE_STATUSES.has(task.status),
+      );
+    const reviewTopics = new Set(cram.readiness.filter((topic) => topic.isReview).map((topic) => topic.id));
+    let added = 0;
+    let kept = stillThere.size;
+    for (const item of cram.days.flatMap((day) => day.items)) {
+      if (cramRows.length >= MAX_CRAM_TASKS || !topicById.has(item.topicId)) continue;
+      if (stillThere.has(itemKey(item.topicId, item.type, item.dueDate))) continue;
+      if (addOnly && openOn(item.topicId, item.step, reviewTopics.has(item.topicId))) {
+        kept++;
+        continue;
+      }
+      const id = crypto.randomUUID();
+      cramRows.push({
+        id,
+        parent_task_id: null,
+        topic_id: item.topicId,
+        type: item.type,
+        title: item.title,
+        instructions: item.instructions,
+        target_count: item.targetCount,
+        estimated_minutes: item.estimatedMinutes,
+        due_date: item.dueDate,
+        source: 'exam_cram',
+        rescheduled_from_task_id: null,
+      });
+      examLinks.push({ task_id: id, exam_id: exam.id });
+      added++;
+    }
+    // Mixed sets: the set is the container, each topic a step under it, so
+    // each topic's score reaches its own review schedule.
+    let mixedSets = 0;
+    for (const set of cram.mixedSets) {
+      if (cramRows.length + 1 + set.parts.length > MAX_CRAM_TASKS) break;
+      const parts = set.parts.filter((part) => topicById.has(part.topicId));
+      const lead = parts[0];
+      if (lead === undefined || parts.length < 2) continue;
+      if (stillThere.has(setKey(set.dueDate, set.parts.map((part) => part.topicId)))) continue;
+      if (addOnly && openSetOn(set.dueDate)) {
+        kept++;
+        continue;
+      }
+      const setId = crypto.randomUUID();
+      cramRows.push({
+        id: setId,
+        parent_task_id: null,
+        topic_id: lead.topicId,
+        type: 'mock_exam',
+        title: set.title,
+        instructions: set.instructions,
+        target_count: null,
+        estimated_minutes: set.estimatedMinutes,
+        due_date: set.dueDate,
+        source: 'exam_cram',
+        rescheduled_from_task_id: null,
+      });
+      examLinks.push({ task_id: setId, exam_id: exam.id });
+      for (const part of parts) {
+        const stepId = crypto.randomUUID();
+        cramRows.push({
+          id: stepId,
+          parent_task_id: setId,
+          topic_id: part.topicId,
+          type: 'problem_set',
+          title: part.title,
+          instructions: part.instructions,
+          target_count: part.problems,
+          estimated_minutes: part.minutes,
+          due_date: set.dueDate,
+          source: 'exam_cram',
+          rescheduled_from_task_id: null,
+        });
+        examLinks.push({ task_id: stepId, exam_id: exam.id });
+      }
+      added++;
+      mixedSets++;
+    }
+    examPlans.push({ examId: exam.id, tasks: added, days: cram.days.length, mixedSets, kept });
+  }
+
+  // --- "Fizik ödevi acil" — and "artık acil değil". Urgency belongs to the
+  // card the student sees, not to one of its steps.
+  const urgentByLeader = new Map<string, boolean>();
+  const priorities: PriorityRow[] = [];
+  for (const request of extraction.priorities.slice(0, MAX_PRIORITIES)) {
+    const task = taskById.get(request.taskId);
+    if (!task) {
+      droppedReferences++;
+      continue;
+    }
+    const leader = taskById.get(leaderOf(task)) ?? task;
+    if (urgentByLeader.has(leader.id)) continue;
+    urgentByLeader.set(leader.id, request.urgent);
+    if (leader.isPriority !== request.urgent) priorities.push({ task_id: leader.id, is_priority: request.urgent });
+  }
+  /** Urgent work keeps its day when a day has to shed some. */
+  const isUrgent = (task: CandidateTask): boolean =>
+    urgentByLeader.get(leaderOf(task)) ?? taskById.get(leaderOf(task))?.isPriority ?? task.isPriority;
+
+  // --- "Yarın 9'da hatırlat". The phone schedules it; the server only makes
+  // sure the day and the hour are real ones.
+  const reminders: CheckinReminder[] = [];
+  for (const request of extraction.reminders.slice(0, MAX_REMINDERS)) {
+    const text = clamp(request.text, 120);
+    if (text === null || !Number.isFinite(request.daysAhead)) continue;
+    const clock = /^([01]?\d|2[0-3])[:.]([0-5]\d)$/.exec(request.time?.trim() ?? '');
+    reminders.push({
+      date: addDays(logDate, Math.min(MAX_REMINDER_DAYS_AHEAD, Math.max(0, Math.round(request.daysAhead)))),
+      time: clock ? `${clock[1]!.padStart(2, '0')}:${clock[2]}` : DEFAULT_REMINDER_TIME,
+      text,
+    });
+  }
+
   // --- Tasks the student asks to drop outright.
   for (const removal of extraction.taskRemovals.slice(0, MAX_REMOVALS)) {
     requestRemoval(removal.taskId, clamp(removal.reason, 200));
+  }
+
+  // "Geciken işleri kapat": everything open and overdue, as whole cards. The
+  // SQL keeps its usual rule — untouched work is deleted with a snapshot,
+  // anything with progress, notes or time on it is only set aside.
+  const backlog: ScheduleFacts['backlog'] = [];
+  const isOverdue = (task: CandidateTask): boolean => MOVABLE_STATUSES.has(task.status) && task.dueDate < logDate;
+  const backlogActions = new Set(extraction.backlogActions.map((request) => request.action));
+  if (backlogActions.has('close')) {
+    const leaders = new Set(tasks.filter((task) => isOverdue(task) && !handledTaskIds.has(task.id)).map(leaderOf));
+    for (const leader of leaders) requestRemoval(leader, 'Geciken iş kapatıldı');
+    backlog.push({ action: 'close', tasks: leaders.size });
   }
 
   const taskRemovals: TaskRemovalRow[] = [...removalIds].map(([task_id, reason]) => ({ task_id, reason }));
@@ -970,6 +2283,14 @@ export function planCheckinEffects({
   // The model says WHICH day; which day each task lands on is worked out here,
   // against the student's own capacity — that is not a judgement a language
   // model gets to make.
+  const clampAhead = (days: number): number => Math.min(CLEAR_WINDOW_DAYS, Math.max(0, Math.round(days)));
+  /** "Cumadan pazartesiye kadar": every day of a stretch; a missing or backwards end means one day. */
+  const stretch = (fromDays: number, untilDays: number | null): IsoDate[] => {
+    const first = clampAhead(fromDays);
+    const last = untilDays === null || !Number.isFinite(untilDays) ? first : Math.max(first, clampAhead(untilDays));
+    return Array.from({ length: last - first + 1 }, (_, index) => addDays(logDate, first + index));
+  };
+
   const closedWeekdays = new Set<number>(blockedWeekdays);
   const newlyClosedWeekdays = new Set<number>();
   const clearedDates = new Set<IsoDate>();
@@ -978,25 +2299,58 @@ export function planCheckinEffects({
 
   for (const clearance of extraction.dayClearances.slice(0, MAX_CLEARANCES)) {
     if (!Number.isFinite(clearance.daysAhead)) continue;
-    const offset = Math.min(CLEAR_WINDOW_DAYS, Math.max(0, Math.round(clearance.daysAhead)));
-    const date = addDays(logDate, offset);
-    clearedDates.add(date);
+    for (const date of stretch(clearance.daysAhead, clearance.untilDaysAhead)) {
+      clearedDates.add(date);
 
-    // "Pazarları hiç çalışamam" is not a fact about this Sunday: it closes the
-    // weekday itself, here and on the profile, so next week's plan knows too.
-    if (clearance.everyWeek) {
-      const weekday = isoWeekday(date);
-      newlyClosedWeekdays.add(weekday);
-      closedWeekdays.add(weekday);
-      for (let ahead = 0; ahead <= CLEAR_WINDOW_DAYS; ahead++) {
-        const day = addDays(logDate, ahead);
-        if (isoWeekday(day) === weekday) clearedDates.add(day);
+      // "Pazarları hiç çalışamam" is not a fact about this Sunday: it closes the
+      // weekday itself, here and on the profile, so next week's plan knows too.
+      if (clearance.everyWeek) {
+        const weekday = isoWeekday(date);
+        newlyClosedWeekdays.add(weekday);
+        closedWeekdays.add(weekday);
+        for (let ahead = 0; ahead <= CLEAR_WINDOW_DAYS; ahead++) {
+          const day = addDays(logDate, ahead);
+          if (isoWeekday(day) === weekday) clearedDates.add(day);
+        }
       }
     }
 
     if (clearance.spreadFromDaysAhead !== null && Number.isFinite(clearance.spreadFromDaysAhead)) {
-      const from = Math.min(CLEAR_WINDOW_DAYS, Math.max(0, Math.round(clearance.spreadFromDaysAhead)));
+      const from = clampAhead(clearance.spreadFromDaysAhead);
       statedSpreadFrom = statedSpreadFrom === null ? from : Math.min(statedSpreadFrom, from);
+    }
+  }
+
+  // "Pazarları artık çalışabiliyorum" lifts the standing rule — for the spread
+  // below as much as for next week's plan. A report that closes and reopens the
+  // same weekday contradicts itself, and the stricter reading wins.
+  const reopenedWeekdays = new Set<number>();
+  for (const reopen of extraction.reopenedWeekdays.slice(0, 7)) {
+    if (!Number.isFinite(reopen.daysAhead)) continue;
+    const weekday = isoWeekday(addDays(logDate, clampAhead(reopen.daysAhead)));
+    if (newlyClosedWeekdays.has(weekday) || reopenedWeekdays.has(weekday)) continue;
+    if (!blockedWeekdays.includes(weekday)) {
+      notes.push(`${weekdayName(weekday)} zaten kapalı bir gün değildi.`);
+      continue;
+    }
+    reopenedWeekdays.add(weekday);
+    closedWeekdays.delete(weekday);
+  }
+
+  // "Yarın sadece 1 saatim var": that day's own limit, in place of what it
+  // usually holds. "Hafif olsun" names no number, and the model may not invent
+  // one — the share below is the app's, applied the same way every time.
+  const budgetByDate = new Map<IsoDate, number>();
+  for (const load of extraction.dayLoads.slice(0, MAX_DAY_LOADS)) {
+    if (!Number.isFinite(load.daysAhead)) continue;
+    for (const date of stretch(load.daysAhead, load.untilDaysAhead)) {
+      const usual = capacityByWeekday?.[isoWeekday(date)] ?? DEFAULT_DAILY_CAPACITY;
+      budgetByDate.set(
+        date,
+        load.minutes !== null && Number.isFinite(load.minutes)
+          ? Math.min(600, Math.max(0, Math.round(load.minutes)))
+          : Math.max(MIN_LIGHT_DAY_MINUTES, Math.round((usual * LIGHT_DAY_SHARE) / 5) * 5),
+      );
     }
   }
 
@@ -1012,8 +2366,39 @@ export function planCheckinEffects({
     const update = taskUpdates.find((row) => row.task_id === task.id);
     return update === undefined ? MOVABLE_STATUSES.has(task.status) : MOVABLE_STATUSES.has(update.new_status);
   };
+  const dayOfTask = (task: CandidateTask): IsoDate => moveByTaskId.get(task.id) ?? task.dueDate;
+  /** Homework has a real deadline behind it; a generated study step does not. */
+  const hasDeadline = (task: CandidateTask): boolean => task.source === 'homework' || task.source === 'ai_attachment';
+  /** Days whose budget MAS deep work narrowed while this report placed work: said out loud at the end. */
+  const narrowedBySide = new Map<IsoDate, number>();
+  const capacityOn = (date: IsoDate): number => {
+    const own = budgetByDate.get(date);
+    if (own !== undefined) return own;
+    const usual = capacityByWeekday?.[isoWeekday(date)] ?? DEFAULT_DAILY_CAPACITY;
+    const side = Math.max(0, sideReservedByDate[date] ?? 0);
+    if (side <= 0 || usual <= 0) return usual;
+    narrowedBySide.set(date, side);
+    return academicBudget(usual, side);
+  };
+  /** Days nothing may be moved onto: emptied, closed for good, or given up as missed. */
+  const offLimits = (date: IsoDate): boolean =>
+    clearedDates.has(date) || missedDates.has(date) || closedWeekdays.has(isoWeekday(date));
+
+  const knownCourses = new Set([...courses.map((course) => course.id), ...topics.map((topic) => topic.courseId)]);
 
   // A single task the student named: their day wins, no arithmetic needed.
+  //
+  // It moves as the card it is. A container takes its steps along — "fizik
+  // ödevini cumaya al" leaving the parts on their old days would be half a
+  // move — and a step of a learning card takes the whole card, because the
+  // concept page and the Feynman page are one sitting. A part of homework may
+  // move on its own: "grafiği cumaya al" is exactly that.
+  const explicitMoves = new Set<string>();
+  const moveTo = (task: CandidateTask, date: IsoDate): void => {
+    explicitMoves.add(task.id);
+    if (date !== task.dueDate) moveByTaskId.set(task.id, date);
+    else moveByTaskId.delete(task.id);
+  };
   for (const move of extraction.taskReschedules.slice(0, MAX_MOVES)) {
     const task = taskById.get(move.taskId);
     if (!task) {
@@ -1022,48 +2407,471 @@ export function planCheckinEffects({
     }
     if (!canMove(task) || !Number.isFinite(move.dueInDays)) continue;
     const date = addDays(logDate, Math.min(MAX_DAYS_AHEAD, Math.max(0, Math.round(move.dueInDays))));
-    if (date !== task.dueDate) moveByTaskId.set(task.id, date);
+    const leader = taskById.get(leaderOf(task)) ?? task;
+    const wholeCard = hasListedSteps.has(task.id) || leader.type === 'learning';
+    const riders = wholeCard ? (cardMembers.get(leader.id) ?? [task]).filter(canMove) : [task];
+    for (const rider of riders) moveTo(rider, date);
   }
 
-  if (clearedDates.size > 0) {
-    const movable = tasks.filter((task) => clearedDates.has(task.dueDate) && canMove(task) && !moveByTaskId.has(task.id));
 
-    if (movable.length > 0) {
-      const moving = new Set(movable.map((task) => task.id));
-      // What each remaining day already owes, so the spread does not pile work
-      // onto a day that is full of its own.
-      const committed = new Map<IsoDate, number>();
-      for (const task of tasks) {
-        if (!MOVABLE_STATUSES.has(task.status) || moving.has(task.id) || removalIds.has(task.id)) continue;
+  /** The part of a card that can still go elsewhere: not done, not removed, not placed by the student. */
+  const movingPart = (leader: string): CandidateTask[] =>
+    (cardMembers.get(leader) ?? []).filter((member) => canMove(member) && !explicitMoves.has(member.id));
+  /** A card costs what its steps cost; a container with listed steps adds nothing of its own. */
+  const minutesOf = (members: readonly CandidateTask[]): number => {
+    const own = members
+      .filter((member) => !hasListedSteps.has(member.id))
+      .reduce((sum, member) => sum + (member.estimatedMinutes ?? ASSUMED_TASK_MINUTES), 0);
+    return own > 0 ? own : ASSUMED_TASK_MINUTES;
+  };
+  const lateTitles = new Set<string>();
 
-        const minutes = task.estimatedMinutes ?? ASSUMED_TASK_MINUTES;
-        committed.set(task.dueDate, (committed.get(task.dueDate) ?? 0) + minutes);
+  /**
+   * Puts whole cards onto the given days through the spread a cleared day has
+   * always used: deadlines first, the first day with room, and — when no day
+   * has any — the emptiest one, because the day they came off is not an option.
+   *
+   * Cards, not rows: a learning task's two steps placed one by one could land
+   * on different days, and the one sitting they stand for would be split.
+   */
+  const moveCards = (leaders: Iterable<string>, days: readonly IsoDate[]): void => {
+    const cards = [...new Set(leaders)]
+      .slice(0, MAX_MOVES)
+      .map((leader) => ({ leader, members: movingPart(leader) }))
+      .filter((card) => card.members.length > 0);
+    if (cards.length === 0) return;
+    if (days.length === 0) {
+      notes.push('Taşınacak boş gün kalmadı; bazı görevler yerinde kaldı.');
+      return;
+    }
+
+    const moving = new Set(cards.flatMap((card) => card.members.map((member) => member.id)));
+    // What each day already owes, so the spread does not pile work onto a day
+    // that is full of its own.
+    const committed = new Map<IsoDate, number>();
+    for (const task of tasks) {
+      if (!canMove(task) || moving.has(task.id) || hasListedSteps.has(task.id)) continue;
+      const day = dayOfTask(task);
+      committed.set(day, (committed.get(day) ?? 0) + (task.estimatedMinutes ?? ASSUMED_TASK_MINUTES));
+    }
+
+    const budgets: DayBudget[] = days.map((date) => ({
+      date,
+      capacityMinutes: capacityOn(date),
+      committedMinutes: committed.get(date) ?? 0,
+    }));
+    const cleared: ClearedTask[] = cards.map(({ leader, members }) => {
+      const deadlines = members.filter(hasDeadline).map((member) => member.dueDate).sort();
+      return {
+        id: leader,
+        // A deadline is where the work was due, wherever it sits today.
+        dueDate: deadlines[0] ?? dayOfTask(members[0]!),
+        estimatedMinutes: minutesOf(members),
+        hasDeadline: deadlines.length > 0,
+      };
+    });
+
+    const spread = planDayClearance({ days: budgets, tasks: cleared });
+    for (const placement of spread.placements) {
+      for (const member of movingPart(placement.taskId)) moveByTaskId.set(member.id, placement.date);
+    }
+    for (const leader of spread.lateTaskIds) {
+      const title = taskById.get(leader)?.title;
+      if (title) lateTitles.add(title);
+    }
+  };
+
+  // A learning pair grouped in this report is one sitting, so one day: the
+  // day the student gave, else the earlier of the two — pulling work forward
+  // beats pushing it back — but never a day already behind them when one of
+  // the pair is still ahead.
+  for (const pair of pairsToJoin) {
+    const members = pair.map((id) => taskById.get(id)).filter((task): task is CandidateTask => task !== undefined);
+    const movable = members.filter(canMove);
+    if (movable.length < 2) continue;
+    const stated = movable.filter((member) => explicitMoves.has(member.id)).map(dayOfTask).sort()[0];
+    const days = movable.map(dayOfTask).sort();
+    const earliest = days[0]!;
+    const day = stated ?? (earliest < logDate && days.some((d) => d >= logDate) ? logDate : earliest);
+    for (const member of movable) moveTo(member, day);
+  }
+
+  // "Salı ile perşembenin görevlerini değiştir": whole cards trade days. Work
+  // due on the earlier day cannot go to the later one past its deadline, so
+  // it stays and is named.
+  const swaps: ScheduleFacts['swaps'] = [];
+  for (const swap of extraction.daySwaps.slice(0, MAX_SWAPS)) {
+    if (!Number.isFinite(swap.firstDaysAhead) || !Number.isFinite(swap.secondDaysAhead)) continue;
+    const first = addDays(logDate, clampAhead(swap.firstDaysAhead));
+    const second = addDays(logDate, clampAhead(swap.secondDaysAhead));
+    if (first === second) continue;
+    const leadersOn = (date: IsoDate): string[] => [
+      ...new Set(
+        tasks
+          .filter((task) => canMove(task) && !explicitMoves.has(task.id) && dayOfTask(task) === date)
+          .map(leaderOf),
+      ),
+    ];
+    const plan = [
+      ...leadersOn(first).map((leader) => ({ leader, to: second })),
+      ...leadersOn(second).map((leader) => ({ leader, to: first })),
+    ];
+    for (const { leader, to } of plan) {
+      const members = movingPart(leader);
+      if (members.some((member) => isDeadlineSource(member) && member.dueDate < to)) {
+        notes.push(`"${taskById.get(leader)?.title}" teslimi ${relativeDay(to, logDate)} günden önce olduğu için yerinde kaldı.`);
+        continue;
       }
+      for (const member of members) moveTo(member, to);
+    }
+    swaps.push({ first, second });
+  }
 
-      const days: DayBudget[] = [];
-      for (let ahead = 0; ahead <= CLEAR_WINDOW_DAYS; ahead++) {
-        const date = addDays(logDate, (statedSpreadFrom ?? 0) + ahead);
-        if (clearedDates.has(date) || closedWeekdays.has(isoWeekday(date))) continue;
-        days.push({
-          date,
-          capacityMinutes: capacityByWeekday?.[isoWeekday(date)] ?? DEFAULT_DAILY_CAPACITY,
-          committedMinutes: committed.get(date) ?? 0,
-        });
+  // "Konu sırasına göre diz, günlerdeki görev sayısı aynı kalsın": the days
+  // keep their number of cards and only the cards trade places — the earliest
+  // topic week takes the earliest slot, and within a topic the loop's order
+  // holds. Deadlines and urgent work keep their days; the repair below then
+  // keeps every quiz from coming before its own Feynman page.
+  const syllabusOrders: ScheduleFacts['syllabusOrders'] = [];
+  const orderedDates = new Set<IsoDate>();
+  for (const order of extraction.syllabusOrders.slice(0, MAX_STRETCH_OPS)) {
+    if (!Number.isFinite(order.fromDaysAhead)) continue;
+    const window = stretch(order.fromDaysAhead, order.untilDaysAhead ?? order.fromDaysAhead + DEFAULT_STRETCH_DAYS);
+    const from = window[0]!;
+    const until = window.at(-1)!;
+    const onlyCourses = new Set(order.courseIds.filter((id) => knownCourses.has(id)));
+    const leaders = [
+      ...new Set(
+        tasks
+          .filter((task) => {
+            const day = dayOfTask(task);
+            if (!canMove(task) || explicitMoves.has(task.id) || isUrgent(task) || day < from || day > until) return false;
+            const course = courseOf(task);
+            return onlyCourses.size === 0 || (course !== null && onlyCourses.has(course));
+          })
+          .map(leaderOf),
+      ),
+    ].filter((leader) => {
+      const members = movingPart(leader);
+      return members.length > 0 && !members.some(isDeadlineSource);
+    });
+
+    const slots = leaders.map((leader) => dayOfTask(taskById.get(leader)!)).sort();
+    // Syllabus order, then the loop's own order within a topic — never the
+    // alphabet. Cards that rank the same share a run of slots, and within it a
+    // card keeps the day it already has whenever that day is in the run: the
+    // fewest moves that honour the order.
+    const topicOf = (leader: string) => topicById.get(taskById.get(leader)!.topicId);
+    const stepOf = (leader: string) =>
+      Math.min(...(cardMembers.get(leader) ?? [taskById.get(leader)!]).map((m) => KEEP_RANK[m.type] ?? DEFAULT_KEEP_RANK));
+    const compare = (a: string, b: string): number => {
+      const topicA = topicOf(a);
+      const topicB = topicOf(b);
+      const bySyllabus =
+        topicA && topicB ? bySyllabusOrder(topicA, topicB) : Number(topicA === undefined) - Number(topicB === undefined);
+      return bySyllabus || stepOf(a) - stepOf(b);
+    };
+    const currentDay = (leader: string) => dayOfTask(taskById.get(leader)!);
+    const ordered = [...leaders].sort((a, b) => compare(a, b) || currentDay(a).localeCompare(currentDay(b)));
+
+    const target = new Map<string, IsoDate>();
+    for (let start = 0; start < ordered.length; ) {
+      let end = start + 1;
+      while (end < ordered.length && compare(ordered[start]!, ordered[end]!) === 0) end++;
+      const run = ordered.slice(start, end);
+      const free = slots.slice(start, end);
+      const waiting: string[] = [];
+      for (const leader of run) {
+        const keep = free.indexOf(currentDay(leader));
+        if (keep >= 0) {
+          target.set(leader, currentDay(leader));
+          free.splice(keep, 1);
+        } else {
+          waiting.push(leader);
+        }
       }
+      waiting.forEach((leader, index) => target.set(leader, free[index]!));
+      start = end;
+    }
 
-      const cleared: ClearedTask[] = movable.slice(0, MAX_MOVES).map((task) => ({
-        id: task.id,
-        dueDate: task.dueDate,
-        estimatedMinutes: task.estimatedMinutes ?? ASSUMED_TASK_MINUTES,
-        // Homework has a real deadline behind it; a generated study step does not.
-        hasDeadline: task.source === 'homework' || task.source === 'ai_attachment',
-      }));
-
-      for (const placement of planDayClearance({ days, tasks: cleared }).placements) {
-        moveByTaskId.set(placement.taskId, placement.date);
+    let moved = 0;
+    for (const leader of ordered) {
+      const to = target.get(leader)!;
+      if (currentDay(leader) === to) continue;
+      moved++;
+      for (const member of movingPart(leader)) {
+        if (to !== member.dueDate) moveByTaskId.set(member.id, to);
+        else moveByTaskId.delete(member.id);
       }
     }
+    for (const date of window) orderedDates.add(date);
+    syllabusOrders.push({ from, until, moved });
   }
+
+  // Work off an emptied day, and off a day they say they never got to at all
+  // ("bugün hiç çalışamadım"): kept, and spread over the days that can take it.
+  const leaving = new Set<string>();
+  for (const task of tasks) {
+    if (!canMove(task) || explicitMoves.has(task.id)) continue;
+    if (clearedDates.has(task.dueDate) || missedTaskIds.has(task.id)) leaving.add(leaderOf(task));
+  }
+  if (leaving.size > 0) {
+    const days: IsoDate[] = [];
+    for (let ahead = 0; ahead <= CLEAR_WINDOW_DAYS; ahead++) {
+      const date = addDays(logDate, (statedSpreadFrom ?? 0) + ahead);
+      if (!offLimits(date)) days.push(date);
+    }
+    moveCards(leaving, days);
+  }
+
+  // --- Whole courses set aside for a stretch.
+  //
+  // "Bu hafta kimyayı dondur" and "yarın sadece fiziğe çalışacağım" are one
+  // instruction seen from two sides: some courses' work leaves some days. It
+  // goes to the days right after the stretch, where it would have come next
+  // anyway. Work due inside the stretch stays — pausing a course does not
+  // pause the teacher who set the deadline.
+  const holds: ScheduleFacts['holds'] = [];
+  for (const hold of extraction.courseHolds.slice(0, MAX_HOLDS)) {
+    if (!Number.isFinite(hold.fromDaysAhead)) continue;
+    const listed = new Set(hold.courseIds.filter((id) => knownCourses.has(id)));
+    if (listed.size === 0) {
+      droppedReferences++;
+      continue;
+    }
+    const window = stretch(hold.fromDaysAhead, hold.untilDaysAhead);
+    const from = window[0]!;
+    const until = window.at(-1)!;
+    const covers = (task: CandidateTask): boolean => {
+      const course = courseOf(task);
+      const named = course !== null && listed.has(course);
+      return hold.mode === 'pause' ? named : !named;
+    };
+    holds.push({ mode: hold.mode, courseIds: [...listed], from, until });
+
+    const leaders = new Set<string>();
+    for (const task of tasks) {
+      const day = dayOfTask(task);
+      if (!canMove(task) || explicitMoves.has(task.id) || day < from || day > until || !covers(task)) continue;
+      leaders.add(leaderOf(task));
+    }
+    for (const leader of [...leaders]) {
+      const members = movingPart(leader);
+      if (members.some((member) => hasDeadline(member) && member.dueDate <= until)) {
+        leaders.delete(leader);
+        notes.push(`"${taskById.get(leader)?.title}" teslimi bu aralıkta olduğu için yerinde kaldı.`);
+      } else if (members.some(isUrgent)) {
+        leaders.delete(leader);
+        notes.push(`"${taskById.get(leader)?.title}" acil işaretli olduğu için yerinde kaldı.`);
+      }
+    }
+
+    const after: IsoDate[] = [];
+    const lastOffset = diffInDays(logDate, until);
+    for (let ahead = lastOffset + 1; ahead <= lastOffset + CLEAR_WINDOW_DAYS; ahead++) {
+      const date = addDays(logDate, ahead);
+      if (!offLimits(date)) after.push(date);
+    }
+    moveCards(leaders, after);
+  }
+  /** A set-aside course's work must not drift back into its stretch in the repair below. */
+  const heldBack = (task: CandidateTask): boolean =>
+    holds.some((hold) => {
+      if (dayOfTask(task) > hold.until) return false;
+      const course = courseOf(task);
+      const named = course !== null && hold.courseIds.includes(course);
+      return hold.mode === 'pause' ? named : !named;
+    });
+
+  // --- A day with a time limit keeps what fits, earliest in the cycle first.
+  //
+  // What leaves is what costs least to move — a quiz before the page it tests —
+  // and never work due that very day or a day the student chose themselves.
+  for (const [date, budget] of [...budgetByDate].sort(([a], [b]) => a.localeCompare(b))) {
+    if (offLimits(date)) continue;
+    const onDay = new Map<string, CandidateTask[]>();
+    for (const task of tasks) {
+      if (!canMove(task) || dayOfTask(task) !== date) continue;
+      onDay.set(leaderOf(task), [...(onDay.get(leaderOf(task)) ?? []), task]);
+    }
+    const cards = [...onDay.entries()].map(([leader, members]) => ({
+      leader,
+      minutes: minutesOf(members),
+      fixed: members.some(
+        (member) => explicitMoves.has(member.id) || isUrgent(member) || (hasDeadline(member) && member.dueDate <= date),
+      ),
+      rank: Math.min(...members.map((member) => KEEP_RANK[member.type] ?? DEFAULT_KEEP_RANK)),
+    }));
+    cards.sort(
+      (a, b) =>
+        Number(b.fixed) - Number(a.fixed) || a.rank - b.rank || a.minutes - b.minutes || a.leader.localeCompare(b.leader),
+    );
+
+    let used = 0;
+    const overflow: string[] = [];
+    for (const card of cards) {
+      if (card.fixed || used + card.minutes <= budget) used += card.minutes;
+      else overflow.push(card.leader);
+    }
+    if (cards.some((card) => card.fixed) && used > budget) {
+      notes.push(`${relativeDay(date, logDate)} için söylediğin süre, o gün teslimi olan işe yetmiyor.`);
+    }
+
+    const later: IsoDate[] = [];
+    for (let ahead = diffInDays(logDate, date) + 1; ahead <= CLEAR_WINDOW_DAYS; ahead++) {
+      const day = addDays(logDate, ahead);
+      if (!offLimits(day)) later.push(day);
+    }
+    moveCards(overflow, later);
+  }
+
+  // --- "Geciken işleri dağıt": overdue cards into the coming week, the same
+  // way an emptied day's work is spread — deadlines first, room first.
+  if (backlogActions.has('spread') && !backlogActions.has('close')) {
+    const leaders = new Set(
+      tasks.filter((task) => canMove(task) && !explicitMoves.has(task.id) && dayOfTask(task) < logDate).map(leaderOf),
+    );
+    const days: IsoDate[] = [];
+    for (let ahead = 0; ahead <= DEFAULT_STRETCH_DAYS; ahead++) {
+      const date = addDays(logDate, ahead);
+      if (!offLimits(date)) days.push(date);
+    }
+    moveCards(leaders, days);
+    backlog.push({ action: 'spread', tasks: leaders.size });
+  }
+
+  // "Haftayı düzenle": the repair below, over a whole stretch rather than only
+  // what this report touched — and loose concept/Feynman pairs that end up on
+  // one day become one learning card.
+  const tidies: ScheduleFacts['tidies'] = [];
+  const tidyDates = new Set<IsoDate>();
+  for (const tidy of extraction.weekTidies.slice(0, MAX_STRETCH_OPS)) {
+    if (!Number.isFinite(tidy.fromDaysAhead)) continue;
+    const window = stretch(tidy.fromDaysAhead, tidy.untilDaysAhead ?? tidy.fromDaysAhead + DEFAULT_STRETCH_DAYS);
+    for (const date of window) tidyDates.add(date);
+    tidies.push({ from: window[0]!, until: window.at(-1)!, paired: 0 });
+  }
+
+  // --- How much a day should carry, and the order the cycle has to keep.
+  //
+  // Clearing a day is a move, and a move that ignores the study cycle is how a
+  // quiz ends up on the same day as the Feynman page it is meant to test. So
+  // every move this check-in makes — the student's own, the clearance spread,
+  // and any day they gave a size to — goes through one repair pass before it
+  // is written down.
+  const targetByDate = new Map<IsoDate, number>();
+  for (const target of extraction.dayTargets.slice(0, MAX_DAY_TARGETS)) {
+    if (!Number.isFinite(target.daysAhead) || !Number.isFinite(target.maxMainTasks)) continue;
+    const date = addDays(logDate, clampAhead(target.daysAhead));
+    targetByDate.set(date, Math.min(MAX_MAIN_TASKS_PER_DAY, Math.max(0, Math.round(target.maxMainTasks))));
+  }
+
+  if (
+    clearedDates.size > 0 ||
+    targetByDate.size > 0 ||
+    moveByTaskId.size > 0 ||
+    budgetByDate.size > 0 ||
+    tidyDates.size > 0
+  ) {
+    /** What a day carries once this report's moves are made: its open work, steps counted, frames not. */
+    const loadOn = (date: IsoDate): number =>
+      tasks
+        .filter((task) => canMove(task) && !hasListedSteps.has(task.id) && dayOfTask(task) === date)
+        .reduce((sum, task) => sum + (task.estimatedMinutes ?? ASSUMED_TASK_MINUTES), 0);
+    const shapeDays: ShapeDay[] = [];
+    for (let ahead = 0; ahead <= CLEAR_WINDOW_DAYS; ahead++) {
+      const date = addDays(logDate, ahead);
+      if (offLimits(date)) continue;
+      // A day whose limit is lifted holds what it holds: nothing leaves it for
+      // being full, and nothing from elsewhere is piled onto it either.
+      const capacityMinutes = uncapped.has(date) ? Math.max(capacityOn(date), loadOn(date)) : capacityOn(date);
+      shapeDays.push({ date, capacityMinutes, maxMainTasks: targetByDate.get(date) ?? null });
+    }
+
+    // The repair stays inside what this report actually touched. A topic whose
+    // order was already crooked yesterday is not this check-in's business —
+    // that is what the week tidier is for, and it asks first.
+    const affectedTopics = new Set<string>();
+    const affectedDates = new Set<IsoDate>([
+      ...clearedDates,
+      ...targetByDate.keys(),
+      ...budgetByDate.keys(),
+      ...orderedDates,
+      ...tidyDates,
+    ]);
+    for (const [taskId, date] of moveByTaskId) {
+      affectedDates.add(date);
+      const task = taskById.get(taskId);
+      if (task) affectedTopics.add(task.topicId);
+    }
+    for (const task of tasks) {
+      if (clearedDates.has(task.dueDate)) affectedTopics.add(task.topicId);
+    }
+
+    const shapeTasks: ShapeTask[] = tasks.map((task) => ({
+      id: task.id,
+      topicId: task.topicId,
+      // A finished step is done, not a step to keep in order: a concept page
+      // finished on Sunday has no say in which day its Feynman page is on. It
+      // used to, and moving that Feynman page warned that the pair was split.
+      step: task.status === 'pending' || task.status === 'in_progress' ? studyStepOf(task.type) : null,
+      // The clearance spread has already had its say; the repair starts there.
+      dueDate: dayOfTask(task),
+      // A container's time is its steps' time; counting it again made a
+      // one-hour learning card weigh ninety minutes.
+      estimatedMinutes: hasListedSteps.has(task.id) ? 0 : (task.estimatedMinutes ?? ASSUMED_TASK_MINUTES),
+      parentId: task.parentTaskId,
+      hasDeadline: hasDeadline(task),
+      // Work already sitting on its own deadline has nowhere left to go: later
+      // is past it, and the repair never pulls work earlier.
+      // A day the student named is theirs: "bunu bugüne al" used to be undone
+      // here when today was full, and the task landed on Saturday instead.
+      isMovable:
+        canMove(task) &&
+        !explicitMoves.has(task.id) &&
+        !heldBack(task) &&
+        !isUrgent(task) &&
+        !(hasDeadline(task) && dayOfTask(task) >= task.dueDate) &&
+        (affectedTopics.has(task.topicId) || affectedDates.has(dayOfTask(task))),
+    }));
+
+    const shaped = planWeekShape({
+      today: logDate,
+      days: shapeDays,
+      tasks: shapeTasks,
+      groupExistingPairs: tidyDates.size > 0,
+    });
+    for (const move of shaped.moves) moveByTaskId.set(move.taskId, move.to);
+    notes.push(...shaped.notes);
+
+    // Pairs the repair left on one day, inside a stretch the student asked to
+    // tidy: one sitting, so one learning card — made the same way a grouping
+    // in the report makes one, and undone the same way.
+    for (const pairing of shaped.pairings) {
+      if (!tidyDates.has(pairing.date)) continue;
+      const pair = [pairing.conceptTaskId, pairing.feynmanTaskId].map((id) => taskById.get(id));
+      if (pair.some((task) => !task || groupedChildIds.has(task.id) || !isLoose(task))) continue;
+      if (openContainer(pair as CandidateTask[], null) === null) continue;
+      const tidy = tidies.find((entry) => entry.from <= pairing.date && pairing.date <= entry.until);
+      if (tidy) tidy.paired++;
+    }
+  }
+
+  // A learning card is one sitting: its container stands on the day its
+  // steps are, whichever of the moves above put them there.
+  for (const container of tasks) {
+    if (container.type !== 'learning' || !hasListedSteps.has(container.id) || ungrouped.has(container.id)) continue;
+    if (!canMove(container)) continue;
+    const stepDays = (cardMembers.get(container.id) ?? [])
+      .filter((member) => member.id !== container.id && canMove(member))
+      .map(dayOfTask)
+      .sort();
+    const day = stepDays[0];
+    if (day === undefined || day === dayOfTask(container)) continue;
+    if (day !== container.dueDate) moveByTaskId.set(container.id, day);
+    else moveByTaskId.delete(container.id);
+  }
+  for (const title of lateTitles) notes.push(`"${title}" teslim tarihinden önce yer bulamadı; teslimden sonraya kondu.`);
 
   const taskMoves: TaskMoveRow[] = [...moveByTaskId].map(([task_id, due_date]) => ({ task_id, due_date }));
 
@@ -1090,28 +2898,59 @@ export function planCheckinEffects({
   }
 
   const topicReviews: TopicReviewRow[] = [];
+  // What this report finishes, per topic: a loop that ends tonight starts its
+  // schedule tonight, exactly as the tap that ends it would.
+  const stepsDoneNow = new Map<string, StudyStep[]>();
+  const credit = (topicId: string, type: TaskType) =>
+    stepsDoneNow.set(topicId, [...(stepsDoneNow.get(topicId) ?? []), ...stepsDoneBy(type)]);
+  for (const update of taskUpdates) {
+    const task = taskById.get(update.task_id);
+    if (task && update.new_status === 'completed') credit(task.topicId, task.type);
+  }
+  for (const work of extraWork) credit(work.topic_id, work.type);
+
   for (const [topicId, quality] of worstQualityByTopic) {
     const topic = topicById.get(topicId);
     if (!topic) continue; // task's topic outside the candidate window: skip SRS, keep task update
-    const next = reviewSm2(topic.srs, quality);
     const seenOn = reviewDateByTopic.get(topicId) ?? logDate;
+    const finishedBefore = isLoopFinished(topic.loopSteps);
+    // Still in its loop: what the report says is learning, and the schedule
+    // waits for the loop to end — the same rule as a tap in the app.
+    if (!finishedBefore && !isLoopFinished([...topic.loopSteps, ...(stepsDoneNow.get(topicId) ?? [])])) continue;
+    // The loop ends in this report: the schedule starts. Otherwise the same
+    // rules as a tap: a session already counted today — say, ticked off this
+    // afternoon — is not counted again tonight.
+    const decision: ReviewDecision = finishedBefore
+      ? scheduleReview(topic.srs, quality, {
+          reviewedOn: seenOn,
+          dueOn: topic.nextReviewOn ?? null,
+          lastReviewedOn: topic.lastReviewedOn ?? null,
+        })
+      : startAfterLoop(topic.srs, quality, seenOn);
+    if (!decision.counted) continue;
+    const detail = reviewDetailByTopic.get(topicId) ?? NO_DETAIL;
     // Never schedule a review in the past: a three-day-old session with a
     // one-day interval is due now, not yesterday.
-    const nextReview = addDays(seenOn, next.intervalDays);
     topicReviews.push({
       topic_id: topicId,
-      ease_factor: next.easeFactor,
-      interval_days: next.intervalDays,
-      repetitions: next.repetitions,
-      next_review_on: nextReview < logDate ? logDate : nextReview,
+      ease_factor: decision.state.easeFactor,
+      interval_days: decision.state.intervalDays,
+      repetitions: decision.state.repetitions,
+      next_review_on: decision.nextReviewOn < logDate ? logDate : decision.nextReviewOn,
+      quality,
+      reviewed_on: seenOn,
+      confidence: detail.confidence,
+      correct_count: detail.correctCount,
+      attempted_count: detail.attemptedCount,
+      early: decision.early,
+      task_id: detail.taskId,
     });
   }
 
   let spread = 0;
   const dueByDraftId = new Map<string, IsoDate>();
-  const newTasks: NewTaskRow[] = drafts
-    .slice(0, MAX_NEW_TASKS)
-    .map(({ fixed_due_date, follows_parent, id, parent_task_id, ...draft }) => {
+  const newTasks: NewTaskRow[] = [
+    ...drafts.slice(0, MAX_NEW_TASKS).map(({ fixed_due_date, follows_parent, id, parent_task_id, ...draft }) => {
       const taskId = id ?? crypto.randomUUID();
       const due =
         (follows_parent ? dueByDraftId.get(follows_parent) : undefined) ??
@@ -1119,15 +2958,79 @@ export function planCheckinEffects({
         addDays(logDate, 1 + Math.floor(spread++ / MAX_NEW_TASKS_PER_DAY));
       dueByDraftId.set(taskId, due);
       return { ...draft, id: taskId, parent_task_id: parent_task_id ?? null, due_date: due };
-    });
+    }),
+    // A sprint has its own days and its own cap: it is not rescheduled work.
+    ...cramRows,
+    // Mixed sets asked for by name: on the day asked, container before its steps.
+    ...askedSetRows,
+    // A group's container stands where its steps end up — after every move
+    // above, not where they were when the report began. It was computed from
+    // the old days once, and a card was left on Monday with its steps on
+    // Tuesday.
+    ...containerDrafts.map(({ steps, ...draft }): NewTaskRow => {
+      const days = steps
+        .map((id) => taskById.get(id))
+        .filter((task): task is CandidateTask => task !== undefined)
+        .map(dayOfTask)
+        .sort();
+      return { ...draft, parent_task_id: null, due_date: days.at(-1) ?? logDate };
+    }),
+  ];
 
+  const attachmentFilings = fileAttachments({
+    attachments,
+    extraction,
+    newTasks,
+    filesOfNewWork,
+    taskById,
+    topicById,
+    reportedTaskIds: [...named].filter((id) => handledTaskIds.has(id)).map((id) => {
+      const task = taskById.get(id);
+      return task ? leaderOf(task) : id;
+    }),
+    touchedTopicIds: [
+      ...taskUpdates.flatMap((update) => {
+        const task = taskById.get(update.task_id);
+        return task && named.has(task.id) ? [task.topicId] : [];
+      }),
+      ...extraction.topicStruggles.map((struggle) => struggle.topicId),
+      ...extraWork.map((work) => work.topic_id),
+    ].filter((id) => topicById.has(id)),
+    notes,
+    countDropped: () => droppedReferences++,
+  });
+
+  // A day MAS deep work narrowed while this report spread work over the
+  // days: said plainly, so a thin day does not read as the planner's whim.
+  // A day the student emptied needs no explaining; the nearest few are enough.
+  const narrowedDays = [...narrowedBySide]
+    .filter(([date]) => !clearedDates.has(date) && !offLimits(date))
+    .sort(([a], [b]) => a.localeCompare(b))
+    .slice(0, MAX_SIDE_NOTES);
+  for (const [date, minutes] of narrowedDays) notes.push(sideWorkNote(date, minutes));
+
+  // --- Questions: which one, and for an agenda which day. The answer is not
+  // written here — it has to read the plan as it stands once all of the above
+  // has been applied.
+  const questions: PlanQuestion[] = [];
+  for (const request of extraction.infoRequests.slice(0, MAX_QUESTIONS)) {
+    // "Neler var?" asked in an evening report is about the next day.
+    const offset = request.daysAhead !== null && Number.isFinite(request.daysAhead) ? request.daysAhead : 1;
+    const date = request.kind === 'day_agenda' ? addDays(logDate, clampAhead(offset)) : null;
+    if (questions.some((question) => question.kind === request.kind && question.date === date)) continue;
+    questions.push({ kind: request.kind, date });
+  }
+
+  const bulkIds = new Set(bulkCompleted.map((outcome) => outcome.taskId));
   return {
     summary: clamp(extraction.summary, 500) ?? 'Check-in processed.',
     coveredDates: [...coveredDates].sort(),
     taskUpdates,
+    completionDays,
     topicReviews,
     topicFlags,
     topicMistakes: [...mistakesByTopic.values()].flat(),
+    struggles,
     newTasks,
     taskRemovals,
     taskEdits,
@@ -1138,11 +3041,141 @@ export function planCheckinEffects({
     mistakeResolutions,
     taskMoves,
     blockWeekdays: [...newlyClosedWeekdays].sort((a, b) => a - b),
+    reopenWeekdays: [...reopenedWeekdays].sort((a, b) => a - b),
     clearedDates: [...clearedDates].sort(),
+    extraWork,
+    taskUngroups,
+    examScopes,
+    examResults,
+    priorities,
+    examLinks,
+    attachmentFilings,
+    reminders,
+    schedule: {
+      missedDates: [...missedDates].sort(),
+      dayBudgets: [...budgetByDate]
+        .sort(([a], [b]) => a.localeCompare(b))
+        .map(([date, minutes]) => ({ date, minutes })),
+      holds,
+      bulkCompletedTaskIds: taskUpdates
+        .filter((update) => bulkIds.has(update.task_id) && update.new_status === 'completed')
+        .map((update) => update.task_id),
+      examPlans,
+      swaps,
+      syllabusOrders,
+      tidies,
+      backlog,
+    },
+    questions,
+    stepReasons,
+    capacityWaiver,
+    notes: [...new Set(notes)],
     unmatchedMentions: extraction.unmatchedMentions
       .slice(0, MAX_MENTIONS)
       .map((m) => clamp(m, 200))
       .filter((m): m is string => m !== null),
     droppedReferences,
   };
+}
+
+/** One file may be kept in a few places — never more, each copy is the student's storage. */
+const MAX_PLACES_PER_FILE = 3;
+
+/**
+ * Where each attached file is kept, so the student never attaches it twice.
+ *
+ * In order: the new task read out of it (or that the report says it belongs
+ * to), then the task or topic the model placed it on. A file the model left
+ * unplaced goes to the only thing it can be about — the one task this report
+ * created from the files or the report, else the one task the report talked
+ * about, else the one topic it touched. Anything less certain is not guessed:
+ * the student is told instead.
+ *
+ * One copy per topic: a task's screen lists its topic's material too, so a
+ * second copy on the same topic would only be the same file twice.
+ */
+function fileAttachments(input: {
+  attachments: readonly CandidateAttachment[];
+  extraction: CheckinExtraction;
+  newTasks: readonly NewTaskRow[];
+  filesOfNewWork: ReadonlyMap<string, readonly string[]>;
+  taskById: ReadonlyMap<string, CandidateTask>;
+  topicById: ReadonlyMap<string, CandidateTopic>;
+  /** Cards the report gave an outcome for, by name (not "hepsini bitirdim"). */
+  reportedTaskIds: readonly string[];
+  touchedTopicIds: readonly string[];
+  notes: string[];
+  countDropped: () => void;
+}): AttachmentFilingRow[] {
+  const { attachments, extraction, newTasks, filesOfNewWork, taskById, topicById, notes } = input;
+  if (attachments.length === 0) return [];
+  const known = new Set(attachments.map((file) => file.id));
+  const created = new Map(newTasks.map((task) => [task.id, task]));
+  const targets = new Map<string, AttachmentFilingRow[]>();
+  const place = (row: AttachmentFilingRow): void => {
+    const current = targets.get(row.attachment_id) ?? [];
+    if (current.length >= MAX_PLACES_PER_FILE) return;
+    if (current.some((existing) => existing.topic_id === row.topic_id)) return;
+    targets.set(row.attachment_id, [...current, row]);
+  };
+
+  // A task read out of a file, or new work the report says the file is for.
+  for (const [taskId, fileIds] of filesOfNewWork) {
+    const task = created.get(taskId);
+    if (!task) continue; // over the cap for new work: not created, nothing to keep it on
+    for (const fileId of fileIds) {
+      if (!known.has(fileId)) {
+        input.countDropped();
+        continue;
+      }
+      place({ attachment_id: fileId, task_id: task.id, topic_id: task.topic_id, via: 'new_task' });
+    }
+  }
+
+  // What the model said about the rest: an existing task, or a topic.
+  for (const placement of (extraction.attachmentPlacements ?? []).slice(0, attachments.length * MAX_PLACES_PER_FILE)) {
+    if (!known.has(placement.fileId)) {
+      input.countDropped();
+      continue;
+    }
+    const task = placement.taskId === null ? undefined : taskById.get(placement.taskId);
+    if (task) {
+      place({ attachment_id: placement.fileId, task_id: task.id, topic_id: task.topicId, via: 'placed' });
+      continue;
+    }
+    const topic = placement.topicId === null ? undefined : topicById.get(placement.topicId);
+    if (topic) {
+      place({ attachment_id: placement.fileId, task_id: null, topic_id: topic.id, via: 'placed' });
+      continue;
+    }
+    if (placement.taskId !== null || placement.topicId !== null) input.countDropped();
+  }
+
+  // Unplaced: only where there is exactly one thing it can be about.
+  const workFromReport = newTasks.filter((task) => task.parent_task_id === null && filesOfNewWork.has(task.id));
+  const reported = [...new Set(input.reportedTaskIds)].filter((id) => taskById.has(id));
+  const touched = [...new Set(input.touchedTopicIds)];
+  const onlyNew = workFromReport.length === 1 ? workFromReport[0] : undefined;
+  const onlyReported = onlyNew === undefined && reported.length === 1 ? taskById.get(reported[0]!) : undefined;
+  const onlyTopic =
+    onlyNew === undefined && onlyReported === undefined && workFromReport.length === 0 && reported.length <= 1 && touched.length === 1
+      ? touched[0]
+      : undefined;
+  for (const file of attachments) {
+    if (targets.has(file.id)) continue;
+    if (onlyNew) {
+      place({ attachment_id: file.id, task_id: onlyNew.id, topic_id: onlyNew.topic_id, via: 'inferred' });
+    } else if (onlyReported) {
+      place({ attachment_id: file.id, task_id: onlyReported.id, topic_id: onlyReported.topicId, via: 'inferred' });
+    } else if (onlyTopic !== undefined) {
+      place({ attachment_id: file.id, task_id: null, topic_id: onlyTopic, via: 'inferred' });
+    } else {
+      notes.push(
+        `"${file.filename}" dosyasının hangi göreve ait olduğunu anlayamadım; değerlendirmede görevi ya da konuyu ` +
+          'adıyla söylersen oraya eklerim, ya da görev ekranındaki Ekler\'den ekleyebilirsin.',
+      );
+    }
+  }
+
+  return attachments.flatMap((file) => targets.get(file.id) ?? []);
 }

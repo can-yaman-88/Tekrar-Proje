@@ -1,0 +1,567 @@
+@import 'tailwindcss';
+
+/* Dark mode follows a class on <html>, set before first paint by index.html and kept by the theme store. */
+@custom-variant dark (&:where(.dark, .dark *));
+/* The green neon skin: data-skin="neon" on <html>, always together with .dark. */
+@custom-variant neon (&:where([data-skin='neon'], [data-skin='neon'] *));
+
+/*
+ * Colour tokens, shared with the mobile app (src/shared/ui/theme/tokens.ts):
+ * the same course of study should look like the same product on either screen.
+ * Light warning and danger are a step darker here, so small text on them
+ * reads at 4.5:1 on every surface and on their own muted chips.
+ */
+:root {
+  color-scheme: light;
+  --background: #f6f7f9;
+  --surface: #ffffff;
+  --surface-muted: #eef0f3;
+  --surface-hover: #f2f4f7;
+  --border: #e1e4e8;
+  --border-strong: #cdd2d9;
+  --fg: #14171c;
+  --fg-muted: #5f6773;
+  --fg-subtle: #8a919c;
+  --primary: #3451d1;
+  --primary-hover: #2a44b8;
+  --primary-muted: #e6ebfc;
+  --on-primary: #ffffff;
+  --success: #1e8e4e;
+  --success-muted: #e3f4ea;
+  --warning: #9a5c00;
+  --warning-muted: #fbf0dc;
+  --danger: #c13429;
+  --danger-hover: #ad2d24;
+  --danger-muted: #fbe7e5;
+  --skeleton: #e4e7eb;
+  --overlay: rgb(14 17 22 / 0.45);
+  --shadow-soft: 0 1px 2px rgb(20 23 28 / 0.06), 0 1px 1px rgb(20 23 28 / 0.04);
+  --shadow-raised: 0 12px 32px -8px rgb(20 23 28 / 0.18), 0 2px 6px rgb(20 23 28 / 0.08);
+  /*
+   * The accents MAS lights up under neon. Here they are the product's own:
+   * the primary blue, a teal that reads on white, and no glow at all.
+   */
+  --neon: var(--primary);
+  --neon-cyan: #0b7285;
+  --neon-glow: 0 0 #0000;
+  /* Project colours are neon-bright: on a white ground they are taken this far toward black. */
+  --project-shade: 35%;
+}
+
+.dark {
+  color-scheme: dark;
+  --background: #0e1116;
+  --surface: #161a21;
+  --surface-muted: #1f242d;
+  --surface-hover: #1c2129;
+  --border: #2a303b;
+  --border-strong: #3a414e;
+  --fg: #eceff3;
+  --fg-muted: #9aa3af;
+  --fg-subtle: #6f7885;
+  --primary: #7f98ff;
+  --primary-hover: #99adff;
+  --primary-muted: #1e2748;
+  --on-primary: #0e1116;
+  --success: #4cc784;
+  --success-muted: #14301f;
+  --warning: #f0ae45;
+  --warning-muted: #352812;
+  --danger: #ff7a6e;
+  --danger-hover: #ff9489;
+  --danger-muted: #3a1a18;
+  --skeleton: #232933;
+  --overlay: rgb(0 0 0 / 0.6);
+  --shadow-soft: 0 1px 2px rgb(0 0 0 / 0.4);
+  --shadow-raised: 0 16px 40px -8px rgb(0 0 0 / 0.6), 0 2px 6px rgb(0 0 0 / 0.4);
+  --neon-cyan: #22d3ee;
+  --project-shade: 0%;
+}
+
+/*
+ * Green neon on near-black, for the whole app: every screen, MAS and the
+ * timer. On <html> as data-skin="neon" next to .dark, so `dark:` holds too.
+ * fg and fg-muted keep at least 4.5:1 on every surface; so do warning and danger.
+ */
+:root[data-skin='neon'] {
+  color-scheme: dark;
+  --background: #020805;
+  --surface: #06120b;
+  --surface-muted: #0a1c11;
+  --surface-hover: #0d2516;
+  --border: #12391f;
+  --border-strong: #1f6136;
+  --fg: #dcffe8;
+  --fg-muted: #8fcfa5;
+  --fg-subtle: #5e9a72;
+  --primary: #39ff88;
+  --primary-hover: #7dffb0;
+  --primary-muted: #0b2b18;
+  --on-primary: #02130a;
+  --success: #39ff88;
+  --success-muted: #0b2b18;
+  --warning: #e6ff57;
+  --warning-muted: #232a09;
+  --danger: #ff5c7c;
+  --danger-hover: #ff8199;
+  --danger-muted: #2f0c15;
+  --skeleton: #0f2a19;
+  --overlay: rgb(0 6 3 / 0.72);
+  --shadow-soft: 0 0 0 1px rgb(57 255 136 / 0.05), 0 1px 2px rgb(0 0 0 / 0.5);
+  --shadow-raised: 0 0 0 1px rgb(57 255 136 / 0.12), 0 18px 48px -12px rgb(0 0 0 / 0.8), 0 0 40px -18px rgb(57 255 136 / 0.45);
+  --neon: #39ff88;
+  --neon-cyan: #2de2e6;
+  --neon-glow: 0 0 6px rgb(57 255 136 / 0.55), 0 0 22px rgb(57 255 136 / 0.22);
+  --project-shade: 0%;
+}
+
+@theme inline {
+  /* Only the product's own colours: a stray `bg-gray-200` would not follow dark mode. */
+  --color-*: initial;
+  --color-transparent: transparent;
+  --color-current: currentColor;
+  --color-white: #ffffff;
+  --color-black: #000000;
+
+  --color-background: var(--background);
+  --color-surface: var(--surface);
+  --color-surface-muted: var(--surface-muted);
+  --color-surface-hover: var(--surface-hover);
+  --color-border: var(--border);
+  --color-border-strong: var(--border-strong);
+  --color-fg: var(--fg);
+  --color-fg-muted: var(--fg-muted);
+  --color-fg-subtle: var(--fg-subtle);
+  --color-primary: var(--primary);
+  --color-primary-hover: var(--primary-hover);
+  --color-primary-muted: var(--primary-muted);
+  --color-on-primary: var(--on-primary);
+  --color-success: var(--success);
+  --color-success-muted: var(--success-muted);
+  --color-warning: var(--warning);
+  --color-warning-muted: var(--warning-muted);
+  --color-danger: var(--danger);
+  --color-danger-hover: var(--danger-hover);
+  --color-danger-muted: var(--danger-muted);
+  --color-skeleton: var(--skeleton);
+  --color-overlay: var(--overlay);
+
+  --shadow-soft: var(--shadow-soft);
+  --shadow-raised: var(--shadow-raised);
+
+  --font-sans: 'Inter Variable', 'Inter', 'Segoe UI Variable Text', 'Segoe UI', system-ui, -apple-system,
+    'Helvetica Neue', Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', 'Cascadia Code', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --animate-fade-in: fade-in 120ms ease-out;
+  --animate-slide-up: slide-up 160ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-slide-in-left: slide-in-left 180ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-slide-in-right: slide-in-right 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-peek-in: peek-in 200ms cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  @keyframes fade-in {
+    from {
+      opacity: 0;
+    }
+  }
+  @keyframes slide-up {
+    from {
+      opacity: 0;
+      transform: translateY(6px);
+    }
+  }
+  @keyframes slide-in-left {
+    from {
+      transform: translateX(-100%);
+    }
+  }
+  @keyframes slide-in-right {
+    from {
+      transform: translateX(100%);
+    }
+  }
+  @keyframes peek-in {
+    from {
+      opacity: 0;
+      transform: translateY(12px) scale(0.98);
+    }
+  }
+}
+
+@layer base {
+  html {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+    text-rendering: optimizeLegibility;
+  }
+
+  body {
+    @apply bg-background text-fg font-sans text-[15px] leading-[1.45];
+    /* Inter's straight-sided digits and single-storey a read calmly in dense lists. */
+    font-feature-settings: 'cv11', 'ss01', 'calt';
+    /* A faint wash of the brand colour from the top corner: depth without decoration. */
+    background-image:
+      radial-gradient(70rem 32rem at 0% -8rem, color-mix(in oklab, var(--primary) 7%, transparent), transparent 70%),
+      radial-gradient(60rem 28rem at 100% 110%, color-mix(in oklab, var(--primary) 4%, transparent), transparent 70%);
+    background-attachment: fixed;
+  }
+
+  h1,
+  h2,
+  h3 {
+    text-wrap: balance;
+  }
+
+  /* Neon: a faint grid with green light from one corner and cyan from the other. */
+  [data-skin='neon'] body {
+    background-image:
+      radial-gradient(60rem 26rem at 15% -6rem, rgb(57 255 136 / 0.13), transparent 70%),
+      radial-gradient(50rem 24rem at 100% 105%, rgb(45 226 230 / 0.07), transparent 70%),
+      linear-gradient(rgb(57 255 136 / 0.035) 1px, transparent 1px),
+      linear-gradient(90deg, rgb(57 255 136 / 0.035) 1px, transparent 1px);
+    background-size: auto, auto, 36px 36px, 36px 36px;
+  }
+
+  ::selection {
+    background: var(--primary-muted);
+  }
+  [data-skin='neon'] ::selection {
+    background: rgb(57 255 136 / 0.3);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--primary);
+    outline-offset: 2px;
+  }
+
+  /* Quiet scrollbars that still show where you are. */
+  * {
+    scrollbar-width: thin;
+    scrollbar-color: var(--border-strong) transparent;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    *,
+    *::before,
+    *::after {
+      animation-duration: 1ms !important;
+      /* Once: a 1 ms loop would flicker (pulse, blink) instead of standing still. */
+      animation-iteration-count: 1 !important;
+      transition-duration: 1ms !important;
+    }
+  }
+}
+
+/*
+ * Long-form text the assistant writes (answers, worksheets, reports): readable
+ * measure, quiet headings, tables and formulas that scroll rather than break
+ * the layout.
+ */
+@layer components {
+  .markdown {
+    @apply text-[15px] leading-relaxed text-fg;
+    overflow-wrap: anywhere;
+  }
+  .markdown > :first-child {
+    margin-top: 0;
+  }
+  .markdown > :last-child {
+    margin-bottom: 0;
+  }
+  .markdown p {
+    @apply my-2.5;
+  }
+  .markdown h1 {
+    @apply mt-6 mb-3 text-xl font-semibold tracking-tight;
+  }
+  .markdown h2 {
+    @apply mt-5 mb-2.5 border-b border-border pb-1.5 text-[17px] font-semibold tracking-tight;
+  }
+  .markdown h3 {
+    @apply mt-4 mb-2 text-[15px] font-semibold;
+  }
+  .markdown h4,
+  .markdown h5,
+  .markdown h6 {
+    @apply mt-3 mb-1.5 text-sm font-semibold text-fg-muted;
+  }
+  .markdown ul {
+    @apply my-2.5 list-disc space-y-1 pl-5 marker:text-fg-subtle;
+  }
+  .markdown ol {
+    @apply my-2.5 list-decimal space-y-1 pl-5 marker:text-fg-muted;
+  }
+  .markdown li > ul,
+  .markdown li > ol {
+    @apply my-1;
+  }
+  .markdown blockquote {
+    @apply my-3 rounded-r-lg border-l-[3px] border-primary/60 bg-primary-muted/40 py-1.5 pr-3 pl-3.5 text-fg-muted;
+  }
+  .markdown code {
+    @apply rounded-md bg-surface-muted px-1.5 py-0.5 font-mono text-[0.86em];
+  }
+  .markdown pre {
+    @apply my-3 overflow-x-auto rounded-lg border border-border bg-surface-muted p-3 text-[13px] leading-normal;
+  }
+  .markdown pre code {
+    @apply bg-transparent p-0;
+  }
+  .markdown hr {
+    @apply my-5 border-border;
+  }
+  .markdown th {
+    @apply border-b border-border bg-surface-muted px-3 py-2 font-semibold;
+  }
+  .markdown td {
+    @apply border-t border-border px-3 py-2 align-top;
+  }
+  .markdown strong {
+    @apply font-semibold text-fg;
+  }
+  .markdown .katex-display {
+    @apply my-3 overflow-x-auto overflow-y-hidden py-1;
+  }
+  .markdown input[type='checkbox'] {
+    @apply mr-1.5 align-middle accent-primary;
+  }
+  .markdown-compact {
+    @apply text-sm leading-normal;
+  }
+  /* A formula inside a line of the page (Markdown inline / MathText): the line's own type. */
+  .markdown-inline {
+    overflow-wrap: anywhere;
+  }
+  /* One line by default (a clamped preview stays one line); `lines` keeps paragraphs apart. */
+  .markdown-inline-line + .markdown-inline-line::before {
+    content: ' ';
+  }
+  .markdown-inline-lines .markdown-inline-line {
+    display: block;
+  }
+  .markdown-inline-lines .markdown-inline-line + .markdown-inline-line::before {
+    content: none;
+  }
+  .markdown-inline code {
+    @apply rounded bg-surface-muted px-1 font-mono text-[0.86em];
+  }
+  .markdown-inline strong {
+    @apply font-semibold;
+  }
+  .markdown-inline .katex-display {
+    @apply my-1 overflow-x-auto overflow-y-hidden;
+  }
+  .markdown-compact p {
+    @apply my-1.5;
+  }
+  .markdown-compact h2 {
+    @apply mt-3 mb-1.5 text-[15px];
+  }
+
+  /*
+   * A note's reading view (Not merkezi): Obsidian's callouts, headings that
+   * fold their section from a button in the margin, and [[links]].
+   */
+  .markdown .callout {
+    @apply my-3 overflow-hidden rounded-xl border border-l-[3px] px-3.5 py-2.5;
+    border-color: color-mix(in oklab, var(--callout) 28%, var(--border));
+    border-left-color: var(--callout);
+    background: color-mix(in oklab, var(--callout) 7%, var(--surface));
+  }
+  .markdown .callout-neutral {
+    --callout: var(--fg-subtle);
+  }
+  .markdown .callout-primary {
+    --callout: var(--primary);
+  }
+  .markdown .callout-success {
+    --callout: var(--success);
+  }
+  .markdown .callout-warning {
+    --callout: var(--warning);
+  }
+  .markdown .callout-danger {
+    --callout: var(--danger);
+  }
+  .markdown .callout-title {
+    @apply flex items-center gap-2 font-semibold;
+    color: var(--callout);
+  }
+  .markdown .callout-title > span {
+    @apply min-w-0 text-fg;
+  }
+  .markdown .callout-icon {
+    @apply size-4 shrink-0;
+  }
+  .markdown summary.callout-title {
+    @apply cursor-pointer list-none select-none;
+  }
+  .markdown summary.callout-title::-webkit-details-marker {
+    display: none;
+  }
+  .markdown summary.callout-title::after {
+    content: '▸';
+    @apply ml-auto text-xs text-fg-subtle transition-transform;
+  }
+  .markdown details[open] > summary.callout-title::after {
+    transform: rotate(90deg);
+  }
+  .markdown .callout-body {
+    @apply mt-1.5 text-fg;
+  }
+  .markdown .callout-body > :first-child {
+    margin-top: 0;
+  }
+  .markdown .callout-body > :last-child {
+    margin-bottom: 0;
+  }
+  .markdown .md-section-head {
+    @apply relative;
+  }
+  .markdown .md-fold {
+    @apply absolute top-1/2 -left-6 inline-flex size-5 -translate-y-1/2 items-center justify-center rounded text-fg-subtle opacity-0 transition hover:bg-surface-hover hover:text-fg focus-visible:opacity-100;
+  }
+  .markdown .md-fold svg {
+    @apply rotate-90 transition-transform;
+  }
+  .markdown .md-section-head:hover .md-fold,
+  .markdown .md-section[data-folded] > .md-section-head .md-fold {
+    @apply opacity-100;
+  }
+  .markdown .md-section[data-folded] > .md-section-head .md-fold svg {
+    @apply rotate-0;
+  }
+  .markdown .md-section[data-folded] > .md-section-body {
+    display: none;
+  }
+  .markdown .md-section[data-folded] > .md-section-head > :is(h1, h2, h3, h4, h5, h6)::after {
+    content: ' …';
+    @apply font-normal text-fg-subtle;
+  }
+  .markdown > .md-section:first-child > .md-section-head > :is(h1, h2, h3, h4, h5, h6) {
+    margin-top: 0;
+  }
+  .markdown .wiki-link {
+    @apply rounded-sm font-medium text-primary underline decoration-primary/30 underline-offset-2 hover:decoration-primary;
+  }
+  .markdown .wiki-link-ghost {
+    @apply rounded-sm text-fg-muted underline decoration-dashed decoration-fg-subtle underline-offset-2 hover:text-primary;
+  }
+  .markdown .wiki-link-row {
+    @apply inline-flex items-baseline gap-1 rounded-md bg-surface-muted px-1.5 text-[0.92em] font-medium text-fg hover:bg-primary-muted hover:text-primary;
+  }
+  /* {{gizli}}: the answer blurred on a tinted box until tapped; .clozes-shown on a parent opens them all. */
+  .markdown .note-cloze {
+    @apply inline rounded-md px-1 align-baseline transition-colors;
+    background: color-mix(in oklab, var(--primary) 14%, var(--surface));
+    cursor: pointer;
+  }
+  .markdown .note-cloze .note-cloze-text {
+    filter: blur(6px);
+    @apply transition-[filter] select-none;
+  }
+  .markdown .note-cloze[data-shown],
+  .clozes-shown .markdown .note-cloze {
+    background: color-mix(in oklab, var(--success) 12%, var(--surface));
+  }
+  .markdown .note-cloze[data-shown] .note-cloze-text,
+  .clozes-shown .markdown .note-cloze .note-cloze-text {
+    filter: none;
+    @apply select-text;
+  }
+  /* Fenced code coloured by highlight.js (loaded with the block), and Mermaid diagrams. */
+  .markdown .code-block {
+    @apply relative;
+  }
+  .markdown .code-block-language {
+    @apply absolute top-1.5 right-2.5 text-[10px] tracking-wide text-fg-subtle uppercase select-none;
+  }
+  .markdown .hljs-keyword,
+  .markdown .hljs-selector-tag,
+  .markdown .hljs-built_in,
+  .markdown .hljs-type {
+    color: color-mix(in oklab, var(--primary) 85%, var(--fg));
+    font-weight: 600;
+  }
+  .markdown .hljs-string,
+  .markdown .hljs-regexp,
+  .markdown .hljs-attr {
+    color: color-mix(in oklab, var(--success) 85%, var(--fg));
+  }
+  .markdown .hljs-number,
+  .markdown .hljs-literal,
+  .markdown .hljs-symbol {
+    color: color-mix(in oklab, var(--warning) 90%, var(--fg));
+  }
+  .markdown .hljs-comment,
+  .markdown .hljs-quote {
+    @apply text-fg-subtle italic;
+  }
+  .markdown .hljs-title,
+  .markdown .hljs-function,
+  .markdown .hljs-section {
+    color: color-mix(in oklab, var(--danger) 70%, var(--primary));
+  }
+  .markdown .hljs-meta,
+  .markdown .hljs-variable,
+  .markdown .hljs-params {
+    @apply text-fg-muted;
+  }
+  .markdown .mermaid-block {
+    @apply my-3 rounded-xl border border-border bg-surface px-3 py-3;
+  }
+  .markdown .mermaid-block svg {
+    max-width: 100%;
+    height: auto;
+  }
+  /* A block id (^abc) the reader keeps out of sight; embeds of a note or a block. */
+  .markdown .note-embed {
+    @apply my-3 rounded-xl border border-border bg-surface-muted/40 px-4 py-3;
+  }
+  .markdown .note-embed-head {
+    @apply mb-2 flex items-center gap-1.5 text-xs font-medium text-fg-muted;
+  }
+}
+
+/*
+ * MAS's panels and light. In the classic skin they are plain: a surface with
+ * its border, text in the primary colour, no glow. The glow, the scan lines
+ * and the blinking belong to neon alone.
+ */
+@layer components {
+  .neon-panel {
+    @apply rounded-2xl border border-border bg-surface shadow-soft;
+  }
+  .neon-text {
+    color: var(--neon);
+    text-shadow: var(--neon-glow);
+  }
+  .neon-ring {
+    box-shadow: 0 0 0 1px color-mix(in oklab, var(--neon) 45%, transparent), var(--neon-glow);
+  }
+
+  [data-skin='neon'] .neon-panel {
+    @apply bg-surface/80 backdrop-blur-sm;
+    box-shadow: inset 0 1px 0 rgb(57 255 136 / 0.06), 0 0 32px -20px rgb(57 255 136 / 0.5);
+  }
+  [data-skin='neon'] .neon-scan {
+    background-image: repeating-linear-gradient(0deg, rgb(57 255 136 / 0.04) 0 1px, transparent 1px 3px);
+  }
+  @keyframes neon-pulse {
+    0%,
+    100% {
+      opacity: 1;
+    }
+    50% {
+      opacity: 0.45;
+    }
+  }
+  [data-skin='neon'] .neon-blink {
+    animation: neon-pulse 2.4s ease-in-out infinite;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    [data-skin='neon'] .neon-blink {
+      animation: none;
+    }
+  }
+}

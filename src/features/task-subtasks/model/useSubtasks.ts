@@ -1,4 +1,13 @@
-import { isHomework, nextStatusOnToggle, taskKeys, taskMutationKeys, taskRepository, type Task } from '@entities/task';
+import {
+  isHomework,
+  isMixedSet,
+  nextStatusOnToggle,
+  taskKeys,
+  taskMutationKeys,
+  taskRepository,
+  type Task,
+} from '@entities/task';
+import { reviewKeys, topicKeys } from '@entities/topic';
 import { describeError } from '@shared/lib/errors';
 import { showToast } from '@shared/lib/toast';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -13,7 +22,7 @@ const MAX_STEPS = 10;
  * are single sittings and stay that way. Anything else already carries steps
  * because the student asked for them in a check-in, and those keep working.
  */
-export function useSubtasks(task: Task) {
+export function useSubtasks(task: Task, { onUngrouped }: { onUngrouped?: () => void } = {}) {
   const queryClient = useQueryClient();
   const [draft, setDraft] = useState('');
 
@@ -22,7 +31,13 @@ export function useSubtasks(task: Task) {
   const toggle = useMutation({
     mutationKey: taskMutationKeys.toggle,
     mutationFn: (step: Task) => taskRepository.updateStatus(step.id, nextStatusOnToggle(step)),
-    onSuccess: () => queryClient.invalidateQueries({ queryKey: taskKeys.all }),
+    // A finished step is study on its topic: the review schedule may have moved.
+    onSuccess: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: taskKeys.all }),
+        queryClient.invalidateQueries({ queryKey: topicKeys.all }),
+        queryClient.invalidateQueries({ queryKey: reviewKeys.all }),
+      ]),
     onError: (error) => showToast(describeError(error).message, 'danger'),
   });
 
@@ -33,6 +48,9 @@ export function useSubtasks(task: Task) {
 
   const rows = subtasks.data ?? [];
   const canAdd = isHomework(task) || rows.length > 0;
+  // A mixed set's steps are one topic each, laid out by the exam plan: they
+  // are scored, not added to, removed or scattered.
+  const canEdit = !isMixedSet(task);
 
   const invalidate = useCallback(
     () => queryClient.invalidateQueries({ queryKey: taskKeys.all }),
@@ -57,6 +75,18 @@ export function useSubtasks(task: Task) {
     onError: (error) => showToast(describeError(error).message, 'danger'),
   });
 
+  // "Grubu dağıt": the steps become tasks of their own. The container is
+  // usually gone afterwards, so the screen showing it is told to leave.
+  const ungroup = useMutation({
+    mutationFn: () => taskRepository.ungroup(task.id),
+    onSuccess: async (result) => {
+      await invalidate();
+      showToast(`${result.freed} adım ayrı görev oldu.`, 'success');
+      if (result.container !== 'kept') onUngrouped?.();
+    },
+    onError: (error) => showToast(describeError(error).message, 'danger'),
+  });
+
   const remove = useMutation({
     networkMode: 'always' as const,
     mutationFn: (subtaskId: string) => taskRepository.remove(subtaskId),
@@ -66,6 +96,7 @@ export function useSubtasks(task: Task) {
 
   return {
     canAdd,
+    canEdit,
     isLoading: subtasks.isPending && canAdd,
     rows: rows.map((step) => ({
       id: step.id,
@@ -94,6 +125,10 @@ export function useSubtasks(task: Task) {
     togglingId: toggle.isPending ? (toggle.variables?.id ?? null) : null,
     onRemove: (subtaskId: string) => remove.mutate(subtaskId),
     isRemoving: remove.isPending,
+    /** Only a task that has steps can be taken apart. */
+    canUngroup: canEdit && rows.length > 0 && task.parentTaskId === null,
+    onUngroup: () => ungroup.mutate(),
+    isUngrouping: ungroup.isPending,
   };
 }
 

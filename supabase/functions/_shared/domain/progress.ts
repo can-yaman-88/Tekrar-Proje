@@ -8,14 +8,18 @@
 // how many remain, how fast they have been getting finished, and what that
 // rate implies for the days left. Where the numbers are too thin to say
 // anything, it says that instead of guessing.
-import type { IsoDate, StudyStep } from '../contracts/enums.contract.ts';
+import type { IsoDate } from '../contracts/enums.contract.ts';
+import { masteryOf, type ReadinessInput, riskOf } from './cram-plan.ts';
 import { diffInDays } from './dates.ts';
+import { isLoopFinished } from './study-loop.ts';
 
-export interface ProgressTopic {
+/**
+ * A topic as the trajectory reads it. Everything the exam screen scores a
+ * topic on is here too, so "ready" means the same thing on both screens.
+ */
+export interface ProgressTopic extends ReadinessInput {
   id: string;
-  /** Study steps completed for this topic. */
-  completedSteps: readonly StudyStep[];
-  /** When its loop was finished, if it was. */
+  /** The day its loop was FIRST finished (see loopFinishedOn); later reviews never move it. */
   finishedOn: IsoDate | null;
 }
 
@@ -61,10 +65,17 @@ export interface CourseProgress {
 const PACE_WINDOW_DAYS = 21;
 /** Below this many finished topics the pace means nothing. */
 const MIN_PACE_SAMPLES = 2;
-/** A loop counts as finished when these are all done. */
-const LOOP: readonly StudyStep[] = ['concept_note', 'feynman', 'quiz'];
 
-const isFinished = (topic: ProgressTopic): boolean => LOOP.every((step) => topic.completedSteps.includes(step));
+/** The shared definition: the Feynman page and the quiz are done. */
+const isFinished = (topic: ProgressTopic): boolean => isLoopFinished(topic.completedSteps);
+
+/**
+ * Ready for an exam: the loop is finished AND the exam screen would not call
+ * the topic weak — a quiz finished with 3 of 10 right, open mistakes or a
+ * slipping schedule keep it out, as they do there.
+ */
+const isReadyFor = (topic: ProgressTopic, examDate: IsoDate): boolean =>
+  isFinished(topic) && masteryOf(riskOf(topic, examDate)) !== 'weak';
 const isStarted = (topic: ProgressTopic): boolean =>
   !isFinished(topic) && topic.completedSteps.length > 0;
 
@@ -109,7 +120,7 @@ export function buildCourseProgress(course: ProgressCourse, today: IsoDate): Cou
   // is assumed to cover the course.
   const scopeIds = exam.topicIds.length > 0 ? new Set(exam.topicIds) : null;
   const inScope = scopeIds === null ? course.topics : course.topics.filter((topic) => scopeIds.has(topic.id));
-  const readyInScope = inScope.filter(isFinished).length;
+  const readyInScope = inScope.filter((topic) => isReadyFor(topic, exam.date)).length;
   const remaining = inScope.length - readyInScope;
   const daysLeft = diffInDays(today, exam.date);
   const weeksLeft = Math.max(0.5, daysLeft / 7);
@@ -165,7 +176,8 @@ function decideVerdict({
   return 'behind';
 }
 
-const round1 = (value: number): string => (Math.round(value * 10) / 10).toString();
+/** One decimal, written the Turkish way: 3,1. */
+const round1 = (value: number): string => (Math.round(value * 10) / 10).toString().replace('.', ',');
 
 function verdictMessage({
   verdict,
@@ -195,4 +207,4 @@ function verdictMessage({
   return `${examTitle} ${when}: ${remaining} konu kaldı, bu hızla yetişmez (${pace}).`;
 }
 
-export { LOOP as PROGRESS_LOOP, PACE_WINDOW_DAYS };
+export { PACE_WINDOW_DAYS };

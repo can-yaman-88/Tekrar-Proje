@@ -1,4 +1,6 @@
 import { TaskCard, TaskCardSkeleton } from '@entities/task';
+import { ConfidenceSheet } from '@entities/topic';
+import { MixedSetSheet } from '@features/mixed-set';
 import { AppText, EmptyState, ErrorState, Screen, makeStyles, useTheme } from '@shared/ui';
 import { TaskGroupFilter } from '@widgets/task-group-filter';
 import { Pressable, RefreshControl, SectionList, View } from 'react-native';
@@ -68,9 +70,21 @@ export function WeekScreen() {
               <AppText variant="caption" tone="muted" style={styles.flex}>
                 {vm.header.progressLabel}
               </AppText>
+              {vm.canPlan ? (
+                <Pressable accessibilityRole="button" onPress={vm.onOpenPlan} hitSlop={8}>
+                  <AppText variant="caption" tone="primary">
+                    Planla ›
+                  </AppText>
+                </Pressable>
+              ) : null}
+              <Pressable accessibilityRole="button" onPress={vm.onOpenShape} hitSlop={8}>
+                <AppText variant="caption" tone="primary">
+                  Haftayı düzenle ›
+                </AppText>
+              </Pressable>
               <Pressable accessibilityRole="button" onPress={vm.onOpenSummary} hitSlop={8}>
                 <AppText variant="caption" tone="primary">
-                  Haftalık özet ›
+                  Özet ›
                 </AppText>
               </Pressable>
             </View>
@@ -81,7 +95,7 @@ export function WeekScreen() {
           <EmptyState
             icon="calendar-outline"
             title="Bu haftada görev yok"
-            message="Görevler ekranından ya da Ayarlar → Dersler bölümünden haftalık planı oluşturabilirsin."
+            message="Yukarıdaki “Planla ›” ile isteğini yazıp bu haftanın planını önizleyebilir, sonra uygulayabilirsin."
           />
         }
         renderSectionHeader={({ section }) => (
@@ -111,6 +125,8 @@ export function WeekScreen() {
           <RefreshControl refreshing={vm.isRefreshing} onRefresh={vm.refresh} tintColor={colors.primary} />
         }
       />
+      <ConfidenceSheet {...vm.rating} secondary={{ label: 'Puanlamadan bitir', onPress: vm.rating.onSkip }} />
+      <MixedSetSheet controller={vm.mixedSet} />
     </Screen>
   );
 }

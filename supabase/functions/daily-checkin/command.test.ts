@@ -1,0 +1,429 @@
+// "/" commands: study work the model chose from the whole state, held to the
+// loop by the planner before anything is written.
+import { assert, assertEquals } from 'jsr:@std/assert@1';
+import type { CheckinExtraction } from '../_shared/contracts/daily-checkin.contract.ts';
+import { describePlan } from './describe.ts';
+import { type CandidateTask, type CandidateTopic, type CommandState, planCheckinEffects, type TopicLoopState } from './planner.ts';
+import { buildUserPrompt, COMMAND_PROMPT, loopCell } from './prompt.ts';
+
+const TODAY = '2026-10-06'; // Salı
+const TOMORROW = '2026-10-07';
+const THURSDAY = '2026-10-08';
+const srs = { easeFactor: 2.5, intervalDays: 6, repetitions: 2 };
+
+const topic = (id: string, over: Partial<CandidateTopic> = {}): CandidateTopic => ({
+  id,
+  courseId: 'c-math',
+  title: `Konu ${id}`,
+  courseName: 'MATH 212',
+  weekNumber: 1,
+  position: 0,
+  srs,
+  loopSteps: [],
+  ...over,
+});
+
+const task = (id: string, topicId: string, over: Partial<CandidateTask> = {}): CandidateTask => ({
+  id,
+  topicId,
+  title: `Görev ${id}`,
+  type: 'quiz',
+  status: 'pending',
+  dueDate: THURSDAY,
+  targetCount: 10,
+  completedCount: 0,
+  estimatedMinutes: 25,
+  instructions: null,
+  source: 'ai_weekly_plan',
+  parentTaskId: null,
+  originExamId: null,
+  isPriority: false,
+  ...over,
+});
+
+const extraction = (over: Partial<CheckinExtraction>): CheckinExtraction => ({
+  summary: 'ok',
+  taskOutcomes: [],
+  bulkOutcomes: [],
+  topicStruggles: [],
+  unmatchedMentions: [],
+  attachmentTasks: [],
+  advancedMaterialTopics: [],
+  taskRemovals: [],
+  plannedWork: [],
+  studySteps: [],
+  taskBreakdowns: [],
+  dayClearances: [],
+  reopenedWeekdays: [],
+  capacityWaivers: [],
+  dayLoads: [],
+  courseHolds: [],
+  dayTargets: [],
+  taskReschedules: [],
+  taskEdits: [],
+  taskGroups: [],
+  taskNotes: [],
+  timeLogs: [],
+  examChanges: [],
+  mistakeResolutions: [],
+  extraWork: [],
+  examResults: [],
+  attachmentPlacements: [],
+  priorities: [],
+  examPlans: [],
+  reminders: [],
+  undoPreviousReport: false,
+  taskUngroups: [],
+  daySwaps: [],
+  syllabusOrders: [],
+  weekTidies: [],
+  backlogActions: [],
+  examScopes: [],
+  infoRequests: [],
+  ...over,
+});
+
+type Step = CheckinExtraction['studySteps'][number];
+const step = (topicId: string, kind: Step['step'], dueInDays = 0, reason = 'dersi işlendi, başlanmadı'): Step => ({
+  topicId,
+  step: kind,
+  dueInDays,
+  reason,
+});
+
+const untouched: TopicLoopState = { done: [], open: [], taught: 'taught' };
+
+const state = (loops: Record<string, TopicLoopState>, planned = 0, budget = 120): CommandState => ({
+  loops,
+  days: Array.from({ length: 14 }, (_, i) => ({
+    date: `2026-10-${String(6 + i).padStart(2, '0')}`,
+    budgetMinutes: budget,
+    plannedMinutes: i === 0 ? planned : 0,
+    uncapped: false,
+  })),
+  teachingDays: { 'c-math': [1, 3] },
+  termWeek: { 'c-math': 3 },
+  examTopics: {},
+});
+
+const run = (topics: CandidateTopic[], loops: Record<string, TopicLoopState>, over: Partial<CheckinExtraction>, tasks: CandidateTask[] = [], planned = 0) =>
+  planCheckinEffects({
+    logDate: TODAY,
+    tasks,
+    topics,
+    extraction: extraction(over),
+    commandState: state(loops, planned),
+  });
+
+Deno.test('başlanmamış konuya konsept ve Feynman tek öğrenme görevi olarak bugüne eklenir', () => {
+  const plan = run([topic('k1')], { k1: untouched }, { studySteps: [step('k1', 'concept_note'), step('k1', 'feynman')] });
+  assertEquals(plan.newTasks.map((t) => [t.type, t.due_date, t.source]), [
+    ['learning', TODAY, 'manual'],
+    ['concept_note', TODAY, 'manual'],
+    ['feynman', TODAY, 'manual'],
+  ]);
+  const container = plan.newTasks[0]!;
+  assertEquals(plan.newTasks.slice(1).every((t) => t.parent_task_id === container.id), true);
+  assertEquals(plan.stepReasons[container.id], 'dersi işlendi, başlanmadı');
+});
+
+Deno.test('sınav istenen başlanmamış konuya sıra atlanmasın diye önce konsept ve Feynman eklenir', () => {
+  const plan = run([topic('k1')], { k1: untouched }, { studySteps: [step('k1', 'quiz')] });
+  assertEquals(plan.newTasks.map((t) => t.type), ['learning', 'concept_note', 'feynman', 'quiz']);
+  assert(plan.notes.some((note) => note.includes('sıra atlanmasın')));
+});
+
+Deno.test('yapılmış ya da zaten bekleyen adım yeniden eklenmez ve söylenir', () => {
+  const loops = {
+    k1: { done: ['concept_note', 'feynman'], open: [{ taskId: 't1', step: 'quiz', dueDate: THURSDAY }], taught: 'taught' },
+  } satisfies Record<string, TopicLoopState>;
+  const plan = run([topic('k1')], loops, { studySteps: [step('k1', 'feynman'), step('k1', 'quiz', 1)] }, [task('t1', 'k1')]);
+  assertEquals(plan.newTasks.length, 0);
+  assert(plan.notes.some((note) => note.includes('Feynman sayfası zaten yapılmış')));
+  assert(plan.notes.some((note) => note.includes('10 soruluk sınav zaten Perşembe')));
+});
+
+Deno.test('önceki adım daha geç bir günde bekliyorsa sınav öne eklenmez', () => {
+  const loops = {
+    k1: { done: ['concept_note'], open: [{ taskId: 't-f', step: 'feynman', dueDate: THURSDAY }], taught: 'taught' },
+  } satisfies Record<string, TopicLoopState>;
+  const plan = run([topic('k1')], loops, { studySteps: [step('k1', 'quiz')] }, [task('t-f', 'k1', { type: 'feynman' })]);
+  assertEquals(plan.newTasks.length, 0);
+  assert(plan.notes.some((note) => note.includes('önce Feynman sayfası gerekiyor')));
+});
+
+Deno.test('aynı komutta bugüne taşınan Feynman, bugünkü sınavın önünü açar', () => {
+  const loops = {
+    k1: { done: ['concept_note'], open: [{ taskId: 't-f', step: 'feynman', dueDate: THURSDAY }], taught: 'taught' },
+  } satisfies Record<string, TopicLoopState>;
+  const plan = run(
+    [topic('k1')],
+    loops,
+    { studySteps: [step('k1', 'quiz')], taskReschedules: [{ taskId: 't-f', dueInDays: 0 }] },
+    [task('t-f', 'k1', { type: 'feynman' })],
+  );
+  assertEquals(plan.newTasks.map((t) => [t.type, t.due_date]), [['quiz', TODAY]]);
+});
+
+Deno.test('tekrar yalnızca döngüsü bitmiş konuya eklenir', () => {
+  const loops = {
+    open: untouched,
+    done: { done: ['concept_note', 'feynman', 'quiz'], open: [], taught: 'taught' },
+  } satisfies Record<string, TopicLoopState>;
+  const plan = run([topic('open'), topic('done')], loops, {
+    studySteps: [step('open', 'review'), step('done', 'review', 1, 'tekrar günü geldi')],
+  });
+  assertEquals(plan.newTasks.map((t) => [t.topic_id, t.type, t.due_date]), [['done', 'spaced_review', TOMORROW]]);
+  assert(plan.notes.some((note) => note.includes('döngüsü bitmeden tekrar eklenmez')));
+});
+
+Deno.test('döngüsü bitmiş konuya döngü adımı eklenmez, tekrar önerilir', () => {
+  const finished = { done: ['feynman', 'quiz'], open: [], taught: 'taught' } satisfies TopicLoopState;
+  const plan = run([topic('k1')], { k1: finished }, { studySteps: [step('k1', 'concept_note')] });
+  assertEquals(plan.newTasks.length, 0);
+  assert(plan.notes.some((note) => note.includes('döngüsü bitmiş')));
+});
+
+Deno.test('bitmiş konsept sayfası, taşınan Feynman için "çift bölündü" uyarısı doğurmaz', () => {
+  const plan = run(
+    [topic('k1')],
+    { k1: { done: ['concept_note'], open: [{ taskId: 't-f', step: 'feynman', dueDate: THURSDAY }], taught: 'taught' } },
+    { taskReschedules: [{ taskId: 't-f', dueInDays: 0 }] },
+    [
+      task('t-c', 'k1', { type: 'concept_note', status: 'completed', dueDate: '2026-10-04' }),
+      task('t-f', 'k1', { type: 'feynman' }),
+    ],
+  );
+  assertEquals(plan.notes.some((note) => note.includes('farklı günlerde')), false);
+});
+
+Deno.test('bütçeyi aşan gün yine de doldurulur ama söylenir', () => {
+  const plan = run([topic('k1'), topic('k2')], { k1: untouched, k2: untouched }, {
+    studySteps: [step('k1', 'concept_note'), step('k1', 'feynman'), step('k2', 'concept_note'), step('k2', 'feynman')],
+  }, [], 60);
+  assertEquals(plan.newTasks.length, 6);
+  assert(plan.notes.some((note) => note.includes('bugün için planlı iş 170 dk')));
+});
+
+Deno.test('listede olmayan konu sessizce uydurulmaz', () => {
+  const plan = run([topic('k1')], { k1: untouched }, { studySteps: [step('k-yok', 'concept_note')] });
+  assertEquals(plan.newTasks.length, 0);
+  assertEquals(plan.droppedReferences, 1);
+});
+
+Deno.test('eklenen çalışma gerekçesiyle anlatılır', () => {
+  const topics = [topic('k1')];
+  const plan = run(topics, { k1: untouched }, { studySteps: [step('k1', 'concept_note'), step('k1', 'feynman')] });
+  const lines = describePlan({ plan, logDate: TODAY, tasks: [], topics, courses: [], exams: [] });
+  assert(lines.some((line) => line.kind === 'added' && line.text.includes('dersi işlendi, başlanmadı')));
+});
+
+Deno.test('komut istemi durum sütunlarını ve günleri taşır', () => {
+  const topics = [topic('k1', { title: 'Laplace' }), topic('k2', { title: 'Seriler', weekNumber: 6 })];
+  const loops = {
+    k1: { done: ['concept_note', 'feynman'], open: [{ taskId: 't1', step: 'quiz', dueDate: THURSDAY }], taught: 'taught' },
+    k2: { done: [], open: [], taught: 'not_yet' },
+  } satisfies Record<string, TopicLoopState>;
+  const { prompt } = buildUserPrompt({
+    logDate: TODAY,
+    report: '/bugüne diferansiyel görevleri ekle',
+    tasks: [task('t1', 'k1')],
+    topics,
+    courses: [{ id: 'c-math', name: 'MATH 212' }],
+    state: state(loops, 95),
+  });
+  assert(prompt.includes('TOPICS (handle | course | topic | week | lecture | loop | review) — STATE:'));
+  assert(prompt.includes('Laplace | hafta 1 | işlendi | konsept ✓, feynman ✓, sınav bekliyor (Perşembe'));
+  assert(prompt.includes('Seriler | hafta 6 | henüz işlenmedi | başlanmadı'));
+  assert(prompt.includes('MATH 212 | Pazartesi, Çarşamba | dönem haftası 3'));
+  assert(prompt.includes('DAYS (day | budget dk | planned dk | free dk):'));
+  assert(prompt.includes('(REPORT DATE) | 120 | 95 | 25'));
+});
+
+Deno.test('döngüsü biten konunun tekrar durumu yazılır', () => {
+  const finished: TopicLoopState = { done: ['concept_note', 'feynman', 'quiz'], open: [], taught: 'taught' };
+  assertEquals(loopCell(finished, '2026-10-05', TODAY).startsWith('döngü bitti · tekrar günü geldi'), true);
+  assertEquals(loopCell(finished, '2026-10-12', TODAY).startsWith('döngü bitti · tekrar günü'), true);
+});
+
+Deno.test('komut istemi plan kurallarını da içerir ama "X çalış" görevini yasaklar', () => {
+  assert(COMMAND_PROMPT.includes('1. REMOVALS'));
+  assert(COMMAND_PROMPT.includes('Never write a task\n   like "Diferansiyel çalış"'));
+});
+
+// ---------------------------------------------------------------------------
+// "Kapasiteyi aşabilirsin"
+// ---------------------------------------------------------------------------
+const busyDay = [
+  task('t-today', 'k1', { type: 'problem_set', dueDate: TODAY, estimatedMinutes: 140, targetCount: null }),
+  task('t-mine', 'k1', { type: 'problem_set', dueDate: THURSDAY, estimatedMinutes: 60, targetCount: null }),
+];
+const moveMineToToday = { taskReschedules: [{ taskId: 't-mine', dueInDays: 0 }] };
+const dayOf = (plan: ReturnType<typeof planCheckinEffects>, id: string, before: string) =>
+  plan.taskMoves.find((move) => move.task_id === id)?.due_date ?? before;
+
+Deno.test('öğrencinin taşıdığı görev, gün dolu diye başka güne itilmez', () => {
+  // Nothing else on today can move (it is urgent), so the only way to bring
+  // the day within its minutes was to undo the student's own move.
+  const pinnedToday = [
+    task('t-today', 'k1', { type: 'problem_set', dueDate: TODAY, estimatedMinutes: 140, targetCount: null, isPriority: true }),
+    task('t-mine', 'k1', { type: 'problem_set', dueDate: THURSDAY, estimatedMinutes: 60, targetCount: null }),
+  ];
+  const plan = planCheckinEffects({ logDate: TODAY, tasks: pinnedToday, topics: [topic('k1')], extraction: extraction(moveMineToToday) });
+  assertEquals(plan.taskMoves, [{ task_id: 't-mine', due_date: TODAY }]);
+});
+
+Deno.test('taşınan görevin gününe yer, kimsenin yerleştirmediği iş kaydırılarak açılır', () => {
+  const plan = planCheckinEffects({ logDate: TODAY, tasks: busyDay, topics: [topic('k1')], extraction: extraction(moveMineToToday) });
+  assertEquals(dayOf(plan, 't-mine', THURSDAY), TODAY);
+  assert(dayOf(plan, 't-today', TODAY) !== TODAY);
+});
+
+Deno.test('kapasite sınırı kaldırılan günde hiçbir şey kaydırılmaz', () => {
+  const plan = planCheckinEffects({
+    logDate: TODAY,
+    tasks: busyDay,
+    topics: [topic('k1')],
+    extraction: extraction({ ...moveMineToToday, capacityWaivers: [{ daysAhead: 0, untilDaysAhead: null }] }),
+  });
+  assertEquals(plan.taskMoves, [{ task_id: 't-mine', due_date: TODAY }]);
+  assertEquals(plan.capacityWaiver, { from: TODAY, until: TODAY });
+  const lines = describePlan({ plan, logDate: TODAY, tasks: busyDay, topics: [topic('k1')], courses: [], exams: [] });
+  assert(lines.some((line) => line.kind === 'calendar' && line.text.includes('kapasite sınırı kaldırıldı')));
+});
+
+Deno.test('önceki bir değerlendirmenin kaldırdığı sınır sonraki değerlendirmede de geçerli', () => {
+  const plan = planCheckinEffects({
+    logDate: TODAY,
+    tasks: busyDay,
+    topics: [topic('k1')],
+    extraction: extraction(moveMineToToday),
+    uncappedDates: [TODAY],
+  });
+  assertEquals(plan.taskMoves, [{ task_id: 't-mine', due_date: TODAY }]);
+  assertEquals(plan.capacityWaiver, null);
+});
+
+Deno.test('sınırı kaldırılan gün, başka günlerin taşan işini de almaz', () => {
+  const overfullTomorrow = [
+    task('t-tom-1', 'k1', { type: 'problem_set', dueDate: TOMORROW, estimatedMinutes: 120, targetCount: null }),
+    task('t-tom-2', 'k1', { type: 'problem_set', dueDate: TOMORROW, estimatedMinutes: 120, targetCount: null }),
+    task('t-today', 'k1', { type: 'problem_set', dueDate: TODAY, estimatedMinutes: 30, targetCount: null }),
+  ];
+  const plan = planCheckinEffects({
+    logDate: TODAY,
+    tasks: overfullTomorrow,
+    topics: [topic('k1')],
+    extraction: extraction({
+      taskReschedules: [{ taskId: 't-today', dueInDays: 1 }],
+      capacityWaivers: [{ daysAhead: 0, untilDaysAhead: null }],
+    }),
+  });
+  assertEquals(plan.taskMoves.some((move) => move.due_date === TODAY), false);
+});
+
+Deno.test('"bu hafta" sınırı haftanın sonuna kadar kalkar ve bütçe uyarısı susar', () => {
+  const plan = run([topic('k1'), topic('k2')], { k1: untouched, k2: untouched }, {
+    studySteps: [step('k1', 'concept_note'), step('k1', 'feynman'), step('k2', 'concept_note'), step('k2', 'feynman')],
+    capacityWaivers: [{ daysAhead: 0, untilDaysAhead: 5 }],
+  }, [], 60);
+  assertEquals(plan.capacityWaiver, { from: TODAY, until: '2026-10-11' });
+  assertEquals(plan.notes.some((note) => note.includes('bütçesi')), false);
+});
+
+Deno.test('sınırı kaldırılmış gün komut isteminde öyle görünür', () => {
+  const uncappedToday = state({ k1: untouched });
+  const days = uncappedToday.days.map((day, i) => ({ ...day, uncapped: i === 0 }));
+  const { prompt } = buildUserPrompt({
+    logDate: TODAY,
+    report: '/bugüne ekle',
+    tasks: [],
+    topics: [topic('k1')],
+    state: { ...uncappedToday, days },
+  });
+  assert(prompt.includes('(REPORT DATE) | 120 | 0 | sınır kaldırıldı'));
+});
+
+// --- Mixed sets asked for by name (the assistant's addWork).
+
+const finished: TopicLoopState = { done: ['concept_note', 'feynman', 'quiz'], open: [], taught: 'taught' };
+
+Deno.test('istenen karışık set: kapsayıcı + konu başına adım, öğrencinin işi, en zayıf konu A', () => {
+  const weak = topic('k2', { title: 'Stokiyometri', srs: { easeFactor: 1.4, intervalDays: 1, repetitions: 1 } });
+  const plan = planCheckinEffects({
+    logDate: TODAY,
+    tasks: [],
+    topics: [topic('k1', { title: 'Atomlar' }), weak, topic('k3', { title: 'Termokimya' })],
+    extraction: extraction({}),
+    commandState: state({ k1: finished, k2: finished, k3: finished }),
+    openMistakes: [{ id: 'm1', topicId: 'k2', body: 'mol oranını ters kurdum' }],
+    mixedSetRequests: [{ topicIds: ['k1', 'k2', 'k3'], problemCount: null, dueInDays: 0 }],
+  });
+  const [set, ...steps] = plan.newTasks;
+  assertEquals(set?.type, 'mock_exam');
+  assertEquals(set?.source, 'manual');
+  assertEquals(set?.due_date, TODAY);
+  assertEquals(set?.title, 'Karışık tekrar · 12 soru · 3 konu');
+  assertEquals(steps.map((s) => [s.type, s.parent_task_id === set?.id, s.due_date]), [
+    ['problem_set', true, TODAY],
+    ['problem_set', true, TODAY],
+    ['problem_set', true, TODAY],
+  ]);
+  // The weakest topic is "A" and gets the most questions.
+  assertEquals(steps[0]?.topic_id, 'k2');
+  assertEquals(steps.reduce((sum, s) => sum + (s.target_count ?? 0), 0), 12);
+  assert((steps[0]?.target_count ?? 0) >= (steps[2]?.target_count ?? 0));
+  assertEquals(set?.estimated_minutes, 48);
+  const lines = describePlan({ plan, logDate: TODAY, tasks: [], topics: [topic('k1'), weak, topic('k3')], courses: [], exams: [] });
+  assert(lines.some((line) => line.kind === 'added' && line.text.includes('Karışık tekrar') && line.text.includes('3 adım')));
+});
+
+Deno.test('istenen karışık set: tek konu eklenmez, aynı gün aynı konuların seti ikinci kez yazılmaz', () => {
+  const topics = [topic('k1'), topic('k2')];
+  const loops = { k1: finished, k2: finished };
+  const lonely = planCheckinEffects({
+    logDate: TODAY,
+    tasks: [],
+    topics,
+    extraction: extraction({}),
+    commandState: state(loops),
+    mixedSetRequests: [{ topicIds: ['k1', 'k-none'], problemCount: 10, dueInDays: 0 }],
+  });
+  assertEquals(lonely.newTasks, []);
+  assertEquals(lonely.droppedReferences, 1);
+  assert(lonely.notes.some((note) => note.includes('en az iki konu')));
+
+  const existing = [
+    task('set', 'k1', { type: 'mock_exam', dueDate: TODAY, source: 'manual' }),
+    task('s1', 'k1', { type: 'problem_set', dueDate: TODAY, parentTaskId: 'set' }),
+    task('s2', 'k2', { type: 'problem_set', dueDate: TODAY, parentTaskId: 'set' }),
+  ];
+  const twice = planCheckinEffects({
+    logDate: TODAY,
+    tasks: existing,
+    topics,
+    extraction: extraction({}),
+    commandState: state(loops),
+    mixedSetRequests: [
+      { topicIds: ['k2', 'k1'], problemCount: 10, dueInDays: 0 },
+      { topicIds: ['k1', 'k2'], problemCount: 10, dueInDays: 1 },
+      { topicIds: ['k1', 'k2'], problemCount: 10, dueInDays: 1 },
+    ],
+  });
+  // Today's set is already there; tomorrow's is added once.
+  assertEquals(twice.newTasks.filter((t) => t.parent_task_id === null).map((t) => t.due_date), [TOMORROW]);
+  assert(twice.notes.some((note) => note.includes('zaten planda')));
+});
+
+Deno.test('istenen iş günün bütçesini aşınca yine eklenir ama söylenir', () => {
+  const plan = planCheckinEffects({
+    logDate: TODAY,
+    tasks: [],
+    topics: [topic('k1'), topic('k2')],
+    extraction: extraction({}),
+    commandState: state({ k1: finished, k2: finished }, 100),
+    mixedSetRequests: [{ topicIds: ['k1', 'k2'], problemCount: 12, dueInDays: 0 }],
+  });
+  assertEquals(plan.newTasks.length, 3);
+  assert(plan.notes.some((note) => note.includes('148 dk') && note.includes('120 dk')));
+});

@@ -1,18 +1,15 @@
 import { useLearnedCapacity } from '@features/capacity';
 import { useExamModeScreen } from '@features/exam-mode';
-import { AppText, Button, Card, EmptyState, ErrorState, Screen, Skeleton, TextField, makeStyles } from '@shared/ui';
+import { ExamTopicsCard } from '@features/exam-topics';
+import { AppText, Button, Card, ErrorState, Screen, Skeleton, TextField, makeStyles } from '@shared/ui';
 import { useLocalSearchParams } from 'expo-router';
-import { useMemo } from 'react';
 import { Pressable, ScrollView, View } from 'react-native';
 
 export function ExamModeScreen() {
   const { examId } = useLocalSearchParams<{ examId: string }>();
-  const capacity = useLearnedCapacity();
-  const capacityByWeekday = useMemo(
-    () => Object.fromEntries(capacity.rows.map((row) => [row.weekday, row.minutes])),
-    [capacity.rows],
-  );
-  const vm = useExamModeScreen(examId, { capacityByWeekday });
+  // The same per-day budget the weekly planner fills, class hours included.
+  const { budgetByWeekday } = useLearnedCapacity();
+  const vm = useExamModeScreen(examId, { capacityByWeekday: budgetByWeekday });
   const styles = useStyles();
 
   if (vm.error) {
@@ -53,13 +50,9 @@ export function ExamModeScreen() {
           </AppText>
         </View>
 
-        {vm.readiness.length === 0 ? (
-          <EmptyState
-            icon="link-outline"
-            title="Bu sınava bağlı konu yok"
-            message="Ders sayfasından konuları bu sınava bağladığında hazırlık durumun burada çıkar."
-          />
-        ) : (
+        {vm.courseId ? <ExamTopicsCard examId={examId} courseId={vm.courseId} /> : null}
+
+        {vm.readiness.length === 0 ? null : (
           <Card style={styles.card}>
             <AppText variant="subtitle">Konu hazırlığı</AppText>
             {vm.readiness.map((row) => (
@@ -90,6 +83,14 @@ export function ExamModeScreen() {
 
         {vm.isPast ? (
           <RetroCard vm={vm} />
+        ) : !vm.hasTopics ? (
+          <Card style={styles.card}>
+            <AppText variant="subtitle">Kalan günlerin planı</AppText>
+            <AppText tone="muted">
+              Plan sınavın konularından çıkar. Yukarıdan kapsadığı konuları seçtiğinde hangi gün ne çalışacağın burada
+              görünür.
+            </AppText>
+          </Card>
         ) : vm.outOfWindow ? (
           <Card style={styles.card}>
             <AppText variant="subtitle">Sınav modu</AppText>
@@ -101,6 +102,13 @@ export function ExamModeScreen() {
         ) : (
           <Card style={styles.card}>
             <AppText variant="subtitle">Kalan günlerin planı</AppText>
+            {vm.planDays.some((day) => day.sets.length > 0) ? (
+              <AppText variant="caption" tone="muted">
+                Karışık tekrar setinde konular sırayla değil karışık gelir: sınavdaki gibi her soruda önce hangi
+                konu olduğunu ve hangi yöntemi kullanacağını bulursun. Bitince her konu için kaç doğru yaptığını
+                işaretlersin; zorlandığın konu tekrar takviminde öne gelir.
+              </AppText>
+            ) : null}
             {vm.planDays.length === 0 ? (
               <AppText tone="muted">Planlanacak adım kalmadı; konuların hazır görünüyor.</AppText>
             ) : (
@@ -116,6 +124,19 @@ export function ExamModeScreen() {
                     <AppText key={item.key} variant="caption" tone="muted">
                       · {item.title} ({item.minutes} dk)
                     </AppText>
+                  ))}
+                  {day.sets.map((set) => (
+                    <View key={set.key} style={styles.mixedSet}>
+                      <AppText variant="caption">
+                        {set.title} ({set.minutes} dk)
+                      </AppText>
+                      <AppText variant="caption" tone="muted">
+                        {set.legend}
+                      </AppText>
+                      <AppText variant="caption" tone="muted">
+                        Sıra: {set.sequence}
+                      </AppText>
+                    </View>
                   ))}
                 </View>
               ))
@@ -224,6 +245,13 @@ const useStyles = makeStyles(({ spacing, colors, radii }) => ({
   mistake: { marginLeft: spacing.sm },
   detail: { width: 84, textAlign: 'right' },
   day: { gap: spacing.xxs, marginTop: spacing.xs },
+  mixedSet: {
+    gap: spacing.xxs,
+    marginTop: spacing.xxs,
+    paddingLeft: spacing.sm,
+    borderLeftWidth: 2,
+    borderLeftColor: colors.primary,
+  },
   dayHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center' },
   options: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: spacing.xs },
   option: {

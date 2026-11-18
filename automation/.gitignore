@@ -1,0 +1,12 @@
+.env
+__pycache__/
+logs/
+temp/
+output/
+exams/
+multiple_exams/
+watch_folder/
+tex/
+receipt-automation/
+system_prompt.txt
+examiner_gui.ini

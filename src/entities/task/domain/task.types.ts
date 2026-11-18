@@ -39,9 +39,15 @@ export interface Task {
   status: TaskStatus;
   confidenceLevel: number | null;
   source: TaskSource;
+  /** Marked urgent by the student, by hand or in a report: first on the board. */
+  isPriority: boolean;
   completedAt: string | null;
+  /** Why the weekly planner chose it; null for every other kind of task. */
+  planReason: string | null;
   topic: { id: string; title: string };
   course: CourseRef;
+  /** PDFs, photos and links added to this task (not its topic's others). */
+  attachmentCount: number;
 }
 
 /** A task with its steps, as the board shows it. */

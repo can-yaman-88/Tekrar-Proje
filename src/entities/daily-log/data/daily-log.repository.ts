@@ -1,9 +1,12 @@
-import type { DailyCheckinResponse } from '@contracts/daily-checkin.contract';
+import { DailyCheckinResponseSchema, type DailyCheckinResponse } from '@contracts/daily-checkin.contract';
 import { BaseRepository } from '@shared/api/repository';
 import type { NewDailyLog } from '../domain/daily-log';
 
 export type CheckinOutcome =
   | { state: 'succeeded'; result: DailyCheckinResponse }
+  /** Written by the phone, not yet picked up by the server. */
+  | { state: 'pending' }
+  /** Claimed by the server, which is working on it. */
   | { state: 'processing' }
   | { state: 'failed'; message: string | null }
   | { state: 'missing' };
@@ -38,15 +41,21 @@ export class DailyLogRepository extends BaseRepository {
       'daily_logs.outcome',
       this.db
         .from('daily_logs')
-        .select('id, status, summary, error_message, log_date')
+        .select('id, status, summary, error_message, log_date, result')
         .eq('id', dailyLogId)
         .maybeSingle(),
     );
     if (!log) return { state: 'missing' };
-    if (log.status === 'pending' || log.status === 'processing') return { state: 'processing' };
+    if (log.status === 'pending') return { state: 'pending' };
+    if (log.status === 'processing') return { state: 'processing' };
     if (log.status === 'failed') return { state: 'failed', message: log.error_message };
 
-    const [updates, created, removed, mistakes] = await Promise.all([
+    // The server keeps the response it sent; when it is there, it is the answer
+    // in full — the list, the answers, and the reminders still to schedule.
+    const kept = DailyCheckinResponseSchema.safeParse(log.result);
+    if (kept.success) return { state: 'succeeded', result: kept.data };
+
+    const [updates, created, removed, mistakes, reviews] = await Promise.all([
       this.execute(
         'daily_logs.outcomeUpdates',
         this.db
@@ -66,6 +75,13 @@ export class DailyLogRepository extends BaseRepository {
         'daily_logs.outcomeMistakes',
         this.db.from('topic_mistakes').select('id').eq('source_daily_log_id', dailyLogId),
       ),
+      this.execute(
+        'daily_logs.outcomeReviews',
+        this.db
+          .from('topic_review_events')
+          .select('topic_id, next_review_on, interval_after, was_early, topic:topics!topic_review_events_topic_fk(title)')
+          .eq('daily_log_id', dailyLogId),
+      ),
     ]);
 
     return {
@@ -73,6 +89,12 @@ export class DailyLogRepository extends BaseRepository {
       result: {
         dailyLogId,
         summary: log.summary ?? 'Değerlendirmen işlendi.',
+        // A check-in from before the response was kept: the counts below are
+        // what can be rebuilt from the rows it wrote.
+        changes: [],
+        answers: [],
+        reminders: [],
+        undoneLogId: null,
         coveredDates: [log.log_date],
         attachmentNotes: [],
         updatedTaskIds: updates.map((row) => row.task_id),
@@ -81,7 +103,20 @@ export class DailyLogRepository extends BaseRepository {
         createdTaskIds: created.map((row) => row.id),
         removedTaskIds: removed.map((row) => row.task_id),
         mistakesRecorded: mistakes.length,
-        reviewedTopicIds: [],
+        reviewedTopicIds: reviews.map((row) => row.topic_id),
+        scheduledReviews: reviews.flatMap((row) =>
+          row.next_review_on === null
+            ? []
+            : [
+                {
+                  topicId: row.topic_id,
+                  topicTitle: row.topic.title,
+                  nextReviewOn: row.next_review_on,
+                  intervalDays: row.interval_after,
+                  early: row.was_early,
+                },
+              ],
+        ),
         unmatchedMentions: [],
       },
     };

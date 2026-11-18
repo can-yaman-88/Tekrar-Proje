@@ -9,7 +9,8 @@ const below = (layer) => LAYERS.slice(LAYERS.indexOf(layer) + 1);
 
 module.exports = defineConfig([
   expoConfig,
-  { ignores: ['dist/*', '.expo/*', 'supabase/functions/**'] },
+  // web/ is its own package with its own lint config.
+  { ignores: ['dist/*', '.expo/*', 'supabase/functions/**', 'web/**'] },
   {
     files: ['src/**/*.{ts,tsx}'],
     plugins: { boundaries },

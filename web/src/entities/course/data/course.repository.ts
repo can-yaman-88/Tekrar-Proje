@@ -1,0 +1,83 @@
+import { BaseRepository } from '@shared/api/repository';
+import type { CourseRef } from '../domain/course';
+import { toCourseRef } from './course.mapper';
+
+/** When a course's week 1 began; null when neither the syllabus nor the student said. */
+export interface CourseTerm {
+  id: string;
+  termStartDate: string | null;
+}
+
+export interface CourseWithStats extends CourseRef {
+  topicCount: number;
+  nextExam: { title: string; examDate: string } | null;
+}
+
+export class CourseRepository extends BaseRepository {
+  /** Deleting a course takes its topics, exams, tasks and timetable rows with it. */
+  async remove(courseId: string): Promise<void> {
+    await this.execute(
+      'courses.remove',
+      this.db.from('courses').delete().eq('id', courseId).select('id').single(),
+    );
+  }
+
+  async getById(courseId: string): Promise<CourseRef> {
+    const row = await this.execute(
+      'courses.getById',
+      this.db.from('courses').select('id, name, code, color_hex').eq('id', courseId).single(),
+    );
+    return toCourseRef(row);
+  }
+
+  /** Every course's term start — a course without one borrows the semester's. */
+  async listTerms(): Promise<CourseTerm[]> {
+    const rows = await this.execute('courses.listTerms', this.db.from('courses').select('id, term_start_date'));
+    return rows.map((row) => ({ id: row.id, termStartDate: row.term_start_date }));
+  }
+
+  /** Sets week 1 for the given courses (one semester usually starts on one day for all). */
+  async setTermStart(courseIds: readonly string[], termStartDate: string): Promise<void> {
+    if (courseIds.length === 0) return;
+    await this.execute(
+      'courses.setTermStart',
+      this.db.from('courses').update({ term_start_date: termStartDate }).in('id', [...courseIds]).select('id'),
+    );
+  }
+
+  /** Courses plus the counts the Courses screen shows. */
+  async listWithStats(today: string): Promise<CourseWithStats[]> {
+    const [courses, topics, exams] = await Promise.all([
+      this.execute(
+        'courses.list',
+        this.db.from('courses').select('id, name, code, color_hex').order('name', { ascending: true }),
+      ),
+      // Only what is studied counts: "Dersin tanıtımı" is not a topic to get through.
+      this.execute('courses.topicIds', this.db.from('topics').select('id, course_id').eq('in_study_cycle', true)),
+      this.execute(
+        'courses.nextExams',
+        this.db
+          .from('exams')
+          .select('course_id, title, exam_date')
+          .gte('exam_date', today)
+          .order('exam_date', { ascending: true }),
+      ),
+    ]);
+
+    const topicCounts = new Map<string, number>();
+    for (const topic of topics) topicCounts.set(topic.course_id, (topicCounts.get(topic.course_id) ?? 0) + 1);
+
+    const nextExams = new Map<string, { title: string; examDate: string }>();
+    for (const exam of exams) {
+      if (!nextExams.has(exam.course_id)) nextExams.set(exam.course_id, { title: exam.title, examDate: exam.exam_date });
+    }
+
+    return courses.map((row) => ({
+      ...toCourseRef(row),
+      topicCount: topicCounts.get(row.id) ?? 0,
+      nextExam: nextExams.get(row.id) ?? null,
+    }));
+  }
+}
+
+export const courseRepository = new CourseRepository();

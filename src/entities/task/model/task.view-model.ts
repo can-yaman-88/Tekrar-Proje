@@ -31,6 +31,10 @@ export interface TaskCardModel {
   subtasks: SubtaskRow[];
   /** "1/3" when this task has steps, else null. */
   subtaskProgress: string | null;
+  /** Marked urgent by the student; open work only — a finished task is not urgent. */
+  isUrgent: boolean;
+  /** PDFs, photos and links on the task: the paperclip on the card. */
+  attachmentCount: number;
 }
 
 export interface SubtaskRow {
@@ -61,6 +65,7 @@ export function toTaskCardModel(
   const meta = [group === 'homework' ? TASK_GROUP_LABEL.homework : TASK_TYPE_LABEL[task.type]];
   if (task.estimatedMinutes) meta.push(`${task.estimatedMinutes} dk`);
   if (task.source === 'ai_checkin_reschedule') meta.push('Ertelendi');
+  if (task.source === 'spaced_repetition') meta.push('Aralıklı tekrar');
 
   return {
     id: task.id,
@@ -98,5 +103,7 @@ export function toTaskCardModel(
       subtasks.length === 0
         ? null
         : `${subtasks.filter((step) => step.status === 'completed').length}/${subtasks.length}`,
+    isUrgent: task.isPriority && (task.status === 'pending' || task.status === 'in_progress'),
+    attachmentCount: task.attachmentCount,
   };
 }

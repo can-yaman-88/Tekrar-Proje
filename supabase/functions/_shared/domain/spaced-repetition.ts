@@ -1,4 +1,6 @@
 // SM-2 (Wozniak, 1990). Pure and deterministic — unit-testable without I/O.
+import type { IsoDate } from '../contracts/enums.contract.ts';
+import { addDays } from './dates.ts';
 
 export interface SrsState {
   easeFactor: number;
@@ -55,4 +57,79 @@ export function qualityForCompletion(confidence: number | null): RecallQuality {
 export function qualityForFailure(confidence: number | null): RecallQuality {
   if (confidence === null || confidence <= 1) return 0;
   return confidence === 2 ? 1 : 2;
+}
+
+// ---------------------------------------------------------------------------
+// When a review counts.
+//
+// The same rules run in SQL (public.apply_topic_review) for work ticked off in
+// the app, and here for check-ins — a tap in the afternoon and a report in the
+// evening describe the same study session, and must not count it twice.
+// ---------------------------------------------------------------------------
+
+export interface ReviewTiming {
+  /** The student's local day the review happened on. */
+  reviewedOn: IsoDate;
+  /** When the topic was due; null = never scheduled, which counts as due. */
+  dueOn: IsoDate | null;
+  /** The last day a review of this topic was counted; null = never. */
+  lastReviewedOn: IsoDate | null;
+}
+
+export type ReviewDecision =
+  | { counted: false }
+  | { counted: true; state: SrsState; nextReviewOn: IsoDate; early: boolean };
+
+/**
+ * · once a day: a second pass on a day already counted changes nothing — but
+ *   a failure always counts, because it is news
+ * · a review older than the last counted one is history, not news
+ * · a pass before the due day is practice: the clock restarts from that day,
+ *   the interval does not grow (otherwise three days of homework in a row
+ *   would stretch the interval to weeks without a single real gap)
+ * · otherwise: one SM-2 step, counted from the day it happened
+ */
+export function scheduleReview(state: SrsState, quality: RecallQuality, timing: ReviewTiming): ReviewDecision {
+  const { reviewedOn, dueOn, lastReviewedOn } = timing;
+  const failed = quality < 3;
+  if (lastReviewedOn !== null && (lastReviewedOn > reviewedOn || (lastReviewedOn === reviewedOn && !failed))) {
+    return { counted: false };
+  }
+
+  if (!failed && dueOn !== null && reviewedOn < dueOn) {
+    const restarted = addDays(reviewedOn, Math.max(1, state.intervalDays));
+    return { counted: true, state: { ...state }, nextReviewOn: restarted > dueOn ? restarted : dueOn, early: true };
+  }
+
+  const next = reviewSm2(state, quality);
+  return { counted: true, state: next, nextReviewOn: addDays(reviewedOn, next.intervalDays), early: false };
+}
+
+// ---------------------------------------------------------------------------
+// When the schedule starts.
+//
+// A topic's loop (concept page → Feynman page → quiz) is learning, not review:
+// its steps do not move the schedule. The schedule starts the day the loop is
+// finished. Mirrors public.sm2_after_loop and the start branch of
+// public.apply_topic_review.
+// ---------------------------------------------------------------------------
+
+/** The loop holds two recalls — the Feynman page and the quiz — so it counts as SM-2's first two repetitions. */
+export const LOOP_FIRST_INTERVAL_DAYS = 6;
+
+/**
+ * The schedule a finished loop starts with: six days out when it went well,
+ * the next day when it did not (a quiz under 60 % right is a failed recall).
+ */
+export function startAfterLoop(
+  state: SrsState,
+  quality: RecallQuality,
+  finishedOn: IsoDate,
+): { counted: true; state: SrsState; nextReviewOn: IsoDate; early: false } {
+  const { easeFactor } = reviewSm2(state, quality);
+  const next: SrsState =
+    quality < 3
+      ? { easeFactor, intervalDays: 1, repetitions: 0 }
+      : { easeFactor, intervalDays: LOOP_FIRST_INTERVAL_DAYS, repetitions: 2 };
+  return { counted: true, state: next, nextReviewOn: addDays(finishedOn, next.intervalDays), early: false };
 }

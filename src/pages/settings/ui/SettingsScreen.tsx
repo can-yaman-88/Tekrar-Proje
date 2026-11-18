@@ -1,11 +1,13 @@
+import { useIsAdmin } from '@entities/error-report';
 import { useProfile, useSetAutoWeeklyPlan } from '@entities/profile';
 import { selectUserEmail, useSessionStore } from '@entities/session';
 import { useSignOut } from '@features/auth';
 import { CapacityCard, useLearnedCapacity } from '@features/capacity';
+import { FocusTimerCard, useFocusTimerLink } from '@features/focus-timer-link';
 import { WeeklyPlanCard } from '@features/weekly-plan';
 import { LlmApiKeyCard, useLlmApiKey } from '@features/llm-key';
 import { LlmModelCard, useLlmModelSettings } from '@features/llm-model';
-import { ReminderSettingsCard, useReminders } from '@features/reminders';
+import { ReminderSettingsCard, releaseDevicePush, useReminders, useRemindersStore } from '@features/reminders';
 import {
   AppText,
   Button,
@@ -33,9 +35,11 @@ export function SettingsScreen() {
   const llmModel = useLlmModelSettings();
   const apiKey = useLlmApiKey();
   const capacity = useLearnedCapacity();
+  const focusTimer = useFocusTimerLink();
   const profile = useProfile();
   const autoWeeklyPlan = useSetAutoWeeklyPlan();
   const signOut = useSignOut();
+  const isAdmin = useIsAdmin().data === true;
   const router = useRouter();
   const styles = useStyles();
 
@@ -68,7 +72,7 @@ export function SettingsScreen() {
 
         <WeeklyPlanCard
           autoEnabled={profile.data?.autoWeeklyPlan ?? true}
-          isSaving={autoWeeklyPlan.isPending || profile.isPending}
+          isSaving={(autoWeeklyPlan.isPending && !autoWeeklyPlan.isPaused) || profile.isPending}
           onToggleAuto={(enabled) => autoWeeklyPlan.mutate(enabled)}
         />
 
@@ -82,13 +86,38 @@ export function SettingsScreen() {
           <Button label="Derslere git" variant="secondary" onPress={() => router.push('/courses')} />
         </Card>
 
+        <FocusTimerCard link={focusTimer} />
+
         <ReminderSettingsCard reminders={reminders} />
 
         <LlmApiKeyCard apiKey={apiKey} />
 
         <LlmModelCard settings={llmModel} />
 
-        <Button label="Çıkış yap" variant="secondary" loading={signOut.isPending} onPress={() => signOut.mutate()} />
+        {isAdmin ? (
+          <Card style={styles.card}>
+            <AppText variant="label">Geliştirici</AppText>
+            <AppText variant="caption" tone="muted">
+              Uygulamada ve sunucuda yaşanan hatalar, gruplanmış halde. Her pazartesi geçen haftanın özeti
+              bildirim olarak da gelir.
+            </AppText>
+            <Button label="Hata özeti" variant="secondary" onPress={() => router.push('/error-digest')} />
+          </Card>
+        ) : null}
+
+        <Button
+          label="Çıkış yap"
+          variant="secondary"
+          loading={signOut.isPending}
+          onPress={() =>
+            // This device stops receiving the account's reminders first, while
+            // the session that may ask for it still exists.
+            void releaseDevicePush(useRemindersStore.getState().pushToken).finally(() => {
+              useRemindersStore.getState().setPushToken(null);
+              signOut.mutate();
+            })
+          }
+        />
       </ScrollView>
     </Screen>
   );

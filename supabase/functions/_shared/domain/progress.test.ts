@@ -7,6 +7,12 @@ const topic = (id: string, over: Partial<ProgressTopic> = {}): ProgressTopic => 
   id,
   completedSteps: [],
   finishedOn: null,
+  easeFactor: 2.5,
+  repetitions: 2,
+  nextReviewOn: null,
+  recentFailures: 0,
+  lastAccuracy: null,
+  openMistakes: 0,
   ...over,
 });
 
@@ -133,4 +139,28 @@ Deno.test('kapsam girilmemişse bu açıkça söylenir', () => {
   assertEquals(stated.message.includes('kapsamı girilmediği'), false);
   assertEquals(assumed.exam?.scopeIsStated, false);
   assertEquals(assumed.message.includes('kapsamı girilmediği'), true);
+});
+
+Deno.test('döngüsü bitmiş ama sınav ekranının zayıf saydığı konu hazır sayılmaz', () => {
+  const result = buildCourseProgress(
+    course({
+      topics: [
+        finished('a', '2026-09-20'),
+        // Bitti ama son sınavı 3/10 ve iki açık takılması var.
+        { ...finished('b', '2026-09-21'), lastAccuracy: 0.3, openMistakes: 2 },
+      ],
+      nextExam: { title: 'Vize 1', date: '2026-10-19', topicIds: [] },
+    }),
+    TODAY,
+  );
+  assertEquals(result.finishedTopics, 2);
+  assertEquals(result.exam?.topicsReady, 1);
+});
+
+Deno.test('konsept sayfası olmadan da Feynman ve sınavla biten döngü bitmiş sayılır', () => {
+  const result = buildCourseProgress(
+    course({ topics: [topic('a', { completedSteps: ['feynman', 'quiz'], finishedOn: '2026-09-20' })] }),
+    TODAY,
+  );
+  assertEquals(result.finishedTopics, 1);
 });

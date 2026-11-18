@@ -9,6 +9,1088 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      app_admins: {
+        Row: {
+          added_at: string
+          user_id: string
+        }
+        Insert: {
+          added_at?: string
+          user_id: string
+        }
+        Update: {
+          added_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "app_admins_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      app_error_reports: {
+        Row: {
+          app_version: string | null
+          created_at: string
+          detail: Json | null
+          fingerprint: string | null
+          id: string
+          kind: string
+          message: string
+          platform: string | null
+          source: string
+          user_id: string | null
+        }
+        Insert: {
+          app_version?: string | null
+          created_at?: string
+          detail?: Json | null
+          fingerprint?: string | null
+          id?: string
+          kind: string
+          message: string
+          platform?: string | null
+          source: string
+          user_id?: string | null
+        }
+        Update: {
+          app_version?: string | null
+          created_at?: string
+          detail?: Json | null
+          fingerprint?: string | null
+          id?: string
+          kind?: string
+          message?: string
+          platform?: string | null
+          source?: string
+          user_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "app_error_reports_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assistant_files: {
+        Row: {
+          created_at: string
+          id: string
+          message_id: string | null
+          mime_type: string
+          no_handwriting: boolean
+          original_filename: string
+          size_bytes: number
+          storage_path: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          message_id?: string | null
+          mime_type: string
+          no_handwriting?: boolean
+          original_filename: string
+          size_bytes: number
+          storage_path: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          message_id?: string | null
+          mime_type?: string
+          no_handwriting?: boolean
+          original_filename?: string
+          size_bytes?: number
+          storage_path?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assistant_files_message_fk"
+            columns: ["message_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_messages"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "assistant_files_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assistant_mcp_servers: {
+        Row: {
+          allowed_tools: string[] | null
+          created_at: string
+          enabled: boolean
+          id: string
+          label: string
+          last_checked_at: string | null
+          last_error: string | null
+          name: string
+          token_hint: string | null
+          token_set_at: string | null
+          tool_catalog: Json
+          transport: string
+          updated_at: string
+          url: string
+          user_id: string
+        }
+        Insert: {
+          allowed_tools?: string[] | null
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          label: string
+          last_checked_at?: string | null
+          last_error?: string | null
+          name: string
+          token_hint?: string | null
+          token_set_at?: string | null
+          tool_catalog?: Json
+          transport?: string
+          updated_at?: string
+          url: string
+          user_id: string
+        }
+        Update: {
+          allowed_tools?: string[] | null
+          created_at?: string
+          enabled?: boolean
+          id?: string
+          label?: string
+          last_checked_at?: string | null
+          last_error?: string | null
+          name?: string
+          token_hint?: string | null
+          token_set_at?: string | null
+          tool_catalog?: Json
+          transport?: string
+          updated_at?: string
+          url?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assistant_mcp_servers_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assistant_memories: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          kind: string
+          source: string
+          source_message_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          kind?: string
+          source?: string
+          source_message_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          kind?: string
+          source?: string
+          source_message_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assistant_memories_message_fk"
+            columns: ["source_message_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_messages"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "assistant_memories_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assistant_messages: {
+        Row: {
+          canvas_artifact: Json | null
+          capabilities: Json | null
+          cards: Json
+          citations: Json
+          content: string
+          context_refs: Json
+          created_at: string
+          error_message: string | null
+          id: string
+          intent: string
+          parent_id: string | null
+          role: string
+          status: string
+          thread_id: string
+          tool_calls: Json
+          updated_at: string
+          usage: Json | null
+          user_id: string
+        }
+        Insert: {
+          canvas_artifact?: Json | null
+          capabilities?: Json | null
+          cards?: Json
+          citations?: Json
+          content?: string
+          context_refs?: Json
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          intent?: string
+          parent_id?: string | null
+          role: string
+          status?: string
+          thread_id: string
+          tool_calls?: Json
+          updated_at?: string
+          usage?: Json | null
+          user_id: string
+        }
+        Update: {
+          canvas_artifact?: Json | null
+          capabilities?: Json | null
+          cards?: Json
+          citations?: Json
+          content?: string
+          context_refs?: Json
+          created_at?: string
+          error_message?: string | null
+          id?: string
+          intent?: string
+          parent_id?: string | null
+          role?: string
+          status?: string
+          thread_id?: string
+          tool_calls?: Json
+          updated_at?: string
+          usage?: Json | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assistant_messages_parent_fk"
+            columns: ["parent_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_messages"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "assistant_messages_parent_thread_fk"
+            columns: ["parent_id", "thread_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_messages"
+            referencedColumns: ["id", "thread_id"]
+          },
+          {
+            foreignKeyName: "assistant_messages_thread_fk"
+            columns: ["thread_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_threads"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "assistant_messages_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assistant_threads: {
+        Row: {
+          active_leaf_id: string | null
+          aliases: Json
+          archived_at: string | null
+          capabilities: Json
+          created_at: string
+          folder: string | null
+          id: string
+          last_message_at: string
+          llm_effort: string | null
+          llm_model: string | null
+          mcp_connection_id: string | null
+          outside_client: string | null
+          task_id: string | null
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          active_leaf_id?: string | null
+          aliases?: Json
+          archived_at?: string | null
+          capabilities?: Json
+          created_at?: string
+          folder?: string | null
+          id?: string
+          last_message_at?: string
+          llm_effort?: string | null
+          llm_model?: string | null
+          mcp_connection_id?: string | null
+          outside_client?: string | null
+          task_id?: string | null
+          title?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          active_leaf_id?: string | null
+          aliases?: Json
+          archived_at?: string | null
+          capabilities?: Json
+          created_at?: string
+          folder?: string | null
+          id?: string
+          last_message_at?: string
+          llm_effort?: string | null
+          llm_model?: string | null
+          mcp_connection_id?: string | null
+          outside_client?: string | null
+          task_id?: string | null
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assistant_threads_active_leaf_fk"
+            columns: ["active_leaf_id", "id"]
+            isOneToOne: false
+            referencedRelation: "assistant_messages"
+            referencedColumns: ["id", "thread_id"]
+          },
+          {
+            foreignKeyName: "assistant_threads_mcp_connection_fk"
+            columns: ["mcp_connection_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "mcp_connections"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "assistant_threads_task_fk"
+            columns: ["task_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "assistant_threads_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      assistant_turn_relays: {
+        Row: {
+          answer_id: string
+          created_at: string
+          hops: number
+          state: Json
+          token: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          answer_id: string
+          created_at?: string
+          hops?: number
+          state: Json
+          token?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          answer_id?: string
+          created_at?: string
+          hops?: number
+          state?: Json
+          token?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "assistant_turn_relays_answer_fk"
+            columns: ["answer_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_messages"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "assistant_turn_relays_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      attachments: {
+        Row: {
+          category: string
+          checkin_attachment_id: string | null
+          content_sha256: string | null
+          course_id: string | null
+          created_at: string
+          id: string
+          kind: Database["public"]["Enums"]["attachment_kind"]
+          mas_page_id: string | null
+          mas_project_id: string | null
+          mime_type: string | null
+          mistake_id: string | null
+          no_handwriting: boolean
+          note: string | null
+          origin: string
+          page_count: number | null
+          size_bytes: number | null
+          starred_at: string | null
+          storage_path: string | null
+          task_id: string | null
+          title: string
+          topic_id: string | null
+          updated_at: string
+          url: string | null
+          user_id: string
+        }
+        Insert: {
+          category?: string
+          checkin_attachment_id?: string | null
+          content_sha256?: string | null
+          course_id?: string | null
+          created_at?: string
+          id?: string
+          kind: Database["public"]["Enums"]["attachment_kind"]
+          mas_page_id?: string | null
+          mas_project_id?: string | null
+          mime_type?: string | null
+          mistake_id?: string | null
+          no_handwriting?: boolean
+          note?: string | null
+          origin?: string
+          page_count?: number | null
+          size_bytes?: number | null
+          starred_at?: string | null
+          storage_path?: string | null
+          task_id?: string | null
+          title: string
+          topic_id?: string | null
+          updated_at?: string
+          url?: string | null
+          user_id: string
+        }
+        Update: {
+          category?: string
+          checkin_attachment_id?: string | null
+          content_sha256?: string | null
+          course_id?: string | null
+          created_at?: string
+          id?: string
+          kind?: Database["public"]["Enums"]["attachment_kind"]
+          mas_page_id?: string | null
+          mas_project_id?: string | null
+          mime_type?: string | null
+          mistake_id?: string | null
+          no_handwriting?: boolean
+          note?: string | null
+          origin?: string
+          page_count?: number | null
+          size_bytes?: number | null
+          starred_at?: string | null
+          storage_path?: string | null
+          task_id?: string | null
+          title?: string
+          topic_id?: string | null
+          updated_at?: string
+          url?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "attachments_checkin_attachment_fk"
+            columns: ["checkin_attachment_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "daily_log_attachments"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "attachments_course_fk"
+            columns: ["course_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "attachments_mas_page_fk"
+            columns: ["mas_page_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "mas_project_pages"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "attachments_mas_project_fk"
+            columns: ["mas_project_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "mas_projects"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "attachments_mistake_fk"
+            columns: ["mistake_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "topic_mistakes"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "attachments_task_fk"
+            columns: ["task_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "attachments_topic_fk"
+            columns: ["topic_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "attachments_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      automation_jobs: {
+        Row: {
+          attempts: number
+          cancel_requested: boolean
+          course_id: string | null
+          created_at: string
+          error: string | null
+          finished_at: string | null
+          id: string
+          input: Json
+          kind: string
+          options: Json
+          output_attachment_id: string | null
+          output_log_path: string | null
+          output_tex_path: string | null
+          progress: Json | null
+          result: Json | null
+          source: string
+          started_at: string | null
+          status: string
+          title: string
+          topic_id: string | null
+          updated_at: string
+          user_id: string
+          worker_id: string | null
+        }
+        Insert: {
+          attempts?: number
+          cancel_requested?: boolean
+          course_id?: string | null
+          created_at?: string
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          input?: Json
+          kind: string
+          options?: Json
+          output_attachment_id?: string | null
+          output_log_path?: string | null
+          output_tex_path?: string | null
+          progress?: Json | null
+          result?: Json | null
+          source?: string
+          started_at?: string | null
+          status?: string
+          title: string
+          topic_id?: string | null
+          updated_at?: string
+          user_id: string
+          worker_id?: string | null
+        }
+        Update: {
+          attempts?: number
+          cancel_requested?: boolean
+          course_id?: string | null
+          created_at?: string
+          error?: string | null
+          finished_at?: string | null
+          id?: string
+          input?: Json
+          kind?: string
+          options?: Json
+          output_attachment_id?: string | null
+          output_log_path?: string | null
+          output_tex_path?: string | null
+          progress?: Json | null
+          result?: Json | null
+          source?: string
+          started_at?: string | null
+          status?: string
+          title?: string
+          topic_id?: string | null
+          updated_at?: string
+          user_id?: string
+          worker_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_jobs_course_fk"
+            columns: ["course_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "automation_jobs_output_attachment_id_fkey"
+            columns: ["output_attachment_id"]
+            isOneToOne: false
+            referencedRelation: "attachments"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_jobs_topic_fk"
+            columns: ["topic_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "automation_jobs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_jobs_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "automation_workers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      automation_logs: {
+        Row: {
+          at: string
+          created_at: string
+          id: number
+          job_id: string | null
+          level: string
+          message: string
+          source: string
+          user_id: string
+          worker_id: string | null
+        }
+        Insert: {
+          at?: string
+          created_at?: string
+          id?: never
+          job_id?: string | null
+          level: string
+          message: string
+          source: string
+          user_id: string
+          worker_id?: string | null
+        }
+        Update: {
+          at?: string
+          created_at?: string
+          id?: never
+          job_id?: string | null
+          level?: string
+          message?: string
+          source?: string
+          user_id?: string
+          worker_id?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_logs_job_id_fkey"
+            columns: ["job_id"]
+            isOneToOne: false
+            referencedRelation: "automation_jobs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_logs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "automation_logs_worker_id_fkey"
+            columns: ["worker_id"]
+            isOneToOne: false
+            referencedRelation: "automation_workers"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      automation_settings: {
+        Row: {
+          exam_enabled: boolean
+          exam_options: Json
+          exam_prompt: string | null
+          note_options: Json
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          exam_enabled?: boolean
+          exam_options?: Json
+          exam_prompt?: string | null
+          note_options?: Json
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          exam_enabled?: boolean
+          exam_options?: Json
+          exam_prompt?: string | null
+          note_options?: Json
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_settings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      automation_workers: {
+        Row: {
+          created_at: string
+          defaults: Json
+          host: string | null
+          id: string
+          info: Json
+          instance: string | null
+          label: string
+          last_seen_at: string | null
+          revoked_at: string | null
+          stopped_at: string | null
+          token_hash: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          defaults?: Json
+          host?: string | null
+          id?: string
+          info?: Json
+          instance?: string | null
+          label?: string
+          last_seen_at?: string | null
+          revoked_at?: string | null
+          stopped_at?: string | null
+          token_hash: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          defaults?: Json
+          host?: string | null
+          id?: string
+          info?: Json
+          instance?: string | null
+          label?: string
+          last_seen_at?: string | null
+          revoked_at?: string | null
+          stopped_at?: string | null
+          token_hash?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "automation_workers_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      card_reviews: {
+        Row: {
+          card_id: string
+          difficulty: number
+          duration_ms: number | null
+          id: string
+          prior: Json
+          rating: number
+          reviewed_at: string
+          reviewed_on: string
+          scheduled_days: number
+          stability: number
+          state: number
+          state_before: number
+          topic_id: string | null
+          topic_pulled_from: string | null
+          topic_pulled_to: string | null
+          user_id: string
+        }
+        Insert: {
+          card_id: string
+          difficulty: number
+          duration_ms?: number | null
+          id?: string
+          prior: Json
+          rating: number
+          reviewed_at?: string
+          reviewed_on: string
+          scheduled_days: number
+          stability: number
+          state: number
+          state_before: number
+          topic_id?: string | null
+          topic_pulled_from?: string | null
+          topic_pulled_to?: string | null
+          user_id: string
+        }
+        Update: {
+          card_id?: string
+          difficulty?: number
+          duration_ms?: number | null
+          id?: string
+          prior?: Json
+          rating?: number
+          reviewed_at?: string
+          reviewed_on?: string
+          scheduled_days?: number
+          stability?: number
+          state?: number
+          state_before?: number
+          topic_id?: string | null
+          topic_pulled_from?: string | null
+          topic_pulled_to?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "card_reviews_card_fk"
+            columns: ["card_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "cards"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "card_reviews_topic_fk"
+            columns: ["topic_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "card_reviews_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      cards: {
+        Row: {
+          attachment_id: string | null
+          back: string
+          card_type: string | null
+          cloze_index: number | null
+          course_id: string | null
+          created_at: string
+          difficulty: number
+          due: string
+          elapsed_days: number
+          extra: string | null
+          front: string
+          group_id: string | null
+          id: string
+          image_masks: Json | null
+          image_path: string | null
+          kind: string
+          lapses: number
+          last_review: string | null
+          learning_steps: number
+          mask_index: number | null
+          message_id: string | null
+          mistake_id: string | null
+          reps: number
+          scheduled_days: number
+          source: string
+          source_key: string | null
+          stability: number
+          state: number
+          status: string
+          student_note: string | null
+          topic_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          attachment_id?: string | null
+          back?: string
+          card_type?: string | null
+          cloze_index?: number | null
+          course_id?: string | null
+          created_at?: string
+          difficulty?: number
+          due?: string
+          elapsed_days?: number
+          extra?: string | null
+          front?: string
+          group_id?: string | null
+          id?: string
+          image_masks?: Json | null
+          image_path?: string | null
+          kind?: string
+          lapses?: number
+          last_review?: string | null
+          learning_steps?: number
+          mask_index?: number | null
+          message_id?: string | null
+          mistake_id?: string | null
+          reps?: number
+          scheduled_days?: number
+          source?: string
+          source_key?: string | null
+          stability?: number
+          state?: number
+          status?: string
+          student_note?: string | null
+          topic_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          attachment_id?: string | null
+          back?: string
+          card_type?: string | null
+          cloze_index?: number | null
+          course_id?: string | null
+          created_at?: string
+          difficulty?: number
+          due?: string
+          elapsed_days?: number
+          extra?: string | null
+          front?: string
+          group_id?: string | null
+          id?: string
+          image_masks?: Json | null
+          image_path?: string | null
+          kind?: string
+          lapses?: number
+          last_review?: string | null
+          learning_steps?: number
+          mask_index?: number | null
+          message_id?: string | null
+          mistake_id?: string | null
+          reps?: number
+          scheduled_days?: number
+          source?: string
+          source_key?: string | null
+          stability?: number
+          state?: number
+          status?: string
+          student_note?: string | null
+          topic_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "cards_attachment_fk"
+            columns: ["attachment_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "attachments"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "cards_course_fk"
+            columns: ["course_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "cards_message_fk"
+            columns: ["message_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_messages"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "cards_mistake_fk"
+            columns: ["mistake_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "topic_mistakes"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "cards_topic_fk"
+            columns: ["topic_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "cards_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       class_sessions: {
         Row: {
           course_id: string
@@ -69,6 +1151,7 @@ export type Database = {
           color_hex: string | null
           created_at: string
           id: string
+          lms_course_id: number | null
           name: string
           term_start_date: string | null
           updated_at: string
@@ -79,6 +1162,7 @@ export type Database = {
           color_hex?: string | null
           created_at?: string
           id?: string
+          lms_course_id?: number | null
           name: string
           term_start_date?: string | null
           updated_at?: string
@@ -89,6 +1173,7 @@ export type Database = {
           color_hex?: string | null
           created_at?: string
           id?: string
+          lms_course_id?: number | null
           name?: string
           term_start_date?: string | null
           updated_at?: string
@@ -190,6 +1275,51 @@ export type Database = {
           },
           {
             foreignKeyName: "daily_log_exam_changes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      daily_log_extras: {
+        Row: {
+          created_at: string
+          daily_log_id: string
+          id: string
+          kind: string
+          previous: Json | null
+          target_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          daily_log_id: string
+          id?: string
+          kind: string
+          previous?: Json | null
+          target_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          daily_log_id?: string
+          id?: string
+          kind?: string
+          previous?: Json | null
+          target_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_log_extras_log_fk"
+            columns: ["daily_log_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "daily_logs"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "daily_log_extras_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -393,6 +1523,8 @@ export type Database = {
       }
       daily_logs: {
         Row: {
+          capacity_free_from: string | null
+          capacity_free_until: string | null
           created_at: string
           error_message: string | null
           id: string
@@ -401,6 +1533,7 @@ export type Database = {
           previous_blocked_weekdays: number[] | null
           processed_at: string | null
           raw_text: string
+          result: Json | null
           reverted_at: string | null
           status: Database["public"]["Enums"]["processing_status"]
           summary: string | null
@@ -408,6 +1541,8 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          capacity_free_from?: string | null
+          capacity_free_until?: string | null
           created_at?: string
           error_message?: string | null
           id?: string
@@ -416,6 +1551,7 @@ export type Database = {
           previous_blocked_weekdays?: number[] | null
           processed_at?: string | null
           raw_text: string
+          result?: Json | null
           reverted_at?: string | null
           status?: Database["public"]["Enums"]["processing_status"]
           summary?: string | null
@@ -423,6 +1559,8 @@ export type Database = {
           user_id: string
         }
         Update: {
+          capacity_free_from?: string | null
+          capacity_free_until?: string | null
           created_at?: string
           error_message?: string | null
           id?: string
@@ -431,6 +1569,7 @@ export type Database = {
           previous_blocked_weekdays?: number[] | null
           processed_at?: string | null
           raw_text?: string
+          result?: Json | null
           reverted_at?: string | null
           status?: Database["public"]["Enums"]["processing_status"]
           summary?: string | null
@@ -446,6 +1585,54 @@ export type Database = {
             referencedColumns: ["id"]
           },
         ]
+      }
+      error_digests: {
+        Row: {
+          created_at: string
+          notified_at: string | null
+          payload: Json
+          period_from: string
+          period_to: string
+          week_start: string
+        }
+        Insert: {
+          created_at?: string
+          notified_at?: string | null
+          payload: Json
+          period_from: string
+          period_to: string
+          week_start: string
+        }
+        Update: {
+          created_at?: string
+          notified_at?: string | null
+          payload?: Json
+          period_from?: string
+          period_to?: string
+          week_start?: string
+        }
+        Relationships: []
+      }
+      error_group_states: {
+        Row: {
+          fingerprint: string
+          note: string | null
+          resolved_at: string | null
+          updated_at: string
+        }
+        Insert: {
+          fingerprint: string
+          note?: string | null
+          resolved_at?: string | null
+          updated_at?: string
+        }
+        Update: {
+          fingerprint?: string
+          note?: string | null
+          resolved_at?: string | null
+          updated_at?: string
+        }
+        Relationships: []
       }
       exam_topics: {
         Row: {
@@ -550,42 +1737,2010 @@ export type Database = {
           },
         ]
       }
+      file_texts: {
+        Row: {
+          body: string
+          body_folded: string | null
+          chars: number | null
+          created_at: string
+          method: string
+          model: string | null
+          pages: number | null
+          pages_read: number | null
+          sha256: string
+          user_id: string
+        }
+        Insert: {
+          body: string
+          body_folded?: string | null
+          chars?: number | null
+          created_at?: string
+          method: string
+          model?: string | null
+          pages?: number | null
+          pages_read?: number | null
+          sha256: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          body_folded?: string | null
+          chars?: number | null
+          created_at?: string
+          method?: string
+          model?: string | null
+          pages?: number | null
+          pages_read?: number | null
+          sha256?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "file_texts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      focus_sessions: {
+        Row: {
+          client_id: string
+          course_id: string
+          created_at: string
+          ended_at: string
+          id: string
+          kind: string
+          minutes: number
+          started_at: string
+          task_id: string | null
+          topic_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          client_id: string
+          course_id: string
+          created_at?: string
+          ended_at: string
+          id?: string
+          kind: string
+          minutes: number
+          started_at: string
+          task_id?: string | null
+          topic_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          client_id?: string
+          course_id?: string
+          created_at?: string
+          ended_at?: string
+          id?: string
+          kind?: string
+          minutes?: number
+          started_at?: string
+          task_id?: string | null
+          topic_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "focus_sessions_course_fk"
+            columns: ["course_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "focus_sessions_task_fk"
+            columns: ["task_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "focus_sessions_topic_fk"
+            columns: ["topic_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "focus_sessions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      focus_timer_claim_attempts: {
+        Row: {
+          created_at: string
+          id: number
+          source_hash: string
+          succeeded: boolean
+        }
+        Insert: {
+          created_at?: string
+          id?: never
+          source_hash: string
+          succeeded: boolean
+        }
+        Update: {
+          created_at?: string
+          id?: never
+          source_hash?: string
+          succeeded?: boolean
+        }
+        Relationships: []
+      }
+      focus_timer_links: {
+        Row: {
+          created_at: string
+          device_id: string | null
+          id: string
+          label: string | null
+          last_used_at: string | null
+          revoked_at: string | null
+          token_hash: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          device_id?: string | null
+          id?: string
+          label?: string | null
+          last_used_at?: string | null
+          revoked_at?: string | null
+          token_hash: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          device_id?: string | null
+          id?: string
+          label?: string | null
+          last_used_at?: string | null
+          revoked_at?: string | null
+          token_hash?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "focus_timer_links_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      focus_timer_pairing_codes: {
+        Row: {
+          code_hash: string
+          created_at: string
+          expires_at: string
+          id: string
+          used_at: string | null
+          user_id: string
+        }
+        Insert: {
+          code_hash: string
+          created_at?: string
+          expires_at: string
+          id?: string
+          used_at?: string | null
+          user_id: string
+        }
+        Update: {
+          code_hash?: string
+          created_at?: string
+          expires_at?: string
+          id?: string
+          used_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "focus_timer_pairing_codes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lms_events: {
+        Row: {
+          applied_task_ids: string[]
+          attachment_ids: string[]
+          body: string
+          course_id: string | null
+          created_at: string
+          daily_log_id: string | null
+          due_at: string | null
+          external_id: string
+          files: Json
+          id: string
+          kind: string
+          lms_course_id: number
+          posted_at: string | null
+          proposal: Json
+          revision: number
+          status: string
+          title: string
+          triaged_at: string | null
+          updated_at: string
+          updated_at_lms: string
+          url: string | null
+          user_id: string
+        }
+        Insert: {
+          applied_task_ids?: string[]
+          attachment_ids?: string[]
+          body?: string
+          course_id?: string | null
+          created_at?: string
+          daily_log_id?: string | null
+          due_at?: string | null
+          external_id: string
+          files?: Json
+          id?: string
+          kind: string
+          lms_course_id: number
+          posted_at?: string | null
+          proposal?: Json
+          revision?: number
+          status?: string
+          title: string
+          triaged_at?: string | null
+          updated_at?: string
+          updated_at_lms: string
+          url?: string | null
+          user_id: string
+        }
+        Update: {
+          applied_task_ids?: string[]
+          attachment_ids?: string[]
+          body?: string
+          course_id?: string | null
+          created_at?: string
+          daily_log_id?: string | null
+          due_at?: string | null
+          external_id?: string
+          files?: Json
+          id?: string
+          kind?: string
+          lms_course_id?: number
+          posted_at?: string | null
+          proposal?: Json
+          revision?: number
+          status?: string
+          title?: string
+          triaged_at?: string | null
+          updated_at?: string
+          updated_at_lms?: string
+          url?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lms_events_course_fk"
+            columns: ["course_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "lms_events_daily_log_id_fkey"
+            columns: ["daily_log_id"]
+            isOneToOne: false
+            referencedRelation: "daily_logs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "lms_events_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      lms_links: {
+        Row: {
+          connected_at: string | null
+          courses: Json
+          last_sync_at: string | null
+          last_sync_error: string | null
+          last_sync_found: number | null
+          lms_fullname: string | null
+          lms_user_id: number | null
+          login_type: string | null
+          show_attendance: boolean
+          site_name: string | null
+          site_url: string
+          source: string
+          token_hint: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          connected_at?: string | null
+          courses?: Json
+          last_sync_at?: string | null
+          last_sync_error?: string | null
+          last_sync_found?: number | null
+          lms_fullname?: string | null
+          lms_user_id?: number | null
+          login_type?: string | null
+          show_attendance?: boolean
+          site_name?: string | null
+          site_url: string
+          source?: string
+          token_hint?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          connected_at?: string | null
+          courses?: Json
+          last_sync_at?: string | null
+          last_sync_error?: string | null
+          last_sync_found?: number | null
+          lms_fullname?: string | null
+          lms_user_id?: number | null
+          login_type?: string | null
+          show_attendance?: boolean
+          site_name?: string | null
+          site_url?: string
+          source?: string
+          token_hint?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "lms_links_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mas_gmail_links: {
+        Row: {
+          client_hint: string | null
+          client_set_at: string | null
+          connected_at: string | null
+          email: string | null
+          last_scan_at: string | null
+          last_scan_error: string | null
+          last_scan_found: number | null
+          oauth_state_expires_at: string | null
+          oauth_state_hash: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          client_hint?: string | null
+          client_set_at?: string | null
+          connected_at?: string | null
+          email?: string | null
+          last_scan_at?: string | null
+          last_scan_error?: string | null
+          last_scan_found?: number | null
+          oauth_state_expires_at?: string | null
+          oauth_state_hash?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          client_hint?: string | null
+          client_set_at?: string | null
+          connected_at?: string | null
+          email?: string | null
+          last_scan_at?: string | null
+          last_scan_error?: string | null
+          last_scan_found?: number | null
+          oauth_state_expires_at?: string | null
+          oauth_state_hash?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mas_gmail_links_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mas_inbox_radar: {
+        Row: {
+          ai_summary: string
+          category: string
+          converted_task_id: string | null
+          created_at: string
+          gmail_message_id: string
+          gmail_thread_id: string
+          id: string
+          received_at: string
+          sender: string
+          snippet: string
+          subject: string
+          triage_status: string
+          triaged_at: string | null
+          user_id: string
+        }
+        Insert: {
+          ai_summary: string
+          category: string
+          converted_task_id?: string | null
+          created_at?: string
+          gmail_message_id: string
+          gmail_thread_id: string
+          id?: string
+          received_at: string
+          sender: string
+          snippet: string
+          subject: string
+          triage_status?: string
+          triaged_at?: string | null
+          user_id: string
+        }
+        Update: {
+          ai_summary?: string
+          category?: string
+          converted_task_id?: string | null
+          created_at?: string
+          gmail_message_id?: string
+          gmail_thread_id?: string
+          id?: string
+          received_at?: string
+          sender?: string
+          snippet?: string
+          subject?: string
+          triage_status?: string
+          triaged_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mas_inbox_radar_converted_task_fk"
+            columns: ["converted_task_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "mas_tasks"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "mas_inbox_radar_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mas_monthly_goals: {
+        Row: {
+          created_at: string
+          description: string | null
+          id: string
+          month_date: string
+          project_id: string
+          status: string
+          strategy_note: string | null
+          target_total_minutes: number
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          month_date: string
+          project_id: string
+          status?: string
+          strategy_note?: string | null
+          target_total_minutes?: number
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          description?: string | null
+          id?: string
+          month_date?: string
+          project_id?: string
+          status?: string
+          strategy_note?: string | null
+          target_total_minutes?: number
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mas_monthly_goals_project_fk"
+            columns: ["project_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "mas_projects"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "mas_monthly_goals_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mas_project_links: {
+        Row: {
+          created_at: string
+          id: string
+          kind: string
+          label: string
+          position: number
+          project_id: string
+          url: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          kind?: string
+          label: string
+          position?: number
+          project_id: string
+          url: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          kind?: string
+          label?: string
+          position?: number
+          project_id?: string
+          url?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mas_project_links_project_fk"
+            columns: ["project_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "mas_projects"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "mas_project_links_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mas_project_pages: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          position: number
+          project_id: string
+          status: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          body?: string
+          created_at?: string
+          id?: string
+          position?: number
+          project_id: string
+          status?: string
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          position?: number
+          project_id?: string
+          status?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mas_project_pages_project_fk"
+            columns: ["project_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "mas_projects"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "mas_project_pages_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mas_projects: {
+        Row: {
+          anchor_last: string | null
+          anchor_next: string | null
+          anchor_updated_at: string | null
+          color: string | null
+          created_at: string
+          id: string
+          paused_until: string | null
+          scratchpad: string
+          status: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          anchor_last?: string | null
+          anchor_next?: string | null
+          anchor_updated_at?: string | null
+          color?: string | null
+          created_at?: string
+          id?: string
+          paused_until?: string | null
+          scratchpad?: string
+          status?: string
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          anchor_last?: string | null
+          anchor_next?: string | null
+          anchor_updated_at?: string | null
+          color?: string | null
+          created_at?: string
+          id?: string
+          paused_until?: string | null
+          scratchpad?: string
+          status?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mas_projects_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mas_tasks: {
+        Row: {
+          completed_at: string | null
+          consumes_capacity: boolean
+          created_at: string
+          due_date: string | null
+          estimated_minutes: number
+          id: string
+          milestone_id: string | null
+          note: string | null
+          page_id: string | null
+          project_id: string | null
+          scheduled_date: string | null
+          source_kind: string
+          source_radar_id: string | null
+          status: string
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          completed_at?: string | null
+          consumes_capacity: boolean
+          created_at?: string
+          due_date?: string | null
+          estimated_minutes?: number
+          id?: string
+          milestone_id?: string | null
+          note?: string | null
+          page_id?: string | null
+          project_id?: string | null
+          scheduled_date?: string | null
+          source_kind?: string
+          source_radar_id?: string | null
+          status?: string
+          title: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          completed_at?: string | null
+          consumes_capacity?: boolean
+          created_at?: string
+          due_date?: string | null
+          estimated_minutes?: number
+          id?: string
+          milestone_id?: string | null
+          note?: string | null
+          page_id?: string | null
+          project_id?: string | null
+          scheduled_date?: string | null
+          source_kind?: string
+          source_radar_id?: string | null
+          status?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mas_tasks_milestone_fk"
+            columns: ["milestone_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "mas_weekly_milestones"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "mas_tasks_page_fk"
+            columns: ["page_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "mas_project_pages"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "mas_tasks_project_fk"
+            columns: ["project_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "mas_projects"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "mas_tasks_source_radar_fk"
+            columns: ["source_radar_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "mas_inbox_radar"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "mas_tasks_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mas_weekly_milestones: {
+        Row: {
+          allocated_minutes: number
+          created_at: string
+          exam_summary: string | null
+          focus_note: string | null
+          id: string
+          is_exam_week: boolean
+          monthly_goal_id: string
+          status: string
+          title: string
+          updated_at: string
+          user_id: string
+          week_end: string
+          week_number: number
+          week_start: string
+          weight_percent: number
+        }
+        Insert: {
+          allocated_minutes: number
+          created_at?: string
+          exam_summary?: string | null
+          focus_note?: string | null
+          id?: string
+          is_exam_week?: boolean
+          monthly_goal_id: string
+          status?: string
+          title: string
+          updated_at?: string
+          user_id: string
+          week_end: string
+          week_number: number
+          week_start: string
+          weight_percent: number
+        }
+        Update: {
+          allocated_minutes?: number
+          created_at?: string
+          exam_summary?: string | null
+          focus_note?: string | null
+          id?: string
+          is_exam_week?: boolean
+          monthly_goal_id?: string
+          status?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+          week_end?: string
+          week_number?: number
+          week_start?: string
+          weight_percent?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mas_weekly_milestones_goal_fk"
+            columns: ["monthly_goal_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "mas_monthly_goals"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "mas_weekly_milestones_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mas_work_sessions: {
+        Row: {
+          created_at: string
+          ended_at: string | null
+          id: string
+          minutes: number | null
+          project_id: string | null
+          started_at: string
+          task_id: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          ended_at?: string | null
+          id?: string
+          minutes?: number | null
+          project_id?: string | null
+          started_at?: string
+          task_id?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          ended_at?: string | null
+          id?: string
+          minutes?: number | null
+          project_id?: string | null
+          started_at?: string
+          task_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mas_work_sessions_project_fk"
+            columns: ["project_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "mas_projects"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "mas_work_sessions_task_fk"
+            columns: ["task_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "mas_tasks"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "mas_work_sessions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mcp_connections: {
+        Row: {
+          can_write: boolean
+          client_id: string
+          client_name: string
+          client_version: string | null
+          created_at: string
+          id: string
+          kind: string
+          label: string | null
+          last_seen_at: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          can_write?: boolean
+          client_id: string
+          client_name?: string
+          client_version?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          label?: string | null
+          last_seen_at?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          can_write?: boolean
+          client_id?: string
+          client_name?: string
+          client_version?: string | null
+          created_at?: string
+          id?: string
+          kind?: string
+          label?: string | null
+          last_seen_at?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mcp_connections_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mcp_handoffs: {
+        Row: {
+          claimed_at: string | null
+          code: string
+          connection_id: string | null
+          created_at: string
+          expires_at: string
+          id: string
+          needs: string | null
+          refs: Json
+          request: string
+          session_id: string | null
+          thread_id: string
+          user_id: string
+        }
+        Insert: {
+          claimed_at?: string | null
+          code: string
+          connection_id?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          needs?: string | null
+          refs?: Json
+          request: string
+          session_id?: string | null
+          thread_id: string
+          user_id: string
+        }
+        Update: {
+          claimed_at?: string | null
+          code?: string
+          connection_id?: string | null
+          created_at?: string
+          expires_at?: string
+          id?: string
+          needs?: string | null
+          refs?: Json
+          request?: string
+          session_id?: string | null
+          thread_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mcp_handoffs_connection_fk"
+            columns: ["connection_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "mcp_connections"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "mcp_handoffs_session_fk"
+            columns: ["session_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "mcp_sessions"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "mcp_handoffs_thread_fk"
+            columns: ["thread_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_threads"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "mcp_handoffs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mcp_live_events: {
+        Row: {
+          canvas: string | null
+          client: string
+          connection_id: string | null
+          created_at: string
+          id: number
+          invalidate: string[]
+          label: string
+          message_id: string | null
+          status: string
+          thread_id: string
+          user_id: string
+        }
+        Insert: {
+          canvas?: string | null
+          client: string
+          connection_id?: string | null
+          created_at?: string
+          id?: never
+          invalidate?: string[]
+          label: string
+          message_id?: string | null
+          status?: string
+          thread_id: string
+          user_id: string
+        }
+        Update: {
+          canvas?: string | null
+          client?: string
+          connection_id?: string | null
+          created_at?: string
+          id?: never
+          invalidate?: string[]
+          label?: string
+          message_id?: string | null
+          status?: string
+          thread_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mcp_live_events_thread_fk"
+            columns: ["thread_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_threads"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "mcp_live_events_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mcp_sessions: {
+        Row: {
+          connection_id: string
+          created_at: string
+          id: string
+          last_seen_at: string
+          lock_until: string | null
+          protocol_version: string
+          thread_id: string | null
+          user_id: string
+        }
+        Insert: {
+          connection_id: string
+          created_at?: string
+          id?: string
+          last_seen_at?: string
+          lock_until?: string | null
+          protocol_version: string
+          thread_id?: string | null
+          user_id: string
+        }
+        Update: {
+          connection_id?: string
+          created_at?: string
+          id?: string
+          last_seen_at?: string
+          lock_until?: string | null
+          protocol_version?: string
+          thread_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mcp_sessions_connection_fk"
+            columns: ["connection_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "mcp_connections"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "mcp_sessions_thread_fk"
+            columns: ["thread_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_threads"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "mcp_sessions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      note_links: {
+        Row: {
+          alias: string | null
+          created_at: string
+          embed: boolean
+          heading: string | null
+          id: string
+          position: number
+          source_note_id: string
+          target_course_id: string | null
+          target_exam_id: string | null
+          target_file_id: string | null
+          target_key: string | null
+          target_kind: string
+          target_mistake_id: string | null
+          target_note_id: string | null
+          target_task_id: string | null
+          target_text: string
+          target_topic_id: string | null
+          user_id: string
+        }
+        Insert: {
+          alias?: string | null
+          created_at?: string
+          embed?: boolean
+          heading?: string | null
+          id?: string
+          position: number
+          source_note_id: string
+          target_course_id?: string | null
+          target_exam_id?: string | null
+          target_file_id?: string | null
+          target_key?: string | null
+          target_kind: string
+          target_mistake_id?: string | null
+          target_note_id?: string | null
+          target_task_id?: string | null
+          target_text: string
+          target_topic_id?: string | null
+          user_id: string
+        }
+        Update: {
+          alias?: string | null
+          created_at?: string
+          embed?: boolean
+          heading?: string | null
+          id?: string
+          position?: number
+          source_note_id?: string
+          target_course_id?: string | null
+          target_exam_id?: string | null
+          target_file_id?: string | null
+          target_key?: string | null
+          target_kind?: string
+          target_mistake_id?: string | null
+          target_note_id?: string | null
+          target_task_id?: string | null
+          target_text?: string
+          target_topic_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "note_links_course_fk"
+            columns: ["target_course_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "note_links_exam_fk"
+            columns: ["target_exam_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "exams"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "note_links_file_fk"
+            columns: ["target_file_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "attachments"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "note_links_mistake_fk"
+            columns: ["target_mistake_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "topic_mistakes"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "note_links_note_fk"
+            columns: ["target_note_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "notes"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "note_links_source_fk"
+            columns: ["source_note_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "notes"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "note_links_task_fk"
+            columns: ["target_task_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "note_links_topic_fk"
+            columns: ["target_topic_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "note_links_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      note_snapshots: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          note_id: string
+          reason: string
+          title: string
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          note_id: string
+          reason?: string
+          title: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          note_id?: string
+          reason?: string
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "note_snapshots_note_fk"
+            columns: ["note_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "notes"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "note_snapshots_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      note_templates: {
+        Row: {
+          body: string
+          created_at: string
+          description: string
+          id: string
+          kind: string
+          name: string
+          properties: Json
+          tags: string[]
+          title: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          body?: string
+          created_at?: string
+          description?: string
+          id?: string
+          kind?: string
+          name: string
+          properties?: Json
+          tags?: string[]
+          title?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          description?: string
+          id?: string
+          kind?: string
+          name?: string
+          properties?: Json
+          tags?: string[]
+          title?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "note_templates_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      note_views: {
+        Row: {
+          config: Json
+          created_at: string
+          id: string
+          layout: string
+          name: string
+          position: number
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          config?: Json
+          created_at?: string
+          id?: string
+          layout?: string
+          name: string
+          position?: number
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          config?: Json
+          created_at?: string
+          id?: string
+          layout?: string
+          name?: string
+          position?: number
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "note_views_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      notes: {
+        Row: {
+          archived_at: string | null
+          body: string
+          course_id: string | null
+          created_at: string
+          daily_date: string | null
+          id: string
+          kind: string
+          link_key: string | null
+          mas_page_id: string | null
+          mas_project_id: string | null
+          origin: string
+          properties: Json
+          source_message_id: string | null
+          starred_at: string | null
+          tags: string[]
+          task_id: string | null
+          title: string
+          topic_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          archived_at?: string | null
+          body?: string
+          course_id?: string | null
+          created_at?: string
+          daily_date?: string | null
+          id?: string
+          kind?: string
+          link_key?: string | null
+          mas_page_id?: string | null
+          mas_project_id?: string | null
+          origin?: string
+          properties?: Json
+          source_message_id?: string | null
+          starred_at?: string | null
+          tags?: string[]
+          task_id?: string | null
+          title: string
+          topic_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          archived_at?: string | null
+          body?: string
+          course_id?: string | null
+          created_at?: string
+          daily_date?: string | null
+          id?: string
+          kind?: string
+          link_key?: string | null
+          mas_page_id?: string | null
+          mas_project_id?: string | null
+          origin?: string
+          properties?: Json
+          source_message_id?: string | null
+          starred_at?: string | null
+          tags?: string[]
+          task_id?: string | null
+          title?: string
+          topic_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "notes_course_fk"
+            columns: ["course_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "notes_mas_page_fk"
+            columns: ["mas_page_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "mas_project_pages"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "notes_mas_project_fk"
+            columns: ["mas_project_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "mas_projects"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "notes_source_message_fk"
+            columns: ["source_message_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_messages"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "notes_task_fk"
+            columns: ["task_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "notes_topic_fk"
+            columns: ["topic_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "notes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      past_exam_papers: {
+        Row: {
+          analyzed_at: string | null
+          attachment_id: string
+          created_at: string
+          error: string | null
+          exam_kind: string | null
+          exam_year: number | null
+          label: string | null
+          method: string | null
+          model: string | null
+          pages: number | null
+          question_count: number
+          started_at: string | null
+          status: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          analyzed_at?: string | null
+          attachment_id: string
+          created_at?: string
+          error?: string | null
+          exam_kind?: string | null
+          exam_year?: number | null
+          label?: string | null
+          method?: string | null
+          model?: string | null
+          pages?: number | null
+          question_count?: number
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          analyzed_at?: string | null
+          attachment_id?: string
+          created_at?: string
+          error?: string | null
+          exam_kind?: string | null
+          exam_year?: number | null
+          label?: string | null
+          method?: string | null
+          model?: string | null
+          pages?: number | null
+          question_count?: number
+          started_at?: string | null
+          status?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "past_exam_papers_attachment_fk"
+            columns: ["attachment_id", "user_id"]
+            isOneToOne: true
+            referencedRelation: "attachments"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "past_exam_papers_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      past_exam_questions: {
+        Row: {
+          attachment_id: string
+          body: string
+          concepts: string[]
+          created_at: string
+          id: string
+          kind: string
+          number: string
+          page: number | null
+          points: number | null
+          position: number
+          topic_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          attachment_id: string
+          body: string
+          concepts?: string[]
+          created_at?: string
+          id?: string
+          kind?: string
+          number: string
+          page?: number | null
+          points?: number | null
+          position: number
+          topic_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          attachment_id?: string
+          body?: string
+          concepts?: string[]
+          created_at?: string
+          id?: string
+          kind?: string
+          number?: string
+          page?: number | null
+          points?: number | null
+          position?: number
+          topic_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "past_exam_questions_paper_fk"
+            columns: ["attachment_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "past_exam_papers"
+            referencedColumns: ["attachment_id", "user_id"]
+          },
+          {
+            foreignKeyName: "past_exam_questions_topic_fk"
+            columns: ["topic_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "past_exam_questions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      plan_standing_directives: {
+        Row: {
+          created_at: string
+          created_by_run_id: string | null
+          directives: Json
+          id: string
+          label: string
+          source_message_id: string | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          created_by_run_id?: string | null
+          directives: Json
+          id?: string
+          label: string
+          source_message_id?: string | null
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          created_by_run_id?: string | null
+          directives?: Json
+          id?: string
+          label?: string
+          source_message_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "plan_standing_directives_created_by_run_id_fkey"
+            columns: ["created_by_run_id"]
+            isOneToOne: false
+            referencedRelation: "weekly_plan_runs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "plan_standing_directives_message_fk"
+            columns: ["source_message_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_messages"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "plan_standing_directives_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       profiles: {
         Row: {
+          auto_save_exams: boolean
           auto_weekly_plan: boolean
           blocked_weekdays: number[]
+          capacity_overrides: Json
+          card_new_per_day: number
+          cards_from_mistakes: boolean
           created_at: string
           display_name: string | null
           id: string
+          llm_effort: string | null
           llm_key_hint: string | null
           llm_key_set_at: string | null
           llm_model: string | null
+          review_push_hour: number | null
+          review_push_sent_on: string | null
           timezone: string
           updated_at: string
         }
         Insert: {
+          auto_save_exams?: boolean
           auto_weekly_plan?: boolean
           blocked_weekdays?: number[]
+          capacity_overrides?: Json
+          card_new_per_day?: number
+          cards_from_mistakes?: boolean
           created_at?: string
           display_name?: string | null
           id: string
+          llm_effort?: string | null
           llm_key_hint?: string | null
           llm_key_set_at?: string | null
           llm_model?: string | null
+          review_push_hour?: number | null
+          review_push_sent_on?: string | null
           timezone?: string
           updated_at?: string
         }
         Update: {
+          auto_save_exams?: boolean
           auto_weekly_plan?: boolean
           blocked_weekdays?: number[]
+          capacity_overrides?: Json
+          card_new_per_day?: number
+          cards_from_mistakes?: boolean
           created_at?: string
           display_name?: string | null
           id?: string
+          llm_effort?: string | null
           llm_key_hint?: string | null
           llm_key_set_at?: string | null
           llm_model?: string | null
+          review_push_hour?: number | null
+          review_push_sent_on?: string | null
           timezone?: string
           updated_at?: string
+        }
+        Relationships: []
+      }
+      push_tokens: {
+        Row: {
+          created_at: string
+          last_seen_at: string
+          platform: string
+          token: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          last_seen_at?: string
+          platform: string
+          token: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          last_seen_at?: string
+          platform?: string
+          token?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_tokens_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      quiz_notes: {
+        Row: {
+          body: string
+          created_at: string
+          id: string
+          message_id: string
+          question_id: string
+          quiz_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          body: string
+          created_at?: string
+          id?: string
+          message_id: string
+          question_id: string
+          quiz_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          body?: string
+          created_at?: string
+          id?: string
+          message_id?: string
+          question_id?: string
+          quiz_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "quiz_notes_message_fk"
+            columns: ["message_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_messages"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "quiz_notes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      rate_limit_hits: {
+        Row: {
+          bucket: string
+          created_at: string
+          id: number
+          user_id: string
+        }
+        Insert: {
+          bucket: string
+          created_at?: string
+          id?: never
+          user_id: string
+        }
+        Update: {
+          bucket?: string
+          created_at?: string
+          id?: never
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "rate_limit_hits_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      session_debriefs: {
+        Row: {
+          actual_minutes: number
+          body: string | null
+          book: string
+          cause: string | null
+          created_at: string
+          estimate_minutes: number | null
+          id: string
+          label: string | null
+          local_date: string
+          mistake_id: string | null
+          question: string | null
+          reason: string
+          task_id: string | null
+          topic_id: string
+          user_id: string
+        }
+        Insert: {
+          actual_minutes: number
+          body?: string | null
+          book: string
+          cause?: string | null
+          created_at?: string
+          estimate_minutes?: number | null
+          id: string
+          label?: string | null
+          local_date: string
+          mistake_id?: string | null
+          question?: string | null
+          reason: string
+          task_id?: string | null
+          topic_id: string
+          user_id: string
+        }
+        Update: {
+          actual_minutes?: number
+          body?: string | null
+          book?: string
+          cause?: string | null
+          created_at?: string
+          estimate_minutes?: number | null
+          id?: string
+          label?: string | null
+          local_date?: string
+          mistake_id?: string | null
+          question?: string | null
+          reason?: string
+          task_id?: string | null
+          topic_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "session_debriefs_mistake_fk"
+            columns: ["mistake_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "topic_mistakes"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "session_debriefs_task_fk"
+            columns: ["task_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "session_debriefs_topic_fk"
+            columns: ["topic_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "session_debriefs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      storage_trash: {
+        Row: {
+          bucket: string
+          created_at: string
+          id: number
+          path: string
+          user_id: string
+        }
+        Insert: {
+          bucket: string
+          created_at?: string
+          id?: never
+          path: string
+          user_id: string
+        }
+        Update: {
+          bucket?: string
+          created_at?: string
+          id?: never
+          path?: string
+          user_id?: string
         }
         Relationships: []
       }
@@ -753,6 +3908,59 @@ export type Database = {
           },
         ]
       }
+      task_tidy_backup: {
+        Row: {
+          action: string
+          estimated_minutes: number | null
+          instructions: string | null
+          parent_task_id: string | null
+          saved_at: string
+          source: Database["public"]["Enums"]["task_source"]
+          status: Database["public"]["Enums"]["task_status"]
+          target_count: number | null
+          task_id: string
+          title: string
+          type: Database["public"]["Enums"]["task_type"]
+          user_id: string
+        }
+        Insert: {
+          action: string
+          estimated_minutes?: number | null
+          instructions?: string | null
+          parent_task_id?: string | null
+          saved_at?: string
+          source: Database["public"]["Enums"]["task_source"]
+          status: Database["public"]["Enums"]["task_status"]
+          target_count?: number | null
+          task_id: string
+          title: string
+          type: Database["public"]["Enums"]["task_type"]
+          user_id: string
+        }
+        Update: {
+          action?: string
+          estimated_minutes?: number | null
+          instructions?: string | null
+          parent_task_id?: string | null
+          saved_at?: string
+          source?: Database["public"]["Enums"]["task_source"]
+          status?: Database["public"]["Enums"]["task_status"]
+          target_count?: number | null
+          task_id?: string
+          title?: string
+          type?: Database["public"]["Enums"]["task_type"]
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "task_tidy_backup_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       tasks: {
         Row: {
           completed_at: string | null
@@ -765,9 +3973,12 @@ export type Database = {
           estimated_minutes: number | null
           id: string
           instructions: string | null
+          is_priority: boolean
           origin_daily_log_id: string | null
           origin_exam_id: string | null
+          origin_plan_run_id: string | null
           parent_task_id: string | null
+          plan_reason: string | null
           rescheduled_from_task_id: string | null
           source: Database["public"]["Enums"]["task_source"]
           starts_on: string | null
@@ -790,9 +4001,12 @@ export type Database = {
           estimated_minutes?: number | null
           id?: string
           instructions?: string | null
+          is_priority?: boolean
           origin_daily_log_id?: string | null
           origin_exam_id?: string | null
+          origin_plan_run_id?: string | null
           parent_task_id?: string | null
+          plan_reason?: string | null
           rescheduled_from_task_id?: string | null
           source?: Database["public"]["Enums"]["task_source"]
           starts_on?: string | null
@@ -815,9 +4029,12 @@ export type Database = {
           estimated_minutes?: number | null
           id?: string
           instructions?: string | null
+          is_priority?: boolean
           origin_daily_log_id?: string | null
           origin_exam_id?: string | null
+          origin_plan_run_id?: string | null
           parent_task_id?: string | null
+          plan_reason?: string | null
           rescheduled_from_task_id?: string | null
           source?: Database["public"]["Enums"]["task_source"]
           starts_on?: string | null
@@ -843,6 +4060,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "daily_logs"
             referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "tasks_origin_plan_run_id_fkey"
+            columns: ["origin_plan_run_id"]
+            isOneToOne: false
+            referencedRelation: "weekly_plan_runs"
+            referencedColumns: ["id"]
           },
           {
             foreignKeyName: "tasks_parent_fk"
@@ -877,7 +4101,10 @@ export type Database = {
       topic_mistakes: {
         Row: {
           body: string
+          card_eligible: boolean | null
+          card_pending_since: string | null
           concept: string | null
+          correction: string | null
           created_at: string
           id: string
           resolved_at: string | null
@@ -889,7 +4116,10 @@ export type Database = {
         }
         Insert: {
           body: string
+          card_eligible?: boolean | null
+          card_pending_since?: string | null
           concept?: string | null
+          correction?: string | null
           created_at?: string
           id?: string
           resolved_at?: string | null
@@ -901,7 +4131,10 @@ export type Database = {
         }
         Update: {
           body?: string
+          card_eligible?: boolean | null
+          card_pending_since?: string | null
           concept?: string | null
+          correction?: string | null
           created_at?: string
           id?: string
           resolved_at?: string | null
@@ -949,6 +4182,120 @@ export type Database = {
           },
         ]
       }
+      topic_review_events: {
+        Row: {
+          attempted_count: number | null
+          confidence: number | null
+          correct_count: number | null
+          created_at: string
+          daily_log_id: string | null
+          ease_after: number
+          ease_before: number
+          exam_id: string | null
+          id: string
+          interval_after: number
+          interval_before: number
+          last_reviewed_before: string | null
+          next_review_before: string | null
+          next_review_on: string | null
+          quality: number
+          repetitions_after: number
+          repetitions_before: number
+          reviewed_on: string
+          source: string
+          task_id: string | null
+          topic_id: string
+          user_id: string
+          was_early: boolean
+        }
+        Insert: {
+          attempted_count?: number | null
+          confidence?: number | null
+          correct_count?: number | null
+          created_at?: string
+          daily_log_id?: string | null
+          ease_after: number
+          ease_before: number
+          exam_id?: string | null
+          id?: string
+          interval_after: number
+          interval_before: number
+          last_reviewed_before?: string | null
+          next_review_before?: string | null
+          next_review_on?: string | null
+          quality: number
+          repetitions_after: number
+          repetitions_before: number
+          reviewed_on: string
+          source: string
+          task_id?: string | null
+          topic_id: string
+          user_id: string
+          was_early?: boolean
+        }
+        Update: {
+          attempted_count?: number | null
+          confidence?: number | null
+          correct_count?: number | null
+          created_at?: string
+          daily_log_id?: string | null
+          ease_after?: number
+          ease_before?: number
+          exam_id?: string | null
+          id?: string
+          interval_after?: number
+          interval_before?: number
+          last_reviewed_before?: string | null
+          next_review_before?: string | null
+          next_review_on?: string | null
+          quality?: number
+          repetitions_after?: number
+          repetitions_before?: number
+          reviewed_on?: string
+          source?: string
+          task_id?: string | null
+          topic_id?: string
+          user_id?: string
+          was_early?: boolean
+        }
+        Relationships: [
+          {
+            foreignKeyName: "topic_review_events_exam_fk"
+            columns: ["exam_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "exams"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "topic_review_events_log_fk"
+            columns: ["daily_log_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "daily_logs"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "topic_review_events_task_fk"
+            columns: ["task_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "topic_review_events_topic_fk"
+            columns: ["topic_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "topic_review_events_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       topics: {
         Row: {
           course_id: string
@@ -956,11 +4303,13 @@ export type Database = {
           ease_factor: number
           has_advanced_material: boolean
           id: string
+          in_study_cycle: boolean
           interval_days: number
           last_reviewed_at: string | null
           next_review_on: string | null
           position: number
           repetitions: number
+          review_task_on: string | null
           title: string
           updated_at: string
           user_id: string
@@ -972,11 +4321,13 @@ export type Database = {
           ease_factor?: number
           has_advanced_material?: boolean
           id?: string
+          in_study_cycle?: boolean
           interval_days?: number
           last_reviewed_at?: string | null
           next_review_on?: string | null
           position?: number
           repetitions?: number
+          review_task_on?: string | null
           title: string
           updated_at?: string
           user_id: string
@@ -988,11 +4339,13 @@ export type Database = {
           ease_factor?: number
           has_advanced_material?: boolean
           id?: string
+          in_study_cycle?: boolean
           interval_days?: number
           last_reviewed_at?: string | null
           next_review_on?: string | null
           position?: number
           repetitions?: number
+          review_task_on?: string | null
           title?: string
           updated_at?: string
           user_id?: string
@@ -1015,11 +4368,148 @@ export type Database = {
           },
         ]
       }
+      weekly_plan_run_deletions: {
+        Row: {
+          created_at: string
+          id: string
+          run_id: string
+          snapshot: Json
+          task_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          run_id: string
+          snapshot: Json
+          task_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          run_id?: string
+          snapshot?: Json
+          task_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "weekly_plan_run_deletions_run_fk"
+            columns: ["run_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "weekly_plan_runs"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "weekly_plan_run_deletions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      weekly_plan_runs: {
+        Row: {
+          applied_at: string | null
+          created_at: string
+          day: string | null
+          directives: Json
+          expected_removals: string[]
+          id: string
+          interpretation: Json
+          mode: string
+          plan: Json
+          request_text: string | null
+          reverted_at: string | null
+          source: string
+          standing: Json | null
+          status: string
+          summary: Json
+          user_id: string
+          week_end: string
+          week_start: string
+        }
+        Insert: {
+          applied_at?: string | null
+          created_at?: string
+          day?: string | null
+          directives?: Json
+          expected_removals?: string[]
+          id?: string
+          interpretation?: Json
+          mode?: string
+          plan?: Json
+          request_text?: string | null
+          reverted_at?: string | null
+          source: string
+          standing?: Json | null
+          status?: string
+          summary?: Json
+          user_id: string
+          week_end: string
+          week_start: string
+        }
+        Update: {
+          applied_at?: string | null
+          created_at?: string
+          day?: string | null
+          directives?: Json
+          expected_removals?: string[]
+          id?: string
+          interpretation?: Json
+          mode?: string
+          plan?: Json
+          request_text?: string | null
+          reverted_at?: string | null
+          source?: string
+          standing?: Json | null
+          status?: string
+          summary?: Json
+          user_id?: string
+          week_end?: string
+          week_start?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "weekly_plan_runs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
     }
     Views: {
-      [_ in never]: never
+      mas_project_stats: {
+        Row: {
+          done_count: number | null
+          done_minutes: number | null
+          goal_count: number | null
+          last_worked_at: string | null
+          measured_minutes: number | null
+          open_count: number | null
+          open_minutes: number | null
+          page_count: number | null
+          pool_count: number | null
+          project_id: string | null
+          unmeasured_done_minutes: number | null
+        }
+        Relationships: []
+      }
     }
     Functions: {
+      admin_error_digest: { Args: { p_days?: number }; Returns: Json }
+      admin_error_group_reports: {
+        Args: { p_fingerprint: string; p_limit?: number }
+        Returns: Json
+      }
+      admin_set_error_group_resolved: {
+        Args: { p_fingerprint: string; p_note?: string; p_resolved: boolean }
+        Returns: Json
+      }
       apply_checkin_edits: {
         Args: {
           p_daily_log_id: string
@@ -1033,9 +4523,32 @@ export type Database = {
         }
         Returns: Json
       }
+      apply_checkin_exam_scopes: {
+        Args: { p_daily_log_id: string; p_scopes?: Json; p_user_id: string }
+        Returns: number
+      }
+      apply_checkin_extras: {
+        Args: {
+          p_daily_log_id: string
+          p_exam_links?: Json
+          p_exam_results?: Json
+          p_extra_work?: Json
+          p_priorities?: Json
+          p_user_id: string
+        }
+        Returns: Json
+      }
       apply_checkin_mistakes: {
         Args: { p_daily_log_id: string; p_mistakes: Json; p_user_id: string }
         Returns: number
+      }
+      apply_checkin_reopen_weekdays: {
+        Args: { p_daily_log_id: string; p_user_id: string; p_weekdays?: Json }
+        Returns: number[]
+      }
+      apply_checkin_ungroup: {
+        Args: { p_daily_log_id: string; p_parent_ids?: Json; p_user_id: string }
+        Returns: Json
       }
       apply_daily_checkin: {
         Args: {
@@ -1060,9 +4573,9 @@ export type Database = {
       apply_exam_retro: {
         Args: {
           p_exam_id: string
+          p_flagged_topic_ids?: string[]
           p_note: string
           p_outcome: number
-          p_reviews: Json
         }
         Returns: Json
       }
@@ -1071,6 +4584,20 @@ export type Database = {
           p_llm_model: string
           p_payload: Json
           p_upload_id: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
+      apply_topic_review: {
+        Args: {
+          p_attempted?: number
+          p_confidence?: number
+          p_correct?: number
+          p_on: string
+          p_quality: number
+          p_source: string
+          p_task_id?: string
+          p_topic_id: string
           p_user_id: string
         }
         Returns: Json
@@ -1084,22 +4611,605 @@ export type Database = {
         }
         Returns: Json
       }
+      apply_weekly_plan_run: {
+        Args: { p_run_id: string; p_user_id: string }
+        Returns: Json
+      }
+      assistant_file_space_used: { Args: never; Returns: number }
+      attachment_bytes_used: { Args: { p_user: string }; Returns: number }
+      attachment_space_used: { Args: never; Returns: number }
+      automation_bytes_used: { Args: { p_user: string }; Returns: number }
+      automation_check_queue: { Args: { p_user: string }; Returns: undefined }
+      automation_claim_job: {
+        Args: { p_kinds: string[]; p_worker: string }
+        Returns: string
+      }
+      automation_input_file: {
+        Args: {
+          p_exts: string[]
+          p_name: string
+          p_path: string
+          p_user: string
+        }
+        Returns: Json
+      }
+      automation_library_pdf: {
+        Args: { p_id: string; p_user: string }
+        Returns: Json
+      }
+      automation_options: { Args: { p_options: Json }; Returns: Json }
+      automation_overview: { Args: never; Returns: Json }
+      automation_pages: { Args: { p_pages: string }; Returns: string }
+      automation_reap: { Args: { p_user: string }; Returns: number }
+      automation_space_used: { Args: never; Returns: number }
+      automation_timestamp: { Args: { p_text: string }; Returns: string }
+      automation_uuid: { Args: { p_text: string }; Returns: string }
+      automation_worker_log: {
+        Args: { p_lines: Json; p_token: string }
+        Returns: Json
+      }
+      automation_worker_of: {
+        Args: { p_token: string }
+        Returns: {
+          created_at: string
+          defaults: Json
+          host: string | null
+          id: string
+          info: Json
+          instance: string | null
+          label: string
+          last_seen_at: string | null
+          revoked_at: string | null
+          stopped_at: string | null
+          token_hash: string
+          user_id: string
+        }
+        SetofOptions: {
+          from: "*"
+          to: "automation_workers"
+          isOneToOne: true
+          isSetofReturn: false
+        }
+      }
+      automation_worker_ping: {
+        Args: {
+          p_defaults?: Json
+          p_host?: string
+          p_info?: Json
+          p_instance?: string
+          p_startup?: boolean
+          p_stop?: boolean
+          p_token: string
+        }
+        Returns: Json
+      }
+      automation_worker_state: {
+        Args: { p_user: string; p_worker: string }
+        Returns: Json
+      }
+      backdate_checkin_completions: {
+        Args: { p_completions: Json; p_daily_log_id: string; p_user_id: string }
+        Returns: number
+      }
+      cancel_automation_job: { Args: { p_id: string }; Returns: string }
+      claim_focus_timer_code: {
+        Args: {
+          p_code: string
+          p_device_id: string
+          p_label?: string
+          p_source: string
+        }
+        Returns: Json
+      }
+      clear_gmail_credentials: {
+        Args: { p_forget_client?: boolean }
+        Returns: undefined
+      }
       clear_llm_api_key: { Args: never; Returns: undefined }
+      clear_lms_credentials: {
+        Args: { p_forget?: boolean }
+        Returns: undefined
+      }
+      clear_mcp_server_token: {
+        Args: { p_server_id: string }
+        Returns: undefined
+      }
+      complete_mixed_set: {
+        Args: { p_on?: string; p_results: Json; p_task_id: string }
+        Returns: Json
+      }
       configure_weekly_plan_cron: {
         Args: { p_function_url: string; p_service_key: string }
         Returns: string
+      }
+      convert_radar_to_mas_task: {
+        Args: {
+          p_radar_id: string
+          p_scheduled_date?: string
+          p_task_id?: string
+          p_title?: string
+        }
+        Returns: string
+      }
+      create_due_review_tasks: {
+        Args: {
+          p_budget_minutes: number
+          p_max_topics: number
+          p_today: string
+          p_user_id: string
+        }
+        Returns: Json
+      }
+      create_mcp_handoff: {
+        Args: {
+          p_connection_id?: string
+          p_needs?: string
+          p_refs?: Json
+          p_request: string
+        }
+        Returns: {
+          code: string
+          handoff_id: string
+          thread_id: string
+        }[]
       }
       delete_daily_checkin: {
         Args: { p_daily_log_id: string; p_revert?: boolean }
         Returns: Json
       }
+      dismiss_lms_events: {
+        Args: { p_ids: string[]; p_undo?: boolean }
+        Returns: number
+      }
+      dismiss_radar_alert: {
+        Args: { p_radar_id: string; p_undo?: boolean }
+        Returns: string
+      }
+      distribute_milestone_to_tasks: {
+        Args: { p_milestone_id: string; p_tasks: Json }
+        Returns: Json
+      }
+      ensure_daily_note: {
+        Args: { p_body?: string; p_date: string }
+        Returns: string
+      }
+      ensure_review_tasks: {
+        Args: {
+          p_budget_minutes?: number
+          p_max_topics?: number
+          p_today: string
+        }
+        Returns: Json
+      }
+      error_digest_payload: {
+        Args: { p_from: string; p_to: string }
+        Returns: Json
+      }
+      error_group_label: {
+        Args: { p_kind: string; p_location: string; p_source: string }
+        Returns: string
+      }
+      file_checkin_attachments: {
+        Args: { p_daily_log_id: string; p_filings?: Json; p_user_id: string }
+        Returns: Json
+      }
+      file_library: {
+        Args: never
+        Returns: {
+          category: string
+          content_sha256: string
+          course_color: string
+          course_id: string
+          course_name: string
+          created_at: string
+          id: string
+          kind: Database["public"]["Enums"]["attachment_kind"]
+          mime_type: string
+          no_handwriting: boolean
+          origin: string
+          page_count: number
+          project_color: string
+          project_id: string
+          project_page_id: string
+          project_page_title: string
+          project_title: string
+          size_bytes: number
+          starred_at: string
+          storage_path: string
+          task_id: string
+          task_title: string
+          text_status: string
+          title: string
+          topic_id: string
+          topic_title: string
+          topic_week: number
+          updated_at: string
+          url: string
+        }[]
+      }
+      focus_timer_devices: {
+        Args: never
+        Returns: {
+          id: string
+          label: string
+          last_used_at: string
+          linked_at: string
+        }[]
+      }
+      focus_timer_link_status: {
+        Args: never
+        Returns: {
+          last_used_at: string
+          linked_at: string
+        }[]
+      }
+      fold_tr: { Args: { p_text: string }; Returns: string }
+      freeze_mas_project: {
+        Args: { p_next?: string; p_project_id: string; p_until?: string }
+        Returns: Json
+      }
+      gmail_secret_name: {
+        Args: { p_kind: string; p_user_id: string }
+        Returns: string
+      }
+      group_learning_pair: {
+        Args: { p_child_ids: string[]; p_due_date: string; p_title: string }
+        Returns: string
+      }
+      guess_attachment_category: {
+        Args: { p_mime: string; p_title: string; p_url: string }
+        Returns: string
+      }
+      hit_rate_limit: {
+        Args: {
+          p_bucket: string
+          p_limit: number
+          p_user_id: string
+          p_window_seconds: number
+        }
+        Returns: boolean
+      }
+      html_escape: { Args: { p_text: string }; Returns: string }
+      is_app_admin: { Args: never; Returns: boolean }
+      is_valid_capacity_overrides: { Args: { p_value: Json }; Returns: boolean }
+      is_valid_timezone: { Args: { p_name: string }; Returns: boolean }
+      issue_automation_worker: { Args: { p_label?: string }; Returns: Json }
+      issue_focus_timer_code: { Args: never; Returns: Json }
+      issue_focus_timer_link: { Args: never; Returns: Json }
       kick_off_weekly_plans: { Args: never; Returns: number }
       llm_key_secret_name: { Args: { p_user_id: string }; Returns: string }
+      lms_secret_name: { Args: { p_user_id: string }; Returns: string }
+      log_topic_review: {
+        Args: { p_confidence: number; p_on?: string; p_topic_id: string }
+        Returns: Json
+      }
+      mcp_session_lock: {
+        Args: { p_seconds: number; p_session_id: string; p_user_id: string }
+        Returns: boolean
+      }
+      mcp_session_unlock: {
+        Args: { p_session_id: string; p_user_id: string }
+        Returns: undefined
+      }
+      mcp_token_secret_name: { Args: { p_server_id: string }; Returns: string }
+      move_tasks: {
+        Args: { p_due_date: string; p_task_ids: string[] }
+        Returns: number
+      }
+      note_link_key: { Args: { p_title: string }; Returns: string }
+      note_link_title: { Args: { p_title: string }; Returns: string }
+      note_properties_ok: { Args: { p: Json }; Returns: boolean }
+      note_snapshot_limit: { Args: never; Returns: number }
+      parse_note_links: {
+        Args: { p_body: string }
+        Returns: {
+          alias: string
+          embed: boolean
+          heading: string
+          link_position: number
+          target_key: string
+          target_kind: string
+          target_text: string
+        }[]
+      }
+      prune_automation_logs: { Args: never; Returns: number }
+      prune_file_texts: { Args: never; Returns: number }
+      queue_automation_exam: {
+        Args: {
+          p_course_id?: string
+          p_extra?: string
+          p_options?: Json
+          p_sources: Json
+          p_title?: string
+          p_topic_id?: string
+        }
+        Returns: string
+      }
+      queue_automation_note: {
+        Args: {
+          p_course_id?: string
+          p_input: Json
+          p_options?: Json
+          p_title?: string
+          p_topic_id?: string
+        }
+        Returns: string
+      }
+      queue_automation_prompt: {
+        Args: { p_current: string; p_request: string }
+        Returns: string
+      }
+      read_gmail_credentials: { Args: { p_user_id: string }; Returns: Json }
       read_llm_api_key: { Args: { p_user_id: string }; Returns: string }
+      read_lms_credentials: { Args: { p_user_id: string }; Returns: Json }
+      read_mcp_server_token: {
+        Args: { p_server_id: string; p_user_id: string }
+        Returns: string
+      }
+      recall_quality: {
+        Args: {
+          p_attempted: number
+          p_confidence: number
+          p_correct: number
+          p_failed: boolean
+        }
+        Returns: number
+      }
+      record_card_review: {
+        Args: {
+          p_after: Json
+          p_card_id: string
+          p_duration_ms?: number
+          p_expected_reps?: number
+          p_rating: number
+          p_reviewed_on: string
+        }
+        Returns: Json
+      }
+      record_checkin_reviews: {
+        Args: { p_daily_log_id: string; p_reviews: Json; p_user_id: string }
+        Returns: number
+      }
+      record_session_debrief: {
+        Args: {
+          p_actual_minutes: number
+          p_body?: string
+          p_cause?: string
+          p_estimate_minutes?: number
+          p_id: string
+          p_mistake_id?: string
+          p_on: string
+          p_question?: string
+          p_reason: string
+          p_task_id: string
+          p_to_book?: boolean
+        }
+        Returns: Json
+      }
+      refresh_note_links: {
+        Args: { p_body: string; p_note_id: string; p_user_id: string }
+        Returns: undefined
+      }
+      register_push_token: {
+        Args: { p_platform: string; p_token: string }
+        Returns: undefined
+      }
+      replace_card: {
+        Args: { p_card_id: string; p_cards: Json }
+        Returns: Json
+      }
+      report_app_error: {
+        Args: {
+          p_app_version?: string
+          p_detail?: Json
+          p_kind: string
+          p_message: string
+          p_platform?: string
+        }
+        Returns: boolean
+      }
+      reset_cards: { Args: { p_card_ids: string[] }; Returns: number }
+      restore_note_snapshot: {
+        Args: { p_snapshot_id: string }
+        Returns: string
+      }
+      retry_automation_job: { Args: { p_id: string }; Returns: undefined }
       revert_daily_checkin: { Args: { p_daily_log_id: string }; Returns: Json }
+      revert_weekly_plan_run: { Args: { p_run_id: string }; Returns: Json }
+      revoke_automation_worker: { Args: { p_id: string }; Returns: undefined }
+      revoke_focus_timer_link: {
+        Args: { p_link_id?: string }
+        Returns: undefined
+      }
+      save_monthly_goal_plan: {
+        Args: {
+          p_description?: string
+          p_goal_id: string
+          p_month_date: string
+          p_project_id?: string
+          p_strategy_note?: string
+          p_target_minutes: number
+          p_title: string
+          p_weeks?: Json
+        }
+        Returns: string
+      }
+      search_everything: {
+        Args: { p_query: string }
+        Returns: {
+          changed: string
+          detail: string
+          id: string
+          in_title: boolean
+          kind: string
+          snippet: string
+          title: string
+        }[]
+      }
+      search_files: {
+        Args: { p_query: string }
+        Returns: {
+          attachment_id: string
+          in_title: boolean
+          snippet: string
+        }[]
+      }
+      send_error_digest: { Args: never; Returns: number }
+      send_review_reminders: { Args: never; Returns: number }
+      set_course_lms_link: {
+        Args: { p_course_id: string; p_lms_course_id?: number }
+        Returns: undefined
+      }
+      set_exam_topics: {
+        Args: { p_exam_id: string; p_topic_ids: string[] }
+        Returns: number
+      }
+      set_gmail_client: {
+        Args: { p_client_id: string; p_client_secret: string }
+        Returns: Json
+      }
+      set_gmail_credentials: {
+        Args: { p_email: string; p_refresh_token: string; p_user_id: string }
+        Returns: undefined
+      }
       set_llm_api_key: { Args: { p_key: string }; Returns: Json }
+      set_lms_calendar: {
+        Args: {
+          p_calendar_url: string
+          p_lms_user_id?: number
+          p_site_name?: string
+          p_site_url: string
+          p_user_id: string
+        }
+        Returns: undefined
+      }
+      set_lms_credentials: {
+        Args: {
+          p_fullname?: string
+          p_lms_user_id?: number
+          p_login_type?: string
+          p_private_token?: string
+          p_site_name?: string
+          p_site_url: string
+          p_token: string
+          p_user_id: string
+        }
+        Returns: undefined
+      }
+      set_mcp_server_token: {
+        Args: { p_server_id: string; p_token: string }
+        Returns: Json
+      }
+      set_task_status: {
+        Args: {
+          p_confidence?: number
+          p_on?: string
+          p_status: Database["public"]["Enums"]["task_status"]
+          p_task_id: string
+        }
+        Returns: Json
+      }
+      set_topics_in_study_cycle: {
+        Args: { p_in_cycle: boolean; p_topic_ids: string[] }
+        Returns: Json
+      }
+      skip_tasks: { Args: { p_task_ids: string[] }; Returns: number }
+      sm2_after_loop: {
+        Args: { p_ease: number; p_quality: number }
+        Returns: Record<string, unknown>
+      }
+      sm2_next: {
+        Args: {
+          p_ease: number
+          p_interval: number
+          p_quality: number
+          p_repetitions: number
+        }
+        Returns: Record<string, unknown>
+      }
+      task_materials: {
+        Args: { p_task_id: string }
+        Returns: {
+          bucket: string
+          category: string
+          created_at: string
+          editable: boolean
+          id: string
+          kind: Database["public"]["Enums"]["attachment_kind"]
+          mime_type: string
+          no_handwriting: boolean
+          relation: string
+          size_bytes: number
+          starred_at: string
+          storage_path: string
+          task_id: string
+          task_title: string
+          title: string
+          url: string
+        }[]
+      }
+      task_untouched: { Args: { p_task_id: string }; Returns: boolean }
+      thaw_mas_project: {
+        Args: { p_project_id: string; p_restore?: Json }
+        Returns: Json
+      }
+      tidy_generated_tasks: { Args: { p_user_id?: string }; Returns: Json }
+      topic_loop_finished: {
+        Args: { p_except_task?: string; p_topic_id: string; p_user_id: string }
+        Returns: boolean
+      }
+      topic_loop_steps: {
+        Args: never
+        Returns: {
+          feynman_done: boolean
+          quiz_done: boolean
+          topic_id: string
+        }[]
+      }
+      topic_materials: {
+        Args: { p_topic_id: string }
+        Returns: {
+          bucket: string
+          category: string
+          created_at: string
+          editable: boolean
+          id: string
+          kind: Database["public"]["Enums"]["attachment_kind"]
+          mime_type: string
+          no_handwriting: boolean
+          relation: string
+          size_bytes: number
+          starred_at: string
+          storage_path: string
+          task_id: string
+          task_title: string
+          title: string
+          url: string
+        }[]
+      }
+      undo_card_review: { Args: { p_review_id: string }; Returns: Json }
+      undo_task_review: {
+        Args: { p_task_id: string; p_user_id: string }
+        Returns: boolean
+      }
+      undo_weekly_plan_run: {
+        Args: { p_run_id: string; p_user_id: string }
+        Returns: Json
+      }
+      ungroup_task: { Args: { p_parent_id: string }; Returns: Json }
+      unregister_push_token: { Args: { p_token: string }; Returns: undefined }
+      user_today: { Args: { p_user_id: string }; Returns: string }
+      weekly_plan_removable_task_ids: {
+        Args: { p_from: string; p_to: string; p_user_id: string }
+        Returns: string[]
+      }
+      write_note_body: {
+        Args: { p_body: string; p_note_id: string; p_reason: string }
+        Returns: undefined
+      }
     }
     Enums: {
+      attachment_kind: "file" | "link"
       exam_kind: "quiz" | "midterm" | "final" | "lab" | "other"
       processing_status: "pending" | "processing" | "succeeded" | "failed"
       task_source:
@@ -1127,6 +5237,7 @@ export type Database = {
         | "quiz"
         | "feynman"
         | "advanced_problems"
+        | "learning"
     }
     CompositeTypes: {
       [_ in never]: never
@@ -1169,8 +5280,7 @@ export type Tables<
 
 export type TablesInsert<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
@@ -1194,8 +5304,7 @@ export type TablesInsert<
 
 export type TablesUpdate<
   DefaultSchemaTableNameOrOptions extends
-    | keyof DefaultSchema["Tables"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Tables"] | { schema: keyof DatabaseWithoutInternals },
   TableName extends (DefaultSchemaTableNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
@@ -1219,8 +5328,7 @@ export type TablesUpdate<
 
 export type Enums<
   DefaultSchemaEnumNameOrOptions extends
-    | keyof DefaultSchema["Enums"]
-    | { schema: keyof DatabaseWithoutInternals },
+    keyof DefaultSchema["Enums"] | { schema: keyof DatabaseWithoutInternals },
   EnumName extends (DefaultSchemaEnumNameOrOptions extends {
     schema: keyof DatabaseWithoutInternals
   }
@@ -1254,6 +5362,7 @@ export type CompositeTypes<
 export const Constants = {
   public: {
     Enums: {
+      attachment_kind: ["file", "link"],
       exam_kind: ["quiz", "midterm", "final", "lab", "other"],
       processing_status: ["pending", "processing", "succeeded", "failed"],
       task_source: [
@@ -1283,8 +5392,8 @@ export const Constants = {
         "quiz",
         "feynman",
         "advanced_problems",
+        "learning",
       ],
     },
   },
 } as const
-

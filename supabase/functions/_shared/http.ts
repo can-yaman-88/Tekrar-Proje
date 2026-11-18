@@ -1,6 +1,8 @@
 import { ZodError } from 'zod';
 import type { ApiErrorResponse } from './contracts/http.contract.ts';
+import { getEnv } from './env.ts';
 import { errorMessage, HttpError, LlmError } from './errors.ts';
+import { createServiceClient } from './supabase.ts';
 
 export const corsHeaders: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
@@ -16,6 +18,8 @@ export interface Logger {
 export interface RequestContext {
   requestId: string;
   log: Logger;
+  /** Ties a failure report to the student, once the caller is known. */
+  identify(userId: string): void;
 }
 
 function createLogger(requestId: string, fn: string): Logger {
@@ -32,6 +36,60 @@ export function jsonResponse(body: unknown, status = 200): Response {
     status,
     headers: { ...corsHeaders, 'Content-Type': 'application/json' },
   });
+}
+
+/** How often a long response sends a byte while its body is still being worked out. */
+const KEEP_ALIVE_MS = 10_000;
+
+declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void } | undefined;
+
+/** Work that goes on after the response is sent: kept alive by the runtime, where there is one to ask. */
+export function runInBackground(work: Promise<unknown>): void {
+  if (typeof EdgeRuntime !== 'undefined') EdgeRuntime.waitUntil(work);
+}
+
+/**
+ * A JSON response for work that may outlast the gateway's 150 s request idle
+ * timeout (a paid plan's wall clock is 400 s). The headers go at once and a
+ * space every ten seconds — JSON allows leading whitespace — then the body.
+ * The work is also handed to EdgeRuntime.waitUntil, so a student who closes
+ * the tab does not take the worker, and the half-written answer, with them.
+ *
+ * The status is 200 from the start, so `work` must report its own failures in
+ * its body; one it throws anyway becomes the error envelope, still under 200.
+ */
+export function keepAliveJsonResponse(work: () => Promise<unknown>, onError: (error: unknown) => unknown): Response {
+  const encoder = new TextEncoder();
+  const result = work().then(
+    (body) => JSON.stringify(body),
+    (error) => JSON.stringify(onError(error)),
+  );
+  if (typeof EdgeRuntime !== 'undefined') EdgeRuntime.waitUntil(result);
+  let timer: ReturnType<typeof setInterval> | undefined;
+  const body = new ReadableStream<Uint8Array>({
+    start(controller) {
+      timer = setInterval(() => {
+        try {
+          controller.enqueue(encoder.encode(' '));
+        } catch {
+          clearInterval(timer); // the client went away; the work goes on
+        }
+      }, KEEP_ALIVE_MS);
+      void result.then((json) => {
+        clearInterval(timer);
+        try {
+          controller.enqueue(encoder.encode(json));
+          controller.close();
+        } catch {
+          // Closed by the client: the row has the answer.
+        }
+      });
+    },
+    cancel() {
+      clearInterval(timer);
+    },
+  });
+  return new Response(body, { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 }
 
 export async function readJson(req: Request): Promise<unknown> {
@@ -53,6 +111,26 @@ function toHttpError(error: unknown): HttpError {
   return new HttpError('internal', 'Unexpected server error.', { cause: error });
 }
 
+/**
+ * A server failure, written where it can be found again: app_error_reports,
+ * next to the app's own reports. Best effort — a report that cannot be written
+ * must never change the response the student gets.
+ */
+async function recordServerError(fn: string, requestId: string, error: HttpError, userId: string | null): Promise<void> {
+  try {
+    const service = createServiceClient(getEnv());
+    await service.from('app_error_reports').insert({
+      user_id: userId,
+      source: 'edge',
+      kind: `${fn}:${error.code}`.slice(0, 60),
+      message: (errorMessage(error.cause ?? error) || error.message).slice(0, 1000),
+      detail: { requestId, status: error.status },
+    });
+  } catch {
+    // Logged above already; nothing more to do.
+  }
+}
+
 /** Wraps a POST handler with CORS, request ids, structured logs and the error envelope. */
 export function createHandler(
   fn: string,
@@ -63,10 +141,11 @@ export function createHandler(
 
     const requestId = req.headers.get('x-request-id') ?? crypto.randomUUID();
     const log = createLogger(requestId, fn);
+    let userId: string | null = null;
 
     try {
       if (req.method !== 'POST') throw new HttpError('method_not_allowed', 'Use POST.');
-      return await handler(req, { requestId, log });
+      return await handler(req, { requestId, log, identify: (id) => (userId = id) });
     } catch (error) {
       const httpError = toHttpError(error);
       log.error('request_failed', {
@@ -75,6 +154,7 @@ export function createHandler(
         message: errorMessage(error),
         cause: httpError.cause === undefined ? undefined : errorMessage(httpError.cause),
       });
+      if (httpError.status >= 500) await recordServerError(fn, requestId, httpError, userId);
       const body: ApiErrorResponse = {
         error: { code: httpError.code, message: httpError.message, requestId },
       };

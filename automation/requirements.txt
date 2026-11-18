@@ -1,0 +1,8 @@
+# Not otomasyonu (sync.py + main.py + examiner_5.py)
+# Ayrıca sistemde: LaTeX (texlive-full ya da lualatex/xelatex/pdflatex) ve poppler (pdftoppm, pdftotext).
+requests>=2.31
+pdf2image>=1.17     # main.py: PDF → görüntü
+Pillow>=10.0        # main.py: görüntüler
+python-dotenv>=1.0  # isteğe bağlı: yoksa .env yine okunur
+watchdog>=4.0       # isteğe bağlı: yalnızca "python main.py" izleme modu için
+# PyQt6             # isteğe bağlı: yalnızca masaüstü arayüzü (python examiner_5.py) için

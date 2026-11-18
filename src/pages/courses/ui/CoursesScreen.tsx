@@ -36,6 +36,7 @@ export function CoursesScreen() {
           onRetry={vm.upload.onRetry}
           canRetry={vm.upload.canRetry}
           warnings={vm.upload.warnings}
+          outOfCycleTopics={vm.upload.outOfCycleTopics}
           onDismissWarnings={vm.upload.onDismissWarnings}
           onRemove={vm.onRemoveUpload}
           isRemoving={vm.isRemovingUpload}

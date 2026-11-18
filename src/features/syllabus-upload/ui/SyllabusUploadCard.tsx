@@ -11,6 +11,8 @@ export interface SyllabusUploadCardProps {
   onRetry: () => void;
   canRetry: boolean;
   warnings: readonly string[];
+  /** Topics the last upload added outside the study loop ("Dersin tanıtımı"). */
+  outOfCycleTopics?: readonly string[];
   onDismissWarnings: () => void;
   onRemove: (upload: SyllabusUpload) => void;
   isRemoving: boolean;
@@ -24,6 +26,7 @@ export function SyllabusUploadCard({
   onRetry,
   canRetry,
   warnings,
+  outOfCycleTopics = [],
   onDismissWarnings,
   onRemove,
   isRemoving,
@@ -72,6 +75,32 @@ export function SyllabusUploadCard({
         </View>
       ) : null}
 
+      {outOfCycleTopics.length > 0 ? (
+        <View style={styles.info}>
+          <View style={styles.warningHeader}>
+            <AppText variant="caption" tone="muted" style={styles.rowText}>
+              Döngü dışı başlayan konular
+            </AppText>
+            {warnings.length === 0 ? (
+              <Pressable
+                accessibilityRole="button"
+                accessibilityLabel="Notu kapat"
+                hitSlop={10}
+                onPress={onDismissWarnings}
+                style={({ pressed }) => (pressed ? styles.pressed : undefined)}
+              >
+                <Ionicons name="close" size={16} color={colors.textMuted} />
+              </Pressable>
+            ) : null}
+          </View>
+          <AppText variant="caption">{outOfCycleTopics.join(' · ')}</AppText>
+          <AppText variant="caption" tone="muted">
+            İşlenecek bir şey içermiyor gibi göründüler; plan ve tekrar görevi çıkmaz. Yanlışsa ders sayfasında
+            Düzenle ile döngüye al.
+          </AppText>
+        </View>
+      ) : null}
+
       {uploads.map((upload) => (
         <View key={upload.id} style={styles.row}>
           {isUploadPending(upload) ? <ActivityIndicator size="small" /> : null}
@@ -116,6 +145,7 @@ const useStyles = makeStyles(({ colors, radii, spacing }) => ({
   card: { gap: spacing.sm },
   warnings: { backgroundColor: colors.warningMuted, borderRadius: radii.sm, padding: spacing.sm, gap: spacing.xxs },
   warningHeader: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
+  info: { backgroundColor: colors.surfaceMuted, borderRadius: radii.sm, padding: spacing.sm, gap: spacing.xxs },
   row: { flexDirection: 'row', alignItems: 'center', gap: spacing.sm },
   rowText: { flex: 1 },
   pressed: { opacity: 0.5 },

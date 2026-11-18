@@ -11,6 +11,8 @@ export const SYLLABUS_BUCKET = 'syllabi';
 const ApplyResultSchema = z.object({
   course_id: z.uuid(),
   topics_added: z.number().int(),
+  // Absent before the out-of-cycle migration; an empty list then.
+  out_of_cycle_titles: z.array(z.string()).default([]),
   exams_added: z.number().int(),
 });
 
@@ -70,7 +72,7 @@ export class SyllabusRepository {
     uploadId: string,
     model: string,
     payload: SyllabusPayload,
-  ): Promise<{ courseId: string; topicsAdded: number; examsAdded: number }> {
+  ): Promise<{ courseId: string; topicsAdded: number; outOfCycleTopics: string[]; examsAdded: number }> {
     const { data, error } = await this.service.rpc('apply_syllabus_ingestion', {
       p_user_id: this.userId,
       p_upload_id: uploadId,
@@ -84,6 +86,7 @@ export class SyllabusRepository {
     return {
       courseId: parsed.data.course_id,
       topicsAdded: parsed.data.topics_added,
+      outOfCycleTopics: parsed.data.out_of_cycle_titles,
       examsAdded: parsed.data.exams_added,
     };
   }

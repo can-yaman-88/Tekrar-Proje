@@ -8,6 +8,7 @@ const STATUS_BY_CODE: Record<ApiErrorCode, number> = {
   conflict: 409,
   llm_invalid_output: 422,
   llm_unavailable: 503,
+  rate_limited: 429,
   internal: 500,
 };
 
@@ -37,14 +38,25 @@ export class LlmError extends Error {
      * key, an empty balance. It is written for them, in their language, and is
      * the only internal detail allowed out; `message` stays in the logs.
      */
-    options?: { cause?: unknown; hint?: string },
+    options?: { cause?: unknown; hint?: string; affordableTokens?: number; status?: number },
   ) {
     super(message, options);
     this.name = 'LlmError';
     this.hint = options?.hint;
+    this.affordableTokens = options?.affordableTokens;
+    this.status = options?.status;
   }
 
   readonly hint: string | undefined;
+  /** The provider's HTTP status, when it refused the request outright. */
+  readonly status: number | undefined;
+  /**
+   * On a 402, how many output tokens the balance still covers, when the
+   * gateway says so. OpenRouter prices a request at its WORST case — the whole
+   * output limit — so a request that would have cost cents is refused outright;
+   * asked again with this limit, it goes through.
+   */
+  readonly affordableTokens: number | undefined;
 
   toHttpError(): HttpError {
     if (this.kind === 'unavailable') {

@@ -13,10 +13,26 @@ export interface StoredAttachment {
 
 export interface PreparedAttachments {
   /** Text blocks, one per readable PDF. */
-  documents: { filename: string; text: string }[];
+  documents: { id: string; filename: string; text: string }[];
   images: ImagePart[];
+  /** Every file, in the order it was attached, and how the model gets to see it. */
+  files: PromptFile[];
   /** Files that could not be used, in the user's language. */
   notes: string[];
+}
+
+/**
+ * One attached file as the prompt lists it. A file the model cannot read is
+ * still listed by name: the report ("Gauss slaytlarını ekledim") is often
+ * enough to know where it belongs.
+ */
+export interface PromptFile {
+  id: string;
+  filename: string;
+  /** `text` = its text follows; `image` = the n-th picture sent with the message; `unread` = name only. */
+  seen: 'text' | 'image' | 'unread';
+  /** 1-based position among the pictures, for `image`. */
+  imageNumber: number | null;
 }
 
 const MAX_IMAGES = 3;
@@ -38,8 +54,12 @@ function toBase64(bytes: Uint8Array): string {
 export async function prepareAttachments(attachments: readonly StoredAttachment[]): Promise<PreparedAttachments> {
   const documents: PreparedAttachments['documents'] = [];
   const images: ImagePart[] = [];
+  const files: PromptFile[] = [];
   const notes: string[] = [];
   let imageBytes = 0;
+  const unread = (attachment: StoredAttachment): void => {
+    files.push({ id: attachment.id, filename: attachment.filename, seen: 'unread', imageNumber: null });
+  };
 
   for (const attachment of attachments) {
     if (attachment.mimeType === 'application/pdf') {
@@ -49,35 +69,42 @@ export async function prepareAttachments(attachments: readonly StoredAttachment[
         const clean = text.replace(/\u0000/g, '').trim();
         if (clean.length < MIN_PDF_CHARS) {
           notes.push(`${attachment.filename}: PDF metin içermiyor (taranmış olabilir), okunamadı.`);
+          unread(attachment);
           continue;
         }
-        documents.push({ filename: attachment.filename, text: clean.slice(0, MAX_PDF_CHARS) });
+        documents.push({ id: attachment.id, filename: attachment.filename, text: clean.slice(0, MAX_PDF_CHARS) });
+        files.push({ id: attachment.id, filename: attachment.filename, seen: 'text', imageNumber: null });
       } catch {
         notes.push(`${attachment.filename}: PDF açılamadı.`);
+        unread(attachment);
       }
       continue;
     }
 
     if (attachment.mimeType === 'image/jpeg' || attachment.mimeType === 'image/png' || attachment.mimeType === 'image/webp') {
       if (images.length >= MAX_IMAGES) {
-        notes.push(`${attachment.filename}: en fazla ${MAX_IMAGES} görsel işleniyor, bu atlandı.`);
+        notes.push(`${attachment.filename}: en fazla ${MAX_IMAGES} görsel okunuyor, bu okunmadı.`);
+        unread(attachment);
         continue;
       }
       if (attachment.bytes.byteLength > MAX_IMAGE_BYTES) {
-        notes.push(`${attachment.filename}: görsel çok büyük (4 MB üstü), atlandı.`);
+        notes.push(`${attachment.filename}: görsel çok büyük (4 MB üstü), okunmadı.`);
+        unread(attachment);
         continue;
       }
       if (imageBytes + attachment.bytes.byteLength > MAX_TOTAL_IMAGE_BYTES) {
-        notes.push(`${attachment.filename}: toplam görsel boyutu sınırı aşıldı, atlandı.`);
+        notes.push(`${attachment.filename}: toplam görsel boyutu sınırı aşıldı, okunmadı.`);
+        unread(attachment);
         continue;
       }
       imageBytes += attachment.bytes.byteLength;
       images.push({ mimeType: attachment.mimeType, base64: toBase64(attachment.bytes) });
+      files.push({ id: attachment.id, filename: attachment.filename, seen: 'image', imageNumber: images.length });
       continue;
     }
 
     notes.push(`${attachment.filename}: desteklenmeyen dosya türü.`);
   }
 
-  return { documents, images, notes };
+  return { documents, images, files, notes };
 }

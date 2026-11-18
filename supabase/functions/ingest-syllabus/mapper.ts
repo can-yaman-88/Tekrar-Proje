@@ -5,7 +5,13 @@ import type { SyllabusExtraction } from '../_shared/contracts/syllabus.contract.
 import type { ExamKind, IsoDate } from '../_shared/contracts/enums.contract.ts';
 import { addDays, diffInDays } from '../_shared/domain/dates.ts';
 
-export type TopicRow = { title: string; week_number: number | null; position: number };
+export type TopicRow = {
+  title: string;
+  week_number: number | null;
+  position: number;
+  /** The reader's guess; the student can switch it on the course page. */
+  in_study_cycle: boolean;
+};
 export type ExamRow = {
   kind: ExamKind;
   title: string;
@@ -37,6 +43,37 @@ const LAB_TITLE = /\b(lab|labs|laboratory|laboratuvar|laboratuar)\b/i;
 const trim = (value: string | null, max: number): string | null => {
   const text = value?.trim().replace(/\s+/g, ' ') ?? '';
   return text === '' ? null : text.slice(0, max);
+};
+
+/**
+ * Week titles that are nothing to study whatever the model said: the course's
+ * own introduction, an exam week, a holiday, a presentation or review week.
+ * Whole-title matches only — "Introduction to thermodynamics" is a subject.
+ */
+const NOT_STUDY_TITLES: readonly RegExp[] = [
+  /^(course )?(introduction|overview|orientation)( to the course)?$/,
+  /^(course )?syllabus( overview| review)?$/,
+  /^(ders(in|e)? )?(giriş|tanıtım|tanıtımı)$/,
+  /^(izlence|dersin işlenişi)$/,
+  /^(midterm|final|quiz|vize|ara ?sınav|bütünleme|make ?up)( exam| sınavı)?( \d+)?( week| haftası)?$/,
+  /^(sınav|sınavlar|exam|exams)( week| haftası)?$/,
+  /(^| )(holiday|tatil|bayramı?|no class|ders yok)( |$)/,
+  /^(general review|review|genel tekrar|tekrar)( week| haftası)?$/,
+  /^(project presentations?|presentations|proje sunumları|sunumlar)$/,
+];
+
+const tidy = (title: string): string =>
+  title
+    .replace(/[^\p{L}\p{N} ]+/gu, ' ')
+    .replace(/\s+/g, ' ')
+    .trim();
+
+/** False for a row the study loop should leave alone; the model's guess, overruled by the obvious. */
+export const isStudyTopic = (title: string, modelSays: boolean): boolean => {
+  if (!modelSays) return false;
+  // Both casings: Turkish lowers "SINAV" to "sınav" but "MIDTERM" to "mıdterm".
+  const forms = [tidy(title.toLocaleLowerCase('tr-TR')), tidy(title.toLowerCase())];
+  return !NOT_STUDY_TITLES.some((pattern) => forms.some((form) => pattern.test(form)));
 };
 
 const validWeek = (week: number | null): number | null =>
@@ -85,7 +122,7 @@ export function mapSyllabus(extraction: SyllabusExtraction, today: IsoDate): Map
     const week = validWeek(topic.weekNumber);
     const position = positionByWeek.get(week) ?? 0;
     positionByWeek.set(week, position + 1);
-    topics.push({ title, week_number: week, position });
+    topics.push({ title, week_number: week, position, in_study_cycle: isStudyTopic(title, topic.isStudyContent !== false) });
   }
   if (droppedTopics > 0) warnings.push(`${droppedTopics} tekrar eden konu atlandı.`);
 

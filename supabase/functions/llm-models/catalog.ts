@@ -6,6 +6,9 @@
 import { z } from 'zod';
 import type { LlmModel } from '../_shared/contracts/llm-models.contract.ts';
 import type { Env } from '../_shared/env.ts';
+import { OpenRouterReasoningSchema, reasoningFromCatalogue } from '../_shared/llm/model-reasoning.ts';
+
+export { reasoningFromCatalogue };
 
 const OpenRouterModelsSchema = z.object({
   data: z.array(
@@ -14,30 +17,62 @@ const OpenRouterModelsSchema = z.object({
       name: z.string().optional(),
       supported_parameters: z.array(z.string()).optional(),
       pricing: z.object({ prompt: z.string().optional() }).optional(),
+      // A malformed entry only costs the model its slider, never the list.
+      reasoning: OpenRouterReasoningSchema.nullable().optional().catch(null),
     }),
   ),
 });
 
+/**
+ * The direct providers' short lists, with what each model takes — written by
+ * hand from the providers' documentation, since no catalogue says it.
+ */
 const CURATED: Record<'openai' | 'gemini', LlmModel[]> = {
   openai: [
-    { id: 'gpt-5-mini', name: 'GPT-5 mini', promptPricePerMillion: null, isFree: false },
-    { id: 'gpt-5', name: 'GPT-5', promptPricePerMillion: null, isFree: false },
-    { id: 'gpt-4.1-mini', name: 'GPT-4.1 mini', promptPricePerMillion: null, isFree: false },
+    {
+      id: 'gpt-5-mini',
+      name: 'GPT-5 mini',
+      promptPricePerMillion: null,
+      isFree: false,
+      reasoning: { mode: 'levels', efforts: ['minimal', 'low', 'medium', 'high'], defaultEffort: 'medium' },
+    },
+    {
+      id: 'gpt-5',
+      name: 'GPT-5',
+      promptPricePerMillion: null,
+      isFree: false,
+      reasoning: { mode: 'levels', efforts: ['minimal', 'low', 'medium', 'high'], defaultEffort: 'medium' },
+    },
+    { id: 'gpt-4.1-mini', name: 'GPT-4.1 mini', promptPricePerMillion: null, isFree: false, reasoning: null },
   ],
   gemini: [
-    { id: 'gemini-2.5-flash', name: 'Gemini 2.5 Flash', promptPricePerMillion: null, isFree: false },
-    { id: 'gemini-2.5-pro', name: 'Gemini 2.5 Pro', promptPricePerMillion: null, isFree: false },
+    {
+      id: 'gemini-2.5-flash',
+      name: 'Gemini 2.5 Flash',
+      promptPricePerMillion: null,
+      isFree: false,
+      reasoning: { mode: 'levels', efforts: ['none', 'low', 'medium', 'high'], defaultEffort: null },
+    },
+    {
+      id: 'gemini-2.5-pro',
+      name: 'Gemini 2.5 Pro',
+      promptPricePerMillion: null,
+      isFree: false,
+      reasoning: { mode: 'levels', efforts: ['low', 'medium', 'high'], defaultEffort: null },
+    },
   ],
 };
 
-const MAX_MODELS = 120;
-
 /**
+ * Every model that can return structured output — all of them, not a first
+ * page. The list used to stop at 120, and since it is sorted free-first and
+ * then by name, most paid models past the letter "G" could never be chosen.
+ * The phone pages and searches through it; the server does not cut it.
+ *
  * @param apiKeyOverride the student's own key, when they set one.
- * @param inUse the model the app is actually calling. The catalogue is cut to
- *        a readable length, and the cut was quietly dropping the model in use:
- *        searching for it returned "no match" while every call went through
- *        it. Whatever is in use is always in the list.
+ * @param inUse the model the app is actually calling. It is always in the list,
+ *        even when the catalogue no longer carries it, so the student can see
+ *        what every call goes through.
  */
 export async function listModels(
   env: Env,
@@ -69,15 +104,15 @@ export async function listModels(
         name: model.name ?? model.id,
         promptPricePerMillion: perMillion,
         isFree: perMillion === 0 || model.id.endsWith(':free'),
+        reasoning: reasoningFromCatalogue(model.reasoning),
       };
     })
     .sort((a, b) => Number(b.isFree) - Number(a.isFree) || a.name.localeCompare(b.name));
 
-  const shown = models.slice(0, MAX_MODELS);
   const current = inUse?.trim();
-  if (current && !shown.some((model) => model.id === current)) {
-    const known = models.find((model) => model.id === current);
-    shown.unshift(known ?? { id: current, name: current, promptPricePerMillion: null, isFree: false });
+  if (current && !models.some((model) => model.id === current)) {
+    // Unknown to the catalogue, so its thinking controls are unknown too.
+    models.unshift({ id: current, name: current, promptPricePerMillion: null, isFree: false, reasoning: null });
   }
-  return shown;
+  return models;
 }

@@ -8,11 +8,10 @@ The student follows a fixed study loop, and every slot already carries its step:
 - quiz: kendi otomasyonunun ürettiği 10 soruluk sınavı çözer — ya da hocanın yüklediği soru/ödev varsa onu.
 - feynman: boş KÂĞIDA (tablet değil) konuyu birine sıfırdan anlatır gibi yazar.
 - advanced_problems: yalnızca elinde zor soru olduğunu söylediği konularda.
-Review slots are the same loop in short form: Feynman sayfası, sonra sıradaki sınav.
+Review slots (gerekçe: review) are not the loop: one short task of 5 soru on the topic, nothing else.
 
-The schedule and the step are already decided. For each SLOT you only write:
-- title: short, action-first Turkish, faithful to the step (asla adımı değiştirme).
-- instructions: ONE concrete Turkish sentence on how to attack it.
+The schedule, the step and the title are already decided. For each SLOT you only write:
+- instructions: ONE concrete Turkish sentence on how to attack it, faithful to the step (asla adımı değiştirme).
 
 Rules:
 1. Never turn one step into another: a concept_note slot is not problem solving, a feynman slot is
@@ -31,7 +30,7 @@ export function buildUserPrompt(slots: readonly PlanSlot[]): string {
       slot.targetCount === null ? 'sayı yok' : `${slot.targetCount} problem`,
       `${slot.estimatedMinutes} dk`,
       `gerekçe: ${slot.reason}`,
-      `taslak: ${sanitiseForPrompt(slot.title, 200)}`,
+      `başlık: ${sanitiseForPrompt(slot.title, 200)}`,
     ]
       .filter(Boolean)
       .join(' | '),

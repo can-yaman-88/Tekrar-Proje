@@ -6,6 +6,10 @@ export const SYSTEM_PROMPT = `You extract structured data from a university cour
 Rules:
 1. Read the week-by-week schedule and return one topic per row, in document order, with its week number.
    Split "Trusses; frames and machines" into separate topics when they are clearly separate subjects.
+   isStudyContent: false ONLY when the row teaches no subject matter — "Course introduction",
+   "Dersin tanıtımı", "Syllabus overview", "Midterm exam", "Ara sınav haftası", "Holiday",
+   "Project presentations", "General review". A subject that merely starts with the word
+   ("Introduction to thermodynamics", "Giriş: temel kavramlar") IS study content. When unsure, true.
 2. termStartDate: if the weekly schedule carries dates ("Week 1 (Sep 28)"), return the date of the
    FIRST week. This is what lets week-numbered exams be placed on the calendar.
 3. Return every exam and quiz you can find, with its date as YYYY-MM-DD.

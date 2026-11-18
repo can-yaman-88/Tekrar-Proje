@@ -19,7 +19,10 @@ export function AttachmentPicker({ attachments, disabled }: { attachments: Attac
   return (
     <View style={styles.container}>
       <AppText variant="caption" tone="muted">
-        {"Ödev PDF'i veya soru fotoğrafı ekleyebilirsin; içindeki işler görev olarak eklenir."}
+        {
+          "Ödev PDF'i, slayt ya da çözüm fotoğrafı ekleyebilirsin. Dosya ilgili göreve ya da konuya kendiliğinden " +
+            'eklenir; içinde yeni bir iş varsa görev olarak da eklenir.'
+        }
       </AppText>
 
       <View style={styles.actions}>

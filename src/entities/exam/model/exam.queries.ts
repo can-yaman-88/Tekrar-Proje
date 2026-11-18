@@ -1,12 +1,38 @@
 import type { IsoDate } from '@contracts/enums.contract';
-import { useQuery } from '@tanstack/react-query';
+import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { examRepository } from '../data/exam.repository';
 
 export const examKeys = {
   all: ['exams'] as const,
   upcoming: (today: IsoDate) => [...examKeys.all, 'upcoming', today] as const,
   forCourse: (courseId: string) => [...examKeys.all, 'course', courseId] as const,
+  topics: (examId: string) => [...examKeys.all, 'topics', examId] as const,
 };
+
+/** Which topics an exam covers, by id. */
+export function useExamTopicIds(examId: string) {
+  return useQuery({
+    queryKey: examKeys.topics(examId),
+    queryFn: () => examRepository.listTopicIds(examId),
+  });
+}
+
+/**
+ * Sets the whole list at once. Everything that reads an exam's topics — the
+ * exam screen, the course page's count — is refreshed; the feature layer
+ * refreshes whatever else does.
+ */
+export function useSetExamTopics() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: [...examKeys.all, 'set-topics'],
+    // A server-side replace with no optimistic UI: run and report, never pause.
+    networkMode: 'always',
+    mutationFn: ({ examId, topicIds }: { examId: string; topicIds: readonly string[] }) =>
+      examRepository.setTopics(examId, topicIds),
+    onSuccess: () => queryClient.invalidateQueries({ queryKey: examKeys.all }),
+  });
+}
 
 export function useCourseExams(courseId: string) {
   return useQuery({
