@@ -409,3 +409,40 @@ Deno.test('talimatsız planda her görev kendi gerekçesini taşır', () => {
   const { slots } = planWeek({ weekStart: MONDAY, topics: [topic('a')], exams: [] });
   assert(slots.every((slot) => slot.why === 'Dersi işlendi, henüz başlanmadı.'));
 });
+
+Deno.test('"sınavdan önceki gün yeni konu yok": o dersin yeni konusu arifeye düşmez, başkası düşer', () => {
+  const exam: PlanExam = { id: 'e1', courseId: 'c1', kind: 'midterm', title: 'Vize', examDate: WEDNESDAY, topicIds: [] };
+  const eve = '2026-09-22';
+  const topics = [...ofCourse('c1', 4), ...ofCourse('c2', 4)];
+  const plan = (noNewTopicBeforeExam: boolean) =>
+    planWeek({
+      weekStart: MONDAY,
+      topics,
+      exams: [exam],
+      dailyCapacityMinutes: 200,
+      directives: d({ noNewTopicBeforeExam, ignoreClassDays: true, fill: 'front' }),
+    }).slots;
+  const onEve = (slots: readonly PlanSlot[], courseId: string) => slots.some((slot) => slot.courseId === courseId && slot.dueDate === eve);
+  // Kural yokken aynı plan arifeyi kullanır: sınama boşa geçmiyor.
+  assertEquals(onEve(plan(false), 'c1'), true);
+  const held = plan(true);
+  assertEquals(onEve(held, 'c1'), false);
+  assertEquals(onEve(held, 'c2'), true);
+  assertEquals(new Set(held.filter((slot) => slot.courseId === 'c1').map((slot) => slot.topicId)).size > 0, true);
+});
+
+Deno.test('arife kuralı yarım kalan konuya dokunmaz, sığmayan yeni konuyu söyler', () => {
+  const exam: PlanExam = { id: 'e1', courseId: 'c1', kind: 'midterm', title: 'Vize', examDate: WEDNESDAY, topicIds: [] };
+  const eve = '2026-09-22';
+  const { slots, notes } = planWeek({
+    weekStart: MONDAY,
+    today: eve,
+    topics: [topic('new'), topic('half', { completedSteps: ['concept_note', 'feynman'], position: 1 })],
+    exams: [exam],
+    dailyCapacityMinutes: 400,
+    onlyDates: [eve],
+    directives: d({ noNewTopicBeforeExam: true, ignoreClassDays: true }),
+  });
+  assertEquals([...new Set(slots.map((slot) => slot.topicId))], ['half']);
+  assert(notes.some((note) => note.includes('sınavdan önceki güne')));
+});

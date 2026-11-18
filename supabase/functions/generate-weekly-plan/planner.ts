@@ -521,6 +521,11 @@ export function planWeek({
   // moment it is written. A day off this week is closed like any other; a day
   // the student gave hours to this week is open, whatever it usually is.
   const examDays = new Set(plannedExams.map((exam) => exam.examDate));
+  // "Sınavdan önceki gün yeni konu yok": the eve of an exam is for that course's
+  // review, so its new topics go to another day. Other courses are not held back.
+  const examEves = new Set(
+    d.noNewTopicBeforeExam ? plannedExams.map((exam) => `${exam.courseId}|${addDays(exam.examDate, -1)}`) : [],
+  );
   const closed = new Set(blockedWeekdays);
   const budgetOf = new Map(d.dayBudgets.map((budget) => [budget.weekday, budget]));
   const isClosed = (day: IsoDate) => {
@@ -627,6 +632,8 @@ export function planWeek({
   let skippedForCapacity = 0;
   let skippedForShare = 0;
   let usedFallbackDay = false;
+  /** New topics that a full week could only have put on the eve of their exam. */
+  const heldFromEve = new Set<string>();
 
   let splitPairs = 0;
 
@@ -699,7 +706,10 @@ export function planWeek({
 
     const place = (steps: readonly StudyStep[], minIndex: number, groupKey: string | null): number | null => {
       const minutes = steps.reduce((total, step) => total + effortOf(step, plan.isReview).minutes, 0);
-      const fits = (candidate: IsoDate) => (remaining.get(candidate) ?? 0) >= minutes && roomForCard(candidate);
+      const hasRoom = (candidate: IsoDate) => (remaining.get(candidate) ?? 0) >= minutes && roomForCard(candidate);
+      const isNewTopic = !plan.isReview && untouched(plan.topic);
+      const onExamEve = (candidate: IsoDate) => isNewTopic && examEves.has(`${plan.topic.courseId}|${candidate}`);
+      const fits = (candidate: IsoDate) => hasRoom(candidate) && !onExamEve(candidate);
 
       let day: IsoDate | null = null;
       for (let offset = 0; offset < ordered.length; offset++) {
@@ -717,7 +727,10 @@ export function planWeek({
         day = days.find((candidate, i) => i >= minIndex && fits(candidate)) ?? null;
         if (day !== null) usedFallbackDay = true;
       }
-      if (day === null) return null;
+      if (day === null) {
+        if (days.some((candidate, i) => i >= minIndex && hasRoom(candidate) && onExamEve(candidate))) heldFromEve.add(plan.topic.id);
+        return null;
+      }
 
       remaining.set(day, (remaining.get(day) ?? 0) - minutes);
       cards.set(day, (cards.get(day) ?? 0) + 1);
@@ -844,6 +857,9 @@ export function planWeek({
           ? `${skippedForCapacity} adım bu haftanın sınırlarına sığmadı, gelecek haftaya kaldı.`
           : `${skippedForCapacity} adım haftalık kapasiteye sığmadı, gelecek haftaya kaldı.`,
     );
+  }
+  if (heldFromEve.size > 0) {
+    notes.push(`${heldFromEve.size} yeni konu yalnızca sınavdan önceki güne sığıyordu; kuralın gereği o güne konmadı.`);
   }
   if (skippedForShare > 0) {
     notes.push(`${skippedForShare} adım dersinin bu haftaki payı dolduğu için gelecek haftaya kaldı.`);

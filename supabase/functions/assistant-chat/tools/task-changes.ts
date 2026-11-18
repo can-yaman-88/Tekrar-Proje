@@ -31,9 +31,14 @@ export async function runTaskChanges(
   step: AssistantStep,
   model: string,
   done: Set<string>,
+  stepMoves: NonNullable<CheckinProposal['stepMoves']> = [],
 ): Promise<TaskChangeOutcome> {
-  if (!hasTaskChanges(step)) return { blocks: [], wrote: false };
-  const changes: CheckinProposal = { ...resolvedChanges(ctx, step), examPlans: [] };
+  if (!hasTaskChanges(step) && stepMoves.length === 0) return { blocks: [], wrote: false };
+  const changes: CheckinProposal = {
+    ...resolvedChanges(ctx, step),
+    examPlans: [],
+    ...(stepMoves.length > 0 ? { stepMoves: ctx.handles.resolve(stepMoves) } : {}),
+  };
   const key = `changes:${JSON.stringify(changes)}`;
   if (done.has(key)) {
     return { blocks: [resultBlock('execute_task_mutations', ['Bu değişiklikler bu cevapta zaten işlendi; tekrar istenmez.'])], wrote: false };

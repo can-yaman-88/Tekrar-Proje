@@ -532,6 +532,18 @@ export interface PlanInput {
    * task already there stays, and only what is missing is added.
    */
   addOnlySprintExamIds?: readonly string[];
+  /**
+   * One step of a card moved by itself ("yalnızca Feynman'ı cumaya al"). The
+   * check-in reader does not offer it: a move normally takes the whole sitting.
+   */
+  stepMoves?: readonly StepMove[];
+}
+
+/** A step going to another day while the rest of its card stays. */
+export interface StepMove {
+  taskId: string;
+  /** The day, counted from the report date. */
+  dueInDays: number;
 }
 
 /** One interleaved set on named topics, on one day. */
@@ -756,6 +768,7 @@ export function planCheckinEffects({
   sideReservedByDate = {},
   mixedSetRequests = [],
   addOnlySprintExamIds = [],
+  stepMoves = [],
 }: PlanInput): CheckinPlan {
   const taskById = new Map(tasks.map((t) => [t.id, t]));
   const topicById = new Map(topics.map((t) => [t.id, t]));
@@ -2413,6 +2426,19 @@ export function planCheckinEffects({
     for (const rider of riders) moveTo(rider, date);
   }
 
+  // Asked for by step: only that row moves, and it stays part of its card. A
+  // container is not a step, so naming one still moves everything under it.
+  for (const move of stepMoves.slice(0, MAX_MOVES)) {
+    const task = taskById.get(move.taskId);
+    if (!task) {
+      droppedReferences++;
+      continue;
+    }
+    if (!canMove(task) || !Number.isFinite(move.dueInDays)) continue;
+    const date = addDays(logDate, Math.min(MAX_DAYS_AHEAD, Math.max(0, Math.round(move.dueInDays))));
+    const riders = hasListedSteps.has(task.id) ? (cardMembers.get(task.id) ?? [task]).filter(canMove) : [task];
+    for (const rider of riders) moveTo(rider, date);
+  }
 
   /** The part of a card that can still go elsewhere: not done, not removed, not placed by the student. */
   const movingPart = (leader: string): CandidateTask[] =>

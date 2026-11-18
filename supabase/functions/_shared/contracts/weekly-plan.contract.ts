@@ -35,6 +35,8 @@ export const PlanDirectivesSchema = z.object({
   dailyMaxTasks: z.number().int().min(1).max(20).nullable(),
   /** Only half-finished loops and reviews: no topic is started. */
   noNewTopics: z.boolean(),
+  /** A course's new topics stay off the day before its exam; other courses and reviews are not touched. */
+  noNewTopicBeforeExam: z.boolean().default(false),
   /** Which end of the week fills first. */
   fill: PlanFillSchema,
   /** Days off this week, ISO weekday (1 = Monday). */
@@ -208,6 +210,9 @@ const RawDirectivesSchema = z.object({
   dailyMaxMinutes: z.number().int().nullable().describe('"günde en fazla 90 dakika" → 90. null if not said.'),
   dailyMaxTasks: z.number().int().nullable().describe('"günde en fazla 3 görev" → 3. null if not said.'),
   noNewTopics: z.boolean().describe('true for "yeni konu açma", "sadece yarım kalanlar".'),
+  noNewTopicBeforeExam: z
+    .boolean()
+    .describe('true for "sınavdan önceki gün yeni konu koyma", "sınav arifesinde yeni konu olmasın". Only the day before an exam.'),
   fill: z
     .enum(['spread', 'front', 'back'])
     .describe('front: pile work at the start of the week; back: towards the end; spread: default.'),

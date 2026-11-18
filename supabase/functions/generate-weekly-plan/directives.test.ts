@@ -38,6 +38,7 @@ const raw = (over: Partial<Raw> = {}): Raw => ({
   dailyMaxMinutes: null,
   dailyMaxTasks: null,
   noNewTopics: false,
+  noNewTopicBeforeExam: false,
   fill: 'spread',
   closedWeekdays: [],
   dayBudgets: [],
@@ -174,4 +175,13 @@ Deno.test('okuyucunun yazdığı uyarılardaki C/T/E kodları öğrencinin bildi
     nameRefs("C1'in T1 konusunu E1 öncesi bitir; T9 yok", refs),
     '"MATH 212"\'in "Reduction of Order" konusunu "Vize 1" öncesi bitir; T9 yok',
   );
+});
+
+Deno.test('sınav arifesi kuralı kalıcı kurallarda korunur ve okunur hâle gelir', () => {
+  const { directives } = resolveDirectives(raw({ noNewTopicBeforeExam: true }), refs, 'everyWeek');
+  assertEquals(directives.noNewTopicBeforeExam, true);
+  assertEquals(mergeDirectives([directives], EMPTY_DIRECTIVES).noNewTopicBeforeExam, true);
+  assertEquals(describeDirectives(directives, refs), ['Sınavdan önceki gün o dersin yeni konusu planlanmaz.']);
+  // Kural eklenmeden önce kaydedilmiş satırlar da okunur.
+  assertEquals(readDirectives({ noNewTopics: true })?.noNewTopicBeforeExam, false);
 });

@@ -17,10 +17,10 @@ Deno.test('every tool is listed once, by a snake_case name, with an object schem
 });
 
 Deno.test('what the study assistant can change, an outside AI can too — and those calls are refused with writing off', () => {
-  for (const name of ['preview_plan', 'change_tasks', 'set_exam_scope', 'set_term_week', 'update_mistake_book', 'update_standing_rules', 'press_card_button', 'submit_quiz_answers', 'save_document', 'create_note']) {
+  for (const name of ['preview_plan', 'change_tasks', 'set_exam_scope', 'set_term_week', 'update_mistake_book', 'update_standing_rules', 'press_card_button', 'submit_quiz_answers', 'save_document', 'create_note', 'manage_cards', 'update_note', 'manage_notes', 'sync_school_updates', 'apply_school_updates', 'dismiss_school_updates']) {
     assertEquals(toolByName(name)?.writes, true, name);
   }
-  for (const name of ['get_state', 'search', 'read_note', 'read_file', 'read_telemetry', 'get_quiz_result']) {
+  for (const name of ['get_state', 'search', 'read_note', 'read_file', 'read_telemetry', 'get_quiz_result', 'list_cards', 'list_notes', 'list_school_updates']) {
     assertEquals(toolByName(name)?.annotations.readOnlyHint, true, name);
     assertEquals(toolByName(name)?.writes, false, name);
   }
@@ -39,6 +39,12 @@ Deno.test('task changes take the check-in engine\'s own fields, all of them opti
   const parsed = toolByName('change_tasks')!.input.safeParse({ mode: 'apply', label: 'Yarını boşalt', dayClearances: [] });
   assert(parsed.success);
   assertEquals(toolByName('change_tasks')!.input.safeParse({ mode: 'now', label: 'x' }).success, false);
+});
+
+Deno.test('a step can move alone, and the tools that delete say so to the client', () => {
+  assert(toolByName('change_tasks')!.input.safeParse({ mode: 'apply', label: 'Feynman cumaya', stepMoves: [{ taskId: 'T3', dueInDays: 2 }] }).success);
+  for (const name of ['manage_cards', 'manage_notes']) assertEquals(toolByName(name)?.annotations.destructiveHint, true, name);
+  assert(toolByName('update_standing_rules')!.input.safeParse({ noNewTopicBeforeExam: true }).success);
 });
 
 Deno.test('the "/" templates are prompts, with the pick as an argument', () => {

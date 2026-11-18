@@ -316,11 +316,24 @@ export async function manageDirectives(
   ctx: ToolContext,
   add: AssistantStep['standingDirectives'],
   remove: AssistantStep['removeDirectiveIds'],
+  /** Rules already in the planner's own terms: kept as they are, no model reads them. */
+  ready: readonly { label: string; directives: PlanDirectives }[] = [],
 ): Promise<string[]> {
-  if (add.length === 0 && remove.length === 0) return [];
+  if (add.length === 0 && remove.length === 0 && ready.length === 0) return [];
   const items: CardItem[] = [];
   const lines: string[] = [];
   await ctx.answer.run('manage_standing_directives', 'Kalıcı plan kuralları güncelleniyor', [], async () => {
+    for (const rule of ready) {
+      const known = ctx.snapshot.directives.find((row) => row.label === rule.label);
+      if (known) {
+        lines.push(`Bu kural zaten kayıtlı [${ctx.handles.of('P', known.id)}]: ${rule.label}`);
+        continue;
+      }
+      const id = await saveStandingRule(ctx.service, ctx.userId, rule.label, rule.directives, ctx.answer.answerId);
+      ctx.snapshot.directives.push({ id, label: rule.label });
+      items.push({ kind: 'directive', id, label: rule.label, action: 'added', note: null });
+      lines.push(`Kalıcı kural eklendi [${ctx.handles.of('P', id)}]: ${rule.label}`);
+    }
     const refs = directiveRefs(ctx.snapshot);
     for (const rule of add.slice(0, 3)) {
       const text = tidy(rule.request, 500);

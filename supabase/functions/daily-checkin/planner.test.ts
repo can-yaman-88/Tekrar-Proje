@@ -2701,3 +2701,36 @@ Deno.test('sınav planı mevcutları koru modunda hiçbir görevi kaldırmaz, ol
   assertEquals(keep.newTasks.map((t) => [t.topic_id, t.type]), [['top-truss', 'spaced_review']]);
   assertEquals(keep.schedule.examPlans[0]?.kept, 1);
 });
+
+Deno.test('tek adım tek başına taşınır: kartın geri kalanı yerinde kalır', () => {
+  const plan = planCheckinEffects({
+    logDate: TODAY,
+    tasks: learningCard('L', 'top-truss', TUESDAY),
+    topics,
+    extraction: extraction({}),
+    stepMoves: [{ taskId: 'L-f', dueInDays: 3 }],
+  });
+  assertEquals(plan.taskMoves, [{ task_id: 'L-f', due_date: '2026-10-08' }]);
+});
+
+Deno.test('aynı adım taskReschedules ile verilirse bütün kart gider', () => {
+  const plan = planCheckinEffects({
+    logDate: TODAY,
+    tasks: learningCard('L', 'top-truss', TUESDAY),
+    topics,
+    extraction: extraction({ taskReschedules: [{ taskId: 'L-f', dueInDays: 3 }] }),
+  });
+  assertEquals(plan.taskMoves.map((move) => move.task_id).sort(), ['L', 'L-c', 'L-f']);
+});
+
+Deno.test('stepMoves bir kapsayıcıyı adımsız bırakmaz, bilinmeyen görevi sayar', () => {
+  const plan = planCheckinEffects({
+    logDate: TODAY,
+    tasks: learningCard('L', 'top-truss', TUESDAY),
+    topics,
+    extraction: extraction({}),
+    stepMoves: [{ taskId: 'L', dueInDays: 3 }, { taskId: 'yok', dueInDays: 1 }],
+  });
+  assertEquals(plan.taskMoves.map((move) => move.task_id).sort(), ['L', 'L-c', 'L-f']);
+  assertEquals(plan.droppedReferences, 1);
+});

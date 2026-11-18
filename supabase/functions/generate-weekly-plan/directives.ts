@@ -29,6 +29,7 @@ export const EMPTY_DIRECTIVES: PlanDirectives = {
   dailyMaxMinutes: null,
   dailyMaxTasks: null,
   noNewTopics: false,
+  noNewTopicBeforeExam: false,
   fill: 'spread',
   closedWeekdays: [],
   dayBudgets: [],
@@ -84,7 +85,9 @@ Rules:
 12. "Daha fazla X ekle", "ekstra X görevi" asks for MORE work than the week already has: focusCourses X,
     and intensityPercent ≈ 130 unless they name an amount.
 13. "Kapasiteyi aşabilirsin", "sığmasa da koy", "sınıra takılma" lets each day go past its usual time:
-    intensityPercent ≈ 150 unless they name an amount; for one named day, that day's dayBudgets percent 150.`;
+    intensityPercent ≈ 150 unless they name an amount; for one named day, that day's dayBudgets percent 150.
+14. "Sınavdan önceki gün yeni konu koyma", "sınav arifesinde yeni konu olmasın" → noNewTopicBeforeExam true.
+    This is not noNewTopics, which stops new topics for the whole week.`;
 
 export interface DirectiveRefs {
   courses: readonly { id: string; label: string; name: string }[];
@@ -211,6 +214,7 @@ export function resolveDirectives(
     dailyMaxMinutes: raw.dailyMaxMinutes === null ? null : clamp(Math.round(raw.dailyMaxMinutes), 15, 960),
     dailyMaxTasks: raw.dailyMaxTasks === null ? null : clamp(Math.round(raw.dailyMaxTasks), 1, 20),
     noNewTopics: raw.noNewTopics,
+    noNewTopicBeforeExam: raw.noNewTopicBeforeExam,
     fill: raw.fill,
     closedWeekdays: weekdays(raw.closedWeekdays),
     dayBudgets: [...dayBudgets.values()].sort((a, b) => a.weekday - b.weekday),
@@ -277,6 +281,7 @@ function overlay(base: PlanDirectives, next: PlanDirectives): PlanDirectives {
     dailyMaxMinutes: next.dailyMaxMinutes ?? base.dailyMaxMinutes,
     dailyMaxTasks: next.dailyMaxTasks ?? base.dailyMaxTasks,
     noNewTopics: base.noNewTopics || next.noNewTopics,
+    noNewTopicBeforeExam: base.noNewTopicBeforeExam || next.noNewTopicBeforeExam,
     fill: next.fill !== 'spread' ? next.fill : base.fill,
     closedWeekdays: unique([...base.closedWeekdays, ...next.closedWeekdays]).sort((a, b) => a - b),
     dayBudgets: [...days.values()].sort((a, b) => a.weekday - b.weekday),
@@ -349,6 +354,7 @@ export function describeDirectives(d: PlanDirectives, refs: DirectiveRefs): stri
     }
   }
   if (d.noNewTopics) lines.push('Yeni konu açılmaz; yarım kalan döngüler ve tekrarlar planlanır.');
+  if (d.noNewTopicBeforeExam) lines.push('Sınavdan önceki gün o dersin yeni konusu planlanmaz.');
   const fill = FILL_LABEL[d.fill];
   if (fill) lines.push(fill);
   if (d.ignoreClassDays) lines.push('Ders günlerine bağlı kalınmaz; işler en uygun boş güne gider.');

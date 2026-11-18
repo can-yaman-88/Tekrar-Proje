@@ -52,40 +52,16 @@ import { readNotes } from '../assistant-chat/tools/notes.ts';
 import { previewPlans } from '../assistant-chat/tools/plan-preview.ts';
 import { runTaskChanges } from '../assistant-chat/tools/task-changes.ts';
 import { runTelemetry } from '../assistant-chat/tools/telemetry.ts';
+import { EMPTY_DIRECTIVES } from '../generate-weekly-plan/directives.ts';
 import { parseCardRef, renderCard } from './render.ts';
-import { capabilitiesOf, type CallDeps, type CallOutcome, type CallPlan, type CallScope, liveUrl } from './run.ts';
+import { capabilitiesOf, type CallOutcome, type CallPlan, type CallScope, liveUrl } from './run.ts';
+import { basePlan, handle, joined, tool, type ToolDef } from './tool-def.ts';
+import { LIBRARY_TOOLS } from './tools-library.ts';
+import { SCHOOL_TOOLS } from './tools-school.ts';
+
+export type { ToolAnnotations, ToolDef } from './tool-def.ts';
 
 const step = AssistantStepSchema.shape;
-
-// ---------------------------------------------------------------------------
-// A tool
-// ---------------------------------------------------------------------------
-export interface ToolAnnotations {
-  title: string;
-  readOnlyHint?: boolean;
-  destructiveHint?: boolean;
-  idempotentHint?: boolean;
-  openWorldHint?: boolean;
-}
-
-export interface ToolDef<A = unknown> {
-  name: string;
-  description: string;
-  input: z.ZodType<A>;
-  annotations: ToolAnnotations;
-  /** Changes the student's plan, tasks, mistake book, notes or files: refused when the connection's writing is off. */
-  writes: boolean;
-  plan(args: A, deps: CallDeps): Promise<CallPlan> | CallPlan;
-  run(scope: CallScope, args: A, plan: CallPlan): Promise<CallOutcome>;
-}
-
-const tool = <S extends z.ZodType>(def: Omit<ToolDef<z.infer<S>>, 'input'> & { input: S }): ToolDef<z.infer<S>> => def as ToolDef<z.infer<S>>;
-
-const handle = (what: string) => z.string().min(2).max(12).describe(what);
-
-function basePlan(shows: string | null, label: string, about = ''): CallPlan {
-  return { shows, label, refs: [], files: [], about, drafts: new Map() };
-}
 
 /** The handles of one kind a call names, resolved now; the unknown ones are said in the answer. */
 function refsOf(handles: ThreadHandles, entries: readonly [ContextRef['kind'], string | null | undefined][]): ContextRef[] {
@@ -98,8 +74,6 @@ function refsOf(handles: ThreadHandles, entries: readonly [ContextRef['kind'], s
   }
   return out;
 }
-
-const joined = (blocks: readonly string[]): string => blocks.join('\n\n').trim();
 
 /** The brief a writer gathered for the outside AI, when the call came without its content. */
 function briefOf(scope: CallScope, toolName: string): CallOutcome | null {
@@ -424,7 +398,8 @@ const changeTasks = tool({
     "Change the student's tasks through Tekrar's check-in engine, with its rules: move (taskReschedules), remove, clear a " +
     'day and spread its work (dayClearances), lighten a crowded day (dayLoads), lift a day\'s limit (capacityWaivers), hold a ' +
     'course, split a task into steps (taskBreakdowns), spread late work (backlogActions), set priorities, and add work the ' +
-    'student names (addWork: a review, concept note, Feynman, quiz, problems, a mixed set). mode "apply" only when the ' +
+    'student names (addWork: a review, concept note, Feynman, quiz, problems, a mixed set). A move takes the whole card; ' +
+    'stepMoves moves one step of a card by itself. mode "apply" only when the ' +
     'student asked for exactly these changes in their message — every applied change can be undone from its card; ' +
     '"propose" when the idea or the choice is yours: a card the student applies with one tap. Write daysAhead from the ' +
     'CALENDAR of get_state.',
@@ -432,14 +407,19 @@ const changeTasks = tool({
     mode: z.enum(['apply', 'propose']).describe('apply: now (undoable). propose: a card the student applies.'),
     label: z.string().min(2).max(120).describe('Short Turkish title for the change set ("Geciken 6 işi 7 güne dağıt").'),
     ...AssistantTaskChangesSchema.partial().shape,
+    stepMoves: z
+      .array(z.object({ taskId: handle('The step (T…) to move.'), dueInDays: z.number().int().describe('Its new day, as daysAhead in the CALENDAR.') }))
+      .max(20)
+      .optional()
+      .describe('One step of a card moved alone ("yalnızca Feynman\'ı cumaya al"): the other steps stay and it remains part of the card.'),
   }),
   annotations: { title: 'Görevleri değiştir', readOnlyHint: false, destructiveHint: true, openWorldHint: false },
   writes: true,
   plan: (args) => basePlan(`${args.mode === 'apply' ? 'Değişiklik' : 'Öneri'}: ${args.label}`, args.label, args.label),
   async run(scope, args) {
-    const { mode, label, ...changes } = args;
+    const { mode, label, stepMoves, ...changes } = args;
     const decided = completeAssistantStep({ ...EMPTY_TASK_CHANGES, ...changes, taskChangeMode: mode, taskChangeLabel: label });
-    const outcome = await runTaskChanges(scope.ctx, decided, `🔌 ${scope.deps.connection.name}`, new Set());
+    const outcome = await runTaskChanges(scope.ctx, decided, `🔌 ${scope.deps.connection.name}`, new Set(), stepMoves ?? []);
     if (outcome.blocks.length === 0) return { text: 'Bir değişiklik verilmedi: listelerden en az birini doldur.', isError: true };
     return {
       text: joined(outcome.blocks),
@@ -494,17 +474,26 @@ const updateMistakeBook = tool({
   },
 });
 
+/** The rule's name in the student's list; asking for it twice keeps one. */
+export const EXAM_EVE_RULE = 'Sınavdan önceki gün o dersin yeni konusu planlanmaz.';
+
 const updateStandingRules = tool({
   name: 'update_standing_rules',
   description:
     'Standing plan rules the weekly planner follows EVERY week ("her hafta cuma hafif olsun"); remove rules (P…). ' +
-    'One-week wishes go in preview_plan\'s request instead.',
-  input: z.object({ add: step.standingDirectives.optional(), remove: step.removeDirectiveIds.optional() }),
+    'One-week wishes go in preview_plan\'s request instead. noNewTopicBeforeExam keeps a course\'s new topics off the day ' +
+    'before its exam in every weekly and daily plan; change_tasks moves are not bound by it, so check those yourself.',
+  input: z.object({
+    add: step.standingDirectives.optional(),
+    remove: step.removeDirectiveIds.optional(),
+    noNewTopicBeforeExam: z.boolean().optional().describe('true: keep this rule (no model is asked). To drop it, remove its P… handle.'),
+  }),
   annotations: { title: 'Kalıcı plan kuralları', readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   writes: true,
   plan: () => basePlan('Kalıcı plan kuralları', 'Kalıcı plan kuralları güncellendi'),
   async run(scope, args) {
-    const blocks = await manageDirectives(scope.ctx, args.add ?? [], args.remove ?? []);
+    const ready = args.noNewTopicBeforeExam ? [{ label: EXAM_EVE_RULE, directives: { ...EMPTY_DIRECTIVES, noNewTopicBeforeExam: true } }] : [];
+    const blocks = await manageDirectives(scope.ctx, args.add ?? [], args.remove ?? [], ready);
     if (blocks.length === 0) return { text: 'Eklenecek ya da silinecek bir kural verilmedi.', isError: true };
     return { text: joined(blocks), summary: 'Kalıcı plan kuralları güncellendi.' };
   },
@@ -1035,6 +1024,8 @@ export const TOOLS: readonly ToolDef[] = [
   saveDocument,
   createNote,
   postMessage,
+  ...LIBRARY_TOOLS,
+  ...SCHOOL_TOOLS,
 ] as ToolDef[];
 
 export const toolByName = (name: string): ToolDef | undefined => TOOLS.find((def) => def.name === name);

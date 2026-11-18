@@ -425,6 +425,8 @@ export const CheckinProposalSchema = AssistantTaskChangesSchema.extend({
       keepExisting: z.boolean().default(false),
     }),
   ),
+  // One step of a card moved by itself; only outside AIs ask for it so far.
+  stepMoves: z.array(z.object({ taskId: z.string(), dueInDays: z.number().int() })).optional(),
 });
 export type CheckinProposal = z.infer<typeof CheckinProposalSchema>;
 

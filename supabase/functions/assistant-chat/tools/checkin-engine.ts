@@ -61,6 +61,8 @@ export interface PlannerAsk {
   mixedSetRequests: MixedSetRequest[];
   /** Exam sprints asked for in add mode. */
   addOnlySprintExamIds: string[];
+  /** Single steps moved without their card: no check-in reader has them either. */
+  stepMoves: NonNullable<CheckinProposal['stepMoves']>;
 }
 
 const EXTRA_PROBLEMS = 10;
@@ -78,7 +80,7 @@ export function plannerAskFor(
   summary: string,
   topics: readonly Pick<CandidateTopic, 'id' | 'title'>[] = [],
 ): PlannerAsk {
-  const { addWork, examPlans, ...operations } = changes;
+  const { addWork, examPlans, stepMoves = [], ...operations } = changes;
   const studySteps: CheckinExtraction['studySteps'] = [];
   const plannedWork: CheckinExtraction['plannedWork'] = [];
   const mixedSetRequests: MixedSetRequest[] = [];
@@ -125,6 +127,7 @@ export function plannerAskFor(
     },
     mixedSetRequests,
     addOnlySprintExamIds: examPlans.filter((plan) => plan.keepExisting).map((plan) => plan.examId),
+    stepMoves,
   };
 }
 
@@ -221,6 +224,7 @@ async function planFor(
     commandState,
     mixedSetRequests: ask.mixedSetRequests,
     addOnlySprintExamIds: ask.addOnlySprintExamIds,
+    stepMoves: ask.stepMoves,
   });
   const lines = describePlan({ plan, logDate: reportDate, ...context, tasks });
   return { plan, lines, context, tasks };
