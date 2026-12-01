@@ -11,6 +11,10 @@
 //   · The MAS functions (mas-gmail-radar, mas-manage) may read study tables
 //     to show the day's load — every such query starts with a select — and
 //     call no RPC but their own Gmail ones. They never import study code.
+//   · The MCP server holds both sides: its MAS tools (mcp-server/mas/) are
+//     held to the MAS functions' rules — study tables only selected, only
+//     MAS's own RPCs (and write_note_body for a project's notes), no study
+//     code imported — and the rest of mcp-server to the study side's.
 //
 // Row level security cannot draw this line (it is the same student on both
 // sides), so the build does: a write across the wall fails this test.
@@ -18,7 +22,9 @@ import { assertEquals } from 'jsr:@std/assert@1';
 
 const FUNCTIONS = new URL('../', import.meta.url);
 const STUDY_FUNCTIONS = ['daily-checkin', 'generate-weekly-plan', 'assistant-chat', 'lms-sync', 'note-coach', 'mcp-server'];
-const MAS_FUNCTIONS = ['mas-gmail-radar', 'mas-manage'];
+const MAS_FUNCTIONS = ['mas-gmail-radar', 'mas-manage', 'mcp-server/mas'];
+/** Folders inside a study function that belong to the MAS side. */
+const MAS_INSIDE_STUDY = ['mcp-server/mas/'];
 const STUDY_TABLES = ['tasks', 'courses', 'topics', 'exams', 'topic_mistakes', 'exam_topics', 'daily_logs', 'task_sessions'];
 const MAS_RPCS = [
   'convert_radar_to_mas_task',
@@ -31,6 +37,9 @@ const MAS_RPCS = [
   'distribute_milestone_to_tasks',
   'freeze_mas_project',
   'thaw_mas_project',
+  'ensure_mas_routine_tasks',
+  'close_mas_day',
+  'reopen_mas_day',
 ];
 /** A library file's or a note's place in a MAS project: the study side never looks for it. */
 const MAS_FILE_COLUMNS = /\bmas_(project|page)_id\b/;
@@ -38,6 +47,8 @@ const MAS_FILE_COLUMNS = /\bmas_(project|page)_id\b/;
 const KEEP_MAS_OUT = /\.is\(\s*['"`]mas_project_id['"`]\s*,\s*null\s*\)/g;
 /** The only RPCs a MAS function may call itself. */
 const MAS_FUNCTION_RPCS = new Set(['read_gmail_credentials', 'set_gmail_credentials']);
+/** The MCP server's MAS tools act for the student: MAS's own RPCs, and the one that keeps a note's versions. */
+const MCP_MAS_RPCS = new Set([...MAS_RPCS.filter((rpc) => !/gmail/.test(rpc)), 'write_note_body']);
 
 async function sources(dir: URL): Promise<{ path: string; text: string }[]> {
   const out: { path: string; text: string }[] = [];
@@ -69,9 +80,10 @@ Deno.test('cam duvar: akademik fonksiyonlar MAS tablolarını ve RPC\'lerini ken
   const offences: string[] = [];
   for (const fn of STUDY_FUNCTIONS) {
     for (const file of await sources(new URL(`${fn}/`, FUNCTIONS))) {
+      if (MAS_INSIDE_STUDY.some((folder) => file.path.startsWith(folder))) continue;
       for (const call of fromCalls(file.text)) if (call.table.startsWith('mas_')) offences.push(`${file.path}: from('${call.table}')`);
       for (const rpc of rpcNames(file.text)) if (MAS_RPCS.includes(rpc)) offences.push(`${file.path}: rpc('${rpc}')`);
-      if (/from\s+['"]\.\.\/mas-/.test(file.text)) offences.push(`${file.path}: imports a MAS function`);
+      if (/from\s+['"](\.\.\/)+mas-/.test(file.text)) offences.push(`${file.path}: imports a MAS function`);
       if (MAS_FILE_COLUMNS.test(file.text.replace(KEEP_MAS_OUT, ''))) offences.push(`${file.path}: names a project file's or note's MAS place`);
     }
   }
@@ -99,13 +111,24 @@ Deno.test('cam duvar: MAS fonksiyonları akademik tablolara yazamaz, akademik RP
           offences.push(`${file.path}: writes ${call.table}`);
         }
       }
-      for (const rpc of rpcNames(file.text)) if (!MAS_FUNCTION_RPCS.has(rpc)) offences.push(`${file.path}: rpc('${rpc}')`);
-      if (/from\s+['"]\.\.\/(daily-checkin|generate-weekly-plan|assistant-chat|lms-sync)\//.test(file.text)) {
+      const allowed = fn === 'mcp-server/mas' ? MCP_MAS_RPCS : MAS_FUNCTION_RPCS;
+      for (const rpc of rpcNames(file.text)) if (!allowed.has(rpc)) offences.push(`${file.path}: rpc('${rpc}')`);
+      if (/from\s+['"](\.\.\/)+(daily-checkin|generate-weekly-plan|assistant-chat|lms-sync|note-coach)\//.test(file.text)) {
         offences.push(`${file.path}: imports study code`);
       }
     }
   }
   assertEquals(offences, []);
+});
+
+Deno.test('cam duvar: MCP sunucusunun MAS araçları MAS tarafında durur', async () => {
+  const files = await sources(new URL('mcp-server/mas/', FUNCTIONS));
+  assertEquals(files.length > 0, true);
+  // They do reach MAS (the student asked for it) …
+  assertEquals(files.some((file) => fromCalls(file.text).some((call) => call.table.startsWith('mas_'))), true);
+  // … and the study side of the server only through them: no other mcp-server file names a MAS table.
+  const outside = (await sources(new URL('mcp-server/', FUNCTIONS))).filter((file) => !file.path.startsWith('mcp-server/mas/'));
+  assertEquals(outside.flatMap((file) => fromCalls(file.text).filter((call) => call.table.startsWith('mas_')).map((call) => `${file.path}: ${call.table}`)), []);
 });
 
 Deno.test('cam duvar denetçisi gerçekten yakalar', () => {

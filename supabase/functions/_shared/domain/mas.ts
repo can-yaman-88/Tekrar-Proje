@@ -10,6 +10,7 @@ import {
   MAS_TITLE_MAX,
   RADAR_SUMMARY_MAX,
   type MasAssistDraft,
+  type MasLinkKind,
   type MasProposal,
   type MasScratchDraft,
   type MasScratchTask,
@@ -384,3 +385,49 @@ export function cleanScratchDraft(
   }
   return out;
 }
+
+// ---------------------------------------------------------------------------
+// A project's quick links: what an address is, and how it is shown.
+// ---------------------------------------------------------------------------
+
+/** What an address most likely is: GitHub is a repo, Figma a design… */
+export function guessLinkKind(url: string): MasLinkKind {
+  let host = '';
+  try {
+    host = new URL(url).hostname.toLowerCase();
+  } catch {
+    return 'other';
+  }
+  if (/(^|\.)(github\.com|gitlab\.com|bitbucket\.org|codeberg\.org)$/.test(host)) return 'repo';
+  if (/(^|\.)(figma\.com|canva\.com|excalidraw\.com|miro\.com|penpot\.app)$/.test(host)) return 'design';
+  if (/(^|\.)(notion\.so|notion\.site|docs\.google\.com|readthedocs\.io|gitbook\.io)$/.test(host) || host.startsWith('docs.')) return 'docs';
+  if (/(^|\.)(vercel\.app|netlify\.app|pages\.dev|github\.io|onrender\.com|fly\.dev)$/.test(host)) return 'live';
+  return 'other';
+}
+
+/** "github.com/can/tekrar" → a label the shelf can show. */
+export function linkLabelOf(url: string): string {
+  try {
+    const parsed = new URL(url);
+    const path = parsed.pathname.replace(/\/+$/, '');
+    return `${parsed.hostname.replace(/^www\./, '')}${path && path !== '/' ? path : ''}`.slice(0, 60);
+  } catch {
+    return url.slice(0, 60);
+  }
+}
+
+/** The address as typed, made one the browser can open ("github.com/x" → "https://github.com/x"); null when it is not one. */
+export function normaliseLinkUrl(input: string): string | null {
+  const trimmed = input.trim();
+  if (!trimmed || /\s/.test(trimmed)) return null;
+  const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(trimmed) ? trimmed : `https://${trimmed}`;
+  try {
+    const parsed = new URL(withScheme);
+    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
+    if (!parsed.hostname.includes('.')) return null;
+    return parsed.toString();
+  } catch {
+    return null;
+  }
+}
+

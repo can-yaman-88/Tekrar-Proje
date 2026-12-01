@@ -68,6 +68,7 @@ export function useMasTaskForm({
         ...emptyMasTaskForm(today, current.projectId, { milestoneId: current.milestoneId, pageId: current.pageId }),
         scheduledDate: current.scheduledDate,
         minutes: current.minutes,
+        startTime: '',
       }));
     }
     onDone?.();
@@ -80,7 +81,14 @@ export function useMasTaskForm({
     onDone?.();
   }, [onDone, remove, task]);
 
-  return { form, error, today, patch, setProject, setMilestone, setConsumes, setPage, submit, deleteTask, isEditing: task !== null };
+  /** A routine's day is skipped, not deleted: deleted, the routine would write it again. */
+  const skipTask = useCallback(() => {
+    if (!task) return;
+    update.mutate({ id: task.id, changes: { status: 'skipped' } }, { onError });
+    onDone?.();
+  }, [onDone, task, update]);
+
+  return { form, error, today, patch, setProject, setMilestone, setConsumes, setPage, submit, deleteTask, skipTask, isEditing: task !== null };
 }
 
 export type MasTaskFormController = ReturnType<typeof useMasTaskForm>;

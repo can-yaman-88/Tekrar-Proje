@@ -146,6 +146,12 @@ export const router = createBrowserRouter([
                     lazy: lazyPage(() => import('@pages/projects'), 'ProjectsPage'),
                   },
                   {
+                    // Günüm: Projeler as a day planner (before /projects/:projectId).
+                    path: paths.projectsDay,
+                    handle: titled('Günüm'),
+                    lazy: lazyPage(() => import('@pages/day-planner'), 'DayPlannerPage'),
+                  },
+                  {
                     path: routePatterns.project,
                     handle: titled('Proje'),
                     lazy: lazyPage(() => import('@pages/project-detail'), 'ProjectDetailPage'),

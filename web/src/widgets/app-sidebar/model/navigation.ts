@@ -2,6 +2,7 @@ import { paths } from '@shared/config';
 import {
   BarChart3,
   BookOpen,
+  CalendarCheck,
   CalendarDays,
   FileQuestion,
   FolderKanban,
@@ -28,6 +29,8 @@ export interface NavItem {
   icon: LucideIcon;
   /** Active only on this exact path, not below it. */
   end?: boolean;
+  /** Paths below it that belong to another link (Projeler › Günüm). */
+  except?: readonly string[];
 }
 
 export interface NavSection {
@@ -59,7 +62,8 @@ export const MAIN_NAV: readonly NavSection[] = [
     title: 'MAS',
     items: [
       { to: paths.mas, label: 'MAS kokpiti', icon: Rocket },
-      { to: paths.projects, label: 'Projeler', icon: FolderKanban },
+      { to: paths.projectsDay, label: 'Günüm', icon: CalendarCheck },
+      { to: paths.projects, label: 'Projeler', icon: FolderKanban, except: [paths.projectsDay] },
       { to: paths.radar, label: 'Radar', icon: SatelliteDish },
     ],
   },

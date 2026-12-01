@@ -1,8 +1,25 @@
 import type { IsoDate } from '@contracts/enums.contract';
+import { checklistProgress, timeRangeLabel } from '@domain/mas-day';
 import { cn } from '@shared/lib/cn';
 import { addDays, formatDayShort, formatMinutes, formatShortDate } from '@shared/lib/date';
 import { Menu, MenuItem, MenuLabel, MenuSeparator } from '@shared/ui';
-import { CalendarArrowUp, CalendarDays, Check, FileText, Inbox, Mail, MoreHorizontal, Pencil, SkipForward, Target, Undo2, Zap } from 'lucide-react';
+import {
+  CalendarArrowUp,
+  CalendarDays,
+  Check,
+  Clock,
+  FileText,
+  Inbox,
+  ListChecks,
+  Mail,
+  MoreHorizontal,
+  Pencil,
+  Repeat,
+  SkipForward,
+  Target,
+  Undo2,
+  Zap,
+} from 'lucide-react';
 import type { ReactNode } from 'react';
 import type { MasProject, MasTask } from '../domain/mas';
 import { projectInk } from './projectInk';
@@ -29,7 +46,11 @@ export interface MasTaskRowProps {
   measuredMinutes?: number | null;
   /** The stopwatch's button (features/mas-timer), beside the minutes. */
   timer?: ReactNode;
+  /** Günüm shows the time of day first; other lists show it among the details. */
+  showTime?: boolean;
 }
+
+const PRIORITY_MARK = ['', '!', '!!', '!!!'] as const;
 
 /** One MAS task (G1… to the assistant): tick, open, move, skip — and, given the button, time it. */
 export function MasTaskRow({
@@ -47,7 +68,9 @@ export function MasTaskRow({
   showProject = true,
   measuredMinutes = null,
   timer = null,
+  showTime = true,
 }: MasTaskRowProps) {
+  const steps = checklistProgress(task.checklist ?? []);
   const done = task.status === 'done';
   const skipped = task.status === 'skipped';
   const tomorrow = addDays(today, 1);
@@ -69,8 +92,34 @@ export function MasTaskRow({
         {done ? <Check className="size-3.5" aria-hidden /> : null}
       </button>
       <button type="button" onClick={() => onEdit(task)} className="min-w-0 flex-1 text-left">
-        <span className={cn('block truncate text-sm text-fg', (done || skipped) && 'line-through decoration-fg-subtle')}>{task.title}</span>
+        <span className={cn('flex items-center gap-1.5 truncate text-sm text-fg', (done || skipped) && 'line-through decoration-fg-subtle')}>
+          {task.priority > 0 ? (
+            <span
+              className={cn('shrink-0 font-mono text-xs font-bold', task.priority === 3 ? 'text-danger' : task.priority === 2 ? 'text-warning' : 'text-fg-muted')}
+              aria-label={`öncelik ${task.priority}`}
+            >
+              {PRIORITY_MARK[task.priority]}
+            </span>
+          ) : null}
+          <span className="truncate">{task.title}</span>
+        </span>
         <span className="flex flex-wrap items-center gap-x-2 text-xs text-fg-muted">
+          {showTime && task.startTime ? (
+            <span className="inline-flex items-center gap-1 font-mono text-primary tabular-nums">
+              <Clock className="size-3" aria-hidden />
+              {timeRangeLabel(task.startTime, task.estimatedMinutes)}
+            </span>
+          ) : null}
+          {task.routineId ? (
+            <span className="inline-flex items-center gap-1" title="Rutinden">
+              <Repeat className="size-3" aria-hidden /> rutin
+            </span>
+          ) : null}
+          {steps.total > 0 ? (
+            <span className={cn('inline-flex items-center gap-1 tabular-nums', steps.done === steps.total && 'text-primary')}>
+              <ListChecks className="size-3" aria-hidden /> {steps.done}/{steps.total}
+            </span>
+          ) : null}
           {project && showProject ? (
             <span className="inline-flex items-center gap-1">
               <span className="size-1.5 rounded-full" style={{ backgroundColor: projectInk(project.color) }} aria-hidden />

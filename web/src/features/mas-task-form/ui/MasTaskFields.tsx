@@ -1,8 +1,8 @@
-import type { MasProject, MasProjectPage } from '@entities/mas';
+import type { MasProjectPage } from '@entities/mas';
 import { cn } from '@shared/lib/cn';
 import { formatMinutes } from '@shared/lib/date';
 import { Switch } from '@shared/ui';
-import { Zap } from 'lucide-react';
+import { Clock, Zap } from 'lucide-react';
 import { useId } from 'react';
 import { dateOfChoice, dayChoiceOf, type DayChoice, MINUTE_CHOICES, type MilestoneOption } from '../domain/mas-task-form';
 import type { MasTaskFormController } from '../model/useMasTaskForm';
@@ -10,37 +10,13 @@ import type { MasTaskFormController } from '../model/useMasTaskForm';
 const inputClass =
   'h-9 rounded-lg border border-border bg-surface px-2.5 text-sm text-fg shadow-soft transition-colors hover:border-border-strong focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary-muted focus-visible:outline-none';
 
+export { ChecklistEditor, PriorityChoices, ProjectSelect } from '@entities/mas';
+
 const chip = (selected: boolean) =>
   cn(
     'h-8 rounded-full border px-3 text-[13px] font-medium transition-colors',
     selected ? 'border-primary bg-primary-muted text-primary neon-ring' : 'border-border text-fg-muted hover:border-border-strong hover:text-fg',
   );
-
-/** Which project, or none: an everyday job. */
-export function ProjectSelect({
-  projects,
-  value,
-  onChange,
-  className,
-}: {
-  projects: readonly MasProject[];
-  value: string | null;
-  onChange: (projectId: string | null) => void;
-  className?: string;
-}) {
-  return (
-    <select aria-label="Proje" value={value ?? ''} onChange={(event) => onChange(event.target.value || null)} className={cn(inputClass, className)}>
-      <option value="">Günlük iş (proje yok)</option>
-      {projects
-        .filter((project) => project.status !== 'completed' || project.id === value)
-        .map((project) => (
-          <option key={project.id} value={project.id}>
-            {project.title}
-          </option>
-        ))}
-    </select>
-  );
-}
 
 /** Which page of the project the task belongs to, or none. */
 export function PageSelect({
@@ -183,3 +159,30 @@ export function CapacitySwitch({ controller, compact = false }: { controller: Ma
     </div>
   );
 }
+
+/** Günüm: the time of day the task is planned for, or none ("saatsiz"). */
+export function TimeField({ controller }: { controller: MasTaskFormController }) {
+  const { form, patch } = controller;
+  const disabled = form.scheduledDate === null;
+  return (
+    <div className="flex flex-wrap items-center gap-1.5">
+      <Clock className="size-4 text-fg-subtle" aria-hidden />
+      <input
+        type="time"
+        aria-label="Saat"
+        step={300}
+        value={form.startTime}
+        disabled={disabled}
+        onChange={(event) => patch({ startTime: event.target.value })}
+        className={cn(inputClass, 'h-8 w-28 tabular-nums', form.startTime && 'border-primary text-primary', disabled && 'opacity-50')}
+      />
+      {form.startTime ? (
+        <button type="button" className={chip(false)} onClick={() => patch({ startTime: '' })}>
+          Saatsiz
+        </button>
+      ) : null}
+      {disabled ? <span className="text-xs text-fg-subtle">Saat için önce bir gün seç.</span> : null}
+    </div>
+  );
+}
+

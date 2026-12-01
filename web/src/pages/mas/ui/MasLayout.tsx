@@ -1,4 +1,4 @@
-import { masGoalsReady, masTablesReady, useMasGoals, useMasProjects, type MasProject, type MasTask } from '@entities/mas';
+import { masGoalsReady, masTablesReady, useEnsureMasRoutines, useMasGoals, useMasProjects, type MasProject, type MasTask } from '@entities/mas';
 import { MasProjectDialog } from '@features/mas-project-editor';
 import { MasTaskDialog, type MasTaskDefaults } from '@features/mas-task-form';
 import { paths } from '@shared/config';
@@ -28,6 +28,8 @@ const TABS: { to: string; end: boolean; icon: LucideIcon; label: string; short: 
  */
 export function MasLayout() {
   const today = useToday();
+  // Routines write their days, so the cockpit's lists hold them too.
+  useEnsureMasRoutines();
   const projects = useMasProjects();
   const months = goalMonths(today);
   const goals = useMasGoals(months.from, months.to);

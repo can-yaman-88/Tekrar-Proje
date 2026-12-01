@@ -34,6 +34,11 @@ const study = (id: string, over: Partial<Task> = {}): Task => ({
 const mas = (id: string, over: Partial<MasTask> = {}): MasTask => ({
   id,
   pageId: null,
+  startTime: null,
+  priority: 0,
+  checklist: [],
+  routineId: null,
+  routineDate: null,
   projectId: 'p1',
   title: id,
   note: null,

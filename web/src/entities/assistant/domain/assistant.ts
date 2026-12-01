@@ -400,6 +400,8 @@ export const INVALIDATION_ROOTS: Record<AssistantInvalidation, readonly string[]
   threads: ['assistant'],
   cards: ['cards'],
   'past-exams': ['past-exams'],
+  // A MAS change moves the study budget too (MAS deep work comes off a day).
+  mas: ['mas', 'profile'],
 };
 
 /** "12 sn", "1 dk 5 sn": how long a tool ran. */

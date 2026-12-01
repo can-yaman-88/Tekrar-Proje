@@ -1,6 +1,7 @@
 import type { IsoDate } from '@contracts/enums.contract';
-import { MAS_DEFAULT_MINUTES, MAS_TITLE_MAX } from '@contracts/mas.contract';
+import { MAS_DEFAULT_MINUTES, MAS_TITLE_MAX, type MasChecklistItem, type MasPriority } from '@contracts/mas.contract';
 import { clampMasMinutes, defaultConsumesCapacity } from '@domain/mas';
+import { timeOfDay } from '@domain/mas-day';
 import type { MasTask, MasTaskChanges, NewMasTask } from '@entities/mas';
 import { addDays } from '@shared/lib/date';
 
@@ -19,6 +20,10 @@ export interface MasTaskForm {
   milestoneId: string | null;
   /** A page of its project, or none. */
   pageId: string | null;
+  /** Günüm: the time of day ("HH:MM", or as typed), only with a day. */
+  startTime: string;
+  priority: MasPriority;
+  checklist: MasChecklistItem[];
 }
 
 /** A weekly milestone a task can serve, as the picker shows it. */
@@ -44,6 +49,8 @@ export interface MasTaskDefaults {
   milestoneId?: string | null;
   projectId?: string | null;
   pageId?: string | null;
+  /** A slot picked on the day's timeline. */
+  startTime?: string | null;
 }
 
 export const MINUTE_CHOICES = [15, 30, 45, 60, 90, 120, 180] as const;
@@ -62,6 +69,9 @@ export function emptyMasTaskForm(today: IsoDate, projectId: string | null = null
     capacityTouched: false,
     milestoneId: defaults.milestoneId ?? null,
     pageId: defaults.pageId ?? null,
+    startTime: defaults.startTime ?? '',
+    priority: 0,
+    checklist: [],
   };
 }
 
@@ -77,6 +87,9 @@ export function formFromTask(task: MasTask): MasTaskForm {
     capacityTouched: true,
     milestoneId: task.milestoneId,
     pageId: task.pageId,
+    startTime: task.startTime ?? '',
+    priority: task.priority,
+    checklist: task.checklist,
   };
 }
 
@@ -109,6 +122,8 @@ export function validateMasTaskForm(form: MasTaskForm): string | null {
   if (!title) return 'Göreve bir ad ver.';
   if (title.length > MAS_TITLE_MAX) return `Ad en çok ${MAS_TITLE_MAX} karakter olabilir.`;
   if (form.dueDate && form.scheduledDate && form.dueDate < form.scheduledDate) return 'Son gün, planlanan günden önce olamaz.';
+  if (form.startTime.trim() && timeOfDay(form.startTime) === null) return 'Saat "09:30" gibi yazılmalı.';
+  if (form.startTime.trim() && form.scheduledDate === null) return 'Saat vermek için önce bir gün seç.';
   return null;
 }
 
@@ -124,6 +139,9 @@ export function toNewMasTask(form: MasTaskForm, id: string): NewMasTask {
     consumesCapacity: form.consumesCapacity,
     milestoneId: form.milestoneId,
     pageId: form.pageId,
+    startTime: form.scheduledDate ? timeOfDay(form.startTime) : null,
+    priority: form.priority,
+    checklist: form.checklist.filter((item) => item.text.trim()).map((item) => ({ ...item, text: item.text.trim() })),
   };
 }
 

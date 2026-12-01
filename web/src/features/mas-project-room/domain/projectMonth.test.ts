@@ -35,6 +35,11 @@ const goal = (id: string, monthDate: string, over: Partial<MasGoal> = {}): MasGo
 const task = (id: string, over: Partial<MasTask> = {}): MasTask => ({
   id,
   pageId: null,
+  startTime: null,
+  priority: 0,
+  checklist: [],
+  routineId: null,
+  routineDate: null,
   projectId: 'okuma',
   title: id,
   note: null,

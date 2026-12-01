@@ -1,5 +1,7 @@
 import type { IsoDate } from '@contracts/enums.contract';
 import type {
+  MasChecklistItem,
+  MasPriority,
   MasGoalStatus,
   MasLinkKind,
   MasMilestoneStatus,
@@ -91,7 +93,55 @@ export interface MasTask {
   milestoneId: string | null;
   /** The project page it belongs to. */
   pageId: string | null;
+  /** Günüm: the time of day it is planned for ("HH:MM"), only with a day. */
+  startTime: string | null;
+  priority: MasPriority;
+  /** Small steps of the task. */
+  checklist: MasChecklistItem[];
+  /** The routine that wrote it, and the routine's day it is for. */
+  routineId: string | null;
+  routineDate: IsoDate | null;
   createdAt: string;
+}
+
+/** Günüm: recurring work, written as one MAS task on each day it comes on (R… to an outside AI). */
+export interface MasRoutine {
+  id: string;
+  projectId: string | null;
+  title: string;
+  note: string | null;
+  /** ISO weekdays, 1 Monday … 7 Sunday. */
+  weekdays: number[];
+  startTime: string | null;
+  estimatedMinutes: number;
+  consumesCapacity: boolean;
+  priority: MasPriority;
+  checklist: MasChecklistItem[];
+  startsOn: IsoDate;
+  endsOn: IsoDate | null;
+  active: boolean;
+  createdAt: string;
+}
+
+export type NewMasRoutine = Omit<MasRoutine, 'createdAt' | 'active'> & { active?: boolean };
+export type MasRoutineChanges = Partial<Omit<MasRoutine, 'id' | 'createdAt'>>;
+
+/** Günüm: a day's intention, evening note and energy; closed once "Günü kapat" was pressed. */
+export interface MasDayPlan {
+  day: IsoDate;
+  intention: string | null;
+  reflection: string | null;
+  energy: number | null;
+  closedAt: string | null;
+}
+
+export type MasDayPlanChanges = Partial<Pick<MasDayPlan, 'intention' | 'reflection' | 'energy'>>;
+
+/** What "Günü kapat" did: tasks moved on, routine tasks skipped. */
+export interface ClosedDay {
+  moved: number;
+  skipped: number;
+  to: IsoDate | null;
 }
 
 /** A month's aim (M1, M2… to the model) of a project, cut into four weekly milestones. */
@@ -183,6 +233,9 @@ export interface NewMasTask {
   milestoneId: string | null;
   /** A page of the project; the task then belongs to the page's project. */
   pageId?: string | null;
+  startTime?: string | null;
+  priority?: MasPriority;
+  checklist?: MasChecklistItem[];
 }
 
 export type MasTaskChanges = Partial<Omit<NewMasTask, 'id'>> & { status?: MasTaskStatus };
@@ -240,46 +293,7 @@ export const LINK_KIND_LABEL: Record<MasLinkKind, string> = {
   other: 'Bağlantı',
 };
 
-/** What an address most likely is: GitHub is a repo, Figma a design… */
-export function guessLinkKind(url: string): MasLinkKind {
-  let host = '';
-  try {
-    host = new URL(url).hostname.toLowerCase();
-  } catch {
-    return 'other';
-  }
-  if (/(^|\.)(github\.com|gitlab\.com|bitbucket\.org|codeberg\.org)$/.test(host)) return 'repo';
-  if (/(^|\.)(figma\.com|canva\.com|excalidraw\.com|miro\.com|penpot\.app)$/.test(host)) return 'design';
-  if (/(^|\.)(notion\.so|notion\.site|docs\.google\.com|readthedocs\.io|gitbook\.io)$/.test(host) || host.startsWith('docs.')) return 'docs';
-  if (/(^|\.)(vercel\.app|netlify\.app|pages\.dev|github\.io|onrender\.com|fly\.dev)$/.test(host)) return 'live';
-  return 'other';
-}
-
-/** "github.com/can/tekrar" → a label the shelf can show. */
-export function linkLabelOf(url: string): string {
-  try {
-    const parsed = new URL(url);
-    const path = parsed.pathname.replace(/\/+$/, '');
-    return `${parsed.hostname.replace(/^www\./, '')}${path && path !== '/' ? path : ''}`.slice(0, 60);
-  } catch {
-    return url.slice(0, 60);
-  }
-}
-
-/** The address as typed, made one the browser can open ("github.com/x" → "https://github.com/x"); null when it is not one. */
-export function normaliseLinkUrl(input: string): string | null {
-  const trimmed = input.trim();
-  if (!trimmed || /\s/.test(trimmed)) return null;
-  const withScheme = /^[a-z][a-z0-9+.-]*:/i.test(trimmed) ? trimmed : `https://${trimmed}`;
-  try {
-    const parsed = new URL(withScheme);
-    if (parsed.protocol !== 'http:' && parsed.protocol !== 'https:') return null;
-    if (!parsed.hostname.includes('.')) return null;
-    return parsed.toString();
-  } catch {
-    return null;
-  }
-}
+export { guessLinkKind, linkLabelOf, normaliseLinkUrl } from '@domain/mas';
 
 export const GOAL_STATUS_LABEL: Record<MasGoalStatus, string> = {
   active: 'Aktif',

@@ -1,9 +1,11 @@
 import { cn } from '@shared/lib/cn';
-import { NavLink } from 'react-router';
+import { NavLink, useLocation } from 'react-router';
 import type { NavItem } from '../model/navigation';
 
 export function SidebarLink({ item, collapsed, onNavigate }: { item: NavItem; collapsed: boolean; onNavigate?: () => void }) {
   const Icon = item.icon;
+  const { pathname } = useLocation();
+  const elsewhere = item.except?.some((path) => pathname === path || pathname.startsWith(`${path}/`)) ?? false;
   return (
     <NavLink
       to={item.to}
@@ -14,7 +16,7 @@ export function SidebarLink({ item, collapsed, onNavigate }: { item: NavItem; co
         cn(
           'group flex h-9 items-center gap-3 rounded-lg px-2.5 text-sm transition-colors',
           collapsed && 'justify-center px-0',
-          isActive
+          isActive && !elsewhere
             ? 'bg-primary-muted font-medium text-primary shadow-[inset_3px_0_0_var(--primary)]'
             : 'text-fg-muted hover:bg-surface-hover hover:text-fg',
         )

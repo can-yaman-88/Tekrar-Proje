@@ -1,10 +1,9 @@
 import { MasProjectDialog } from '@features/mas-project-editor';
-import { paths } from '@shared/config';
 import { describeError } from '@shared/lib/errors';
 import { Button, Callout, EmptyState, ErrorState, Skeleton } from '@shared/ui';
-import { CheckCircle2, FolderKanban, Plus, Rocket, Snowflake, Zap } from 'lucide-react';
+import { ProjectsNav } from '@widgets/projects-nav';
+import { CheckCircle2, FolderKanban, Plus, Snowflake, Zap } from 'lucide-react';
 import { type ReactNode, useState } from 'react';
-import { Link } from 'react-router';
 import type { ProjectCard } from '../model/projects';
 import { useProjectsPage } from '../model/useProjectsPage';
 import { ProjectCardView } from './ProjectCardView';
@@ -28,18 +27,12 @@ export function ProjectsPage() {
           </h1>
           <p className="text-sm text-fg-muted">Her projenin kendi hafızası: nerede kaldın, bu ayın hedefi, sayfaları, bağlantıları ve havuzu.</p>
         </div>
-        <div className="flex flex-wrap gap-2">
-          <Link
-            to={paths.mas}
-            className="inline-flex h-10 items-center gap-2 rounded-xl border border-border px-3 text-sm text-fg-muted hover:border-primary hover:text-primary"
-          >
-            <Rocket className="size-4" aria-hidden /> MAS kokpiti
-          </Link>
-          <Button icon={Plus} onClick={vm.newProject}>
-            Yeni proje
-          </Button>
-        </div>
+        <Button icon={Plus} onClick={vm.newProject}>
+          Yeni proje
+        </Button>
       </header>
+
+      <ProjectsNav />
 
       {vm.workshopMissing ? (
         <Callout tone="warning" title="Veritabanı güncellemesi gerekiyor">

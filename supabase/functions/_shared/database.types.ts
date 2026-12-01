@@ -2114,6 +2114,50 @@ export type Database = {
           },
         ]
       }
+      mas_day_plans: {
+        Row: {
+          carried: Json
+          closed_at: string | null
+          created_at: string
+          day: string
+          energy: number | null
+          intention: string | null
+          reflection: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          carried?: Json
+          closed_at?: string | null
+          created_at?: string
+          day: string
+          energy?: number | null
+          intention?: string | null
+          reflection?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          carried?: Json
+          closed_at?: string | null
+          created_at?: string
+          day?: string
+          energy?: number | null
+          intention?: string | null
+          reflection?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mas_day_plans_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mas_gmail_links: {
         Row: {
           client_hint: string | null
@@ -2439,8 +2483,81 @@ export type Database = {
           },
         ]
       }
+      mas_routines: {
+        Row: {
+          active: boolean
+          checklist: Json
+          consumes_capacity: boolean
+          created_at: string
+          ends_on: string | null
+          estimated_minutes: number
+          id: string
+          note: string | null
+          priority: number
+          project_id: string | null
+          start_time: string | null
+          starts_on: string
+          title: string
+          updated_at: string
+          user_id: string
+          weekdays: number[]
+        }
+        Insert: {
+          active?: boolean
+          checklist?: Json
+          consumes_capacity: boolean
+          created_at?: string
+          ends_on?: string | null
+          estimated_minutes?: number
+          id?: string
+          note?: string | null
+          priority?: number
+          project_id?: string | null
+          start_time?: string | null
+          starts_on: string
+          title: string
+          updated_at?: string
+          user_id: string
+          weekdays: number[]
+        }
+        Update: {
+          active?: boolean
+          checklist?: Json
+          consumes_capacity?: boolean
+          created_at?: string
+          ends_on?: string | null
+          estimated_minutes?: number
+          id?: string
+          note?: string | null
+          priority?: number
+          project_id?: string | null
+          start_time?: string | null
+          starts_on?: string
+          title?: string
+          updated_at?: string
+          user_id?: string
+          weekdays?: number[]
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mas_routines_project_fk"
+            columns: ["project_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "mas_projects"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "mas_routines_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mas_tasks: {
         Row: {
+          checklist: Json
           completed_at: string | null
           consumes_capacity: boolean
           created_at: string
@@ -2450,16 +2567,21 @@ export type Database = {
           milestone_id: string | null
           note: string | null
           page_id: string | null
+          priority: number
           project_id: string | null
+          routine_date: string | null
+          routine_id: string | null
           scheduled_date: string | null
           source_kind: string
           source_radar_id: string | null
+          start_time: string | null
           status: string
           title: string
           updated_at: string
           user_id: string
         }
         Insert: {
+          checklist?: Json
           completed_at?: string | null
           consumes_capacity: boolean
           created_at?: string
@@ -2469,16 +2591,21 @@ export type Database = {
           milestone_id?: string | null
           note?: string | null
           page_id?: string | null
+          priority?: number
           project_id?: string | null
+          routine_date?: string | null
+          routine_id?: string | null
           scheduled_date?: string | null
           source_kind?: string
           source_radar_id?: string | null
+          start_time?: string | null
           status?: string
           title: string
           updated_at?: string
           user_id: string
         }
         Update: {
+          checklist?: Json
           completed_at?: string | null
           consumes_capacity?: boolean
           created_at?: string
@@ -2488,10 +2615,14 @@ export type Database = {
           milestone_id?: string | null
           note?: string | null
           page_id?: string | null
+          priority?: number
           project_id?: string | null
+          routine_date?: string | null
+          routine_id?: string | null
           scheduled_date?: string | null
           source_kind?: string
           source_radar_id?: string | null
+          start_time?: string | null
           status?: string
           title?: string
           updated_at?: string
@@ -2517,6 +2648,13 @@ export type Database = {
             columns: ["project_id", "user_id"]
             isOneToOne: false
             referencedRelation: "mas_projects"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "mas_tasks_routine_fk"
+            columns: ["routine_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "mas_routines"
             referencedColumns: ["id", "user_id"]
           },
           {
@@ -4714,6 +4852,16 @@ export type Database = {
         Args: { p_server_id: string }
         Returns: undefined
       }
+      close_mas_day: {
+        Args: {
+          p_day: string
+          p_energy?: number
+          p_move_to?: string
+          p_reflection?: string
+          p_to_pool?: boolean
+        }
+        Returns: Json
+      }
       complete_mixed_set: {
         Args: { p_on?: string; p_results: Json; p_task_id: string }
         Returns: Json
@@ -4772,6 +4920,10 @@ export type Database = {
       ensure_daily_note: {
         Args: { p_body?: string; p_date: string }
         Returns: string
+      }
+      ensure_mas_routine_tasks: {
+        Args: { p_days?: number; p_from?: string }
+        Returns: number
       }
       ensure_review_tasks: {
         Args: {
@@ -4883,6 +5035,7 @@ export type Database = {
         Args: { p_confidence: number; p_on?: string; p_topic_id: string }
         Returns: Json
       }
+      mas_checklist_valid: { Args: { p_items: Json }; Returns: boolean }
       mcp_session_lock: {
         Args: { p_seconds: number; p_session_id: string; p_user_id: string }
         Returns: boolean
@@ -4994,6 +5147,7 @@ export type Database = {
         Args: { p_platform: string; p_token: string }
         Returns: undefined
       }
+      reopen_mas_day: { Args: { p_day: string }; Returns: Json }
       replace_card: {
         Args: { p_card_id: string; p_cards: Json }
         Returns: Json

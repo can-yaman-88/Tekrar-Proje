@@ -2,6 +2,7 @@ import type { IsoDate } from '@contracts/enums.contract';
 import { addMonths, monthStartOf, planHandles } from '@domain/mas-goals';
 import { useExamsBetween } from '@entities/exam';
 import {
+  useEnsureMasRoutines,
   effortBetween,
   measuredByTask,
   projectHandles,
@@ -65,6 +66,7 @@ export function useProjectDetailPage(projectId: string) {
   const pages = useMasPages();
   const links = useMasLinks();
   const goals = useMasGoals(firstMonth, addMonths(thisMonth, 1));
+  useEnsureMasRoutines();
   const tasks = useMasTasks(firstMonth);
   const sessions = useMasSessions(firstMonth);
   const exams = useExamsBetween(today, addDays(today, EXAM_HORIZON_DAYS));

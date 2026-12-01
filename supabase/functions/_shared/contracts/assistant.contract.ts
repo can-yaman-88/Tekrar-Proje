@@ -1055,6 +1055,8 @@ export const AssistantInvalidationSchema = z.enum([
   'threads',
   'cards',
   'past-exams',
+  /** MAS rows an outside AI changed (projects, tasks, routines, goals, the day): the MAS screens read again. */
+  'mas',
 ]);
 export type AssistantInvalidation = z.infer<typeof AssistantInvalidationSchema>;
 

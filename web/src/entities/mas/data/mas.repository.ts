@@ -17,6 +17,8 @@ import {
   MAS_PAGE_BODY_MAX,
   MAS_PAGE_TITLE_MAX,
   MAS_SCRATCHPAD_MAX,
+  MAS_INTENTION_MAX,
+  MAS_REFLECTION_MAX,
   MasAssistResponseSchema,
   MasBreakdownResponseSchema,
   MasMilestoneTasksResponseSchema,
@@ -39,13 +41,20 @@ import {
   type RadarTriageStatus,
 } from '@contracts/mas.contract';
 import { clampMasMinutes } from '@domain/mas';
+import { clampPriority, cleanChecklist, readChecklist, timeOfDay } from '@domain/mas-day';
 import { invokeEdgeFunction, type TablesUpdate } from '@shared/api/supabase';
 import { BaseRepository } from '@shared/api/repository';
 import { AppError, fromPostgrestError } from '@shared/lib/errors';
 import type { PostgrestError } from '@supabase/supabase-js';
 import type {
+  ClosedDay,
   FrozenTask,
   GmailLink,
+  MasDayPlan,
+  MasDayPlanChanges,
+  MasRoutine,
+  MasRoutineChanges,
+  NewMasRoutine,
   MasGoal,
   MasLinkChanges,
   MasPageChanges,
@@ -83,12 +92,20 @@ export const masGoalsReady = (): boolean | null => goalsReady;
 /** False on a database without the project workshop (pages, links, the stopwatch: db push pending). */
 let workshopReady: boolean | null = null;
 export const masWorkshopReady = (): boolean | null => workshopReady;
+/** False on a database without Günüm (times, routines, day plans: db push pending). */
+let plannerReady: boolean | null = null;
+export const masPlannerReady = (): boolean | null => plannerReady;
+const NEEDS_PLANNER_PUSH = 'Günüm için veritabanı güncellemesi gerekiyor (supabase db push). Güncellemeden sonra sayfayı yenile.';
+const newStepId = (): string => crypto.randomUUID().slice(0, 8);
 const NEEDS_WORKSHOP_PUSH = 'Proje sayfaları için veritabanı güncellemesi gerekiyor (supabase db push). Güncellemeden sonra sayfayı yenile.';
 
 const BASE_TASK_COLUMNS =
   'id, project_id, title, note, scheduled_date, due_date, estimated_minutes, consumes_capacity, status, completed_at, source_kind, source_radar_id, created_at';
 const GOAL_TASK_COLUMNS = `${BASE_TASK_COLUMNS}, milestone_id`;
-const TASK_COLUMNS = `${GOAL_TASK_COLUMNS}, page_id`;
+const WORKSHOP_TASK_COLUMNS = `${GOAL_TASK_COLUMNS}, page_id`;
+const TASK_COLUMNS = `${WORKSHOP_TASK_COLUMNS}, start_time, priority, checklist, routine_id, routine_date`;
+const ROUTINE_COLUMNS =
+  'id, project_id, title, note, weekdays, start_time, estimated_minutes, consumes_capacity, priority, checklist, starts_on, ends_on, active, created_at';
 
 const BASE_PROJECT_COLUMNS = 'id, title, status, color, created_at';
 const PROJECT_COLUMNS = `${BASE_PROJECT_COLUMNS}, anchor_last, anchor_next, anchor_updated_at, paused_until`;
@@ -200,7 +217,46 @@ interface TaskRow {
   created_at: string;
   milestone_id?: string | null;
   page_id?: string | null;
+  start_time?: string | null;
+  priority?: number;
+  checklist?: unknown;
+  routine_id?: string | null;
+  routine_date?: string | null;
 }
+
+interface RoutineRow {
+  id: string;
+  project_id: string | null;
+  title: string;
+  note: string | null;
+  weekdays: number[];
+  start_time: string | null;
+  estimated_minutes: number;
+  consumes_capacity: boolean;
+  priority: number;
+  checklist: unknown;
+  starts_on: string;
+  ends_on: string | null;
+  active: boolean;
+  created_at: string;
+}
+
+const toRoutine = (row: RoutineRow): MasRoutine => ({
+  id: row.id,
+  projectId: row.project_id,
+  title: row.title,
+  note: row.note,
+  weekdays: [...row.weekdays].sort((a, b) => a - b),
+  startTime: timeOfDay(row.start_time),
+  estimatedMinutes: row.estimated_minutes,
+  consumesCapacity: row.consumes_capacity,
+  priority: clampPriority(row.priority),
+  checklist: readChecklist(row.checklist),
+  startsOn: row.starts_on,
+  endsOn: row.ends_on,
+  active: row.active,
+  createdAt: row.created_at,
+});
 
 interface ProjectRow {
   id: string;
@@ -276,7 +332,24 @@ function toTask(row: TaskRow): MasTask {
     sourceRadarId: row.source_radar_id,
     milestoneId: row.milestone_id ?? null,
     pageId: row.page_id ?? null,
+    startTime: timeOfDay(row.start_time),
+    priority: clampPriority(row.priority),
+    checklist: readChecklist(row.checklist),
+    routineId: row.routine_id ?? null,
+    routineDate: row.routine_date ?? null,
     createdAt: row.created_at,
+  };
+}
+
+/** The day planner's fields of a new task, left out when empty so an older database still takes it. */
+function plannerFields(task: Pick<NewMasTask, 'startTime' | 'priority' | 'checklist' | 'scheduledDate'>) {
+  const startTime = task.scheduledDate ? timeOfDay(task.startTime) : null;
+  const priority = clampPriority(task.priority);
+  const checklist = cleanChecklist(task.checklist, newStepId);
+  return {
+    ...(startTime ? { start_time: startTime } : {}),
+    ...(priority ? { priority } : {}),
+    ...(checklist.length > 0 ? { checklist } : {}),
   };
 }
 
@@ -414,7 +487,12 @@ export class MasRepository extends BaseRepository {
         .order('scheduled_date', { ascending: true, nullsFirst: false })
         .limit(2000);
     let { data, error } = await read(TASK_COLUMNS);
-    // MAS is there but not the project workshop (or its monthly goals) yet: the tasks still load.
+    if (!error) plannerReady = true;
+    // MAS is there but not Günüm, the project workshop (or its monthly goals) yet: the tasks still load.
+    if (error && MISSING_COLUMN.has(error.code)) {
+      plannerReady = false;
+      ({ data, error } = await read(WORKSHOP_TASK_COLUMNS));
+    }
     if (error && MISSING_COLUMN.has(error.code)) {
       workshopReady = false;
       ({ data, error } = await read(GOAL_TASK_COLUMNS));
@@ -449,6 +527,7 @@ export class MasRepository extends BaseRepository {
       // Left out when empty, so a database without monthly goals (or pages) still takes the task.
       ...(task.milestoneId ? { milestone_id: task.milestoneId } : {}),
       ...(task.pageId ? { page_id: task.pageId } : {}),
+      ...plannerFields(task),
     });
     // A replayed write of the same task is already there.
     if (error?.code === '23505') return;
@@ -471,6 +550,7 @@ export class MasRepository extends BaseRepository {
       consumes_capacity: task.consumesCapacity,
       milestone_id: task.milestoneId,
       page_id: task.pageId ?? null,
+      ...plannerFields(task),
     }));
     const { error } = await this.db.from('mas_tasks').upsert(rows, { onConflict: 'id', ignoreDuplicates: true });
     this.guard(error, 'mas.createTasks');
@@ -491,6 +571,11 @@ export class MasRepository extends BaseRepository {
     if (changes.consumesCapacity !== undefined) patch.consumes_capacity = changes.consumesCapacity;
     if (changes.milestoneId !== undefined && (changes.milestoneId !== null || goalsReady !== false)) patch.milestone_id = changes.milestoneId;
     if (changes.pageId !== undefined && (changes.pageId !== null || workshopReady !== false)) patch.page_id = changes.pageId;
+    if (plannerReady !== false) {
+      if (changes.startTime !== undefined) patch.start_time = timeOfDay(changes.startTime);
+      if (changes.priority !== undefined) patch.priority = clampPriority(changes.priority);
+      if (changes.checklist !== undefined) patch.checklist = cleanChecklist(changes.checklist, newStepId);
+    }
     if (changes.status !== undefined) {
       patch.status = changes.status;
       // The moment it was ticked, not the moment the server heard of it.
@@ -876,6 +961,146 @@ export class MasRepository extends BaseRepository {
     slots: readonly { date: IsoDate; minutes: number }[];
   }): Promise<MasMilestoneTasksResponse> {
     return invokeEdgeFunction('mas-manage', { action: 'milestone_tasks', ...input, slots: [...input.slots] }, MasMilestoneTasksResponseSchema);
+  }
+
+  // --- Günüm: routines --------------------------------------------------------
+
+  async listRoutines(): Promise<MasRoutine[]> {
+    const { data, error } = await this.db.from('mas_routines').select(ROUTINE_COLUMNS).order('created_at', { ascending: true }).limit(100);
+    if (isMissing(error)) {
+      plannerReady = false;
+      return [];
+    }
+    if (error) throw fromPostgrestError(error, 'mas.listRoutines');
+    plannerReady = true;
+    return (data as unknown as RoutineRow[]).map(toRoutine);
+  }
+
+  async createRoutine(routine: NewMasRoutine): Promise<void> {
+    const userId = await this.requireUserId();
+    const title = cleanTitle(routine.title, MAS_TITLE_MAX);
+    if (!title) throw new AppError('validation', 'Rutine bir ad ver.');
+    if (routine.weekdays.length === 0) throw new AppError('validation', 'Rutinin en az bir günü olmalı.');
+    const { error } = await this.db.from('mas_routines').insert({
+      id: routine.id,
+      user_id: userId,
+      project_id: routine.projectId,
+      title,
+      note: routine.note?.trim().slice(0, MAS_NOTE_MAX) || null,
+      weekdays: [...new Set(routine.weekdays)],
+      start_time: timeOfDay(routine.startTime),
+      estimated_minutes: clampMasMinutes(routine.estimatedMinutes),
+      consumes_capacity: routine.consumesCapacity,
+      priority: clampPriority(routine.priority),
+      checklist: cleanChecklist(routine.checklist, newStepId),
+      starts_on: routine.startsOn,
+      ends_on: routine.endsOn,
+      active: routine.active ?? true,
+    });
+    if (error?.code === '23505') return;
+    if (error?.code === '23514') throw new AppError('validation', /50/.test(error.message) ? 'En fazla 50 rutin olabilir.' : 'Rutinin günleri ya da tarihleri geçersiz.');
+    if (isMissing(error)) throw new AppError('validation', NEEDS_PLANNER_PUSH);
+    this.guard(error, 'mas.createRoutine');
+  }
+
+  async updateRoutine(id: string, changes: MasRoutineChanges): Promise<void> {
+    const patch: TablesUpdate<'mas_routines'> = {};
+    if (changes.title !== undefined) {
+      const title = cleanTitle(changes.title, MAS_TITLE_MAX);
+      if (!title) throw new AppError('validation', 'Rutine bir ad ver.');
+      patch.title = title;
+    }
+    if (changes.note !== undefined) patch.note = changes.note?.trim().slice(0, MAS_NOTE_MAX) || null;
+    if (changes.projectId !== undefined) patch.project_id = changes.projectId;
+    if (changes.weekdays !== undefined) {
+      if (changes.weekdays.length === 0) throw new AppError('validation', 'Rutinin en az bir günü olmalı.');
+      patch.weekdays = [...new Set(changes.weekdays)];
+    }
+    if (changes.startTime !== undefined) patch.start_time = timeOfDay(changes.startTime);
+    if (changes.estimatedMinutes !== undefined) patch.estimated_minutes = clampMasMinutes(changes.estimatedMinutes);
+    if (changes.consumesCapacity !== undefined) patch.consumes_capacity = changes.consumesCapacity;
+    if (changes.priority !== undefined) patch.priority = clampPriority(changes.priority);
+    if (changes.checklist !== undefined) patch.checklist = cleanChecklist(changes.checklist, newStepId);
+    if (changes.startsOn !== undefined) patch.starts_on = changes.startsOn;
+    if (changes.endsOn !== undefined) patch.ends_on = changes.endsOn;
+    if (changes.active !== undefined) patch.active = changes.active;
+    const { error } = await this.db.from('mas_routines').update(patch).eq('id', id);
+    if (error?.code === '23514') throw new AppError('validation', 'Rutinin günleri ya da tarihleri geçersiz.');
+    this.guard(error, 'mas.updateRoutine');
+  }
+
+  /** Its open days from today on go with it; finished ones stay as ordinary tasks. */
+  async deleteRoutine(id: string): Promise<void> {
+    const { error } = await this.db.from('mas_routines').delete().eq('id', id);
+    this.guard(error, 'mas.deleteRoutine');
+  }
+
+  /** Writes the routines' tasks for the coming days (today on); answers with how many were written. */
+  async ensureRoutineTasks(from: IsoDate | null, days: number): Promise<number> {
+    const { data, error } = await this.db.rpc('ensure_mas_routine_tasks', { ...(from ? { p_from: from } : {}), p_days: days });
+    if (error && (MISSING_TABLE.has(error.code) || error.code === 'PGRST202' || error.code === '42883')) {
+      plannerReady = false;
+      return 0;
+    }
+    if (error) throw fromPostgrestError(error, 'mas.ensureRoutineTasks');
+    return typeof data === 'number' ? data : 0;
+  }
+
+  // --- Günüm: the day itself -----------------------------------------------------
+
+  async listDayPlans(from: IsoDate, to: IsoDate): Promise<MasDayPlan[]> {
+    const { data, error } = await this.db
+      .from('mas_day_plans')
+      .select('day, intention, reflection, energy, closed_at')
+      .gte('day', from)
+      .lte('day', to)
+      .order('day', { ascending: true })
+      .limit(400);
+    if (isMissing(error)) {
+      plannerReady = false;
+      return [];
+    }
+    if (error) throw fromPostgrestError(error, 'mas.listDayPlans');
+    return data.map((row) => ({ day: row.day, intention: row.intention, reflection: row.reflection, energy: row.energy, closedAt: row.closed_at }));
+  }
+
+  /** A day's words, written as typed (the page debounces). */
+  async saveDayPlan(day: IsoDate, changes: MasDayPlanChanges): Promise<void> {
+    const userId = await this.requireUserId();
+    const row: { user_id: string; day: string; intention?: string | null; reflection?: string | null; energy?: number | null } = { user_id: userId, day };
+    if (changes.intention !== undefined) row.intention = changes.intention?.slice(0, MAS_INTENTION_MAX) ?? null;
+    if (changes.reflection !== undefined) row.reflection = changes.reflection?.slice(0, MAS_REFLECTION_MAX) ?? null;
+    if (changes.energy !== undefined) row.energy = changes.energy === null ? null : Math.min(5, Math.max(1, Math.round(changes.energy)));
+    const { error } = await this.db.from('mas_day_plans').upsert(row, { onConflict: 'user_id,day' });
+    if (isMissing(error)) throw new AppError('validation', NEEDS_PLANNER_PUSH);
+    this.guard(error, 'mas.saveDayPlan');
+  }
+
+  /** "Günü kapat": open tasks to `moveTo` (the next day) or the pool; routine ones skipped. */
+  async closeDay(day: IsoDate, options: { moveTo?: IsoDate | null; toPool?: boolean; reflection?: string | null; energy?: number | null }): Promise<ClosedDay> {
+    const { data, error } = await this.db.rpc('close_mas_day', {
+      p_day: day,
+      ...(options.moveTo ? { p_move_to: options.moveTo } : {}),
+      ...(options.toPool ? { p_to_pool: true } : {}),
+      ...(options.reflection?.trim() ? { p_reflection: options.reflection.trim().slice(0, MAS_REFLECTION_MAX) } : {}),
+      ...(options.energy ? { p_energy: options.energy } : {}),
+    });
+    if (error?.code === '22023') throw new AppError('validation', 'Açık işler yalnızca sonraki bir güne taşınabilir.');
+    this.guard(error, 'mas.closeDay');
+    const out = (data ?? {}) as { moved?: unknown; skipped?: unknown; to?: unknown };
+    return {
+      moved: typeof out.moved === 'number' ? out.moved : 0,
+      skipped: typeof out.skipped === 'number' ? out.skipped : 0,
+      to: typeof out.to === 'string' ? out.to : null,
+    };
+  }
+
+  /** "Günü yeniden aç": what closing moved comes back. */
+  async reopenDay(day: IsoDate): Promise<number> {
+    const { data, error } = await this.db.rpc('reopen_mas_day', { p_day: day });
+    this.guard(error, 'mas.reopenDay');
+    const restored = (data as { restored?: unknown } | null)?.restored;
+    return typeof restored === 'number' ? restored : 0;
   }
 
   // --- Gmail radar ---------------------------------------------------------

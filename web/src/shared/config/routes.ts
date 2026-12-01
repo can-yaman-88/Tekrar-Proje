@@ -25,6 +25,8 @@ export const paths = {
   masWeekly: '/mas/weekly',
   masMonthly: '/mas/monthly',
   projects: '/projects',
+  /** Günüm: MAS as a day planner (?date= for another day). */
+  projectsDay: '/projects/day',
   radar: '/radar',
   notes: '/notes',
   notesGraph: '/notes/graph',
@@ -196,6 +198,9 @@ export const masWeekPath = (weekStart?: string | null): string => (weekStart ? `
 
 /** MAS · Aylık, on a month ("2026-11-01" or "2026-11"); none: this month. */
 export const masMonthPath = (month?: string | null): string => (month ? `/mas/monthly?month=${encodeURIComponent(month.slice(0, 7))}` : '/mas/monthly');
+
+/** Günüm on a day; none: today. */
+export const projectsDayPath = (date?: string | null): string => (date ? `/projects/day?date=${encodeURIComponent(date)}` : '/projects/day');
 
 /** A MAS project's own room (Projeler › P1). */
 export const projectPath = (projectId: string): string => `/projects/${encodeURIComponent(projectId)}`;

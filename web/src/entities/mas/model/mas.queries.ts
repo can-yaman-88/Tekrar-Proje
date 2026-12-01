@@ -1,12 +1,18 @@
 import type { IsoDate } from '@contracts/enums.contract';
-import type { MasProposal } from '@contracts/mas.contract';
+import { MAS_ROUTINE_DAYS_AHEAD, type MasProposal } from '@contracts/mas.contract';
 import { LOOKBACK_WEEKS } from '@domain/capacity';
 import { addDays, useToday } from '@shared/lib/date';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { useMemo } from 'react';
 import { type GoalPlanInput, masRepository, type MilestoneTaskInput } from '../data/mas.repository';
 import type {
+  ClosedDay,
   FrozenTask,
+  MasDayPlan,
+  MasDayPlanChanges,
+  MasRoutine,
+  MasRoutineChanges,
+  NewMasRoutine,
   MasGoal,
   MasGoalChanges,
   MasLinkChanges,
@@ -46,6 +52,10 @@ export const masKeys = {
   running: ['mas', 'running'] as const,
   sessions: (since: IsoDate) => ['mas', 'sessions', since] as const,
   sessionsAll: ['mas', 'sessions'] as const,
+  routines: ['mas', 'routines'] as const,
+  routineDays: (today: IsoDate) => ['mas', 'routine-days', today] as const,
+  dayPlans: (from: IsoDate, to: IsoDate) => ['mas', 'day-plans', from, to] as const,
+  dayPlansAll: ['mas', 'day-plans'] as const,
 };
 
 /** One queue for every MAS write: added, then ticked, then moved reaches the server in that order. */
@@ -127,6 +137,11 @@ function useTaskWrite<TVariables>(mutationFn: (variables: TVariables) => Promise
 const draftTask = (task: NewMasTask): MasTask => ({
   ...task,
   pageId: task.pageId ?? null,
+  startTime: task.scheduledDate ? (task.startTime ?? null) : null,
+  priority: task.priority ?? 0,
+  checklist: task.checklist ?? [],
+  routineId: null,
+  routineDate: null,
   status: 'todo',
   completedAt: null,
   sourceKind: 'manual',
@@ -155,6 +170,8 @@ export const useUpdateMasTask = () =>
               ...task,
               ...changes,
               ...(changes.status !== undefined ? { completedAt: changes.status === 'done' ? new Date().toISOString() : null } : {}),
+              // A task with no day has no time.
+              ...(changes.scheduledDate === null ? { startTime: null } : {}),
             }
           : task,
       ),
@@ -846,3 +863,144 @@ export const useGmailConnect = () => useMutation({ mutationFn: (redirectUri: str
 
 export const useMasAssist = () =>
   useMutation({ mutationFn: ({ text, today }: { text: string; today: IsoDate }) => masRepository.assist(text, today) });
+
+// --- Günüm: routines and the day ----------------------------------------------
+
+export function useMasRoutines() {
+  return useQuery({ queryKey: masKeys.routines, queryFn: () => masRepository.listRoutines(), staleTime: 30_000 });
+}
+
+/**
+ * Writes the routines' tasks for the next two weeks once per page load and
+ * day (and after a routine changes); the task lists are read again only when
+ * something new was written.
+ */
+export function useEnsureMasRoutines(enabled = true) {
+  const today = useToday();
+  const queryClient = useQueryClient();
+  return useQuery({
+    queryKey: masKeys.routineDays(today),
+    queryFn: async () => {
+      const written = await masRepository.ensureRoutineTasks(today, MAS_ROUTINE_DAYS_AHEAD);
+      if (written > 0) await queryClient.invalidateQueries({ queryKey: masKeys.tasksAll });
+      return written;
+    },
+    enabled,
+    staleTime: 10 * 60_000,
+    retry: false,
+  });
+}
+
+function useRoutineWrite<TVariables>(mutationFn: (variables: TVariables) => Promise<unknown>, apply: (list: MasRoutine[], variables: TVariables) => MasRoutine[]) {
+  const queryClient = useQueryClient();
+  return useMutation<unknown, Error, TVariables, { snapshot: MasRoutine[] | undefined }>({
+    scope: MAS_SCOPE,
+    mutationFn: async (variables) => {
+      await mutationFn(variables);
+      // The routine's days follow at once, written or taken away.
+      await masRepository.ensureRoutineTasks(null, MAS_ROUTINE_DAYS_AHEAD);
+    },
+    onMutate: async (variables) => {
+      await queryClient.cancelQueries({ queryKey: masKeys.routines });
+      const snapshot = queryClient.getQueryData<MasRoutine[]>(masKeys.routines);
+      if (snapshot) queryClient.setQueryData<MasRoutine[]>(masKeys.routines, apply(snapshot, variables));
+      return { snapshot };
+    },
+    onError: (_error, _variables, context) => {
+      if (context?.snapshot) queryClient.setQueryData(masKeys.routines, context.snapshot);
+    },
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: masKeys.routines }),
+        queryClient.invalidateQueries({ queryKey: masKeys.tasksAll }),
+        queryClient.invalidateQueries({ queryKey: masKeys.projectStats }),
+      ]),
+  });
+}
+
+export const useCreateMasRoutine = () =>
+  useRoutineWrite(
+    (routine: NewMasRoutine) => masRepository.createRoutine(routine),
+    (list, routine) => (list.some((row) => row.id === routine.id) ? list : [...list, { ...routine, active: routine.active ?? true, createdAt: new Date().toISOString() }]),
+  );
+
+export interface UpdateMasRoutineVariables {
+  id: string;
+  changes: MasRoutineChanges;
+}
+
+export const useUpdateMasRoutine = () =>
+  useRoutineWrite(
+    ({ id, changes }: UpdateMasRoutineVariables) => masRepository.updateRoutine(id, changes),
+    (list, { id, changes }) => list.map((routine) => (routine.id === id ? { ...routine, ...changes } : routine)),
+  );
+
+export const useDeleteMasRoutine = () =>
+  useRoutineWrite(
+    (id: string) => masRepository.deleteRoutine(id),
+    (list, id) => list.filter((routine) => routine.id !== id),
+  );
+
+export function useMasDayPlans(from: IsoDate, to: IsoDate) {
+  return useQuery({ queryKey: masKeys.dayPlans(from, to), queryFn: () => masRepository.listDayPlans(from, to), staleTime: 30_000 });
+}
+
+/** A day's intention, evening note or energy, as typed: the cache follows at once. */
+export const useSaveDayPlan = () => {
+  const queryClient = useQueryClient();
+  return useMutation<unknown, Error, { day: IsoDate; changes: MasDayPlanChanges }>({
+    scope: { id: 'mas-day-plan' },
+    mutationFn: ({ day, changes }) => masRepository.saveDayPlan(day, changes),
+    onMutate: ({ day, changes }) => {
+      for (const [key, list] of queryClient.getQueriesData<MasDayPlan[]>({ queryKey: masKeys.dayPlansAll })) {
+        if (!list) continue;
+        const from = String(key[2] ?? '');
+        const to = String(key[3] ?? '');
+        if (day < from || day > to) continue;
+        const known = list.some((plan) => plan.day === day);
+        queryClient.setQueryData<MasDayPlan[]>(
+          key,
+          known
+            ? list.map((plan) => (plan.day === day ? { ...plan, ...changes } : plan))
+            : [...list, { day, intention: null, reflection: null, energy: null, closedAt: null, ...changes }],
+        );
+      }
+    },
+  });
+};
+
+export interface CloseMasDayVariables {
+  day: IsoDate;
+  moveTo?: IsoDate | null;
+  toPool?: boolean;
+  reflection?: string | null;
+  energy?: number | null;
+}
+
+export const useCloseMasDay = () => {
+  const queryClient = useQueryClient();
+  return useMutation<ClosedDay, Error, CloseMasDayVariables>({
+    scope: MAS_SCOPE,
+    mutationFn: ({ day, ...options }) => masRepository.closeDay(day, options),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: masKeys.tasksAll }),
+        queryClient.invalidateQueries({ queryKey: masKeys.dayPlansAll }),
+        queryClient.invalidateQueries({ queryKey: masKeys.projectStats }),
+      ]),
+  });
+};
+
+export const useReopenMasDay = () => {
+  const queryClient = useQueryClient();
+  return useMutation<number, Error, IsoDate>({
+    scope: MAS_SCOPE,
+    mutationFn: (day) => masRepository.reopenDay(day),
+    onSettled: () =>
+      Promise.all([
+        queryClient.invalidateQueries({ queryKey: masKeys.tasksAll }),
+        queryClient.invalidateQueries({ queryKey: masKeys.dayPlansAll }),
+        queryClient.invalidateQueries({ queryKey: masKeys.projectStats }),
+      ]),
+  });
+};

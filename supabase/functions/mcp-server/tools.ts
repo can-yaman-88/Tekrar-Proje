@@ -56,6 +56,7 @@ import { EMPTY_DIRECTIVES } from '../generate-weekly-plan/directives.ts';
 import { parseCardRef, renderCard } from './render.ts';
 import { capabilitiesOf, type CallOutcome, type CallPlan, type CallScope, liveUrl } from './run.ts';
 import { basePlan, handle, joined, tool, type ToolDef } from './tool-def.ts';
+import { MAS_TOOLS } from './mas/index.ts';
 import { LIBRARY_TOOLS } from './tools-library.ts';
 import { SCHOOL_TOOLS } from './tools-school.ts';
 
@@ -1026,6 +1027,7 @@ export const TOOLS: readonly ToolDef[] = [
   postMessage,
   ...LIBRARY_TOOLS,
   ...SCHOOL_TOOLS,
+  ...MAS_TOOLS,
 ] as ToolDef[];
 
 export const toolByName = (name: string): ToolDef | undefined => TOOLS.find((def) => def.name === name);

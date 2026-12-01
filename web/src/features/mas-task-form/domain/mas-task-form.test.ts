@@ -43,8 +43,20 @@ describe('MAS görev formu', () => {
       consumesCapacity: true,
       milestoneId: null,
       pageId: null,
+      startTime: null,
+      priority: 0,
+      checklist: [],
     });
     expect('id' in toMasTaskChanges({ ...emptyMasTaskForm(TODAY), title: 'x' })).toBe(false);
+  });
+
+  it('saat yalnız bir günle olur; adımların boşları düşer', () => {
+    const base = { ...emptyMasTaskForm(TODAY), title: 'Market', startTime: '18.30', checklist: [{ id: 'a', text: ' Süt ', done: false }, { id: 'b', text: ' ', done: false }] };
+    expect(validateMasTaskForm(base)).toBeNull();
+    expect(toNewMasTask(base, 'id-2')).toMatchObject({ startTime: '18:30', checklist: [{ id: 'a', text: 'Süt', done: false }] });
+    expect(validateMasTaskForm({ ...base, startTime: '27:00' })).toMatch(/Saat/);
+    expect(validateMasTaskForm({ ...base, scheduledDate: null })).toMatch(/gün seç/);
+    expect(emptyMasTaskForm(TODAY, null, { startTime: '09:00' }).startTime).toBe('09:00');
   });
 
   it('sayfadan eklenen görev o sayfada başlar; başka projeye geçince sayfasından ayrılır', () => {

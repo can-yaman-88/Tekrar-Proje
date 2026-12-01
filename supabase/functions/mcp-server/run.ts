@@ -97,6 +97,12 @@ export interface CallPlan {
   threadId?: string | null;
   /** The question's text in the thread, when it is the student's own (a hand-off). */
   question?: string | null;
+  /**
+   * A MAS tool (mcp-server/mas): it reads and writes MAS rows itself and
+   * needs none of the study snapshot, so none is loaded (ctx.snapshot is not
+   * there to read) and its answer cites no study rows.
+   */
+  light?: boolean;
 }
 
 export const capabilitiesOf = (connection: ConnectionRow): AssistantCapabilities => ({
@@ -232,12 +238,15 @@ export async function runCall(
         ...(plan.pointAt?.(handles) ?? []),
         ...attachmentIds.filter((id) => !plan.refs.some((ref) => ref.id === id)).map((id) => ({ kind: 'attachment' as const, id })),
       ];
-      const [snapshot, prepared] = await Promise.all([
-        repo.load({ today, question: plan.about, refs, files: [], earlierFiles: [] }),
-        attachmentIds.length > 0
-          ? readQuestionFiles({ service, user, userId, repo }, [], attachmentIds)
-          : Promise.resolve(null),
-      ]);
+      const [snapshot, prepared] = plan.light
+        ? // Never read by a MAS tool; the study snapshot is the study side's.
+          [undefined as never, null]
+        : await Promise.all([
+            repo.load({ today, question: plan.about, refs, files: [], earlierFiles: [] }),
+            attachmentIds.length > 0
+              ? readQuestionFiles({ service, user, userId, repo }, [], attachmentIds)
+              : Promise.resolve(null),
+          ]);
       const outside: OutsideWriter = { drafts: plan.drafts, asked: [] };
       const ctx: ToolContext = {
         service,
@@ -277,7 +286,7 @@ export async function runCall(
 
       if (answerId) {
         const content = (outcome.summary ?? `${plan.shows} — tamamlandı.`).trim().slice(0, 40_000);
-        const citations = await buildCitations(user, handles, ctx.snapshot, content, ctx.web).catch(() => []);
+        const citations = plan.light ? [] : await buildCitations(user, handles, ctx.snapshot, content, ctx.web).catch(() => []);
         await answer.complete({ content, citations, usage: usageOf(deps, startedAt, invalidate) });
       }
       await store.liveEvent({

@@ -11,6 +11,7 @@
 // side then plans as if there were no side work, and says so in the log.
 import type { IsoDate } from './contracts/enums.contract.ts';
 import { localDateIn, type SideTaskLoad, type SideWork } from './domain/capacity.ts';
+import { type RoutineLoadRule, unwrittenRoutineDays } from './domain/mas-day.ts';
 import type { TypedClient } from './supabase.ts';
 
 /** A MAS task as the study side may show it (G1… to a model): read-only. */
@@ -23,7 +24,12 @@ export interface SideTask extends SideTaskLoad {
 export interface SideLoad {
   /** Finished deep work in the history window, for resolveCapacity. */
   sideWork: SideWork[];
-  /** Every MAS task scheduled from `from` to `to` (routine ones too), for reservations and prompts. */
+  /**
+   * Every MAS task scheduled from `from` to `to` (routine ones too), for
+   * reservations and prompts — and the days of deep-work routines (Günüm)
+   * not written as tasks yet, from today on, under an id of their own
+   * (`routine:<id>:<day>`): a habit planned for next week is not a free hour.
+   */
   tasks: SideTask[];
 }
 
@@ -82,5 +88,65 @@ export async function readSideLoad(
       });
     }
   }
+  tasks.push(...(await unwrittenRoutineTasks(client, userId, window)));
   return { sideWork, tasks };
+}
+
+/**
+ * Deep-work routines whose days in the window have no task yet. A database
+ * without routines, or a read that fails, adds nothing: the written tasks
+ * above still count.
+ */
+async function unwrittenRoutineTasks(
+  client: TypedClient,
+  userId: string,
+  window: { from: IsoDate; to: IsoDate; timeZone: string },
+): Promise<SideTask[]> {
+  const [routines, written] = await Promise.all([
+    client
+      .from('mas_routines')
+      .select('id, title, weekdays, starts_on, ends_on, active, estimated_minutes, consumes_capacity, project:mas_projects!mas_routines_project_fk(title, status)')
+      .eq('user_id', userId)
+      .eq('active', true)
+      .eq('consumes_capacity', true)
+      .limit(100),
+    client
+      .from('mas_tasks')
+      .select('routine_id, routine_date')
+      .eq('user_id', userId)
+      .not('routine_id', 'is', null)
+      .gte('routine_date', window.from)
+      .lte('routine_date', window.to)
+      .limit(MAX_ROWS),
+  ]);
+  if (routines.error || written.error) {
+    const error = routines.error ?? written.error;
+    console.warn(JSON.stringify({ event: 'mas_routines_unavailable', code: error?.code, message: error?.message }));
+    return [];
+  }
+  const rules: (RoutineLoadRule & { projectTitle: string | null })[] = (routines.data ?? []).map((row) => ({
+    id: row.id,
+    title: row.title,
+    weekdays: row.weekdays,
+    startsOn: row.starts_on,
+    endsOn: row.ends_on,
+    active: row.active,
+    estimatedMinutes: row.estimated_minutes,
+    consumesCapacity: row.consumes_capacity,
+    projectStatus: row.project?.status ?? null,
+    projectTitle: row.project?.title ?? null,
+  }));
+  if (rules.length === 0) return [];
+  const writtenDays = new Set((written.data ?? []).map((row) => `${row.routine_id}:${row.routine_date}`));
+  const today = localDateIn(new Date().toISOString(), window.timeZone);
+  const titleOf = new Map(rules.map((rule) => [rule.id, rule.projectTitle]));
+  return unwrittenRoutineDays(rules, writtenDays, window.from, window.to, today).map((day) => ({
+    id: `routine:${day.routineId}:${day.date}`,
+    title: day.title,
+    projectTitle: titleOf.get(day.routineId) ?? null,
+    scheduledDate: day.date,
+    estimatedMinutes: day.estimatedMinutes,
+    consumesCapacity: day.consumesCapacity,
+    status: 'todo',
+  }));
 }

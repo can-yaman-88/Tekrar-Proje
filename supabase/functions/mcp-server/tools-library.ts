@@ -8,6 +8,7 @@
 import { z } from 'zod';
 import { HttpError } from '../_shared/errors.ts';
 import { sanitiseForPrompt } from '../_shared/llm/guards.ts';
+import { editedBody } from './text-edit.ts';
 import { basePlan, handle, handles, tool, type ToolDef } from './tool-def.ts';
 import type { CallScope } from './run.ts';
 
@@ -159,31 +160,7 @@ const NOTE_BODY_MAX = 100_000;
 const NOTE_TAG_MAX = 40;
 const EDITABLE_KINDS = ['general', 'lecture', 'concept', 'feynman'] as const;
 
-export interface BodyEdit {
-  markdown?: string;
-  append?: string;
-  replace?: readonly { find: string; with: string }[];
-}
-
-/**
- * The note's new text, or why it cannot be made. A replacement must find its
- * text exactly once: a word that occurs twice would change the wrong place.
- */
-export function editedBody(body: string, edit: BodyEdit): { body: string } | { error: string } {
-  const ways = [edit.markdown !== undefined, edit.append !== undefined, (edit.replace?.length ?? 0) > 0].filter(Boolean).length;
-  if (ways > 1) return { error: 'markdown, append ve replace birlikte verilemez: birini seç.' };
-  let next = body;
-  if (edit.markdown !== undefined) next = edit.markdown;
-  if (edit.append !== undefined) next = body.trim() ? `${body.replace(/\s+$/, '')}\n\n${edit.append}` : edit.append;
-  for (const [index, item] of (edit.replace ?? []).entries()) {
-    const first = next.indexOf(item.find);
-    if (first < 0) return { error: `replace ${index + 1}: metin notta bulunamadı. Önce read_note ile güncel hâlini oku.` };
-    if (next.indexOf(item.find, first + 1) >= 0) return { error: `replace ${index + 1}: metin notta birden çok yerde geçiyor; daha uzun bir parça ver.` };
-    next = `${next.slice(0, first)}${item.with}${next.slice(first + item.find.length)}`;
-  }
-  if (next.length > NOTE_BODY_MAX) return { error: `Not en çok ${NOTE_BODY_MAX.toLocaleString('tr-TR')} karakter olabilir.` };
-  return { body: next };
-}
+export { type BodyEdit, editedBody } from './text-edit.ts';
 
 export function cleanNoteTags(tags: readonly string[]): string[] {
   const out: string[] = [];

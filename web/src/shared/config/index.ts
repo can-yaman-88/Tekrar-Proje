@@ -25,6 +25,7 @@ export {
   notesPath,
   projectPagePath,
   projectPath,
+  projectsDayPath,
   quizPath,
   routePatterns,
   taskPath,

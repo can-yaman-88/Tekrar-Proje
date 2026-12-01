@@ -18,6 +18,11 @@ const TODAY = '2026-10-23';
 const task = (id: string, over: Partial<MasTask> = {}): MasTask => ({
   id,
   pageId: null,
+  startTime: null,
+  priority: 0,
+  checklist: [],
+  routineId: null,
+  routineDate: null,
   projectId: null,
   title: `Görev ${id}`,
   note: null,

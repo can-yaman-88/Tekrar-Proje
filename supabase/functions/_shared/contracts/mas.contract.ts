@@ -85,6 +85,35 @@ export const MAS_SCRATCH_TEXT_MAX = 20_000;
 export const MAS_SESSION_MAX_MINUTES = 720;
 
 // ---------------------------------------------------------------------------
+// Günüm: MAS as a day planner (/projects/day)
+// ---------------------------------------------------------------------------
+
+/** A task's priority: 0 none, 1 low, 2 medium, 3 high. */
+export const MasPrioritySchema = z.number().int().min(0).max(3);
+export type MasPriority = 0 | 1 | 2 | 3;
+
+/** A time of day, "HH:MM" (24 hours). */
+export const TimeOfDaySchema = z.string().regex(/^([01]\d|2[0-3]):[0-5]\d$/);
+
+/** A small step of a task; a task (or a routine) holds at most 30. */
+export const MAS_CHECKLIST_MAX = 30;
+export const MAS_CHECKLIST_TEXT_MAX = 200;
+export const MasChecklistItemSchema = z.object({
+  id: z.string().min(1).max(40),
+  text: z.string().min(1).max(MAS_CHECKLIST_TEXT_MAX),
+  done: z.boolean(),
+});
+export type MasChecklistItem = z.infer<typeof MasChecklistItemSchema>;
+
+/** ISO weekdays a routine comes on: 1 Monday … 7 Sunday. */
+export const MasWeekdaySchema = z.number().int().min(1).max(7);
+export const MAS_ROUTINES_MAX = 50;
+/** How many days ahead a routine's tasks are written. */
+export const MAS_ROUTINE_DAYS_AHEAD = 14;
+export const MAS_INTENTION_MAX = 500;
+export const MAS_REFLECTION_MAX = 2000;
+
+// ---------------------------------------------------------------------------
 // mas-gmail-radar
 // ---------------------------------------------------------------------------
 export const GmailRadarRequestSchema = z.discriminatedUnion('action', [

@@ -33,6 +33,7 @@ export const PALETTE_COMMANDS: readonly PaletteCommand[] = [
   { id: 'progress', label: 'Gidişat', keywords: 'ilerleme progress', group: 'Git', to: paths.progress },
   { id: 'mas', label: 'MAS kokpiti', keywords: 'mas proje kokpit', group: 'Git', to: paths.mas },
   { id: 'projects', label: 'Projeler', keywords: 'proje projects', group: 'Git', to: paths.projects },
+  { id: 'day-planner', label: 'Günüm', keywords: 'gun plan planlayici gunluk rutin yapilacak todo', group: 'Git', to: paths.projectsDay },
   { id: 'radar', label: 'Radar', keywords: 'okul moodle gmail radar', group: 'Git', to: paths.radar },
   { id: 'settings', label: 'Ayarlar', keywords: 'settings ayar model tema', group: 'Git', to: paths.settings },
 ];

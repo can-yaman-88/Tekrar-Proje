@@ -26,6 +26,11 @@ const WEEK = '2026-11-09';
 const task = (id: string, over: Partial<MasTask> = {}): MasTask => ({
   id,
   pageId: null,
+  startTime: null,
+  priority: 0,
+  checklist: [],
+  routineId: null,
+  routineDate: null,
   projectId: 'p1',
   title: id,
   note: null,
