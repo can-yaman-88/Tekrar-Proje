@@ -103,9 +103,10 @@ export interface FocusTimerSubjectsResponse {
 /**
  * Why a stretch was refused; the timer stops retrying it. `course_missing` is
  * no longer sent (a stretch whose course is gone is kept with no course, see
- * `courseDropped`); old timers still know it.
+ * `courseDropped`); old timers still know it. `read_only`: the id belongs to
+ * a stretch entered in Tekrar, which the timer may show but never change.
  */
-export type FocusSessionRejection = 'course_missing' | 'invalid_time';
+export type FocusSessionRejection = 'course_missing' | 'invalid_time' | 'read_only';
 
 export interface FocusTimerSyncResponse {
   /** Stored (or already stored): the timer marks these as sent. */
