@@ -1,6 +1,7 @@
 // POST /functions/v1/focus-timer — called by the Focus Timer Android app.
 //   { action: "subjects" }                     → courses and their topics, to pick from
 //   { action: "sync", upserts, deletes }       → focus stretches recorded on the phone
+//   { action: "history", since }               → study time measured in Tekrar (read-only)
 //   { action: "claim", code, device }          → a pairing code from Settings, for a token
 //
 // The timer holds no Supabase session. It authenticates with the pairing token
@@ -11,7 +12,9 @@
 // the code is the credential there, and claim_focus_timer_code caps the tries.
 import {
   FocusTimerRequestSchema,
+  HISTORY_MAX_ITEMS,
   type FocusTimerClaimResponse,
+  type FocusTimerHistoryResponse,
   type FocusTimerSubjectsResponse,
   type FocusTimerSyncResponse,
   type TimerDevice,
@@ -21,6 +24,7 @@ import { HttpError } from '../_shared/errors.ts';
 import { createHandler, jsonResponse, readJson } from '../_shared/http.ts';
 import { enforceRateLimit } from '../_shared/rate-limit.ts';
 import { createServiceClient, type TypedClient } from '../_shared/supabase.ts';
+import { buildHistory, clampHistorySince } from './history.ts';
 import { callerAddress, normalizePairingCode } from './pairing.ts';
 import { addDaysUtc, buildTaskList, sumByTask, TASK_WINDOW } from './subjects.ts';
 import { hashToken, sortUpserts, type TaskPlace } from './sync.ts';
@@ -195,6 +199,52 @@ async function loadSubjects(service: TypedClient, userId: string): Promise<Focus
   };
 }
 
+async function loadHistory(
+  service: TypedClient,
+  userId: string,
+  requestedSince: string,
+): Promise<{ response: FocusTimerHistoryResponse; stopwatchCount: number; entryCount: number }> {
+  const since = clampHistorySince(requestedSince);
+  const queryLimit = HISTORY_MAX_ITEMS + 1;
+
+  const [stopwatch, entries] = await Promise.all([
+    service
+      .from('task_sessions')
+      .select(
+        'id, task_id, started_at, ended_at, minutes, task:tasks!task_sessions_task_fk!inner(title, topic_id, topic:topics!tasks_topic_fk!inner(id, title, course:courses!topics_course_fk!inner(id, name, code)))',
+      )
+      .eq('user_id', userId)
+      .not('ended_at', 'is', null)
+      .not('minutes', 'is', null)
+      .gt('minutes', 0)
+      .gte('started_at', since)
+      .order('started_at', { ascending: false })
+      .order('id', { ascending: true })
+      .limit(queryLimit),
+    // Only stretches entered in Tekrar; timer rows are already on the phone.
+    service
+      .from('focus_sessions')
+      .select(
+        'client_id, started_at, ended_at, minutes, course_id, topic_id, task_id, course:courses!focus_sessions_course_fk(name, code), topic:topics!focus_sessions_topic_fk(title), task:tasks!focus_sessions_task_fk(title)',
+      )
+      .eq('user_id', userId)
+      .eq('origin', 'tekrar')
+      .gte('started_at', since)
+      .order('started_at', { ascending: false })
+      .order('client_id', { ascending: true })
+      .limit(queryLimit),
+  ]);
+  if (stopwatch.error) throw stopwatch.error;
+  if (entries.error) throw entries.error;
+
+  const { items, truncated } = buildHistory(stopwatch.data, entries.data, HISTORY_MAX_ITEMS);
+  return {
+    response: { since, items, truncated },
+    stopwatchCount: stopwatch.data.length,
+    entryCount: entries.data.length,
+  };
+}
+
 async function sync(
   service: TypedClient,
   userId: string,
@@ -202,23 +252,35 @@ async function sync(
   deletes: readonly string[],
 ): Promise<FocusTimerSyncResponse> {
   if (deletes.length > 0) {
+    // Entries created in Tekrar are read-only for the timer and never deleted here.
     const { error } = await service
       .from('focus_sessions')
       .delete()
       .eq('user_id', userId)
+      .eq('origin', 'timer')
       .in('client_id', [...deletes]);
     if (error) throw error;
   }
 
   if (upserts.length === 0) {
-    return { accepted: [], topicDropped: [], taskDropped: [], rejected: [], deleted: [...deletes] };
+    return {
+      accepted: [],
+      topicDropped: [],
+      taskDropped: [],
+      courseDropped: [],
+      rejected: [],
+      deleted: [...deletes],
+    };
   }
 
-  const courseIds = [...new Set(upserts.map((upsert) => upsert.courseId))];
+  const clientIds = [...new Set(upserts.map((upsert) => upsert.clientId))];
+  const courseIds = [...new Set(upserts.flatMap((upsert) => (upsert.courseId ? [upsert.courseId] : [])))];
   const topicIds = [...new Set(upserts.flatMap((upsert) => (upsert.topicId ? [upsert.topicId] : [])))];
   const taskIds = [...new Set(upserts.flatMap((upsert) => (upsert.taskId ? [upsert.taskId] : [])))];
-  const [courses, topics, tasks] = await Promise.all([
-    service.from('courses').select('id').eq('user_id', userId).in('id', courseIds),
+  const [courses, topics, tasks, tekrarRows] = await Promise.all([
+    courseIds.length === 0
+      ? Promise.resolve({ data: [] as { id: string }[], error: null })
+      : service.from('courses').select('id').eq('user_id', userId).in('id', courseIds),
     topicIds.length === 0
       ? Promise.resolve({ data: [] as { id: string; course_id: string }[], error: null })
       : service.from('topics').select('id, course_id').eq('user_id', userId).in('id', topicIds),
@@ -229,10 +291,17 @@ async function sync(
           .select('id, topic_id, topic:topics!tasks_topic_fk(course_id)')
           .eq('user_id', userId)
           .in('id', taskIds),
+    service
+      .from('focus_sessions')
+      .select('client_id')
+      .eq('user_id', userId)
+      .eq('origin', 'tekrar')
+      .in('client_id', clientIds),
   ]);
   if (courses.error) throw courses.error;
   if (topics.error) throw topics.error;
   if (tasks.error) throw tasks.error;
+  if (tekrarRows.error) throw tekrarRows.error;
 
   const taskPlaces = new Map<string, TaskPlace>(
     tasks.data.flatMap((task) =>
@@ -246,6 +315,7 @@ async function sync(
     new Set(courses.data.map((course) => course.id)),
     new Map(topics.data.map((topic) => [topic.id, topic.course_id])),
     taskPlaces,
+    new Set(tekrarRows.data.map((row) => row.client_id)),
   );
 
   if (sorted.rows.length > 0) {
@@ -257,6 +327,7 @@ async function sync(
     accepted: sorted.rows.map((row) => row.client_id),
     topicDropped: sorted.topicDropped,
     taskDropped: sorted.taskDropped,
+    courseDropped: sorted.courseDropped,
     rejected: sorted.rejected,
     deleted: [...deletes],
   };
@@ -278,6 +349,16 @@ Deno.serve(
     await touchLink(service, link, body.device);
 
     if (body.action === 'subjects') return jsonResponse(await loadSubjects(service, link.userId));
+    if (body.action === 'history') {
+      const { response, stopwatchCount, entryCount } = await loadHistory(service, link.userId, body.since);
+      log.info('focus_history', {
+        items: response.items.length,
+        stopwatch: stopwatchCount,
+        entries: entryCount,
+        truncated: response.truncated,
+      });
+      return jsonResponse(response);
+    }
 
     const result = await sync(service, link.userId, body.upserts, body.deletes);
     log.info('focus_sync', {

@@ -224,6 +224,7 @@ export class WeeklyPlanRepository {
       classResult,
       sessionsResult,
       timerResult,
+      looseTimerResult,
       profileResult,
       coursesResult,
       removableResult,
@@ -263,6 +264,14 @@ export class WeeklyPlanRepository {
           .eq('user_id', this.userId)
           .gte('started_at', `${addDays(weekStart, -LOOKBACK_WEEKS * 7)}T00:00:00Z`)
           .not('task_id', 'is', null),
+        // Focus Timer stretches under a course or topic (no task) count as loose study; no-course time does not.
+        this.service
+          .from('focus_sessions')
+          .select('started_at, minutes')
+          .eq('user_id', this.userId)
+          .gte('started_at', `${addDays(weekStart, -LOOKBACK_WEEKS * 7)}T00:00:00Z`)
+          .is('task_id', null)
+          .not('course_id', 'is', null),
         this.service
           .from('profiles')
           .select('blocked_weekdays, capacity_overrides, timezone')
@@ -287,6 +296,7 @@ export class WeeklyPlanRepository {
     if (classResult.error) throw dbError('load class schedule', classResult.error);
     if (sessionsResult.error) throw dbError('load study sessions', sessionsResult.error);
     if (timerResult.error) throw dbError('load focus timer sessions', timerResult.error);
+    if (looseTimerResult.error) throw dbError('load loose focus timer sessions', looseTimerResult.error);
     if (profileResult.error) throw dbError('load profile', profileResult.error);
     if (coursesResult.error) throw dbError('load courses', coursesResult.error);
     if (removableResult.error) throw dbError('load replaceable tasks', removableResult.error);
@@ -383,6 +393,10 @@ export class WeeklyPlanRepository {
           ? []
           : [{ taskId: session.task_id, startedOn: localDateIn(session.started_at, timeZone), minutes: session.minutes }],
       ),
+      looseStudy: (looseTimerResult.data ?? []).map((session) => ({
+        startedOn: localDateIn(session.started_at, timeZone),
+        minutes: session.minutes,
+      })),
       // "Pazarları hiç çalışamam" is a fact about the week, not a bad average.
       blockedWeekdays: (profileResult.data?.blocked_weekdays ?? []).filter((day) => day >= 1 && day <= 7),
       overrides: parseCapacityOverrides(profileResult.data?.capacity_overrides),

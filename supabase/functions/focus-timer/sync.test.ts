@@ -22,11 +22,22 @@ const upsert = (clientId: string, patch: Partial<FocusSessionUpsert> = {}): Focu
 
 const courses = new Set([COURSE, OTHER_COURSE]);
 const topics = new Map([[TOPIC, COURSE]]);
+const NO_READ_ONLY = new Set<string>();
 
 Deno.test('a stretch on a known course and topic is stored as sent, in UTC', () => {
-  const result = sortUpserts(USER, [upsert('11111111-0000-4000-8000-000000000001')], courses, topics, new Map(), NOW);
+  const result = sortUpserts(
+    USER,
+    [upsert('11111111-0000-4000-8000-000000000001')],
+    courses,
+    topics,
+    new Map(),
+    NO_READ_ONLY,
+    NOW,
+  );
   assertEquals(result.rejected, []);
   assertEquals(result.topicDropped, []);
+  assertEquals(result.taskDropped, []);
+  assertEquals(result.courseDropped, []);
   assertEquals(result.rows, [
     {
       user_id: USER,
@@ -35,6 +46,7 @@ Deno.test('a stretch on a known course and topic is stored as sent, in UTC', () 
       topic_id: TOPIC,
       task_id: null,
       kind: 'timer',
+      origin: 'timer',
       started_at: '2026-10-02T06:00:00.000Z',
       ended_at: '2026-10-02T06:50:00.000Z',
       minutes: 50,
@@ -42,17 +54,62 @@ Deno.test('a stretch on a known course and topic is stored as sent, in UTC', () 
   ]);
 });
 
-Deno.test('a deleted course refuses the stretch', () => {
+Deno.test('a deleted course keeps the stretch with no course, topic or task', () => {
+  const id = '11111111-0000-4000-8000-000000000002';
   const result = sortUpserts(
     USER,
-    [upsert('11111111-0000-4000-8000-000000000002', { courseId: 'c0000000-0000-4000-8000-0000000000ff' })],
+    [upsert(id, { courseId: 'c0000000-0000-4000-8000-0000000000ff' })],
     courses,
     topics,
     new Map(),
+    NO_READ_ONLY,
     NOW,
   );
-  assertEquals(result.rows, []);
-  assertEquals(result.rejected, [{ clientId: '11111111-0000-4000-8000-000000000002', reason: 'course_missing' }]);
+  assertEquals(result.rejected, []);
+  assertEquals(result.courseDropped, [id]);
+  assertEquals(result.topicDropped, []);
+  assertEquals(result.taskDropped, []);
+  assertEquals(result.rows, [
+    {
+      user_id: USER,
+      client_id: id,
+      course_id: null,
+      topic_id: null,
+      task_id: null,
+      kind: 'timer',
+      origin: 'timer',
+      started_at: '2026-10-02T06:00:00.000Z',
+      ended_at: '2026-10-02T06:50:00.000Z',
+      minutes: 50,
+    },
+  ]);
+});
+
+Deno.test('a null course is accepted with no subject, and a stray topic is dropped', () => {
+  const cleanId = '11111111-0000-4000-8000-000000000010';
+  const strayTopicId = '11111111-0000-4000-8000-000000000011';
+  const result = sortUpserts(
+    USER,
+    [
+      upsert(cleanId, { courseId: null, topicId: null }),
+      upsert(strayTopicId, { courseId: null, topicId: TOPIC }),
+    ],
+    courses,
+    topics,
+    new Map(),
+    NO_READ_ONLY,
+    NOW,
+  );
+  assertEquals(result.rejected, []);
+  assertEquals(result.courseDropped, []);
+  assertEquals(result.topicDropped, [strayTopicId]);
+  assertEquals(
+    result.rows.map((row) => [row.client_id, row.course_id, row.topic_id, row.task_id, row.origin]),
+    [
+      [cleanId, null, null, null, 'timer'],
+      [strayTopicId, null, null, null, 'timer'],
+    ],
+  );
 });
 
 Deno.test('a topic that is gone or belongs elsewhere leaves the time with the course', () => {
@@ -65,9 +122,13 @@ Deno.test('a topic that is gone or belongs elsewhere leaves the time with the co
     courses,
     topics,
     new Map(),
+    NO_READ_ONLY,
     NOW,
   );
-  assertEquals(result.rows.map((row) => row.topic_id), [null, null]);
+  assertEquals(result.rows.map((row) => [row.topic_id, row.origin]), [
+    [null, 'timer'],
+    [null, 'timer'],
+  ]);
   assertEquals(result.topicDropped, ['11111111-0000-4000-8000-000000000003', '11111111-0000-4000-8000-000000000004']);
 });
 
@@ -81,9 +142,13 @@ Deno.test('impossible times are refused', () => {
     courses,
     topics,
     new Map(),
+    NO_READ_ONLY,
     NOW,
   );
   assertEquals(result.rows, []);
+  assertEquals(result.courseDropped, []);
+  assertEquals(result.topicDropped, []);
+  assertEquals(result.taskDropped, []);
   assertEquals(
     result.rejected.map((entry) => entry.reason),
     ['invalid_time', 'invalid_time'],
@@ -97,10 +162,12 @@ Deno.test('the same stretch twice in one batch keeps the later version', () => {
     courses,
     topics,
     new Map(),
+    NO_READ_ONLY,
     NOW,
   );
   assertEquals(result.rows.length, 1);
   assertEquals(result.rows[0]?.minutes, 30);
+  assertEquals(result.rows[0]?.origin, 'timer');
 });
 
 const TASK = 'e0000000-0000-4000-8000-00000000000a';
@@ -114,21 +181,76 @@ Deno.test('a known task files the stretch under its own topic and course', () =>
     courses,
     topics,
     new Map([[TASK, { topicId: OTHER_TOPIC, courseId: OTHER_COURSE }]]),
+    NO_READ_ONLY,
     NOW,
   );
   assertEquals(result.rejected, []);
   assertEquals(result.taskDropped, []);
   assertEquals(result.topicDropped, []);
+  assertEquals(result.courseDropped, []);
   assertEquals(
-    [result.rows[0]?.task_id, result.rows[0]?.topic_id, result.rows[0]?.course_id],
-    [TASK, OTHER_TOPIC, OTHER_COURSE],
+    [result.rows[0]?.task_id, result.rows[0]?.topic_id, result.rows[0]?.course_id, result.rows[0]?.origin],
+    [TASK, OTHER_TOPIC, OTHER_COURSE, 'timer'],
+  );
+});
+
+Deno.test('a null course with a known task is still placed by the task', () => {
+  const result = sortUpserts(
+    USER,
+    [upsert('11111111-0000-4000-8000-000000000012', { taskId: TASK, courseId: null, topicId: null })],
+    courses,
+    topics,
+    new Map([[TASK, { topicId: OTHER_TOPIC, courseId: OTHER_COURSE }]]),
+    NO_READ_ONLY,
+    NOW,
+  );
+  assertEquals(result.rejected, []);
+  assertEquals(result.taskDropped, []);
+  assertEquals(result.topicDropped, []);
+  assertEquals(result.courseDropped, []);
+  assertEquals(
+    [result.rows[0]?.task_id, result.rows[0]?.topic_id, result.rows[0]?.course_id, result.rows[0]?.origin],
+    [TASK, OTHER_TOPIC, OTHER_COURSE, 'timer'],
   );
 });
 
 Deno.test('a deleted task leaves the time with the topic it was sent with', () => {
-  const result = sortUpserts(USER, [upsert('11111111-0000-4000-8000-000000000009', { taskId: TASK })], courses, topics, new Map(), NOW);
+  const result = sortUpserts(
+    USER,
+    [upsert('11111111-0000-4000-8000-000000000009', { taskId: TASK })],
+    courses,
+    topics,
+    new Map(),
+    NO_READ_ONLY,
+    NOW,
+  );
   assertEquals(result.taskDropped, ['11111111-0000-4000-8000-000000000009']);
-  assertEquals([result.rows[0]?.task_id, result.rows[0]?.topic_id], [null, TOPIC]);
+  assertEquals(
+    [result.rows[0]?.task_id, result.rows[0]?.topic_id, result.rows[0]?.course_id, result.rows[0]?.origin],
+    [null, TOPIC, COURSE, 'timer'],
+  );
+});
+
+Deno.test('a clientId owned by a Tekrar entry is rejected as read_only and not written', () => {
+  const readOnlyId = '11111111-0000-4000-8000-000000000013';
+  const writableId = '11111111-0000-4000-8000-000000000014';
+  const result = sortUpserts(
+    USER,
+    [
+      upsert(readOnlyId, { courseId: 'c0000000-0000-4000-8000-0000000000ff', taskId: TASK }),
+      upsert(writableId),
+    ],
+    courses,
+    topics,
+    new Map(),
+    new Set([readOnlyId]),
+    NOW,
+  );
+  assertEquals(result.rejected, [{ clientId: readOnlyId, reason: 'read_only' }]);
+  assertEquals(result.courseDropped, []);
+  assertEquals(result.taskDropped, []);
+  assertEquals(result.topicDropped, []);
+  assertEquals(result.rows.map((row) => [row.client_id, row.origin]), [[writableId, 'timer']]);
 });
 
 Deno.test('the token hash matches what Postgres stores', async () => {

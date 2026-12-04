@@ -390,7 +390,7 @@ export class CheckinRepository {
    */
   async loadCapacity(logDate: IsoDate): Promise<CapacityContext> {
     const historyStart = addDays(logDate, -LOOKBACK_WEEKS * 7);
-    const [finishedResult, sessionsResult, timerResult, profileResult, waiversResult] = await Promise.all([
+    const [finishedResult, sessionsResult, timerResult, looseTimerResult, profileResult, waiversResult] = await Promise.all([
       this.user
         .from('tasks')
         .select('id, parent_task_id, completed_at, estimated_minutes')
@@ -412,6 +412,14 @@ export class CheckinRepository {
         .gte('started_at', `${addDays(historyStart, -1)}T00:00:00Z`)
         .not('task_id', 'is', null)
         .limit(2000),
+      // Focus Timer stretches under a course or topic (no task) count as loose study; no-course time does not.
+      this.user
+        .from('focus_sessions')
+        .select('started_at, minutes')
+        .gte('started_at', `${addDays(historyStart, -1)}T00:00:00Z`)
+        .is('task_id', null)
+        .not('course_id', 'is', null)
+        .limit(2000),
       this.user
         .from('profiles')
         .select('blocked_weekdays, capacity_overrides, timezone')
@@ -431,6 +439,7 @@ export class CheckinRepository {
     if (waiversResult.error) throw dbError('load capacity waivers', waiversResult.error);
     if (sessionsResult.error) throw dbError('load sessions', sessionsResult.error);
     if (timerResult.error) throw dbError('load focus timer sessions', timerResult.error);
+    if (looseTimerResult.error) throw dbError('load loose focus timer sessions', looseTimerResult.error);
     if (profileResult.error) throw dbError('load profile', profileResult.error);
 
     const timeZone = profileResult.data?.timezone ?? 'UTC';
@@ -461,6 +470,10 @@ export class CheckinRepository {
           ? []
           : [{ taskId: session.task_id, startedOn: localDateIn(session.started_at, timeZone), minutes: session.minutes }],
       ),
+      looseStudy: looseTimerResult.data.map((session) => ({
+        startedOn: localDateIn(session.started_at, timeZone),
+        minutes: session.minutes,
+      })),
       blockedWeekdays,
       overrides: parseCapacityOverrides(profileResult.data?.capacity_overrides),
     });

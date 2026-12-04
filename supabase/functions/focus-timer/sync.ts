@@ -4,10 +4,11 @@ import type { FocusSessionRejection, FocusSessionUpsert } from '../_shared/contr
 export interface FocusSessionRow {
   user_id: string;
   client_id: string;
-  course_id: string;
+  course_id: string | null;
   topic_id: string | null;
   task_id: string | null;
   kind: FocusSessionUpsert['kind'];
+  origin: 'timer';
   started_at: string;
   ended_at: string;
   minutes: number;
@@ -23,6 +24,7 @@ export interface SortedUpserts {
   rows: FocusSessionRow[];
   topicDropped: string[];
   taskDropped: string[];
+  courseDropped: string[];
   rejected: { clientId: string; reason: FocusSessionRejection }[];
 }
 
@@ -33,11 +35,13 @@ const FUTURE_SLACK_MS = 10 * 60_000;
  * Decides what happens to each stretch the timer sent, against the courses and
  * topics the student really has:
  *
- *  - a known task decides the topic and course, whatever the timer sent;
- *  - the task is gone → the time stays with the topic/course the timer sent;
- *  - the course is gone (deleted in Tekrar) → refused, the timer stops retrying;
- *  - the topic is gone or belongs to another course → kept under the course alone;
- *  - the times are impossible → refused.
+ *  - a clientId already owned by a Tekrar entry (`origin = 'tekrar'`) → refused (`read_only`);
+ *  - the times are impossible → refused (`invalid_time`);
+ *  - a known task decides the topic and course, whatever the timer sent (even if courseId was null);
+ *  - the task is gone → the time stays with the topic/course the timer sent (`taskDropped`);
+ *  - the course is gone (deleted in Tekrar) → kept with no course/topic/task (`courseDropped`);
+ *  - courseId is null → kept with no course/topic/task (a stray topic is dropped via `topicDropped`);
+ *  - the topic is gone or belongs to another course → kept under the course alone (`topicDropped`).
  *
  * A clientId sent twice in one batch keeps its last version, as an edit would.
  */
@@ -47,6 +51,7 @@ export function sortUpserts(
   courseIds: ReadonlySet<string>,
   topicCourse: ReadonlyMap<string, string>,
   taskPlaces: ReadonlyMap<string, TaskPlace> = new Map(),
+  readOnlyClientIds: ReadonlySet<string> = new Set(),
   now: Date = new Date(),
 ): SortedUpserts {
   const latest = new Map<string, FocusSessionUpsert>();
@@ -55,54 +60,69 @@ export function sortUpserts(
   const rows: FocusSessionRow[] = [];
   const topicDropped: string[] = [];
   const taskDropped: string[] = [];
+  const courseDropped: string[] = [];
   const rejected: SortedUpserts['rejected'] = [];
 
   for (const sent of latest.values()) {
-    let upsert = sent;
-    if (sent.taskId !== null) {
-      const place = taskPlaces.get(sent.taskId);
+    if (readOnlyClientIds.has(sent.clientId)) {
+      rejected.push({ clientId: sent.clientId, reason: 'read_only' });
+      continue;
+    }
+
+    const started = Date.parse(sent.startedAt);
+    const ended = Date.parse(sent.endedAt);
+    if (
+      !Number.isFinite(started) ||
+      !Number.isFinite(ended) ||
+      ended < started ||
+      ended > now.getTime() + FUTURE_SLACK_MS
+    ) {
+      rejected.push({ clientId: sent.clientId, reason: 'invalid_time' });
+      continue;
+    }
+
+    let courseId = sent.courseId;
+    let topicId = sent.topicId;
+    let taskId = sent.taskId;
+
+    if (taskId !== null) {
+      const place = taskPlaces.get(taskId);
       if (place) {
-        upsert = { ...sent, courseId: place.courseId, topicId: place.topicId };
+        courseId = place.courseId;
+        topicId = place.topicId;
       } else {
-        upsert = { ...sent, taskId: null };
+        taskId = null;
         taskDropped.push(sent.clientId);
       }
     }
 
     // Placed by its task: topic and course come from the database, nothing to check.
-    const placed = upsert.taskId !== null;
-
-    if (!placed && !courseIds.has(upsert.courseId)) {
-      rejected.push({ clientId: upsert.clientId, reason: 'course_missing' });
-      continue;
-    }
-    const started = Date.parse(upsert.startedAt);
-    const ended = Date.parse(upsert.endedAt);
-    if (ended < started || ended > now.getTime() + FUTURE_SLACK_MS) {
-      rejected.push({ clientId: upsert.clientId, reason: 'invalid_time' });
-      continue;
-    }
-
-    let topicId = upsert.topicId;
-    if (!placed && topicId !== null && topicCourse.get(topicId) !== upsert.courseId) {
-      topicId = null;
-      topicDropped.push(upsert.clientId);
+    if (taskId === null) {
+      if (courseId !== null && !courseIds.has(courseId)) {
+        courseId = null;
+        topicId = null;
+        courseDropped.push(sent.clientId);
+      } else if (topicId !== null && (courseId === null || topicCourse.get(topicId) !== courseId)) {
+        topicId = null;
+        topicDropped.push(sent.clientId);
+      }
     }
 
     rows.push({
       user_id: userId,
-      client_id: upsert.clientId,
-      course_id: upsert.courseId,
+      client_id: sent.clientId,
+      course_id: courseId,
       topic_id: topicId,
-      task_id: upsert.taskId,
-      kind: upsert.kind,
+      task_id: taskId,
+      kind: sent.kind,
+      origin: 'timer',
       started_at: new Date(started).toISOString(),
       ended_at: new Date(ended).toISOString(),
-      minutes: upsert.minutes,
+      minutes: sent.minutes,
     });
   }
 
-  return { rows, topicDropped, taskDropped, rejected };
+  return { rows, topicDropped, taskDropped, courseDropped, rejected };
 }
 
 /** SHA-256 of the pairing token, as `issue_focus_timer_link` stores it. */
