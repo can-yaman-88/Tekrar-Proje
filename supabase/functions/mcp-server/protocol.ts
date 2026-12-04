@@ -132,14 +132,32 @@ export function streamedResponse(work: Promise<RpcResponse>, headers: Record<str
   });
 }
 
-/** A tool's answer: Markdown text for the model, flagged when the call did not do what it was asked. */
+export type ToolContentBlock =
+  | { type: 'text'; text: string }
+  | { type: 'image'; data: string; mimeType: string };
+
+/** A tool's answer: Markdown text (and optional images) plus structuredContent (K6/K10). */
 export interface ToolResult {
-  content: { type: 'text'; text: string }[];
+  content: ToolContentBlock[];
   isError?: boolean;
   structuredContent?: Record<string, unknown>;
 }
 
-export const textResult = (text: string, isError = false): ToolResult => ({
+export const textResult = (
+  text: string,
+  isError = false,
+  structuredContent?: Record<string, unknown>,
+): ToolResult => ({
   content: [{ type: 'text', text }],
   ...(isError ? { isError: true } : {}),
+  ...(structuredContent ? { structuredContent } : {}),
+});
+
+export const toolResult = (
+  content: ToolContentBlock[],
+  options?: { isError?: boolean; structuredContent?: Record<string, unknown> },
+): ToolResult => ({
+  content,
+  ...(options?.isError ? { isError: true } : {}),
+  ...(options?.structuredContent ? { structuredContent: options.structuredContent } : {}),
 });

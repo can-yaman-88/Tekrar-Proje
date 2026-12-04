@@ -22,7 +22,7 @@ import {
 } from '../_shared/contracts/assistant.contract.ts';
 import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
 import type { Env } from '../_shared/env.ts';
-import { HttpError, LlmError } from '../_shared/errors.ts';
+import { HttpError } from '../_shared/errors.ts';
 import type { Logger } from '../_shared/http.ts';
 import { MAX_PROMPT_CHARS } from '../_shared/llm/guards.ts';
 import type { TypedClient } from '../_shared/supabase.ts';
@@ -36,8 +36,9 @@ import { SnapshotRepository } from '../assistant-chat/snapshot.ts';
 import type { ToolContext } from '../assistant-chat/tools/context.ts';
 import { WebSourceBook } from '../assistant-chat/tools/web.ts';
 import type { OutsideWriter } from '../assistant-chat/tools/writer.ts';
+import { errorStructured, McpToolError, normalizeToolError, okStructured } from './errors.ts';
 import { renderCanvas, renderCard } from './render.ts';
-import type { ConnectionRow, McpStore, SessionRow } from './store.ts';
+import type { ConnectionRow, IdempotencyRecord, McpStore, SessionRow } from './store.ts';
 
 /** Kept back from the worker's wall clock: the answer still has to be written. */
 const WALL_CLOCK_MARGIN_MS = 15_000;
@@ -75,6 +76,10 @@ export interface CallOutcome {
   isError?: boolean;
   /** The live line, when it says more than the call's label. */
   label?: string;
+  /** Structured payload merged into structuredContent ({ ok: true, ... } or error). */
+  structured?: Record<string, unknown>;
+  /** Typed tool error when isError is true (keeps K6 error code and retryable flag). */
+  error?: McpToolError;
 }
 
 /** How a tool call is shown and what it needs before it runs. */
@@ -103,6 +108,9 @@ export interface CallPlan {
    * there to read) and its answer cites no study rows.
    */
   light?: boolean;
+  /** Tool name & optional K8 idempotency key (populated by callTool). */
+  toolName?: string;
+  requestId?: string | null;
 }
 
 export const capabilitiesOf = (connection: ConnectionRow): AssistantCapabilities => ({
@@ -182,16 +190,59 @@ function usageOf(deps: CallDeps, startedAt: number, invalidate: Iterable<Assista
 
 /** The student's words for a failure: what they or the outside AI can act on, never the internals. */
 export function failureText(error: unknown): string {
-  if (error instanceof LlmError) return error.toHttpError().message;
-  if (error instanceof HttpError && error.status < 500) return error.message;
-  return 'Bu araç çalışırken bir sorun çıktı. Tekrar dene.';
+  return normalizeToolError(error).message;
 }
 
 export interface CallResult {
   text: string;
   isError: boolean;
+  structuredContent: Record<string, unknown>;
   threadId: string;
   answerId: string | null;
+  replayed?: boolean;
+}
+
+export interface IdempotencyBackend {
+  readIdempotency(toolName: string, requestId: string): Promise<IdempotencyRecord | null>;
+  writeIdempotency(toolName: string, requestId: string, record: IdempotencyRecord): Promise<void>;
+}
+
+export interface ReplayedIdempotencyRecord extends IdempotencyRecord {
+  structuredContent: Record<string, unknown>;
+}
+
+/**
+ * Pure idempotency wrapper (K8): replays cached non-retryable outcomes with
+ * `replayed: true` and skips caching retryable errors (429/5xx/lock).
+ */
+export async function runWithIdempotency<
+  T extends { text: string; isError: boolean; structuredContent: Record<string, unknown> },
+>(
+  backend: IdempotencyBackend,
+  key: { toolName: string; requestId: string } | null,
+  execute: () => Promise<{ result: T; retryable?: boolean }>,
+  onReplay: (cached: ReplayedIdempotencyRecord) => T,
+): Promise<T & { replayed?: boolean }> {
+  if (key) {
+    const cached = await backend.readIdempotency(key.toolName, key.requestId);
+    if (cached) {
+      const base = cached.structuredContent ?? { ok: !cached.isError };
+      const replayedRecord: ReplayedIdempotencyRecord = {
+        ...cached,
+        structuredContent: { ...base, replayed: true },
+      };
+      return { ...onReplay(replayedRecord), replayed: true };
+    }
+  }
+  const { result, retryable } = await execute();
+  if (key && !retryable) {
+    await backend.writeIdempotency(key.toolName, key.requestId, {
+      isError: result.isError,
+      text: result.text,
+      structuredContent: result.structuredContent,
+    });
+  }
+  return result;
 }
 
 /** Runs one tool call: the rows, the context, the tool, the answer, the live line. */
@@ -201,113 +252,185 @@ export async function runCall(
   work: (scope: CallScope) => Promise<CallOutcome>,
 ): Promise<CallResult> {
   const { store, service, user, userId, env, log, connection } = deps;
+  const idempotencyKey =
+    plan.toolName && plan.requestId ? { toolName: plan.toolName, requestId: plan.requestId } : null;
+
   return await store.withLock(deps.session.id, LOCK_SECONDS, async () => {
-    const startedAt = Date.now();
-    const threadId = await threadFor(deps, plan);
-    const conversation = new ConversationRepository(service, user, userId);
-    const [aliases, today] = await Promise.all([threadAliases(user, threadId), userToday(service, userId)]);
-    const handles = ThreadHandles.from(aliases);
-    const capabilities = capabilitiesOf(connection);
+    return await runWithIdempotency<CallResult>(
+      store,
+      idempotencyKey,
+      async () => {
+        const startedAt = Date.now();
+        const threadId = await threadFor(deps, plan);
+        const conversation = new ConversationRepository(service, user, userId);
+        const [aliases, today] = await Promise.all([threadAliases(user, threadId), userToday(service, userId)]);
+        const handles = ThreadHandles.from(aliases);
+        const capabilities = capabilitiesOf(connection);
 
-    let answerId: string | null = null;
-    if (plan.shows !== null) {
-      const questionId = await conversation.insertQuestion({
-        threadId,
-        parentId: await parentOf(service, userId, threadId),
-        text: (plan.question?.trim() || `🔌 ${connection.name} · ${plan.shows}`).slice(0, 8000),
-        intent: 'chat',
-        refs: plan.refs,
-        capabilities,
-      });
-      answerId = await conversation.insertAnswer({ threadId, questionId, intent: 'chat' });
-    }
-    const answer = new AnswerWriter(service, userId, answerId ?? crypto.randomUUID(), answerId !== null);
-    if (answerId) {
-      answer.startHeartbeat();
-      await store.liveEvent({ threadId, messageId: answerId, connection, label: plan.label, status: 'running' });
-    }
+        let answerId: string | null = null;
+        if (plan.shows !== null) {
+          const questionId = await conversation.insertQuestion({
+            threadId,
+            parentId: await parentOf(service, userId, threadId),
+            text: (plan.question?.trim() || `🔌 ${connection.name} · ${plan.shows}`).slice(0, 8000),
+            intent: 'chat',
+            refs: plan.refs,
+            capabilities,
+          });
+          answerId = await conversation.insertAnswer({ threadId, questionId, intent: 'chat' });
+        }
+        const answer = new AnswerWriter(service, userId, answerId ?? crypto.randomUUID(), answerId !== null);
+        if (answerId) {
+          answer.startHeartbeat();
+          await store.liveEvent({ threadId, messageId: answerId, connection, label: plan.label, status: 'running' });
+        }
 
-    const invalidate = new Set<AssistantInvalidation>(answerId ? ['threads'] : []);
-    try {
-      const repo = new SnapshotRepository(service, user, userId);
-      const attachmentIds = plan.files
-        .map((handle) => handles.idOf(handle, 'E'))
-        .filter((id): id is string => id !== null);
-      const refs: ContextRef[] = [
-        ...plan.refs,
-        ...(plan.pointAt?.(handles) ?? []),
-        ...attachmentIds.filter((id) => !plan.refs.some((ref) => ref.id === id)).map((id) => ({ kind: 'attachment' as const, id })),
-      ];
-      const [snapshot, prepared] = plan.light
-        ? // Never read by a MAS tool; the study snapshot is the study side's.
-          [undefined as never, null]
-        : await Promise.all([
-            repo.load({ today, question: plan.about, refs, files: [], earlierFiles: [] }),
-            attachmentIds.length > 0
-              ? readQuestionFiles({ service, user, userId, repo }, [], attachmentIds)
-              : Promise.resolve(null),
-          ]);
-      const outside: OutsideWriter = { drafts: plan.drafts, asked: [] };
-      const ctx: ToolContext = {
-        service,
-        user,
-        userId,
-        env,
-        log,
-        settings: deps.settings,
-        today,
-        handles,
-        snapshot,
-        repo,
-        answer,
-        deadline: startedAt + env.EDGE_WALL_CLOCK_MS - WALL_CLOCK_MARGIN_MS,
-        canHandOn: () => false,
-        invalidate,
-        question: plan.about,
-        history: [],
-        images: [],
-        documents: prepared?.documents ?? [],
-        web: WebSourceBook.from([]),
-        meter: { calls: 0, outputTokens: 0, ms: 0 },
-        outside,
-      };
-      const outcome = await work({ deps, ctx, conversation, threadId, answerId, today });
+        const invalidate = new Set<AssistantInvalidation>(answerId ? ['threads'] : []);
+        try {
+          const repo = new SnapshotRepository(service, user, userId);
+          const attachmentIds = plan.files
+            .map((handle) => handles.idOf(handle, 'E'))
+            .filter((id): id is string => id !== null);
+          const refs: ContextRef[] = [
+            ...plan.refs,
+            ...(plan.pointAt?.(handles) ?? []),
+            ...attachmentIds
+              .filter((id) => !plan.refs.some((ref) => ref.id === id))
+              .map((id) => ({ kind: 'attachment' as const, id })),
+          ];
+          const [snapshot, prepared] = plan.light
+            ? // Never read by a MAS tool; the study snapshot is the study side's.
+              [undefined as never, null]
+            : await Promise.all([
+                repo.load({ today, question: plan.about, refs, files: [], earlierFiles: [] }),
+                attachmentIds.length > 0
+                  ? readQuestionFiles({ service, user, userId, repo }, [], attachmentIds)
+                  : Promise.resolve(null),
+              ]);
+          const outside: OutsideWriter = { drafts: plan.drafts, asked: [] };
+          const ctx: ToolContext = {
+            service,
+            user,
+            userId,
+            env,
+            log,
+            settings: deps.settings,
+            today,
+            handles,
+            snapshot,
+            repo,
+            answer,
+            deadline: startedAt + env.EDGE_WALL_CLOCK_MS - WALL_CLOCK_MARGIN_MS,
+            canHandOn: () => false,
+            invalidate,
+            question: plan.about,
+            history: [],
+            images: [],
+            documents: prepared?.documents ?? [],
+            web: WebSourceBook.from([]),
+            meter: { calls: 0, outputTokens: 0, ms: 0 },
+            outside,
+          };
+          const outcome = await work({ deps, ctx, conversation, threadId, answerId, today });
 
-      if (handles.changed) {
-        const stored = handles.toStored();
-        if (stored !== null) await conversation.updateThread(threadId, { aliases: stored });
-      }
-      const shown = [
-        ...answer.cards.map((card) => renderCard(answerId ?? '', card)),
-        ...(answer.canvas ? [renderCanvas(answer.canvas)] : []),
-      ];
-      const link = answerId ? liveUrl(env, threadId) : null;
-      const text = [outcome.text.trim(), ...shown, ...(link ? [`Tekrar'da canlı: ${link}`] : [])].filter(Boolean).join('\n\n');
+          if (handles.changed) {
+            const stored = handles.toStored();
+            if (stored !== null) await conversation.updateThread(threadId, { aliases: stored });
+          }
+          const shown = [
+            ...answer.cards.map((card) => renderCard(answerId ?? '', card)),
+            ...(answer.canvas ? [renderCanvas(answer.canvas)] : []),
+          ];
+          const link = answerId ? liveUrl(env, threadId) : null;
+          const text = [outcome.text.trim(), ...shown, ...(link ? [`Tekrar'da canlı: ${link}`] : [])]
+            .filter(Boolean)
+            .join('\n\n');
 
-      if (answerId) {
-        const content = (outcome.summary ?? `${plan.shows} — tamamlandı.`).trim().slice(0, 40_000);
-        const citations = plan.light ? [] : await buildCitations(user, handles, ctx.snapshot, content, ctx.web).catch(() => []);
-        await answer.complete({ content, citations, usage: usageOf(deps, startedAt, invalidate) });
-      }
-      await store.liveEvent({
-        threadId,
-        messageId: answerId,
-        connection,
-        label: outcome.label ?? plan.label,
-        status: outcome.isError ? 'failed' : 'done',
-        invalidate: [...invalidate],
-        canvas: answer.canvas?.kind ?? null,
-      });
-      log.info('mcp_call', { threadId, shown: answerId !== null, cards: answer.cards.length, canvas: answer.canvas?.kind ?? null, ms: Date.now() - startedAt });
-      return { text, isError: outcome.isError === true, threadId, answerId };
-    } catch (error) {
-      const message = failureText(error);
-      log.error('mcp_call_failed', { message: error instanceof Error ? error.message : String(error) });
-      if (answerId) await answer.fail(message, null);
-      await store.liveEvent({ threadId, messageId: answerId, connection, label: `${plan.label}: ${message}`, status: 'failed' });
-      return { text: message, isError: true, threadId, answerId };
-    } finally {
-      answer.stopHeartbeat();
-    }
+          if (answerId) {
+            const content = (outcome.summary ?? `${plan.shows} — tamamlandı.`).trim().slice(0, 40_000);
+            const citations = plan.light
+              ? []
+              : await buildCitations(user, handles, ctx.snapshot, content, ctx.web).catch(() => []);
+            await answer.complete({ content, citations, usage: usageOf(deps, startedAt, invalidate) });
+          }
+          await store.liveEvent({
+            threadId,
+            messageId: answerId,
+            connection,
+            label: outcome.label ?? plan.label,
+            status: outcome.isError ? 'failed' : 'done',
+            invalidate: [...invalidate],
+            canvas: answer.canvas?.kind ?? null,
+          });
+          log.info('mcp_call', {
+            threadId,
+            shown: answerId !== null,
+            cards: answer.cards.length,
+            canvas: answer.canvas?.kind ?? null,
+            ms: Date.now() - startedAt,
+          });
+
+          const isError = outcome.isError === true;
+          let structuredContent: Record<string, unknown>;
+          let retryable = false;
+          if (isError) {
+            if (outcome.error) {
+              structuredContent = errorStructured(outcome.error);
+              retryable = outcome.error.retryable;
+            } else if (outcome.structured && outcome.structured.ok === false) {
+              structuredContent = outcome.structured;
+            } else {
+              const fallback = new McpToolError('INTERNAL_ERROR', outcome.text.trim() || 'Araç başarısız oldu.', {
+                retryable: false,
+                ...(outcome.structured ? { details: outcome.structured } : {}),
+              });
+              structuredContent = errorStructured(fallback);
+            }
+          } else {
+            structuredContent = okStructured(outcome.structured);
+          }
+
+          return {
+            result: { text, isError, structuredContent, threadId, answerId },
+            retryable,
+          };
+        } catch (error) {
+          const mcpErr = normalizeToolError(error);
+          const message = mcpErr.message;
+          log.error('mcp_call_failed', {
+            code: mcpErr.code,
+            retryable: mcpErr.retryable,
+            message: error instanceof Error ? error.message : String(error),
+          });
+          if (answerId) await answer.fail(message, null);
+          await store.liveEvent({
+            threadId,
+            messageId: answerId,
+            connection,
+            label: `${plan.label}: ${message}`,
+            status: 'failed',
+          });
+          return {
+            result: {
+              text: message,
+              isError: true,
+              structuredContent: errorStructured(mcpErr),
+              threadId,
+              answerId,
+            },
+            retryable: mcpErr.retryable,
+          };
+        } finally {
+          answer.stopHeartbeat();
+        }
+      },
+      (cached) => ({
+        text: cached.text,
+        isError: cached.isError,
+        structuredContent: cached.structuredContent,
+        threadId: deps.session.threadId ?? '',
+        answerId: null,
+      }),
+    );
   });
 }

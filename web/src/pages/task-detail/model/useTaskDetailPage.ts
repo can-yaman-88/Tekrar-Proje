@@ -65,6 +65,7 @@ export function useTaskDetailPage(taskId: string) {
             ? `${task.correctCount}/${task.completedCount} doğru (%${Math.round((task.correctCount / task.completedCount) * 100)})`
             : null,
         isUrgent: task.isPriority && (task.status === 'pending' || task.status === 'in_progress'),
+        isPinned: task.pinned,
       }
     : null;
 

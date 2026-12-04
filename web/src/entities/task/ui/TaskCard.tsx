@@ -1,6 +1,6 @@
 import { cn } from '@shared/lib/cn';
 import { CheckButton, ProgressBar } from '@shared/ui';
-import { Flag, ListChecks, Paperclip } from 'lucide-react';
+import { Flag, ListChecks, Paperclip, Pin } from 'lucide-react';
 import { memo, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { TaskCardModel } from '../model/task.view-model';
@@ -85,6 +85,12 @@ export const TaskCard = memo(function TaskCard({
         </div>
 
         <div className="flex flex-wrap gap-1">
+          {model.isPinned ? (
+            <Chip tone="primary">
+              <Pin className="size-3" aria-hidden />
+              Sabit
+            </Chip>
+          ) : null}
           {model.isUrgent ? (
             <Chip tone="danger">
               <Flag className="size-3" aria-hidden />

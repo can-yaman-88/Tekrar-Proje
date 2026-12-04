@@ -20,6 +20,7 @@ const task = (over: Partial<Task> = {}): Task => ({
   confidenceLevel: null,
   source: 'ai_weekly_plan',
   isPriority: false,
+  pinned: false,
   completedAt: null,
   topic: { id: 'top', title: 'Kafes sistemler' },
   course: { id: 'c', name: 'Statik', code: 'ME 201', colorHex: null },

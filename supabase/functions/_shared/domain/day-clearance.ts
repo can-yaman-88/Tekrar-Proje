@@ -25,6 +25,8 @@ export interface ClearedTask {
   estimatedMinutes: number;
   /** Work with a real deadline (homework, a handed-in sheet). */
   hasDeadline: boolean;
+  /** Pinned tasks are never moved by automatic day clearances. */
+  pinned?: boolean;
 }
 
 export interface ClearancePlacement {
@@ -75,7 +77,10 @@ export function planDayClearance({
 
   // Deadlines first, earliest deadline first: they have the fewest days to
   // choose from, so they choose before anything else takes the room.
-  const ordered = [...tasks].sort(
+  // Pinned tasks are left untouched on their own day.
+  const ordered = tasks
+    .filter((task) => !task.pinned)
+    .sort(
     (a, b) =>
       Number(b.hasDeadline) - Number(a.hasDeadline) ||
       a.dueDate.localeCompare(b.dueDate) ||

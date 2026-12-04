@@ -58,6 +58,8 @@ export interface ShapeTask {
   hasDeadline: boolean;
   /** Still to do, and not in the past: anything else keeps the day it happened on. */
   isMovable: boolean;
+  /** Pinned by the student or MCP: never moved or auto-paired by week-shape. */
+  pinned?: boolean;
 }
 
 export interface ShapeDay {
@@ -117,6 +119,7 @@ interface Unit {
   minutes: number;
   steps: Set<StudyStep>;
   isMovable: boolean;
+  hasPinned: boolean;
   hasDeadline: boolean;
   /** The earliest deadline among this card's tasks, when it has one. */
   deadline: IsoDate | null;
@@ -147,12 +150,14 @@ export function planWeekShape({
     const leader = task.parentId !== null && byId.has(task.parentId) ? task.parentId : task.id;
     const existing = units.get(leader);
     const minutes = task.estimatedMinutes > 0 ? task.estimatedMinutes : 0;
+    const taskMovable = task.isMovable && !task.pinned;
     if (existing) {
       existing.taskIds.push(task.id);
       existing.minutes += minutes;
       if (task.step) existing.steps.add(task.step);
       // A card is only as movable as its least movable part.
-      existing.isMovable &&= task.isMovable;
+      existing.isMovable &&= taskMovable;
+      existing.hasPinned ||= Boolean(task.pinned);
       if (task.hasDeadline) {
         existing.hasDeadline = true;
         existing.deadline =
@@ -168,7 +173,8 @@ export function planWeekShape({
         date: task.dueDate,
         minutes,
         steps: new Set(task.step ? [task.step] : []),
-        isMovable: task.isMovable,
+        isMovable: taskMovable,
+        hasPinned: Boolean(task.pinned),
         hasDeadline: task.hasDeadline,
         deadline: task.hasDeadline ? task.dueDate : null,
       });
@@ -343,7 +349,19 @@ export function planWeekShape({
         .filter((unit) => unit.date === day.date && unit.isMovable)
         .sort((a, b) => cost(b) - cost(a) || b.minutes - a.minutes || a.id.localeCompare(b.id));
       const leaving = candidates[0];
-      if (!leaving) break;
+      if (!leaving) {
+        const pinnedHere = [...units.values()].some((unit) => unit.date === day.date && unit.hasPinned);
+        if (pinnedHere) {
+          if (overCards && !capNoted) {
+            notes.push('Sabitlenmiş görevler nedeniyle gün sınırı aşıldı; sabit görevler taşınmadı.');
+            capNoted = true;
+          } else if (overMinutes && !capacityNoted) {
+            notes.push('Sabitlenmiş görevler nedeniyle gün kapasitesi aşıldı; sabit görevler taşınmadı.');
+            capacityNoted = true;
+          }
+        }
+        break;
+      }
 
       // Its own order constraints still hold: a quiz cannot slide before its
       // Feynman page just because Monday is crowded.

@@ -32,6 +32,7 @@ const FIELD_LABEL: Record<string, (value: unknown) => string> = {
   estimated_minutes: (value) => `~${String(value)} dk`,
   starts_on: (value) => `başlangıç ${dayName(String(value))}`,
   day_allocations: () => 'gün payları',
+  pinned: (value) => (value ? 'sabitlendi' : 'sabitleme kaldırıldı'),
 };
 
 export function describePlan({
@@ -244,7 +245,9 @@ export function describePlan({
 
   // --- Everything the student could have changed by hand.
   for (const edit of plan.taskEdits) {
-    const parts = Object.entries(edit.fields).map(([field, value]) => FIELD_LABEL[field]?.(value) ?? field);
+    const entries = Object.entries(edit.fields).filter(([field]) => field !== 'pinned');
+    if (entries.length === 0) continue;
+    const parts = entries.map(([field, value]) => FIELD_LABEL[field]?.(value) ?? field);
     add('edited', `${quoted(edit.task_id)} güncellendi: ${parts.join(', ')}.`);
   }
   for (const group of plan.taskGroups) {
@@ -304,6 +307,9 @@ export function describePlan({
   }
   for (const flag of plan.priorities) {
     add('edited', `${quoted(flag.task_id)} ${flag.is_priority ? 'acil olarak işaretlendi' : 'artık acil değil'}.`);
+  }
+  for (const pin of plan.pins ?? []) {
+    add('edited', `${quoted(pin.task_id)} ${pin.pinned ? 'sabitlendi' : 'sabitlemesi kaldırıldı'}.`);
   }
   for (const reminder of plan.reminders) {
     add('calendar', `Hatırlatma: ${day(reminder.date)} ${reminder.time.replace(':', '.')} — ${reminder.text}`);

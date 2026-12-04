@@ -177,11 +177,13 @@ Deno.test('tekrar yalnızca döngüsü bitmiş konuya eklenir', () => {
   assert(plan.notes.some((note) => note.includes('döngüsü bitmeden tekrar eklenmez')));
 });
 
-Deno.test('döngüsü bitmiş konuya döngü adımı eklenmez, tekrar önerilir', () => {
+Deno.test('döngüsü bitmiş konuya istenen adım ek görev (is_extra) olarak eklenir, önkoşul çıkarılmaz (2.7)', () => {
   const finished = { done: ['feynman', 'quiz'], open: [], taught: 'taught' } satisfies TopicLoopState;
   const plan = run([topic('k1')], { k1: finished }, { studySteps: [step('k1', 'concept_note')] });
-  assertEquals(plan.newTasks.length, 0);
-  assert(plan.notes.some((note) => note.includes('döngüsü bitmiş')));
+  assertEquals(plan.newTasks.length, 1);
+  assertEquals(plan.newTasks[0]?.type, 'concept_note');
+  assertEquals(plan.newTasks[0]?.is_extra, true);
+  assertEquals(plan.studyStepOutcomes?.[0]?.status, 'applied');
 });
 
 Deno.test('bitmiş konsept sayfası, taşınan Feynman için "çift bölündü" uyarısı doğurmaz', () => {

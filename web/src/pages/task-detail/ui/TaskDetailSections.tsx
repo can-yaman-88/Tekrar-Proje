@@ -3,7 +3,7 @@ import { AllocationCard, useTaskAllocation } from '@features/task-allocation';
 import { useCapacityBudget } from '@features/capacity';
 import { TaskEditForm, useTaskEditForm } from '@features/task-edit';
 import { NoteComposer, useNoteForm } from '@features/task-note-add';
-import { PriorityToggle, useTaskPriority } from '@features/task-priority';
+import { PinToggle, PriorityToggle, useTaskPin, useTaskPriority } from '@features/task-priority';
 import { SubtaskSection, useSubtasks } from '@features/task-subtasks';
 import { TaskTimerCard, useTaskTimer } from '@features/task-timer';
 import type { ToggleController } from '@features/task-toggle-status';
@@ -49,6 +49,10 @@ export function TaskTimerSection({ task }: { task: Task }) {
 
 export function TaskPrioritySection({ task }: { task: Task }) {
   return <PriorityToggle priority={useTaskPriority(task)} />;
+}
+
+export function TaskPinSection({ task }: { task: Task }) {
+  return <PinToggle pin={useTaskPin(task)} />;
 }
 
 export function TaskNotesSection({ taskId }: { taskId: string }) {

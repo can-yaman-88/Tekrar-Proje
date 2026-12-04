@@ -38,7 +38,12 @@ export function planSpread({
 
   return rescheduleBacklog({
     days,
-    tasks: chosen.map((task) => ({ id: task.id, dueDate: task.dueDate, estimatedMinutes: task.estimatedMinutes ?? 0 })),
+    tasks: chosen.map((task) => ({
+      id: task.id,
+      dueDate: task.dueDate,
+      estimatedMinutes: task.estimatedMinutes ?? 0,
+      pinned: task.pinned,
+    })),
   });
 }
 

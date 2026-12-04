@@ -36,8 +36,10 @@ import type { TypedClient } from '../_shared/supabase.ts';
 import type { UserLlmSettings } from '../_shared/user-model.ts';
 import { WeeklyPlanRepository } from '../generate-weekly-plan/repository.ts';
 import type { ConversationRepository } from './conversation.ts';
-import { applyRun } from './tools/checkin-engine.ts';
+import type { ThreadHandles } from './handles.ts';
+import { applyRun, type DailyLogActor } from './tools/checkin-engine.ts';
 import { weeklyPreviewCard } from './tools/plan-preview.ts';
+import { buildTaskDiff, diffFromPlanDiffCard, invertDiffForUndo, type TaskDiff } from './tools/task-diff.ts';
 
 /** The time a button may spend on a new preview: one model call to read the request at most. */
 const ACTION_BUDGET_MS = 90_000;
@@ -50,11 +52,15 @@ export interface CardActionDeps {
   log: Logger;
   settings: UserLlmSettings;
   conversation: ConversationRepository;
+  actor?: DailyLogActor;
+  handles?: ThreadHandles;
 }
 
 export interface CardActionResult {
   cards: AssistantCard[];
   invalidate: AssistantInvalidation[];
+  diff?: TaskDiff[];
+  warnings?: string[];
 }
 
 const TASK_FAMILIES: AssistantInvalidation[] = ['tasks', 'checkins', 'capacity', 'topics', 'threads'];
@@ -78,13 +84,109 @@ async function modelOf(deps: CardActionDeps, messageId: string): Promise<string>
   return AssistantUsageSchema.safeParse(data?.usage).data?.model || deps.settings.model || 'asistan';
 }
 
+/** Builds the inverse TaskDiff[] for a daily check-in before revert_daily_checkin deletes/restores rows. */
+async function undoDiffForCheckin(
+  service: TypedClient,
+  userId: string,
+  dailyLogId: string,
+  handles?: ThreadHandles,
+): Promise<TaskDiff[]> {
+  const ref = (id: string) => (handles ? handles.of('T', id) : id);
+  const [created, updates, deletions] = await Promise.all([
+    service
+      .from('tasks')
+      .select('id, title, due_date')
+      .eq('user_id', userId)
+      .eq('origin_daily_log_id', dailyLogId),
+    service
+      .from('daily_log_task_updates')
+      .select('task_id, previous_status, previous_due_date, previous_fields')
+      .eq('user_id', userId)
+      .eq('daily_log_id', dailyLogId),
+    service
+      .from('daily_log_task_deletions')
+      .select('task_id, snapshot')
+      .eq('user_id', userId)
+      .eq('daily_log_id', dailyLogId),
+  ]);
+
+  const touchedIds = [...new Set((updates.data ?? []).map((u) => u.task_id))];
+  const currentById = new Map<string, { title: string; due_date: string; status: string }>();
+  if (touchedIds.length > 0) {
+    const { data } = await service
+      .from('tasks')
+      .select('id, title, due_date, status')
+      .eq('user_id', userId)
+      .in('id', touchedIds);
+    for (const row of data ?? []) currentById.set(row.id, row);
+  }
+
+  const diff: TaskDiff[] = [];
+  for (const row of created.data ?? []) {
+    diff.push({
+      task: ref(row.id),
+      title: row.title,
+      change: 'removed',
+      from: row.due_date,
+      cause: 'requested',
+      reason: 'geri alındı',
+    });
+  }
+  for (const row of deletions.data ?? []) {
+    const snap = row.snapshot as { title?: string; due_date?: string } | null;
+    diff.push({
+      task: ref(row.task_id),
+      title: snap?.title ?? 'Görev',
+      change: 'added',
+      ...(snap?.due_date ? { to: snap.due_date } : {}),
+      cause: 'requested',
+      reason: 'geri alındı',
+    });
+  }
+  for (const row of updates.data ?? []) {
+    const cur = currentById.get(row.task_id);
+    const title = cur?.title ?? 'Görev';
+    if (cur && row.previous_due_date !== null && cur.due_date !== row.previous_due_date) {
+      diff.push({
+        task: ref(row.task_id),
+        title,
+        change: 'moved',
+        from: cur.due_date,
+        to: row.previous_due_date,
+        cause: 'requested',
+        reason: 'geri alındı',
+      });
+    }
+    if (cur && cur.status !== row.previous_status) {
+      diff.push({
+        task: ref(row.task_id),
+        title,
+        change: cur.status === 'completed' ? 'reopened' : 'edited',
+        cause: 'requested',
+        reason: 'geri alındı',
+      });
+    }
+    if (row.previous_fields !== null && typeof row.previous_fields === 'object' && !Array.isArray(row.previous_fields)) {
+      const prev = row.previous_fields as Record<string, unknown>;
+      diff.push({
+        task: ref(row.task_id),
+        title,
+        change: typeof prev.pinned === 'boolean' ? 'pinned' : 'edited',
+        cause: 'requested',
+        reason: 'geri alındı',
+      });
+    }
+  }
+  return diff;
+}
+
 async function onChangeSet(
   deps: CardActionDeps,
   card: ChangeSetCard,
   op: CardOp,
   today: IsoDate,
   messageId: string,
-): Promise<{ card: ChangeSetCard; added: AssistantCard | null; invalidate: AssistantInvalidation[] }> {
+): Promise<{ card: ChangeSetCard; added: AssistantCard | null; invalidate: AssistantInvalidation[]; diff?: TaskDiff[]; warnings?: string[] }> {
   if (op === 'dismiss') {
     if (card.status !== 'proposed') refuse('Yalnızca bir öneri reddedilebilir.');
     return { card: { ...card, status: 'dismissed' }, added: null, invalidate: ['threads'] };
@@ -95,22 +197,33 @@ async function onChangeSet(
       throw new HttpError('conflict', 'Bu öneri başka bir gün için hazırlanmıştı; günler kaydı. Asistandan yeniden iste.');
     }
     const run = await applyRun(
-      { service: deps.service, user: deps.user, userId: deps.userId, model: await modelOf(deps, messageId) },
+      {
+        service: deps.service,
+        user: deps.user,
+        userId: deps.userId,
+        model: await modelOf(deps, messageId),
+        actor: deps.actor ?? 'student',
+      },
       today,
       card.proposal.changes,
       card.label,
     );
+    const diff = buildTaskDiff(run.plan, run.tasks, deps.handles);
+    const warnings = [...run.plan.notes, ...(run.logTime?.warnings ?? [])];
     return {
       card: { ...card, status: 'applied', dailyLogId: run.dailyLogId, lines: run.lines.slice(0, 100), error: null },
       added: null,
       invalidate: TASK_FAMILIES,
+      diff,
+      warnings,
     };
   }
   if (op === 'undo') {
     if (card.status !== 'applied' || card.dailyLogId === null) refuse('Bu değişikliğin geri alınacak bir kaydı yok.');
+    const diff = await undoDiffForCheckin(deps.service, deps.userId, card.dailyLogId, deps.handles);
     const { error } = await deps.user.rpc('revert_daily_checkin', { p_daily_log_id: card.dailyLogId });
     if (error) throw undoError(error.message);
-    return { card: { ...card, status: 'reverted' }, added: null, invalidate: TASK_FAMILIES };
+    return { card: { ...card, status: 'reverted' }, added: null, invalidate: TASK_FAMILIES, diff };
   }
   return refuse('Bu kartta böyle bir düğme yok.');
 }
@@ -122,7 +235,7 @@ async function onPlanDiff(
   today: IsoDate,
   messageId: string,
   nextId: string,
-): Promise<{ card: PlanDiffCard; added: AssistantCard | null; invalidate: AssistantInvalidation[] }> {
+): Promise<{ card: PlanDiffCard; added: AssistantCard | null; invalidate: AssistantInvalidation[]; diff?: TaskDiff[]; warnings?: string[] }> {
   if (op === 'dismiss') {
     if (card.status !== 'preview') refuse('Yalnızca bir önizleme kapatılabilir.');
     return { card: { ...card, status: 'dismissed' }, added: null, invalidate: ['threads'] };
@@ -136,6 +249,8 @@ async function onPlanDiff(
         card: { ...card, status: 'applied', error: null },
         added: null,
         invalidate: ['tasks', 'weekly-plan', 'capacity', 'topics', 'threads', 'directives'],
+        diff: diffFromPlanDiffCard(card, deps.handles),
+        warnings: [...card.notes],
       };
     }
     if (op === 'undo') {
@@ -146,6 +261,7 @@ async function onPlanDiff(
         card: { ...card, status: 'reverted' },
         added: null,
         invalidate: ['tasks', 'weekly-plan', 'capacity', 'topics', 'threads', 'directives'],
+        diff: invertDiffForUndo(diffFromPlanDiffCard(card, deps.handles)),
       };
     }
     // add_on_top: the same span and words, removing nothing.
@@ -170,7 +286,13 @@ async function onPlanDiff(
     if (fresh === null) {
       throw new HttpError('conflict', notes[0] ?? 'Mevcut görevlere dokunmadan eklenecek bir iş çıkmadı.');
     }
-    return { card: { ...card, status: 'dismissed' }, added: fresh, invalidate: ['weekly-plan', 'threads'] };
+    return {
+      card: { ...card, status: 'dismissed' },
+      added: fresh,
+      invalidate: ['weekly-plan', 'threads'],
+      diff: diffFromPlanDiffCard(fresh, deps.handles),
+      warnings: [...notes],
+    };
   }
 
   // exam_cram: the check-in engine's sprint.
@@ -180,18 +302,31 @@ async function onPlanDiff(
       throw new HttpError('conflict', 'Bu plan başka bir gün için hazırlanmıştı. Asistandan yeniden iste.');
     }
     const run = await applyRun(
-      { service: deps.service, user: deps.user, userId: deps.userId, model: await modelOf(deps, messageId) },
+      {
+        service: deps.service,
+        user: deps.user,
+        userId: deps.userId,
+        model: await modelOf(deps, messageId),
+        actor: deps.actor ?? 'student',
+      },
       today,
       card.proposal.changes,
       card.title,
     );
-    return { card: { ...card, status: 'applied', dailyLogId: run.dailyLogId, error: null }, added: null, invalidate: TASK_FAMILIES };
+    return {
+      card: { ...card, status: 'applied', dailyLogId: run.dailyLogId, error: null },
+      added: null,
+      invalidate: TASK_FAMILIES,
+      diff: buildTaskDiff(run.plan, run.tasks, deps.handles),
+      warnings: [...run.plan.notes],
+    };
   }
   if (op === 'undo') {
     if (card.status !== 'applied' || card.dailyLogId === null) refuse('Bu plan uygulanmamış.');
+    const diff = await undoDiffForCheckin(deps.service, deps.userId, card.dailyLogId, deps.handles);
     const { error } = await deps.user.rpc('revert_daily_checkin', { p_daily_log_id: card.dailyLogId });
     if (error) throw undoError(error.message);
-    return { card: { ...card, status: 'reverted' }, added: null, invalidate: TASK_FAMILIES };
+    return { card: { ...card, status: 'reverted' }, added: null, invalidate: TASK_FAMILIES, diff };
   }
   return refuse('Sınav planı zaten yalnızca kendi görevlerini değiştirir; üstüne ekleme gerekmez.');
 }
@@ -239,7 +374,13 @@ export async function cardAction(
   if (!card) throw new HttpError('not_found', 'Kart bulunamadı.');
   const nextId = `${card.type === 'plan_diff' ? 'plan' : 'card'}-${crypto.randomUUID().slice(0, 8)}`;
 
-  let outcome: { card: AssistantCard; added: AssistantCard | null; invalidate: AssistantInvalidation[] };
+  let outcome: {
+    card: AssistantCard;
+    added: AssistantCard | null;
+    invalidate: AssistantInvalidation[];
+    diff?: TaskDiff[];
+    warnings?: string[];
+  };
   try {
     switch (card.type) {
       case 'change_set':
@@ -270,5 +411,10 @@ export async function cardAction(
   if (outcome.added) cards.splice(index + 1, 0, outcome.added);
   await deps.conversation.saveCards(message.id, cards);
   deps.log.info('card_action', { cardType: card.type, op: request.op, messageId: message.id });
-  return { cards, invalidate: [...new Set(outcome.invalidate)] };
+  return {
+    cards,
+    invalidate: [...new Set(outcome.invalidate)],
+    ...(outcome.diff ? { diff: outcome.diff } : {}),
+    ...(outcome.warnings ? { warnings: outcome.warnings } : {}),
+  };
 }

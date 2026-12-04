@@ -2734,3 +2734,126 @@ Deno.test('stepMoves bir kapsayıcıyı adımsız bırakmaz, bilinmeyen görevi 
   assertEquals(plan.taskMoves.map((move) => move.task_id).sort(), ['L', 'L-c', 'L-f']);
   assertEquals(plan.droppedReferences, 1);
 });
+
+Deno.test('0/5 düşük skorlu görev kapanır ama score_passed=false ve 1 günlük kısa tekrar alır (1.1, R14)', () => {
+  const plan = planCheckinEffects({
+    logDate: TODAY,
+    tasks: [task('t-rev', 'top-carnot', { type: 'spaced_review', targetCount: 5 })],
+    topics,
+    extraction: extraction({
+      taskOutcomes: [
+        outcome({ taskId: 't-rev', outcome: 'completed', problemsSolved: 5, correctCount: 0 }),
+      ],
+    }),
+  });
+  assertEquals(plan.taskUpdates.length, 1);
+  assertEquals(plan.taskUpdates[0]?.new_status, 'completed');
+  assertEquals(plan.taskUpdates[0]?.correct_count, 0);
+  assertEquals(plan.taskUpdates[0]?.score_passed, false);
+  const rev = plan.topicReviews.find((r) => r.topic_id === 'top-carnot');
+  assertEquals(rev?.quality, 1);
+  assertEquals(rev?.interval_days, 1);
+  assertEquals(rev?.repetitions, 0);
+});
+
+Deno.test('7/10 başarılı skor score_passed=true olarak işaretlenir', () => {
+  const plan = planCheckinEffects({
+    logDate: TODAY,
+    tasks: [task('t-q', 'top-carnot', { type: 'quiz', targetCount: 10 })],
+    topics,
+    extraction: extraction({
+      taskOutcomes: [
+        outcome({ taskId: 't-q', outcome: 'completed', problemsSolved: 10, correctCount: 7 }),
+      ],
+    }),
+  });
+  assertEquals(plan.taskUpdates[0]?.score_passed, true);
+});
+
+Deno.test('sabitlenmiş görev dayClearances, courseHolds, dayLoads ve backlogActions tarafından oynatılmaz ve uyarılır (2.3)', () => {
+  const pinnedTask = task('t-pin', 'top-carnot', { dueDate: TODAY, pinned: true, estimatedMinutes: 45 });
+  const openTask = task('t-open', 'top-carnot', { dueDate: TODAY, pinned: false, estimatedMinutes: 45 });
+
+  const cleared = planCheckinEffects({
+    logDate: TODAY,
+    tasks: [pinnedTask, openTask],
+    topics,
+    extraction: extraction({
+      dayClearances: [{ daysAhead: 0, untilDaysAhead: null, spreadFromDaysAhead: null, everyWeek: false, reason: 'yoğun' }],
+    }),
+  });
+  assertEquals(cleared.taskMoves.some((m) => m.task_id === 't-pin'), false);
+  assertEquals(cleared.taskMoves.some((m) => m.task_id === 't-open'), true);
+  assertEquals(cleared.notes.some((n) => n.includes('sabitlenmiş')), true);
+
+  const held = planCheckinEffects({
+    logDate: TODAY,
+    tasks: [pinnedTask, openTask],
+    topics,
+    courses: [{ id: 'c-thermo', name: 'Thermodynamics' }],
+    extraction: extraction({
+      courseHolds: [{ mode: 'pause', courseIds: ['c-thermo'], fromDaysAhead: 0, untilDaysAhead: 2 }],
+    }),
+  });
+  assertEquals(held.taskMoves.some((m) => m.task_id === 't-pin'), false);
+  assertEquals(held.taskMoves.some((m) => m.task_id === 't-open'), true);
+  assertEquals(held.notes.some((n) => n.includes('sabitlenmiş')), true);
+
+  const loaded = planCheckinEffects({
+    logDate: TODAY,
+    tasks: [pinnedTask, openTask],
+    topics,
+    extraction: extraction({
+      dayLoads: [{ daysAhead: 0, untilDaysAhead: null, minutes: 30 }],
+    }),
+  });
+  assertEquals(loaded.taskMoves.some((m) => m.task_id === 't-pin'), false);
+  assertEquals(loaded.taskMoves.some((m) => m.task_id === 't-open'), true);
+  assertEquals(loaded.notes.some((n) => n.toLocaleLowerCase('tr').includes('sabitlenmiş')), true);
+
+  const latePinned = task('t-late-pin', 'top-truss', { dueDate: '2026-10-01', pinned: true, estimatedMinutes: 30 });
+  const lateFree = task('t-late-free', 'top-truss', { dueDate: '2026-10-01', pinned: false, estimatedMinutes: 30 });
+  const backlogSpread = planCheckinEffects({
+    logDate: TODAY,
+    tasks: [latePinned, lateFree],
+    topics,
+    extraction: extraction({
+      backlogActions: [{ action: 'spread' }],
+    }),
+  });
+  assertEquals(backlogSpread.taskMoves.some((m) => m.task_id === 't-late-pin'), false);
+  assertEquals(backlogSpread.taskMoves.some((m) => m.task_id === 't-late-free'), true);
+  assertEquals(backlogSpread.notes.some((n) => n.includes('sabitlenmiş')), true);
+
+  // Direct pin toggle works and emits both pins and taskEdits for undo.
+  const pinToggle = planCheckinEffects({
+    logDate: TODAY,
+    tasks: [openTask],
+    topics,
+    extraction: extraction({}),
+    pins: [{ taskId: 't-open', pinned: true }],
+  });
+  assertEquals(pinToggle.pins, [{ task_id: 't-open', pinned: true }]);
+  assertEquals(pinToggle.taskEdits.some((e) => e.task_id === 't-open' && e.fields.pinned === true), true);
+});
+
+Deno.test('studyStepNoPrereqs (includePrerequisites=false) önkoşul eklemeden yalnızca istenen adımı oluşturur (2.2)', () => {
+  const plan = planCheckinEffects({
+    logDate: TODAY,
+    tasks: [],
+    topics: [{ ...topics[0]!, loopSteps: [] }],
+    extraction: extraction({
+      studySteps: [{ topicId: 'top-truss', step: 'quiz', dueInDays: 0, reason: '' }],
+    }),
+    commandState: {
+      loops: { 'top-truss': { done: [], open: [], taught: 'taught' } },
+      days: [{ date: TODAY, budgetMinutes: 180, plannedMinutes: 0, uncapped: false }],
+      teachingDays: {},
+      termWeek: {},
+      examTopics: {},
+    },
+    studyStepNoPrereqs: new Set([0]),
+  });
+  assertEquals(plan.newTasks.map((t) => t.type), ['quiz']);
+  assertEquals(plan.studyStepOutcomes?.[0]?.status, 'applied');
+});

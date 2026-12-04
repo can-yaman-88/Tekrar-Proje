@@ -16,6 +16,8 @@ export interface BacklogTask {
   /** The day it was originally due — the oldest debt is settled first. */
   dueDate: IsoDate;
   estimatedMinutes: number;
+  /** Pinned tasks stay on their day and are never spread by backlog actions. */
+  pinned?: boolean;
 }
 
 export interface BacklogPlacement {
@@ -43,7 +45,9 @@ export function rescheduleBacklog({
     days.map((day) => [day.date, Math.max(0, day.capacityMinutes - day.committedMinutes)]),
   );
 
-  const ordered = [...tasks].sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.id.localeCompare(b.id));
+  const ordered = tasks
+    .filter((task) => !task.pinned)
+    .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || a.id.localeCompare(b.id));
   const placements: BacklogPlacement[] = [];
   let unplacedMinutes = 0;
 

@@ -23,6 +23,7 @@ const study = (id: string, over: Partial<Task> = {}): Task => ({
   confidenceLevel: null,
   source: 'manual',
   isPriority: false,
+  pinned: false,
   completedAt: null,
   topic: { id: `top-${id}`, title: 'Konu' },
   course: { id: 'c1', name: 'Fizik', code: 'FIZ102', colorHex: null },

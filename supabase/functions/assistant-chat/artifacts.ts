@@ -46,6 +46,7 @@ import type { LlmProvider } from '../_shared/llm/provider.ts';
 import { renderPdf } from './outside/pdf.ts';
 import { RELAY_FROM_HEADER, type RelayLink, WORKER_ID } from './relay.ts';
 import { applyRun, type TaskOutcome } from './tools/checkin-engine.ts';
+import { SCORABLE_TASK_TYPES } from './tools/materials.ts';
 
 const KEPT_BUCKET = 'attachments';
 const MAX_FILE_BYTES = 20 * 1024 * 1024;
@@ -583,7 +584,7 @@ export async function recordQuizResult(
         result.recorded = 'mixed_set';
         for (const key of ['tasks', 'topics', 'capacity'] as const) invalidate.add(key);
       }
-    } else if (task.type === 'quiz') {
+    } else if (SCORABLE_TASK_TYPES.has(task.type)) {
       const outcome: TaskOutcome = {
         taskId: task.id,
         outcome: 'completed',

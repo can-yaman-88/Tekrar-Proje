@@ -10,9 +10,11 @@ import {
   hasTaskChanges,
   TASK_CHANGE_FIELDS,
 } from '../../_shared/contracts/assistant.contract.ts';
+import { ThreadHandles } from '../handles.ts';
 import { resultBlock } from '../prompt.ts';
-import { applyRun, dryRun, planChangesAnything } from './checkin-engine.ts';
+import { applyRun, type DailyLogActor, dryRun, type EngineRun, planChangesAnything } from './checkin-engine.ts';
 import type { ToolContext } from './context.ts';
+import { buildTaskDiff, type TaskDiff } from './task-diff.ts';
 
 /** The step's task-change fields, with every handle turned back into an id. */
 export function resolvedChanges(ctx: Pick<ToolContext, 'handles'>, step: AssistantStep): AssistantTaskChanges {
@@ -120,4 +122,126 @@ export async function runTaskChanges(
       wrote: false,
     };
   }
+}
+
+export type TaskChangeMode = 'apply' | 'propose' | 'dry_run';
+
+export interface ExecutedTaskChanges {
+  mode: TaskChangeMode;
+  run: EngineRun;
+  diff: TaskDiff[];
+  warnings: string[];
+  cardId: string | null;
+  dailyLogId: string | null;
+  empty: boolean;
+}
+
+/**
+ * Structured task-change runner shared by MCP tools (K5, 2.1, 2.4, R7).
+ * - Never swallows errors.
+ * - Uses cloned handles on dry_run/propose so dry_run followed by apply
+ *   produces the exact same TaskDiff[] without leaking phantom handles.
+ * - Never creates a card or marks success when the planner produces nothing.
+ */
+export async function executeTaskChanges(
+  ctx: ToolContext,
+  input: {
+    mode: TaskChangeMode;
+    label: string;
+    changes: CheckinProposal;
+    model: string;
+    actor?: DailyLogActor;
+  },
+): Promise<ExecutedTaskChanges> {
+  const deps = { service: ctx.service, user: ctx.user, userId: ctx.userId };
+  const label = input.label.trim().slice(0, 120) || 'Görev değişikliği';
+
+  if (input.mode === 'dry_run') {
+    const run = await dryRun(deps, ctx.today, input.changes, label);
+    const previewHandles = ThreadHandles.from(ctx.handles.toStored());
+    const diff = buildTaskDiff(run.plan, run.tasks, previewHandles);
+    return {
+      mode: 'dry_run',
+      run,
+      diff,
+      warnings: [...run.plan.notes],
+      cardId: null,
+      dailyLogId: null,
+      empty: !planChangesAnything(run.plan),
+    };
+  }
+
+  if (input.mode === 'propose') {
+    const run = await dryRun(deps, ctx.today, input.changes, label);
+    const previewHandles = ThreadHandles.from(ctx.handles.toStored());
+    const diff = buildTaskDiff(run.plan, run.tasks, previewHandles);
+    if (!planChangesAnything(run.plan)) {
+      return {
+        mode: 'propose',
+        run,
+        diff,
+        warnings: [...run.plan.notes],
+        cardId: null,
+        dailyLogId: null,
+        empty: true,
+      };
+    }
+    const cardId = ctx.answer.nextCardId('changes');
+    ctx.answer.addCard({
+      type: 'change_set',
+      id: cardId,
+      status: 'proposed',
+      label,
+      lines: run.lines.slice(0, 100),
+      dailyLogId: null,
+      proposal: { reportDate: ctx.today, changes: input.changes },
+      error: null,
+    });
+    return {
+      mode: 'propose',
+      run,
+      diff,
+      warnings: [...run.plan.notes],
+      cardId,
+      dailyLogId: null,
+      empty: false,
+    };
+  }
+
+  // apply: plan first so an empty plan writes nothing and leaves no daily_logs row (R7).
+  const preRun = await dryRun(deps, ctx.today, input.changes, label);
+  if (!planChangesAnything(preRun.plan)) {
+    return {
+      mode: 'apply',
+      run: preRun,
+      diff: [],
+      warnings: [...preRun.plan.notes],
+      cardId: null,
+      dailyLogId: null,
+      empty: true,
+    };
+  }
+  const run = await applyRun({ ...deps, model: input.model, actor: input.actor }, ctx.today, input.changes, label);
+  const diff = buildTaskDiff(run.plan, run.tasks, ctx.handles);
+  const cardId = ctx.answer.nextCardId('changes');
+  ctx.answer.addCard({
+    type: 'change_set',
+    id: cardId,
+    status: 'applied',
+    label,
+    lines: run.lines.slice(0, 100),
+    dailyLogId: run.dailyLogId,
+    proposal: null,
+    error: null,
+  });
+  for (const family of ['tasks', 'checkins', 'capacity', 'topics'] as const) ctx.invalidate.add(family);
+  return {
+    mode: 'apply',
+    run,
+    diff,
+    warnings: [...run.plan.notes, ...(run.logTime?.warnings ?? [])],
+    cardId,
+    dailyLogId: run.dailyLogId,
+    empty: false,
+  };
 }

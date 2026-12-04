@@ -14,8 +14,9 @@ import { diffInDays } from '../_shared/domain/dates.ts';
 import { isAttendance } from '../_shared/domain/lms.ts';
 import { HttpError } from '../_shared/errors.ts';
 import { sanitiseForPrompt } from '../_shared/llm/guards.ts';
+import { buildTaskDiff, formatTaskDiff } from '../assistant-chat/tools/task-diff.ts';
 import { LmsStore } from '../lms-sync/store.ts';
-import { type RadarDeps, runApply, runSync } from '../lms-sync/sync.ts';
+import { type RadarDeps, runApplyWithPlan, runSync } from '../lms-sync/sync.ts';
 import type { CallScope } from './run.ts';
 import { basePlan, tool, type ToolDef } from './tool-def.ts';
 
@@ -174,11 +175,14 @@ const applySchoolUpdates = tool({
   async run(scope, args) {
     const { ids, unknown } = resolveSchoolCodes(args.updates, (await loadRows(scope)).map((row) => row.id));
     if (ids.length === 0) return { text: unknownCodes(unknown).join('\n'), isError: true };
-    const result = await runApply(radarOf(scope), scope.today, ids, `🔌 ${scope.deps.connection.name}`);
+    const { response: result, outcome } = await runApplyWithPlan(radarOf(scope), scope.today, ids, `🔌 ${scope.deps.connection.name}`);
+    const diff = buildTaskDiff(outcome.plan, outcome.tasks, scope.ctx.handles);
+    let cardId: string | null = null;
     if (result.dailyLogId) {
+      cardId = scope.ctx.answer.nextCardId('changes');
       scope.ctx.answer.addCard({
         type: 'change_set',
-        id: scope.ctx.answer.nextCardId('changes'),
+        id: cardId,
         status: 'applied',
         label: 'Okul güncellemeleri',
         lines: result.changes.slice(0, 100),
@@ -188,9 +192,25 @@ const applySchoolUpdates = tool({
       });
     }
     for (const family of ['tasks', 'checkins', 'capacity', 'topics', 'exams'] as const) scope.ctx.invalidate.add(family);
+    const warnings = unknownCodes(unknown);
     return {
-      text: [result.summary, ...result.changes.map((line) => `${line.kind}: ${line.text}`), ...unknownCodes(unknown)].join('\n'),
+      text: [
+        result.summary,
+        formatTaskDiff(diff),
+        ...result.changes.map((line) => `${line.kind}: ${line.text}`),
+        ...warnings,
+      ]
+        .filter(Boolean)
+        .join('\n'),
       summary: `${result.summary} Kartta Geri al var.`,
+      structured: {
+        ...(cardId && scope.answerId ? { card: `${scope.answerId}:${cardId}` } : {}),
+        dailyLogId: result.dailyLogId,
+        applied: result.applied,
+        filed: result.filed,
+        diff,
+        warnings,
+      },
     };
   },
 });

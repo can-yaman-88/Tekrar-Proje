@@ -24,7 +24,7 @@ import { enforceRateLimit } from '../_shared/rate-limit.ts';
 import type { TypedClient } from '../_shared/supabase.ts';
 import { readUserLlmSettings } from '../_shared/user-model.ts';
 import { salvageWith } from '../daily-checkin/salvage.ts';
-import { applyEvents } from './apply.ts';
+import { type ApplyOutcome, applyEvents } from './apply.ts';
 import {
   type CalendarEvent,
   calendarCourses,
@@ -90,8 +90,13 @@ export async function runSync(deps: RadarDeps, today: IsoDate, timeZone: string,
   return result;
 }
 
-/** "Seçilenleri uygula": the chosen updates as one "/okul" check-in, undone like any other. */
-export async function runApply(deps: RadarDeps, today: IsoDate, eventIds: readonly string[], model: string): Promise<LmsApplyResponse> {
+/** Same as runApply, keeping the planner output + snapshot tasks for structured MCP diffs (2.1). */
+export async function runApplyWithPlan(
+  deps: RadarDeps,
+  today: IsoDate,
+  eventIds: readonly string[],
+  model: string,
+): Promise<{ response: LmsApplyResponse; outcome: ApplyOutcome }> {
   const { store, service, user, userId, log } = deps;
   const events = await store.forApply(eventIds);
   if (events.length === 0) throw new HttpError('conflict', 'Seçilen güncellemeler zaten uygulanmış ya da yoksayılmış.');
@@ -105,7 +110,13 @@ export async function runApply(deps: RadarDeps, today: IsoDate, eventIds: readon
     await store.markApplied(event.id, outcome.dailyLogId!, outcome.tasksByEvent.get(event.id) ?? []);
   }
   log.info('lms_applied', { events: events.length, unplaced: unplaced.size, created: outcome.createdTaskIds.length, filed: outcome.filed });
-  const { tasksByEvent: _, unplaced: __, ...response } = outcome;
+  const { tasksByEvent: _, unplaced: __, plan: ___, tasks: ____, ...response } = outcome;
+  return { response, outcome };
+}
+
+/** "Seçilenleri uygula": the chosen updates as one "/okul" check-in, undone like any other. */
+export async function runApply(deps: RadarDeps, today: IsoDate, eventIds: readonly string[], model: string): Promise<LmsApplyResponse> {
+  const { response } = await runApplyWithPlan(deps, today, eventIds, model);
   return response;
 }
 

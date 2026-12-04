@@ -27,6 +27,7 @@ import { enforceRateLimit } from '../_shared/rate-limit.ts';
 import { createServiceClient } from '../_shared/supabase.ts';
 import { readUserLlmSettings } from '../_shared/user-model.ts';
 import { authenticateMcp, bearerOf, type McpCaller, protectedResourceMetadata, unauthorized } from './auth.ts';
+import { errorStructured, McpToolError, normalizeToolError } from './errors.ts';
 import { getPrompt, INSTRUCTIONS, listPrompts, RESOURCES, SERVER_INFO } from './guide.ts';
 import {
   acceptsEventStream,
@@ -45,7 +46,7 @@ import {
   textResult,
   type ToolResult,
 } from './protocol.ts';
-import { type CallDeps, failureText, runCall } from './run.ts';
+import { type CallDeps, runCall } from './run.ts';
 import { type ClientInfo, type ConnectionRow, McpStore, type SessionRow } from './store.ts';
 import { listedTool, toolByName, TOOLS } from './tools.ts';
 
@@ -80,26 +81,43 @@ async function sessionOf(scope: RequestScope): Promise<SessionRow> {
   const version = negotiateVersion(scope.req.headers.get('mcp-protocol-version'));
   if (!named) return scope.store.statelessSession(scope.connection.id, version);
   const session = await scope.store.session(named, scope.connection.id);
-  if (!session) throw new RpcError(RPC_ERRORS.invalidRequest, 'Oturum bulunamadı; yeniden bağlan (initialize).', { sessionExpired: true });
+  if (!session) {
+    throw new RpcError(RPC_ERRORS.invalidRequest, 'Oturum bulunamadı; yeniden bağlan (initialize).', {
+      sessionExpired: true,
+      code: 'SESSION_EXPIRED',
+    });
+  }
   return session;
 }
 
 async function callTool(scope: RequestScope, params: unknown): Promise<ToolResult> {
   const { name, arguments: args } = (params ?? {}) as { name?: unknown; arguments?: unknown };
   const def = typeof name === 'string' ? toolByName(name) : undefined;
-  if (!def) throw new RpcError(RPC_ERRORS.invalidParams, `Böyle bir araç yok: ${String(name)}`);
+  if (!def) {
+    const err = new McpToolError('NOT_FOUND', `Böyle bir araç yok: ${String(name)}`);
+    return textResult(err.message, true, errorStructured(err));
+  }
   const parsed = def.input.safeParse(args ?? {});
   if (!parsed.success) {
     const issues = parsed.error.issues.slice(0, 5).map((issue) => `${issue.path.join('.') || 'argümanlar'}: ${issue.message}`);
-    return textResult(`Argümanlar geçersiz — ${issues.join('; ')}`, true);
+    const err = new McpToolError('INVALID_PARAMS', `Argümanlar geçersiz — ${issues.join('; ')}`, {
+      details: {
+        issues: parsed.error.issues.slice(0, 10).map((issue) => ({
+          path: issue.path.join('.'),
+          message: issue.message,
+        })),
+      },
+    });
+    return textResult(err.message, true, errorStructured(err));
   }
   const { connection, store, caller, log } = scope;
   if (def.writes && !connection.canWrite) {
-    return textResult(
+    const err = new McpToolError(
+      'WRITE_DISABLED',
       `${connection.name} için Tekrar'da yazma izni kapalı: planı, görevleri, hata defterini değiştiremezsin. ` +
         'Öğrenci Ayarlar → Dış yapay zekâ bağlantıları\'ndan açabilir; o zamana kadar ne yapacağını söyle.',
-      true,
     );
+    return textResult(err.message, true, errorStructured(err));
   }
   const env = getEnv();
   const service = createServiceClient(env);
@@ -108,13 +126,31 @@ async function callTool(scope: RequestScope, params: unknown): Promise<ToolResul
     const [session, settings] = await Promise.all([sessionOf(scope), readUserLlmSettings(service, caller.userId)]);
     const deps: CallDeps = { env, service, user: caller.userClient, userId: caller.userId, log, settings, store, connection, session };
     const plan = await def.plan(parsed.data, deps);
-    const result = await runCall(deps, plan, (callScope) => def.run(callScope, parsed.data, plan));
-    log.info('tool_call', { tool: def.name, isError: result.isError, threadId: result.threadId, shown: result.answerId !== null });
-    return textResult(result.text, result.isError);
+    const rawRequestId = (parsed.data as { requestId?: unknown } | null)?.requestId;
+    const planWithMeta = {
+      ...plan,
+      toolName: def.name,
+      requestId: typeof rawRequestId === 'string' && rawRequestId.trim().length > 0 ? rawRequestId.trim() : null,
+    };
+    const result = await runCall(deps, planWithMeta, (callScope) => def.run(callScope, parsed.data, planWithMeta));
+    log.info('tool_call', {
+      tool: def.name,
+      isError: result.isError,
+      replayed: result.replayed === true,
+      threadId: result.threadId,
+      shown: result.answerId !== null,
+    });
+    return textResult(result.text, result.isError, result.structuredContent);
   } catch (error) {
     if (error instanceof RpcError) throw error;
-    log.error('tool_failed', { tool: def.name, message: error instanceof Error ? error.message : String(error) });
-    return textResult(failureText(error), true);
+    const mcpErr = normalizeToolError(error);
+    log.error('tool_failed', {
+      tool: def.name,
+      code: mcpErr.code,
+      retryable: mcpErr.retryable,
+      message: error instanceof Error ? error.message : String(error),
+    });
+    return textResult(mcpErr.message, true, errorStructured(mcpErr));
   }
 }
 
@@ -123,7 +159,11 @@ async function readResource(scope: RequestScope, params: unknown) {
   if (uri === 'tekrar://guide') return { contents: [{ uri, mimeType: 'text/markdown', text: INSTRUCTIONS }] };
   if (uri === 'tekrar://state') {
     const result = await callTool(scope, { name: 'get_state', arguments: { full: true } });
-    return { contents: [{ uri, mimeType: 'text/plain', text: result.content.map((part) => part.text).join('\n') }] };
+    const text = result.content
+      .filter((part): part is { type: 'text'; text: string } => part.type === 'text')
+      .map((part) => part.text)
+      .join('\n');
+    return { contents: [{ uri, mimeType: 'text/plain', text }] };
   }
   throw new RpcError(RPC_ERRORS.resourceNotFound, `Böyle bir kaynak yok: ${String(uri)}`);
 }

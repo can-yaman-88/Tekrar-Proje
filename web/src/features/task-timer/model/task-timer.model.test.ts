@@ -76,6 +76,7 @@ const makeTask = (over: Partial<Task> = {}): Task => ({
   confidenceLevel: null,
   source: 'ai_weekly_plan',
   isPriority: false,
+  pinned: false,
   completedAt: null,
   planReason: null,
   topic: { id: 'topic-1', title: 'Carnot çevrimi' },

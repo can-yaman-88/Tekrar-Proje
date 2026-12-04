@@ -165,11 +165,20 @@ export function cleanQuestions(
   return out;
 }
 
-/** Whether a task can carry a canvas quiz's score: a quiz task, or a mixed set (a group with steps). */
-function scoreTarget(task: CandidateTask | null, tasks: readonly CandidateTask[]): 'quiz_task' | 'mixed_set' | null {
+/** Task types whose score a canvas quiz can write back and complete (R14). */
+export const SCORABLE_TASK_TYPES: ReadonlySet<CandidateTask['type']> = new Set([
+  'quiz',
+  'spaced_review',
+  'problem_set',
+  'advanced_problems',
+  'mock_exam',
+]);
+
+/** Whether a task can carry a canvas quiz's score: a scorable task, or a mixed set (a group with steps). */
+export function scoreTarget(task: CandidateTask | null, tasks: readonly CandidateTask[]): 'quiz_task' | 'mixed_set' | null {
   if (!task) return null;
   if (tasks.some((row) => row.parentTaskId === task.id)) return 'mixed_set';
-  return task.type === 'quiz' ? 'quiz_task' : null;
+  return SCORABLE_TASK_TYPES.has(task.type) ? 'quiz_task' : null;
 }
 
 /**

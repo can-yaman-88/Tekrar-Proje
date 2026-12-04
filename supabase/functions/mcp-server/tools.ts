@@ -15,13 +15,14 @@
 // Kartlar. No model of Tekrar's is paid for it.
 import { z } from 'zod';
 import {
+  AddWorkSchema,
   AssistantStepSchema,
   AssistantTaskChangesSchema,
   CanvasArtifactSchema,
   type CardOp,
   CardOpSchema,
+  type CheckinProposal,
   type ContextRef,
-  completeAssistantStep,
   EMPTY_TASK_CHANGES,
   FeynmanReviewDraftSchema,
   QuizAnswerSchema,
@@ -39,7 +40,7 @@ import { HttpError } from '../_shared/errors.ts';
 import { createLlmProvider } from '../_shared/llm/index.ts';
 import { addQuizMistakes, examSaveTarget, recordQuizResult, saveArtifact } from '../assistant-chat/artifacts.ts';
 import { cardAction } from '../assistant-chat/cards.ts';
-import type { ThreadHandles } from '../assistant-chat/handles.ts';
+import { ThreadHandles } from '../assistant-chat/handles.ts';
 import { buildTurnPrompt } from '../assistant-chat/prompt.ts';
 import { quizNotesText } from '../assistant-chat/quiz-notes.ts';
 import { readQuestionFiles } from '../assistant-chat/reading.ts';
@@ -50,14 +51,18 @@ import { runMaterials } from '../assistant-chat/tools/materials.ts';
 import { manageDirectives, manageMemories, manageMistakes } from '../assistant-chat/tools/notebook.ts';
 import { readNotes } from '../assistant-chat/tools/notes.ts';
 import { previewPlans } from '../assistant-chat/tools/plan-preview.ts';
-import { runTaskChanges } from '../assistant-chat/tools/task-changes.ts';
+import { executeTaskChanges } from '../assistant-chat/tools/task-changes.ts';
+import { diffFromPlanDiffCard, formatTaskDiff } from '../assistant-chat/tools/task-diff.ts';
 import { runTelemetry } from '../assistant-chat/tools/telemetry.ts';
 import { EMPTY_DIRECTIVES } from '../generate-weekly-plan/directives.ts';
+import { resolveDueInDays } from './dates.ts';
+import { formatItemResults, type ItemResult, McpToolError } from './errors.ts';
 import { parseCardRef, renderCard } from './render.ts';
 import { capabilitiesOf, type CallOutcome, type CallPlan, type CallScope, liveUrl } from './run.ts';
-import { basePlan, handle, joined, tool, type ToolDef } from './tool-def.ts';
+import { basePlan, handle, joined, requestIdField, tool, type ToolDef } from './tool-def.ts';
 import { MAS_TOOLS } from './mas/index.ts';
 import { LIBRARY_TOOLS } from './tools-library.ts';
+import { RESULT_TOOLS } from './tools-results.ts';
 import { SCHOOL_TOOLS } from './tools-school.ts';
 import { STUDY_TIME_TOOLS } from './tools-study-time.ts';
 
@@ -102,8 +107,46 @@ function briefOf(scope: CallScope, toolName: string): CallOutcome | null {
 const drafted = (content: unknown): boolean => content !== undefined && content !== null;
 
 // ---------------------------------------------------------------------------
-// Reading
+// Session identity (K9) and reading
 // ---------------------------------------------------------------------------
+const beginSession = tool({
+  name: 'begin_session',
+  description:
+    'Identify this MCP session at the start of a conversation or scheduled job (kind: chat or scheduled, optional label) and ' +
+    'retrieve metadata about the previous session. Call this once right after connecting so Tekrar attributes writes properly ' +
+    'and tracks continuity across sessions. Do NOT call repeatedly inside the same session.',
+  input: z.object({
+    kind: z.enum(['chat', 'scheduled']).describe('chat: interactive conversation with the student; scheduled: automated job.'),
+    label: z.string().trim().min(1).max(120).optional().describe('Short label for this session (e.g. "Sabah plan kontrolü").'),
+  }),
+  annotations: { title: 'Oturumu başlat', readOnlyHint: false, idempotentHint: true, openWorldHint: false },
+  writes: false,
+  plan: (args) => ({ ...basePlan(null, `Oturum başladı (${args.kind})`), light: true }),
+  async run(scope, args) {
+    const { store, session } = scope.deps;
+    const label = args.label?.trim() || null;
+    const { session: updated, lastSession } = await store.beginSession(session.id, args.kind, label);
+    session.actorKind = updated.actorKind;
+    session.actorLabel = updated.actorLabel;
+    session.begunAt = updated.begunAt;
+    const prevLine = lastSession
+      ? `Önceki oturum: ${lastSession.kind}${lastSession.label ? ` ("${lastSession.label}")` : ''}, son etkinlik ${lastSession.at}.`
+      : 'Önceki oturum kaydı yok.';
+    return {
+      text: `Oturum kimliği kaydedildi: ${updated.actorKind}${updated.actorLabel ? ` ("${updated.actorLabel}")` : ''}. ${prevLine}`,
+      structured: {
+        session: {
+          id: updated.id,
+          actorKind: updated.actorKind,
+          label: updated.actorLabel,
+          begunAt: updated.begunAt,
+        },
+        lastSession,
+      },
+    };
+  },
+});
+
 const getState = tool({
   name: 'get_state',
   description:
@@ -389,43 +432,381 @@ const previewPlan = tool({
   writes: true,
   plan: (args) => basePlan(`${PLAN_KIND_LABEL[args.kind]}${args.request ? `: ${args.request}` : ''}`, `${PLAN_KIND_LABEL[args.kind]} önizlemesi`, args.request ?? ''),
   async run(scope, args) {
+    const beforeCount = scope.ctx.answer.cards.length;
     const blocks = await previewPlans(scope.ctx, [args], new Set());
-    return { text: joined(blocks), summary: `${PLAN_KIND_LABEL[args.kind]} önizlemesi hazır: kartta Uygula, Üstüne ekle ya da Vazgeç.` };
+    const addedCards = scope.ctx.answer.cards.slice(beforeCount);
+    const planCard = addedCards.find((card) => card.type === 'plan_diff');
+    const structured = planCard
+      ? {
+          card: scope.answerId ? `${scope.answerId}:${planCard.id}` : planCard.id,
+          diff: diffFromPlanDiffCard(planCard, scope.ctx.handles),
+          warnings: planCard.notes,
+        }
+      : { diff: [], warnings: [] };
+    return {
+      text: joined(blocks),
+      summary: `${PLAN_KIND_LABEL[args.kind]} önizlemesi hazır: kartta Uygula, Üstüne ekle ya da Vazgeç.`,
+      structured,
+    };
   },
 });
+
+const isoDateOpt = z.string().optional().describe('Calendar date YYYY-MM-DD (K11). Do not pass together with daysAhead / dueInDays.');
+
+const McpAddWorkSchema = z
+  .array(
+    AddWorkSchema.element.extend({
+      dueInDays: z.number().int().optional().describe('Day offset from CALENDAR (0 = today). Omit when `date` is provided.'),
+      date: isoDateOpt,
+      problemCount: z.number().int().nullable().optional().default(null).describe('problems: questions (null = 10). mixed_set: questions (null = 12).'),
+      includePrerequisites: z
+        .boolean()
+        .optional()
+        .describe('Whether to auto-prepend earlier loop steps (default false in MCP; set true to add prerequisites).'),
+    }),
+  )
+  .describe(AddWorkSchema.description ?? '');
+
+const McpTaskReschedulesSchema = z.array(
+  AssistantTaskChangesSchema.shape.taskReschedules.element.extend({
+    dueInDays: z.number().int().optional().describe('Target day offset (0 = today). Omit when `date` is provided.'),
+    date: isoDateOpt,
+  }),
+);
+
+const McpDayClearancesSchema = z.array(
+  AssistantTaskChangesSchema.shape.dayClearances.element.extend({
+    daysAhead: z.number().int().optional().describe('Day offset to clear (0 = today). Omit when `date` is provided.'),
+    date: isoDateOpt,
+    untilDaysAhead: z.number().int().nullable().optional().default(null),
+    spreadFromDaysAhead: z.number().int().nullable().optional().default(null),
+    everyWeek: z.boolean().optional().default(false),
+    reason: z.string().nullable().optional().default(null),
+  }),
+);
+
+const McpDayLoadsSchema = z.array(
+  AssistantTaskChangesSchema.shape.dayLoads.element.extend({
+    daysAhead: z.number().int().optional().describe('Day offset (0 = today). Omit when `date` is provided.'),
+    date: isoDateOpt,
+    untilDaysAhead: z.number().int().nullable().optional().default(null),
+    minutes: z.number().int().nullable().optional().default(null),
+  }),
+);
+
+const McpCapacityWaiversSchema = z.array(
+  AssistantTaskChangesSchema.shape.capacityWaivers.element.extend({
+    daysAhead: z.number().int().optional().describe('First day offset (0 = today). Omit when `date` is provided.'),
+    date: isoDateOpt,
+    untilDaysAhead: z.number().int().nullable().optional().default(null),
+  }),
+);
+
+const McpStepMovesSchema = z
+  .array(
+    z.object({
+      taskId: handle('The step (T…) to move.'),
+      dueInDays: z.number().int().optional().describe('Its new day, as daysAhead in the CALENDAR. Omit when `date` is provided.'),
+      date: isoDateOpt,
+    }),
+  )
+  .max(40)
+  .optional()
+  .describe('One step of a card moved alone ("yalnızca Feynman\'ı cumaya al"): the other steps stay and it remains part of the card.');
+
+const McpPinsSchema = z
+  .array(
+    z.object({
+      task: handle('Task handle (T…) to pin or unpin.'),
+      pinned: z.boolean().describe('true: pin task so automatic planners cannot move or remove it; false: unpin.'),
+    }),
+  )
+  .max(40)
+  .optional()
+  .describe('Pin or unpin tasks (2.3). Pinned tasks stay untouched by automatic reshaping, clearances, holds, backlog spread and plan replacements.');
+
+function requireResolvedOffset(
+  input: { date?: string; daysAhead?: number },
+  today: string,
+  field: string,
+): number {
+  const offset = resolveDueInDays(input, today, { field });
+  if (offset === null) {
+    throw new McpToolError('INVALID_PARAMS', `${field}: gün farkı (daysAhead/dueInDays) veya tarih (date: YYYY-MM-DD) zorunludur.`, {
+      details: { field },
+    });
+  }
+  return offset;
+}
 
 const changeTasks = tool({
   name: 'change_tasks',
   description:
-    "Change the student's tasks through Tekrar's check-in engine, with its rules: move (taskReschedules), remove, clear a " +
-    'day and spread its work (dayClearances), lighten a crowded day (dayLoads), lift a day\'s limit (capacityWaivers), hold a ' +
-    'course, split a task into steps (taskBreakdowns), spread late work (backlogActions), set priorities, and add work the ' +
-    'student names (addWork: a review, concept note, Feynman, quiz, problems, a mixed set). A move takes the whole card; ' +
-    'stepMoves moves one step of a card by itself. mode "apply" only when the ' +
-    'student asked for exactly these changes in their message — every applied change can be undone from its card; ' +
-    '"propose" when the idea or the choice is yours: a card the student applies with one tap. Write daysAhead from the ' +
-    'CALENDAR of get_state.',
+    "Change the student's schedule through Tekrar's deterministic check-in planner: move (taskReschedules / stepMoves), remove " +
+    '(taskRemovals), clear days (dayClearances), lighten crowded days (dayLoads), waive capacity (capacityWaivers), hold a course ' +
+    '(courseHolds), split a task (taskBreakdowns), spread backlog (backlogActions), set priorities, pin/unpin tasks (pins), and add ' +
+    'named work (addWork — in MCP includePrerequisites defaults to false; finished-loop topics accept extra tasks). Supports mode ' +
+    '"dry_run" (exact TaskDiff, zero writes, no card), "propose" (preview card), and "apply" (undoable card). Dates accept either ' +
+    'daysAhead/dueInDays or YYYY-MM-DD (never both). Do NOT use this to record completion or scores (use record_task_results).',
   input: z.object({
-    mode: z.enum(['apply', 'propose']).describe('apply: now (undoable). propose: a card the student applies.'),
+    mode: z
+      .enum(['apply', 'propose', 'dry_run'])
+      .describe('apply: persist now (undoable card). propose: preview card the student applies. dry_run: exact TaskDiff with zero writes and no card.'),
     label: z.string().min(2).max(120).describe('Short Turkish title for the change set ("Geciken 6 işi 7 güne dağıt").'),
     ...AssistantTaskChangesSchema.partial().shape,
-    stepMoves: z
-      .array(z.object({ taskId: handle('The step (T…) to move.'), dueInDays: z.number().int().describe('Its new day, as daysAhead in the CALENDAR.') }))
-      .max(20)
-      .optional()
-      .describe('One step of a card moved alone ("yalnızca Feynman\'ı cumaya al"): the other steps stay and it remains part of the card.'),
+    addWork: McpAddWorkSchema.optional(),
+    taskReschedules: McpTaskReschedulesSchema.optional(),
+    dayClearances: McpDayClearancesSchema.optional(),
+    dayLoads: McpDayLoadsSchema.optional(),
+    capacityWaivers: McpCapacityWaiversSchema.optional(),
+    stepMoves: McpStepMovesSchema,
+    pins: McpPinsSchema,
+    requestId: requestIdField(),
   }),
   annotations: { title: 'Görevleri değiştir', readOnlyHint: false, destructiveHint: true, openWorldHint: false },
   writes: true,
-  plan: (args) => basePlan(`${args.mode === 'apply' ? 'Değişiklik' : 'Öneri'}: ${args.label}`, args.label, args.label),
+  plan: (args) => ({
+    ...basePlan(
+      args.mode === 'dry_run' ? null : `${args.mode === 'apply' ? 'Değişiklik' : 'Öneri'}: ${args.label}`,
+      args.label,
+      args.label,
+    ),
+    requestId: args.requestId,
+  }),
   async run(scope, args) {
-    const { mode, label, stepMoves, ...changes } = args;
-    const decided = completeAssistantStep({ ...EMPTY_TASK_CHANGES, ...changes, taskChangeMode: mode, taskChangeLabel: label });
-    const outcome = await runTaskChanges(scope.ctx, decided, `🔌 ${scope.deps.connection.name}`, new Set(), stepMoves ?? []);
-    if (outcome.blocks.length === 0) return { text: 'Bir değişiklik verilmedi: listelerden en az birini doldur.', isError: true };
+    const { ctx, deps, today } = scope;
+    const { mode, label, stepMoves, pins, requestId: _reqId, ...rawOps } = args;
+
+    // Resolve K11 date / offset choices before building the proposal.
+    const addWork = (rawOps.addWork ?? []).map((work, i) => ({
+      kind: work.kind,
+      topicIds: work.topicIds,
+      dueInDays: requireResolvedOffset({ date: work.date, daysAhead: work.dueInDays }, today, `addWork[${i}]`),
+      problemCount: work.problemCount,
+      includePrerequisites: work.includePrerequisites ?? false,
+    }));
+    const taskReschedules = (rawOps.taskReschedules ?? []).map((item, i) => ({
+      taskId: item.taskId,
+      dueInDays: requireResolvedOffset({ date: item.date, daysAhead: item.dueInDays }, today, `taskReschedules[${i}]`),
+    }));
+    const dayClearances = (rawOps.dayClearances ?? []).map((item, i) => ({
+      daysAhead: requireResolvedOffset({ date: item.date, daysAhead: item.daysAhead }, today, `dayClearances[${i}]`),
+      untilDaysAhead: item.untilDaysAhead,
+      spreadFromDaysAhead: item.spreadFromDaysAhead,
+      everyWeek: item.everyWeek,
+      reason: item.reason,
+    }));
+    const dayLoads = (rawOps.dayLoads ?? []).map((item, i) => ({
+      daysAhead: requireResolvedOffset({ date: item.date, daysAhead: item.daysAhead }, today, `dayLoads[${i}]`),
+      untilDaysAhead: item.untilDaysAhead,
+      minutes: item.minutes,
+    }));
+    const capacityWaivers = (rawOps.capacityWaivers ?? []).map((item, i) => ({
+      daysAhead: requireResolvedOffset({ date: item.date, daysAhead: item.daysAhead }, today, `capacityWaivers[${i}]`),
+      untilDaysAhead: item.untilDaysAhead,
+    }));
+    const resolvedStepMoves = (stepMoves ?? []).map((item, i) => ({
+      taskId: item.taskId,
+      dueInDays: requireResolvedOffset({ date: item.date, daysAhead: item.dueInDays }, today, `stepMoves[${i}]`),
+    }));
+    const resolvedPins = (pins ?? []).map((item) => ({
+      taskId: ctx.handles.idOf(item.task, 'T') ?? item.task,
+      pinned: item.pinned,
+    }));
+
+    const hasAnyOp =
+      addWork.length +
+        taskReschedules.length +
+        dayClearances.length +
+        dayLoads.length +
+        capacityWaivers.length +
+        (rawOps.taskRemovals?.length ?? 0) +
+        (rawOps.courseHolds?.length ?? 0) +
+        (rawOps.taskBreakdowns?.length ?? 0) +
+        (rawOps.backlogActions?.length ?? 0) +
+        (rawOps.priorities?.length ?? 0) +
+        resolvedStepMoves.length +
+        resolvedPins.length >
+      0;
+    if (!hasAnyOp) {
+      throw new McpToolError('INVALID_PARAMS', 'Bir değişiklik verilmedi: listelerden en az birini doldur.');
+    }
+
+    const rawProposal: CheckinProposal = {
+      ...EMPTY_TASK_CHANGES,
+      ...ctx.handles.resolve({
+        taskReschedules,
+        taskRemovals: rawOps.taskRemovals ?? [],
+        dayClearances,
+        dayLoads,
+        capacityWaivers,
+        courseHolds: rawOps.courseHolds ?? [],
+        taskBreakdowns: rawOps.taskBreakdowns ?? [],
+        backlogActions: rawOps.backlogActions ?? [],
+        priorities: rawOps.priorities ?? [],
+        addWork,
+      }),
+      examPlans: [],
+      ...(resolvedStepMoves.length > 0 ? { stepMoves: ctx.handles.resolve(resolvedStepMoves) } : {}),
+      ...(resolvedPins.length > 0 ? { pins: resolvedPins } : {}),
+    };
+
+    const executed = await executeTaskChanges(ctx, {
+      mode,
+      label,
+      changes: rawProposal,
+      model: `🔌 ${deps.connection.name}`,
+      actor: deps.session.actorKind,
+    });
+
+    // Build per-item K7 ItemResult[] across all array inputs.
+    const handleView = mode === 'apply' ? ctx.handles : ThreadHandles.from(ctx.handles.toStored());
+    const handleFor = (id?: string) => (id ? handleView.of('T', id) : undefined);
+    const results: ItemResult[] = [];
+    const { plan, ask } = executed.run;
+
+    for (const route of ask.addWorkRoutes) {
+      if (route.mixedSetIndex !== null) {
+        const out = plan.mixedSetOutcomes?.[route.mixedSetIndex];
+        results.push({
+          index: route.index,
+          input: `addWork[${route.index}] mixed_set`,
+          status: out?.status ?? 'skipped',
+          ...(out?.taskId ? { handle: handleFor(out.taskId) } : {}),
+          ...(out?.reason ? { reason: out.reason } : {}),
+        });
+      }
+      for (const entry of route.studyStepIndices) {
+        const out = plan.studyStepOutcomes?.[entry.index];
+        const topicRef = handleView.of('K', entry.topicId);
+        results.push({
+          index: route.index,
+          input: `addWork[${route.index}] ${route.kind} (${topicRef})`,
+          status: out?.status ?? 'skipped',
+          ...(out?.taskId ? { handle: handleFor(out.taskId) } : {}),
+          ...(out?.reason ? { reason: out.reason } : {}),
+        });
+      }
+      for (const entry of route.plannedWorkIndices) {
+        const out = plan.plannedWorkOutcomes?.[entry.index];
+        const topicRef = handleView.of('K', entry.topicId);
+        results.push({
+          index: route.index,
+          input: `addWork[${route.index}] problems (${topicRef})`,
+          status: out?.status ?? 'skipped',
+          ...(out?.taskId ? { handle: handleFor(out.taskId) } : {}),
+          ...(out?.reason ? { reason: out.reason } : {}),
+        });
+      }
+    }
+
+    const movedIds = new Set(plan.taskMoves.map((m) => m.task_id));
+    const removedIds = new Set(plan.taskRemovals.map((r) => r.task_id));
+    const pinnedIds = new Set((plan.pins ?? []).map((p) => p.task_id));
+    const prioIds = new Set(plan.priorities.map((p) => p.task_id));
+
+    for (let i = 0; i < taskReschedules.length; i++) {
+      const orig = taskReschedules[i]!;
+      const resolvedId = ctx.handles.idOf(orig.taskId, 'T');
+      if (!resolvedId) {
+        results.push({ index: i, input: `taskReschedules[${i}] ${orig.taskId}`, status: 'rejected', reason: 'Görev tutamacı bulunamadı.' });
+      } else if (movedIds.has(resolvedId)) {
+        results.push({ index: i, input: `taskReschedules[${i}] ${orig.taskId}`, status: 'applied', handle: orig.taskId });
+      } else {
+        results.push({ index: i, input: `taskReschedules[${i}] ${orig.taskId}`, status: 'skipped', handle: orig.taskId, reason: 'Görev zaten o günde veya açık değil.' });
+      }
+    }
+    for (let i = 0; i < resolvedStepMoves.length; i++) {
+      const orig = resolvedStepMoves[i]!;
+      const resolvedId = ctx.handles.idOf(orig.taskId, 'T');
+      if (!resolvedId) {
+        results.push({ index: i, input: `stepMoves[${i}] ${orig.taskId}`, status: 'rejected', reason: 'Adım tutamacı bulunamadı.' });
+      } else if (movedIds.has(resolvedId)) {
+        results.push({ index: i, input: `stepMoves[${i}] ${orig.taskId}`, status: 'applied', handle: orig.taskId });
+      } else {
+        results.push({ index: i, input: `stepMoves[${i}] ${orig.taskId}`, status: 'skipped', handle: orig.taskId, reason: 'Adım zaten o günde veya açık değil.' });
+      }
+    }
+    for (let i = 0; i < (rawOps.taskRemovals?.length ?? 0); i++) {
+      const orig = rawOps.taskRemovals![i]!;
+      const resolvedId = ctx.handles.idOf(orig.taskId, 'T');
+      if (!resolvedId) {
+        results.push({ index: i, input: `taskRemovals[${i}] ${orig.taskId}`, status: 'rejected', reason: 'Görev tutamacı bulunamadı.' });
+      } else if (removedIds.has(resolvedId)) {
+        results.push({ index: i, input: `taskRemovals[${i}] ${orig.taskId}`, status: 'applied', handle: orig.taskId });
+      } else {
+        results.push({ index: i, input: `taskRemovals[${i}] ${orig.taskId}`, status: 'skipped', handle: orig.taskId, reason: 'Görev silinemedi veya bulunamadı.' });
+      }
+    }
+    for (let i = 0; i < (pins?.length ?? 0); i++) {
+      const orig = pins![i]!;
+      const resolvedId = ctx.handles.idOf(orig.task, 'T');
+      if (!resolvedId) {
+        results.push({ index: i, input: `pins[${i}] ${orig.task}`, status: 'rejected', reason: 'Görev tutamacı bulunamadı.' });
+      } else if (pinnedIds.has(resolvedId)) {
+        results.push({
+          index: i,
+          input: `pins[${i}] ${orig.task}`,
+          status: 'applied',
+          handle: orig.task,
+          reason: orig.pinned ? 'sabitlendi' : 'sabitleme kaldırıldı',
+        });
+      } else {
+        results.push({ index: i, input: `pins[${i}] ${orig.task}`, status: 'skipped', handle: orig.task, reason: 'Görev zaten bu sabitleme durumunda.' });
+      }
+    }
+    for (let i = 0; i < (rawOps.priorities?.length ?? 0); i++) {
+      const orig = rawOps.priorities![i]!;
+      const resolvedId = ctx.handles.idOf(orig.taskId, 'T');
+      if (!resolvedId) {
+        results.push({ index: i, input: `priorities[${i}] ${orig.taskId}`, status: 'rejected', reason: 'Görev tutamacı bulunamadı.' });
+      } else if (prioIds.has(resolvedId)) {
+        results.push({ index: i, input: `priorities[${i}] ${orig.taskId}`, status: 'applied', handle: orig.taskId });
+      } else {
+        results.push({ index: i, input: `priorities[${i}] ${orig.taskId}`, status: 'skipped', handle: orig.taskId, reason: 'Görev zaten bu öncelik durumunda.' });
+      }
+    }
+
+    // R7: writing modes (apply / propose) never return success without producing a change & card.
+    if (executed.empty && mode !== 'dry_run') {
+      const why =
+        executed.warnings[0] ??
+        results.find((r) => r.status !== 'applied' && r.reason)?.reason ??
+        'Planlayıcı bu değişikliklerle yapılacak bir şey bulmadı.';
+      throw new McpToolError('EMPTY_PLAN', why, { details: { results, warnings: executed.warnings } });
+    }
+
+    const cardRef = executed.cardId && scope.answerId ? `${scope.answerId}:${executed.cardId}` : executed.cardId ?? undefined;
+    const head =
+      mode === 'dry_run'
+        ? `Önizleme (dry_run, hiçbir şey yazılmadı · ${executed.diff.length} değişiklik):`
+        : mode === 'propose'
+          ? `Öneri kartı gösterildi, henüz uygulanmadı (${executed.diff.length} değişiklik):`
+          : `Uygulandı (${executed.diff.length} değişiklik); kartındaki "Geri al" hepsini geri alır:`;
+    const text = [
+      head,
+      formatTaskDiff(executed.diff),
+      formatItemResults(results),
+      ...executed.warnings.map((w) => `Uyarı: ${w}`),
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+
     return {
-      text: joined(outcome.blocks),
-      summary: mode === 'apply' ? `${label} — uygulandı; kartta Geri al var.` : `${label} — öneri; kartta Uygula ile yapılır.`,
+      text,
+      ...(mode === 'dry_run'
+        ? {}
+        : {
+            summary: mode === 'apply' ? `${label} — uygulandı; kartta Geri al var.` : `${label} — öneri; kartta Uygula ile yapılır.`,
+          }),
+      structured: {
+        mode,
+        ...(cardRef ? { card: cardRef } : {}),
+        ...(executed.dailyLogId ? { dailyLogId: executed.dailyLogId } : {}),
+        diff: executed.diff,
+        results,
+        warnings: executed.warnings,
+      },
     };
   },
 });
@@ -537,7 +918,17 @@ const pressCardButton = tool({
     if (!ref) return { text: `"${args.card}" bir kart referansı değil ("<cevap id>:<kart id>").`, isError: true };
     const { deps, ctx, conversation, today } = scope;
     const result = await cardAction(
-      { service: ctx.service, user: ctx.user, userId: ctx.userId, env: deps.env, log: deps.log, settings: deps.settings, conversation },
+      {
+        service: ctx.service,
+        user: ctx.user,
+        userId: ctx.userId,
+        env: deps.env,
+        log: deps.log,
+        settings: deps.settings,
+        conversation,
+        actor: deps.session.actorKind,
+        handles: ctx.handles,
+      },
       { messageId: ref.messageId, cardId: ref.cardId, op: args.button, today },
     );
     for (const family of result.invalidate) ctx.invalidate.add(family);
@@ -546,10 +937,18 @@ const pressCardButton = tool({
     return {
       text: [
         `${BUTTON_WORD[args.button]} yapıldı.`,
+        ...(result.diff && result.diff.length > 0 ? [formatTaskDiff(result.diff)] : []),
         ...(pressed ? [renderCard(ref.messageId, pressed)] : []),
         ...(args.button === 'add_on_top' ? added.slice(-1).map((card) => renderCard(ref.messageId, card)) : []),
       ].join('\n\n'),
       label: `Kart: ${BUTTON_WORD[args.button]}`,
+      structured: {
+        card: args.card,
+        button: args.button,
+        status: pressed && 'status' in pressed ? pressed.status : null,
+        ...(result.diff ? { diff: result.diff } : {}),
+        ...(result.warnings ? { warnings: result.warnings } : {}),
+      },
     };
   },
 });
@@ -558,7 +957,7 @@ const pressCardButton = tool({
 // Documents, quizzes, cards — the outside AI writes, Tekrar shows
 // ---------------------------------------------------------------------------
 const topicsField = z.array(handle('Topic handle (K…).')).min(1).max(4).describe('Topics (K…) it covers.');
-const taskField = handle('The task (T…) it is for — a quiz task or a mixed set whose score it records.').optional();
+const taskField = handle('The task (T…) it is for — a quiz, spaced_review, problem_set, advanced_problems, mock_exam, or mixed set whose score it records.').optional();
 const briefField = z
   .string()
   .max(1000)
@@ -589,6 +988,7 @@ const createStudyMaterial = tool({
     ...basePlan(drafted(args.content) ? `📄 ${MATERIAL_LABEL[args.kind]}` : null, `📄 ${MATERIAL_LABEL[args.kind]}`, args.brief),
     files: args.files ?? [],
     drafts: drafted(args.content) ? new Map([['study_material', args.content]]) : new Map(),
+    pointAt: (handles) => refsOf(handles, [['task', args.task]]),
   }),
   async run(scope, args) {
     const blocks = await runMaterials(
@@ -631,6 +1031,8 @@ const createQuiz = tool({
     ...basePlan(drafted(args.content) ? `📝 ${args.kind === 'mixed_set' ? 'Karışık set' : 'Mini sınav'}` : null, args.kind === 'mixed_set' ? '📝 Karışık set' : '📝 Mini sınav', args.brief),
     files: args.files ?? [],
     drafts: drafted(args.content) ? new Map([['quiz', args.content]]) : new Map(),
+    // R14: ensure an out-of-window scorable task is loaded into the snapshot so its score links back.
+    pointAt: (handles) => refsOf(handles, [['task', args.task]]),
   }),
   async run(scope, args) {
     const blocks = await runMaterials(
@@ -747,6 +1149,7 @@ const submitQuizAnswers = tool({
     );
     for (const family of response.invalidate) ctx.invalidate.add(family);
     const result = response.artifact.kind === 'quiz' ? response.artifact.result : null;
+    const passed = result && result.total > 0 ? result.correct / result.total >= 0.6 : null;
     return {
       text: [
         result ? `${result.correct}/${result.total} doğru.` : 'Puanlandı.',
@@ -755,6 +1158,15 @@ const submitQuizAnswers = tool({
         'Ayrıntı için get_quiz_result.',
       ].join(' '),
       label: result ? `${args.quiz}: ${result.correct}/${result.total} doğru` : `${args.quiz} puanlandı`,
+      structured: {
+        quiz: args.quiz,
+        correct: result?.correct ?? null,
+        total: result?.total ?? null,
+        passed,
+        recorded: result?.recorded ?? null,
+        dailyLogId: result?.dailyLogId ?? null,
+        ...(response.note ? { note: response.note } : {}),
+      },
     };
   },
 });
@@ -1001,6 +1413,7 @@ const postMessage = tool({
 });
 
 export const TOOLS: readonly ToolDef[] = [
+  beginSession,
   getState,
   search,
   readNote,
@@ -1009,6 +1422,7 @@ export const TOOLS: readonly ToolDef[] = [
   openHandoff,
   previewPlan,
   changeTasks,
+  ...RESULT_TOOLS,
   setExamScope,
   setTermWeek,
   updateMistakeBook,

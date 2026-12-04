@@ -1,6 +1,6 @@
 import { z } from 'zod';
 import { CardKindSchema } from './cards.contract.ts';
-import { CheckinChangeSchema, CheckinPlanSchema } from './daily-checkin.contract.ts';
+import { CheckinChangeSchema, CheckinExtractionSchema, CheckinPlanSchema } from './daily-checkin.contract.ts';
 import { IsoDateSchema, StudyStepSchema, TaskTypeSchema } from './enums.contract.ts';
 import { ReasoningEffortSchema } from './llm-models.contract.ts';
 import { PlanCourseMinutesSchema, PlanInterpretationSchema, WeeklyPlanModeSchema } from './weekly-plan.contract.ts';
@@ -409,6 +409,29 @@ export function hasTaskChanges(changes: AssistantTaskChanges): boolean {
   return TASK_CHANGE_FIELDS.some((key) => changes[key].length > 0);
 }
 
+export const ProposalAddWorkSchema = z.array(
+  AddWorkSchema.element.extend({
+    includePrerequisites: z.boolean().optional(),
+  }),
+);
+export type ProposalAddWork = z.infer<typeof ProposalAddWorkSchema>;
+
+export const ProposalPinSchema = z.object({
+  taskId: z.string(),
+  pinned: z.boolean(),
+});
+
+export const ProposalLogTimeSchema = z.object({
+  taskId: z.string(),
+  minutes: z.number().int().min(1).max(720),
+  day: IsoDateSchema,
+});
+
+export const ProposalTaskNoteSchema = z.object({
+  taskId: z.string(),
+  body: z.string().min(1).max(2000),
+});
+
 /**
  * What a proposal keeps until "Uygula": the task changes, and an exam sprint
  * ("vize için plan çıkar") — both run by the check-in engine as one "/"
@@ -416,7 +439,7 @@ export function hasTaskChanges(changes: AssistantTaskChanges): boolean {
  */
 export const CheckinProposalSchema = AssistantTaskChangesSchema.extend({
   // A proposal saved before addWork existed has none.
-  addWork: AddWorkSchema.default([]),
+  addWork: ProposalAddWorkSchema.default([]),
   examPlans: z.array(
     z.object({
       examId: z.string(),
@@ -427,6 +450,14 @@ export const CheckinProposalSchema = AssistantTaskChangesSchema.extend({
   ),
   // One step of a card moved by itself; only outside AIs ask for it so far.
   stepMoves: z.array(z.object({ taskId: z.string(), dueInDays: z.number().int() })).optional(),
+  // Pinned state changes (2.3); outside AIs ask via change_tasks.pins.
+  pins: z.array(ProposalPinSchema).optional(),
+  // Task result outcomes, notes and focus-session time logs (1.1 record_task_results propose mode).
+  outcomes: z.array(CheckinExtractionSchema.shape.taskOutcomes.element).optional(),
+  taskNotes: z.array(ProposalTaskNoteSchema).optional(),
+  logTimeItems: z.array(ProposalLogTimeSchema).optional(),
+  // Full extracted check-in payload (1.1 checkin propose mode).
+  extraction: CheckinExtractionSchema.optional(),
 });
 export type CheckinProposal = z.infer<typeof CheckinProposalSchema>;
 

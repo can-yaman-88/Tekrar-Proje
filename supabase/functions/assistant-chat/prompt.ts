@@ -820,6 +820,9 @@ function taskLines(input: TurnPromptInput, topicById: ReadonlyMap<string, Candid
       task.source === 'exam_cram' ? 'sınav planı' : null,
       stepCount.has(task.id) ? `group of ${stepCount.get(task.id)}` : null,
       task.isPriority ? 'acil' : null,
+      task.pinned ? 'pinned' : null,
+      task.isExtra ? 'ek' : null,
+      task.scorePassed === false ? 'başarısız' : null,
       task.parentTaskId !== null && taskIds.has(task.parentTaskId) ? `step of ${handles.of('T', task.parentTaskId)}` : null,
       open && task.dueDate < snapshot.today ? 'gecikmiş' : null,
     ].filter((mark): mark is string => mark !== null);

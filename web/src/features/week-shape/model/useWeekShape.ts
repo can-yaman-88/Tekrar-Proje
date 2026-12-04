@@ -48,7 +48,8 @@ export function useWeekShape(weekStart: IsoDate, capacityByWeekday: Readonly<Rec
       estimatedMinutes: task.estimatedMinutes ?? ASSUMED_TASK_MINUTES,
       parentId: task.parentTaskId,
       hasDeadline: isHomework(task),
-      isMovable: OPEN.has(task.status) && task.dueDate >= today,
+      pinned: task.pinned,
+      isMovable: OPEN.has(task.status) && task.dueDate >= today && !task.pinned,
     }));
 
     return planWeekShape({ today, days, tasks: shapeTasks, groupExistingPairs: true });

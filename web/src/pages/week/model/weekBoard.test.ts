@@ -21,6 +21,7 @@ const task = (id: string, over: Partial<Task> = {}): Task =>
     confidenceLevel: null,
     source: 'ai_weekly_plan',
     isPriority: false,
+    pinned: false,
     completedAt: null,
     planReason: null,
     topic: { id: 't', title: 'Konu' },

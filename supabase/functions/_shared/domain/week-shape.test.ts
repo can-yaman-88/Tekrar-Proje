@@ -228,3 +228,23 @@ Deno.test('gün listesi boşsa hiçbir şey yapılmaz', () => {
 
   assertEquals(plan, { moves: [], pairings: [], notes: [] });
 });
+
+Deno.test('sabitlenmiş görev (pinned) kapasite taşsa bile oynatılmaz, eşleştirilmez ve uyarılır', () => {
+  const plan = planWeekShape({
+    today: MONDAY,
+    days: [
+      { date: '2026-10-05', capacityMinutes: 60, maxMainTasks: 1 },
+      { date: '2026-10-06', capacityMinutes: 180, maxMainTasks: 4 },
+    ],
+    tasks: [
+      task({ id: 'pin-1', dueDate: '2026-10-05', step: 'concept_note', estimatedMinutes: 90, pinned: true }),
+      task({ id: 'free-f', dueDate: '2026-10-05', step: 'feynman', estimatedMinutes: 30 }),
+    ],
+    groupExistingPairs: true,
+  });
+
+  assertEquals(plan.moves.some((m) => m.taskId === 'pin-1'), false);
+  assertEquals(plan.moves.some((m) => m.taskId === 'free-f' && m.to === '2026-10-06'), true);
+  assertEquals(plan.pairings, []);
+  assertEquals(plan.notes.some((n) => n.toLocaleLowerCase('tr').includes('sabitlenmiş')), true);
+});

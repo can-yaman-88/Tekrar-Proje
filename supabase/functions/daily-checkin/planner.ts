@@ -29,7 +29,7 @@ import { type ClearedTask, planDayClearance } from '../_shared/domain/day-cleara
 import { effortOf, stepCopy, taskTypeOf } from '../_shared/domain/loop-tasks.ts';
 import { isLoopFinished, learningTitle, REVIEW_TASK, stepsDoneBy } from '../_shared/domain/study-loop.ts';
 import { bySyllabusOrder } from '../_shared/domain/syllabus-order.ts';
-import { planWeekShape, type ShapeDay, type ShapeTask, studyStepOf } from '../_shared/domain/week-shape.ts';
+import { planWeekShape, type ShapeDay, type ShapeMove, type ShapeTask, studyStepOf } from '../_shared/domain/week-shape.ts';
 import type { DayBudget } from '../_shared/domain/workload.ts';
 import {
   qualityForAccuracy,
@@ -64,6 +64,12 @@ export interface CandidateTask {
   originExamId: string | null;
   /** Marked urgent: kept where it is when a day has to shed work. */
   isPriority: boolean;
+  /** Pinned by the student or MCP: automatic planners/moves/deletes leave it untouched. */
+  pinned?: boolean;
+  /** Extra study task on a topic whose study loop is already finished. */
+  isExtra?: boolean;
+  /** Scored task outcome: true (>=60%), false (<60%), null when unscored. */
+  scorePassed?: boolean | null;
 }
 
 export interface CandidateTopic {
@@ -188,6 +194,8 @@ export type TaskUpdateRow = {
   /** How many of them were right, when the student said. */
   correct_count: number | null;
   note: string | null;
+  /** True when accuracy >= 60%, false below 60%; omitted when unscored. */
+  score_passed?: boolean | null;
 };
 
 export type TopicReviewRow = {
@@ -248,6 +256,8 @@ export type NewTaskRow = {
   /** What a report creates is one of `TaskSource`; a step takes its card's, whatever that is. */
   source: TaskSourceValue;
   rescheduled_from_task_id: string | null;
+  /** True for extra study added on a topic whose study loop is already finished (2.7). */
+  is_extra?: boolean;
 };
 
 /** A task that keeps everything it has and only changes the day it is due. */
@@ -298,7 +308,7 @@ export type StruggleRow = {
  */
 export interface TaskEditFields {
   /** Present so the object can travel to the RPC as plain JSON. */
-  [field: string]: string | number | Record<string, number> | undefined;
+  [field: string]: string | number | boolean | Record<string, number> | undefined;
   title?: string;
   instructions?: string;
   type?: TaskType;
@@ -306,6 +316,7 @@ export interface TaskEditFields {
   estimated_minutes?: number;
   starts_on?: IsoDate;
   day_allocations?: Record<IsoDate, number>;
+  pinned?: boolean;
 }
 
 export type TaskEditRow = {
@@ -370,6 +381,23 @@ export type PriorityRow = {
   task_id: string;
   is_priority: boolean;
 };
+
+export type PinRow = {
+  task_id: string;
+  pinned: boolean;
+};
+
+export interface MoveMeta {
+  cause: 'requested' | 'side_effect';
+  reason?: string;
+}
+
+export interface PlanItemOutcome {
+  status: 'applied' | 'skipped' | 'rejected';
+  reason?: string;
+  taskId?: string;
+  taskIds?: string[];
+}
 
 /** The topics an exam covers, as the report states them. */
 export type ExamScopeRow = {
@@ -468,6 +496,14 @@ export interface CheckinPlan {
   examScopes: ExamScopeRow[];
   examResults: ExamResultRow[];
   priorities: PriorityRow[];
+  /** Tasks whose pinned state changes in this check-in (also mirrored into taskEdits for persistence/undo). */
+  pins: PinRow[];
+  /** Cause and Turkish reason for each task move (keyed by task_id, kept separate from TaskMoveRow). */
+  moveMeta: Readonly<Record<string, MoveMeta>>;
+  /** Per-index outcomes for studySteps, plannedWork and mixedSetRequests (no silent dropping, 2.2). */
+  studyStepOutcomes: Readonly<Record<number, PlanItemOutcome>>;
+  plannedWorkOutcomes: Readonly<Record<number, PlanItemOutcome>>;
+  mixedSetOutcomes: Readonly<Record<number, PlanItemOutcome>>;
   examLinks: ExamLinkRow[];
   /** Where each attached file is kept from now on. */
   attachmentFilings: AttachmentFilingRow[];
@@ -537,6 +573,12 @@ export interface PlanInput {
    * check-in reader does not offer it: a move normally takes the whole sitting.
    */
   stepMoves?: readonly StepMove[];
+  /** Explicit pin/unpin requests (2.3). */
+  pins?: readonly { taskId: string; pinned: boolean }[];
+  /** Whether studySteps auto-prepend missing prerequisites (default true; MCP addWork defaults false). */
+  includePrerequisites?: boolean;
+  /** Study-step indices that explicitly disable prerequisite auto-add. */
+  studyStepNoPrereqs?: ReadonlySet<number>;
 }
 
 /** A step going to another day while the rest of its card stays. */
@@ -565,20 +607,20 @@ const MAX_PROBLEMS_SOLVED = 9_999;
 /** Rescheduled work is spread so no single day receives more than this many new tasks. */
 const MAX_NEW_TASKS_PER_DAY = 3;
 /** Room for a "/" command's study work (a learning task is three rows) beside everything else. */
-const MAX_NEW_TASKS = 24;
+const MAX_NEW_TASKS = 60;
 const STRUGGLE_DRILL_PROBLEMS = 5;
 const MAX_ATTACHMENT_TASKS = 10;
-const MAX_PLANNED_WORK = 10;
+const MAX_PLANNED_WORK = 30;
 const MAX_WAIVERS = 5;
 /** How far ahead a capacity waiver may reach: the window every day-moving field works in. */
 const WAIVER_DAYS = 14;
 /** A "/" command's study steps: entries read, and rows they may write. */
-const MAX_STUDY_STEPS = 12;
-const MAX_STUDY_STEP_ROWS = 15;
+const MAX_STUDY_STEPS = 48;
+const MAX_STUDY_STEP_ROWS = 60;
 /** How far ahead a command places study work: the window its STATE shows. */
 const COMMAND_DAYS = 14;
 /** Mixed sets asked for by name, per report, and the most questions one may hold. */
-const MAX_ASKED_SETS = 3;
+const MAX_ASKED_SETS = 10;
 const MAX_SET_PROBLEMS = 40;
 const LOOP_RANK: Record<StudyStep | 'review', number> = {
   concept_note: 0,
@@ -769,6 +811,9 @@ export function planCheckinEffects({
   mixedSetRequests = [],
   addOnlySprintExamIds = [],
   stepMoves = [],
+  pins: requestedPins = [],
+  includePrerequisites = true,
+  studyStepNoPrereqs,
 }: PlanInput): CheckinPlan {
   const taskById = new Map(tasks.map((t) => [t.id, t]));
   const topicById = new Map(topics.map((t) => [t.id, t]));
@@ -1002,13 +1047,6 @@ export function planCheckinEffects({
     coveredDates.add(happenedOn);
     const remaining = task.targetCount === null ? null : Math.max(0, task.targetCount - task.completedCount);
     const correct = clampSolved(outcome.correctCount);
-    const base = {
-      task_id: task.id,
-      confidence_level: confidence,
-      note: weakConcept,
-      completed_count: null,
-      correct_count: correct,
-    };
 
     // Accuracy, when it was reported, is what the review schedule listens to:
     // "ten done" says nothing that "six of ten right" does not say better.
@@ -1017,6 +1055,14 @@ export function planCheckinEffects({
     const qualityOf = (fallback: RecallQuality): RecallQuality =>
       accuracy === null ? fallback : qualityForAccuracy(accuracy);
     const accuracyIsWeak = accuracy !== null && accuracy < WEAK_ACCURACY;
+    const base = {
+      task_id: task.id,
+      confidence_level: confidence,
+      note: weakConcept,
+      completed_count: null,
+      correct_count: correct,
+      ...(accuracy !== null ? { score_passed: !accuracyIsWeak } : {}),
+    };
     const detail: ReviewDetail = {
       confidence,
       correctCount: accuracy === null ? null : correct,
@@ -1302,9 +1348,20 @@ export function planCheckinEffects({
     if (!removalIds.has(taskId)) removalIds.set(taskId, reason);
   };
 
-  for (const proposal of extraction.plannedWork.slice(0, MAX_PLANNED_WORK)) {
+  const plannedWorkOutcomes: Record<number, PlanItemOutcome> = {};
+  for (let pwIndex = 0; pwIndex < extraction.plannedWork.length; pwIndex++) {
+    const proposal = extraction.plannedWork[pwIndex]!;
+    if (pwIndex >= MAX_PLANNED_WORK) {
+      const reason = `Bir çağrıda en fazla ${MAX_PLANNED_WORK} özel çalışma eklenebilir.`;
+      plannedWorkOutcomes[pwIndex] = { status: 'rejected', reason };
+      if (pwIndex === MAX_PLANNED_WORK) notes.push(reason);
+      continue;
+    }
     const title = clamp(proposal.title, 200);
-    if (!title) continue;
+    if (!title) {
+      plannedWorkOutcomes[pwIndex] = { status: 'rejected', reason: 'Başlık boş.' };
+      continue;
+    }
 
     const replaced = proposal.replacesTaskIds
       .slice(0, MAX_REMOVALS)
@@ -1328,6 +1385,7 @@ export function planCheckinEffects({
 
     if (topicId === null && twin === undefined) {
       droppedReferences++;
+      plannedWorkOutcomes[pwIndex] = { status: 'rejected', reason: 'Konu bulunamadı.' };
       continue;
     }
 
@@ -1372,10 +1430,14 @@ export function planCheckinEffects({
           });
         }
       }
+      plannedWorkOutcomes[pwIndex] = { status: 'applied', taskId: twin.id };
       continue;
     }
 
-    if (topicId === null) continue;
+    if (topicId === null) {
+      plannedWorkOutcomes[pwIndex] = { status: 'rejected', reason: 'Konu bulunamadı.' };
+      continue;
+    }
     const parentId = crypto.randomUUID();
     filesOfNewWork.set(parentId, proposal.fileIds ?? []);
     const totalMinutes = count === null ? 45 : Math.min(240, Math.max(20, count * 6));
@@ -1410,6 +1472,7 @@ export function planCheckinEffects({
         ...(due ? { fixed_due_date: due } : {}),
       });
     }
+    plannedWorkOutcomes[pwIndex] = { status: 'applied', taskId: parentId };
   }
 
   // --- A "/" command: loop work on named topics, held to the loop.
@@ -1418,9 +1481,11 @@ export function planCheckinEffects({
   // still kept here. A step done or already waiting is not added again (the
   // waiting one can be moved instead); a step never jumps the ones before it —
   // what is missing in front of it comes first, on the same day; a review only
-  // follows a finished loop. The concept page and the Feynman page of one day
-  // are one learning task, as the weekly plan writes them.
+  // follows a finished loop. On a topic whose loop is already finished, an
+  // explicit concept_note / feynman / quiz request is added as extra work
+  // (is_extra: true) without reopening the loop (2.7).
   const stepReasons: Record<string, string> = {};
+  const studyStepOutcomes: Record<number, PlanItemOutcome> = {};
   /** Minutes of the work asked for by name, by day: study steps and mixed sets. */
   const minutesAdded = new Map<IsoDate, number>();
   if (extraction.studySteps.length > 0) {
@@ -1430,37 +1495,58 @@ export function planCheckinEffects({
       movedTo.set(move.taskId, addDays(logDate, Math.min(MAX_DAYS_AHEAD, Math.max(0, Math.round(move.dueInDays)))));
     }
     const added = new Map<string, Map<StudyStep | 'review', IsoDate>>();
-    // One entry per topic and day: the steps asked for that day go together,
-    // so a concept page and a Feynman page asked side by side become one
-    // sitting. The furthest step decides; the ones before it come with it.
     interface Target {
       topicId: string;
       date: IsoDate;
       asked: Set<StudyStep | 'review'>;
       reason: string | null;
+      includePrereqs: boolean;
+      entries: { index: number; step: StudyStep | 'review' }[];
     }
     const targets = new Map<string, Target>();
-    for (const proposal of extraction.studySteps.slice(0, MAX_STUDY_STEPS)) {
+    for (let idx = 0; idx < extraction.studySteps.length; idx++) {
+      const proposal = extraction.studySteps[idx]!;
+      if (idx >= MAX_STUDY_STEPS) {
+        const reason = `Bir çağrıda en fazla ${MAX_STUDY_STEPS} çalışma adımı eklenebilir.`;
+        studyStepOutcomes[idx] = { status: 'rejected', reason };
+        if (idx === MAX_STUDY_STEPS) notes.push(reason);
+        continue;
+      }
       const offset = Number.isFinite(proposal.dueInDays)
         ? Math.min(COMMAND_DAYS - 1, Math.max(0, Math.round(proposal.dueInDays)))
         : 0;
       const date = addDays(logDate, offset);
       // A review is its own piece of work, never part of a sitting.
       const key = `${proposal.topicId}|${date}|${proposal.step === 'review' ? 'review' : 'loop'}`;
-      const target = targets.get(key) ?? { topicId: proposal.topicId, date, asked: new Set(), reason: null };
+      const wantPrereqs = includePrerequisites && !(studyStepNoPrereqs?.has(idx) ?? false);
+      const target = targets.get(key) ?? {
+        topicId: proposal.topicId,
+        date,
+        asked: new Set(),
+        reason: null,
+        includePrereqs: false,
+        entries: [],
+      };
       target.asked.add(proposal.step);
+      target.includePrereqs ||= wantPrereqs;
       target.reason ??= clamp(proposal.reason, 200);
+      target.entries.push({ index: idx, step: proposal.step });
       targets.set(key, target);
     }
+    const markAll = (target: Target, outcome: PlanItemOutcome): void => {
+      for (const entry of target.entries) studyStepOutcomes[entry.index] = { ...outcome };
+    };
     const furthest = (target: Target) => Math.max(...[...target.asked].map((step) => LOOP_RANK[step]));
     // Earlier days and earlier steps first: a prerequisite is in place before what needs it.
     const ordered = [...targets.values()].sort((a, b) => a.date.localeCompare(b.date) || furthest(a) - furthest(b));
 
     let rows = 0;
+    let rowCapNoted = false;
     for (const target of ordered) {
       const topic = topicById.get(target.topicId);
       if (!topic) {
         droppedReferences++;
+        markAll(target, { status: 'rejected', reason: 'Konu bulunamadı.' });
         continue;
       }
       const loop: TopicLoopState = commandState?.loops[topic.id] ?? { done: topic.loopSteps, open: [], taught: 'taught' };
@@ -1479,15 +1565,30 @@ export function planCheckinEffects({
 
       if (target.asked.has('review')) {
         if (!isLoopFinished(loop.done)) {
-          notes.push(`${topic.title}: döngüsü bitmeden tekrar eklenmez.`);
+          const msg = `${topic.title}: döngüsü bitmeden tekrar eklenmez.`;
+          notes.push(msg);
+          markAll(target, { status: 'rejected', reason: msg });
           continue;
         }
         const waiting = waitingDay('review');
         if (waiting !== null || mine.has('review')) {
-          if (waiting !== null) notes.push(`${topic.title}: tekrarı zaten ${relativeDay(waiting, logDate)} günü planda.`);
+          const msg =
+            waiting !== null
+              ? `${topic.title}: tekrarı zaten ${relativeDay(waiting, logDate)} günü planda.`
+              : `${topic.title}: tekrarı bu çağrıda zaten eklendi.`;
+          if (waiting !== null) notes.push(msg);
+          markAll(target, { status: 'skipped', reason: msg });
           continue;
         }
-        if (rows + 1 > MAX_STUDY_STEP_ROWS) break;
+        if (rows + 1 > MAX_STUDY_STEP_ROWS) {
+          const msg = `${topic.title}: bir komutta eklenebilecek görev sınırına (${MAX_STUDY_STEP_ROWS}) gelindi; tekrar eklenmedi.`;
+          if (!rowCapNoted) {
+            notes.push(msg);
+            rowCapNoted = true;
+          }
+          markAll(target, { status: 'rejected', reason: msg });
+          continue;
+        }
         const id = crypto.randomUUID();
         const effort = effortOf('quiz', true);
         drafts.push({
@@ -1506,26 +1607,204 @@ export function planCheckinEffects({
         mine.set('review', target.date);
         minutesAdded.set(target.date, (minutesAdded.get(target.date) ?? 0) + effort.minutes);
         if (reason) stepReasons[id] = reason;
+        markAll(target, { status: 'applied', taskId: id });
         continue;
       }
 
       const step = LOOP_ORDER[furthest(target)] as StudyStep;
       const label = STEP_LABEL[step];
-      // A finished loop is in its reviews; only the harder set is still work on it.
+
+      // 2.7 (R9): On a topic whose study loop is already finished, an explicit
+      // concept_note / feynman / quiz request is added as extra work (is_extra: true)
+      // without prerequisites and without reopening the loop.
       if (isLoopFinished(loop.done) && step !== 'advanced_problems') {
-        notes.push(`${topic.title}: döngüsü bitmiş; ${label} yerine tekrar eklenebilir.`);
+        const askedSteps = [...target.asked]
+          .filter((s): s is StudyStep => s !== 'review' && s !== 'advanced_problems')
+          .sort((a, b) => LOOP_RANK[a] - LOOP_RANK[b]);
+        const createdByStep = new Map<StudyStep, string>();
+        const skippedByStep = new Map<StudyStep, string>();
+        const rejectedByStep = new Map<StudyStep, string>();
+        for (const extraStep of askedSteps) {
+          const extraLabel = STEP_LABEL[extraStep];
+          if (mine.has(extraStep)) {
+            skippedByStep.set(extraStep, `${topic.title}: ${extraLabel} bu çağrıda zaten eklendi.`);
+            continue;
+          }
+          if (rows + 1 > MAX_STUDY_STEP_ROWS) {
+            const msg = `${topic.title}: bir komutta eklenebilecek görev sınırına (${MAX_STUDY_STEP_ROWS}) gelindi; ${extraLabel} eklenmedi.`;
+            if (!rowCapNoted) {
+              notes.push(msg);
+              rowCapNoted = true;
+            }
+            rejectedByStep.set(extraStep, msg);
+            continue;
+          }
+          const id = crypto.randomUUID();
+          const effort = effortOf(extraStep, false);
+          drafts.push({
+            id,
+            parent_task_id: null,
+            topic_id: topic.id,
+            type: taskTypeOf(extraStep, false),
+            ...stepCopy(extraStep, topic.title, { isReview: false, useTeacherMaterial: false }),
+            target_count: effort.targetCount,
+            estimated_minutes: effort.minutes,
+            source: 'manual',
+            rescheduled_from_task_id: null,
+            is_extra: true,
+            fixed_due_date: target.date,
+          });
+          rows++;
+          mine.set(extraStep, target.date);
+          minutesAdded.set(target.date, (minutesAdded.get(target.date) ?? 0) + effort.minutes);
+          if (reason) stepReasons[id] = reason;
+          createdByStep.set(extraStep, id);
+        }
+        for (const entry of target.entries) {
+          if (entry.step === 'review') continue;
+          const createdId = createdByStep.get(entry.step);
+          if (createdId) {
+            studyStepOutcomes[entry.index] = { status: 'applied', taskId: createdId };
+          } else if (rejectedByStep.has(entry.step)) {
+            studyStepOutcomes[entry.index] = { status: 'rejected', reason: rejectedByStep.get(entry.step) };
+          } else {
+            studyStepOutcomes[entry.index] = {
+              status: 'skipped',
+              reason: skippedByStep.get(entry.step) ?? `${topic.title}: ek görev atlandı.`,
+            };
+          }
+        }
         continue;
       }
+
+      if (!target.includePrereqs) {
+        // Explicit-only mode (MCP addWork default, KARARLAR #8): add every
+        // explicitly requested step in loop order without auto-adding prerequisites.
+        const askedSteps = [...target.asked]
+          .filter((s): s is StudyStep => s !== 'review')
+          .sort((a, b) => LOOP_RANK[a] - LOOP_RANK[b]);
+        const chain: StudyStep[] = [];
+        const skippedByStep = new Map<StudyStep, string>();
+        for (const s of askedSteps) {
+          const sLabel = STEP_LABEL[s];
+          if (done.has(s)) {
+            const msg = `${topic.title}: ${sLabel} zaten yapılmış; eklenmedi.`;
+            notes.push(msg);
+            skippedByStep.set(s, msg);
+            continue;
+          }
+          const waiting = waitingDay(s);
+          if (waiting !== null) {
+            const msg = `${topic.title}: ${sLabel} zaten ${relativeDay(waiting, logDate)} günü planda; eklenmedi.`;
+            notes.push(msg);
+            skippedByStep.set(s, msg);
+            continue;
+          }
+          if (mine.has(s)) {
+            skippedByStep.set(s, `${topic.title}: ${sLabel} bu çağrıda zaten eklendi.`);
+            continue;
+          }
+          chain.push(s);
+        }
+        if (chain.length === 0) {
+          for (const entry of target.entries) {
+            studyStepOutcomes[entry.index] = {
+              status: 'skipped',
+              reason: (entry.step !== 'review' ? skippedByStep.get(entry.step) : undefined) ?? 'Zaten yapılmış veya planda.',
+            };
+          }
+          continue;
+        }
+        const pair = chain.includes('concept_note') && chain.includes('feynman');
+        const needed = chain.length + (pair ? 1 : 0);
+        if (rows + needed > MAX_STUDY_STEP_ROWS) {
+          const msg = `${topic.title}: bir komutta eklenebilecek görev sınırına (${MAX_STUDY_STEP_ROWS}) gelindi; ${label} eklenmedi.`;
+          if (!rowCapNoted) {
+            notes.push(msg);
+            rowCapNoted = true;
+          }
+          for (const entry of target.entries) {
+            studyStepOutcomes[entry.index] =
+              entry.step !== 'review' && skippedByStep.has(entry.step)
+                ? { status: 'skipped', reason: skippedByStep.get(entry.step) }
+                : { status: 'rejected', reason: msg };
+          }
+          continue;
+        }
+        const containerId = pair ? crypto.randomUUID() : null;
+        if (containerId !== null) {
+          drafts.push({
+            id: containerId,
+            parent_task_id: null,
+            topic_id: topic.id,
+            type: 'learning',
+            title: learningTitle(topic.title).slice(0, 200),
+            instructions:
+              'Konsept sayfası ve Feynman anlatımı aynı oturum: önce sayfaya ekle, sonra kapat ve boş kâğıda anlat.',
+            target_count: null,
+            estimated_minutes: null,
+            source: 'manual',
+            rescheduled_from_task_id: null,
+            fixed_due_date: target.date,
+          });
+          rows++;
+          if (reason) stepReasons[containerId] = reason;
+        }
+        const createdByStep = new Map<StudyStep, string>();
+        for (const piece of chain) {
+          const id = crypto.randomUUID();
+          const effort = effortOf(piece, false);
+          const grouped = containerId !== null && SAME_SITTING.includes(piece);
+          drafts.push({
+            id,
+            parent_task_id: grouped ? containerId : null,
+            topic_id: topic.id,
+            type: taskTypeOf(piece, false),
+            ...stepCopy(piece, topic.title, { isReview: false, useTeacherMaterial: false }),
+            target_count: effort.targetCount,
+            estimated_minutes: effort.minutes,
+            source: 'manual',
+            rescheduled_from_task_id: null,
+            fixed_due_date: target.date,
+          });
+          rows++;
+          if (!grouped && reason) stepReasons[id] = reason;
+          mine.set(piece, target.date);
+          minutesAdded.set(target.date, (minutesAdded.get(target.date) ?? 0) + effort.minutes);
+          createdByStep.set(piece, id);
+        }
+        for (const entry of target.entries) {
+          if (entry.step === 'review') continue;
+          const createdId = createdByStep.get(entry.step);
+          if (createdId) {
+            studyStepOutcomes[entry.index] = { status: 'applied', taskId: createdId };
+          } else {
+            studyStepOutcomes[entry.index] = {
+              status: 'skipped',
+              reason: skippedByStep.get(entry.step) ?? 'Zaten yapılmış veya planda.',
+            };
+          }
+        }
+        continue;
+      }
+
       if (done.has(step)) {
-        notes.push(`${topic.title}: ${label} zaten yapılmış; eklenmedi.`);
+        const msg = `${topic.title}: ${label} zaten yapılmış; eklenmedi.`;
+        notes.push(msg);
+        markAll(target, { status: 'skipped', reason: msg });
         continue;
       }
       const waiting = waitingDay(step);
       if (waiting !== null) {
-        notes.push(`${topic.title}: ${label} zaten ${relativeDay(waiting, logDate)} günü planda; eklenmedi.`);
+        const msg = `${topic.title}: ${label} zaten ${relativeDay(waiting, logDate)} günü planda; eklenmedi.`;
+        notes.push(msg);
+        markAll(target, { status: 'skipped', reason: msg });
         continue;
       }
-      if (mine.has(step)) continue;
+      if (mine.has(step)) {
+        markAll(target, { status: 'skipped', reason: `${topic.title}: ${label} bu çağrıda zaten eklendi.` });
+        continue;
+      }
 
       // What has to come before it, and is neither done nor waiting by that day.
       const chain: StudyStep[] = [];
@@ -1545,6 +1824,7 @@ export function planCheckinEffects({
       }
       if (blocked !== null) {
         notes.push(blocked);
+        markAll(target, { status: 'rejected', reason: blocked });
         continue;
       }
       chain.push(step);
@@ -1552,8 +1832,13 @@ export function planCheckinEffects({
       const pair = chain.includes('concept_note') && chain.includes('feynman');
       const needed = chain.length + (pair ? 1 : 0);
       if (rows + needed > MAX_STUDY_STEP_ROWS) {
-        notes.push(`${topic.title}: bir komutta eklenebilecek görev sınırına gelindi; ${label} eklenmedi.`);
-        break;
+        const msg = `${topic.title}: bir komutta eklenebilecek görev sınırına gelindi; ${label} eklenmedi.`;
+        if (!rowCapNoted) {
+          notes.push(msg);
+          rowCapNoted = true;
+        }
+        markAll(target, { status: 'rejected', reason: msg });
+        continue;
       }
 
       const containerId = pair ? crypto.randomUUID() : null;
@@ -1575,6 +1860,7 @@ export function planCheckinEffects({
         rows++;
         if (reason) stepReasons[containerId] = reason;
       }
+      const createdByStep = new Map<StudyStep, string>();
       for (const piece of chain) {
         const id = crypto.randomUUID();
         const effort = effortOf(piece, false);
@@ -1595,6 +1881,11 @@ export function planCheckinEffects({
         if (!grouped && reason) stepReasons[id] = target.asked.has(piece) ? reason : 'sıra atlanmasın diye öne eklendi';
         mine.set(piece, target.date);
         minutesAdded.set(target.date, (minutesAdded.get(target.date) ?? 0) + effort.minutes);
+        createdByStep.set(piece, id);
+      }
+      for (const entry of target.entries) {
+        const id = entry.step === 'review' ? undefined : createdByStep.get(entry.step) ?? createdByStep.get(step);
+        studyStepOutcomes[entry.index] = id ? { status: 'applied', taskId: id } : { status: 'skipped' };
       }
       const unasked = chain.filter((piece) => !target.asked.has(piece));
       if (unasked.length > 0) {
@@ -1610,7 +1901,15 @@ export function planCheckinEffects({
   // refresh ever takes it away.
   const askedSetRows: NewTaskRow[] = [];
   const askedSetKeys = new Set<string>();
-  for (const request of mixedSetRequests.slice(0, MAX_ASKED_SETS)) {
+  const mixedSetOutcomes: Record<number, PlanItemOutcome> = {};
+  for (let msIndex = 0; msIndex < mixedSetRequests.length; msIndex++) {
+    const request = mixedSetRequests[msIndex]!;
+    if (msIndex >= MAX_ASKED_SETS) {
+      const reason = `Bir çağrıda en fazla ${MAX_ASKED_SETS} karışık set eklenebilir.`;
+      mixedSetOutcomes[msIndex] = { status: 'rejected', reason };
+      if (msIndex === MAX_ASKED_SETS) notes.push(reason);
+      continue;
+    }
     const chosen: CandidateTopic[] = [];
     for (const topicId of request.topicIds) {
       const topic = topicById.get(topicId);
@@ -1621,7 +1920,9 @@ export function planCheckinEffects({
       if (!chosen.includes(topic)) chosen.push(topic);
     }
     if (chosen.length < MIXED_MIN_TOPICS) {
-      notes.push('Karışık set için en az iki konu gerekir; set eklenmedi.');
+      const msg = 'Karışık set için en az iki konu gerekir; set eklenmedi.';
+      notes.push(msg);
+      mixedSetOutcomes[msIndex] = { status: 'rejected', reason: msg };
       continue;
     }
     const picked = chosen.slice(0, MIXED_MAX_TOPICS);
@@ -1644,7 +1945,9 @@ export function planCheckinEffects({
           .join(',') === topicKey,
     );
     if (twin !== undefined || askedSetKeys.has(`${date}|${topicKey}`)) {
-      notes.push(`Bu konuların karışık seti ${relativeDay(date, logDate)} günü zaten planda; yenisi eklenmedi.`);
+      const msg = `Bu konuların karışık seti ${relativeDay(date, logDate)} günü zaten planda; yenisi eklenmedi.`;
+      notes.push(msg);
+      mixedSetOutcomes[msIndex] = { status: 'skipped', reason: msg };
       continue;
     }
     askedSetKeys.add(`${date}|${topicKey}`);
@@ -1708,6 +2011,7 @@ export function planCheckinEffects({
       });
     }
     minutesAdded.set(date, (minutesAdded.get(date) ?? 0) + set.estimatedMinutes);
+    mixedSetOutcomes[msIndex] = { status: 'applied', taskId: setId };
   }
 
   // A day asked to carry more than it can: done as asked, but said so.
@@ -1807,6 +2111,38 @@ export function planCheckinEffects({
     editedTaskIds.add(task.id);
     taskEdits.push({ task_id: task.id, fields });
   }
+
+  // --- Explicit pin / unpin (2.3): persisted via taskEdits for K4 undo and
+  // applied immediately to all automated processes below.
+  const pinnedByTask = new Map<string, boolean>();
+  const pins: PinRow[] = [];
+  for (const req of requestedPins) {
+    const task = taskById.get(req.taskId);
+    if (!task) {
+      droppedReferences++;
+      continue;
+    }
+    if (pinnedByTask.has(task.id)) continue;
+    pinnedByTask.set(task.id, req.pinned);
+    if (Boolean(task.pinned) !== req.pinned) {
+      pins.push({ task_id: task.id, pinned: req.pinned });
+      const existingEdit = taskEdits.find((e) => e.task_id === task.id);
+      if (existingEdit) {
+        existingEdit.fields.pinned = req.pinned;
+      } else {
+        editedTaskIds.add(task.id);
+        taskEdits.push({ task_id: task.id, fields: { pinned: req.pinned } });
+      }
+    }
+  }
+  const isTaskPinned = (task: CandidateTask): boolean =>
+    pinnedByTask.get(task.id) ?? Boolean(task.pinned);
+  const isCardPinned = (leader: string): boolean => {
+    const members = cardMembers.get(leader) ?? [];
+    if (members.length > 0) return members.some(isTaskPinned);
+    const t = taskById.get(leader);
+    return t ? isTaskPinned(t) : false;
+  };
 
   // --- "Grupları dağıt": the steps become cards of their own, and the empty
   // container goes — SQL decides whether it is deleted or set aside, and does
@@ -2069,6 +2405,10 @@ export function planCheckinEffects({
       if (task.originExamId !== exam.id || task.source !== 'exam_cram' || !MOVABLE_STATUSES.has(task.status)) continue;
       // A mixed set's step leaves with its set; the removal covers the group.
       if (task.parentTaskId !== null && taskById.get(task.parentTaskId)?.originExamId === exam.id) continue;
+      if (isCardPinned(leaderOf(task))) {
+        notes.push(`"${task.title}" sabitlenmiş olduğu için sınav sonrası kapatılmadı.`);
+        continue;
+      }
       requestRemoval(task.id, 'Sınav geçti');
     }
     examResults.push({
@@ -2124,14 +2464,19 @@ export function planCheckinEffects({
       ...cram.days.flatMap((day) => day.items).map((item) => itemKey(item.topicId, item.type, item.dueDate)),
       ...cram.mixedSets.map((set) => setKey(set.dueDate, set.parts.map((part) => part.topicId))),
     ]);
-    const untouched = (t: CandidateTask) => t.status === 'pending' && t.completedCount === 0;
+    const untouched = (t: CandidateTask) => t.status === 'pending' && t.completedCount === 0 && !isTaskPinned(t);
     const stillThere = new Set<string>();
     for (const task of tasks) {
       if (task.originExamId !== exam.id || task.source !== 'exam_cram') continue;
       // A set goes whole or not at all: its steps are never taken one by one,
-      // and a set with a step already worked on stays.
+      // and a set with a step already worked on or pinned stays.
       if (task.parentTaskId !== null) continue;
       const steps = tasks.filter((step) => step.parentTaskId === task.id);
+      const anyPinned = isTaskPinned(task) || steps.some(isTaskPinned);
+      if (anyPinned && !addOnly && task.status === 'pending' && task.completedCount === 0) {
+        notes.push(`"${task.title}" sabitlenmiş olduğu için sınav planı yenilemesinde korundu.`);
+        continue;
+      }
       if (!untouched(task) || !steps.every(untouched)) continue;
       const key =
         steps.length > 0 ? setKey(task.dueDate, steps.map((step) => step.topicId)) : itemKey(task.topicId, task.type, task.dueDate);
@@ -2280,8 +2625,16 @@ export function planCheckinEffects({
   const backlogActions = new Set(extraction.backlogActions.map((request) => request.action));
   if (backlogActions.has('close')) {
     const leaders = new Set(tasks.filter((task) => isOverdue(task) && !handledTaskIds.has(task.id)).map(leaderOf));
-    for (const leader of leaders) requestRemoval(leader, 'Geciken iş kapatıldı');
-    backlog.push({ action: 'close', tasks: leaders.size });
+    let closedCount = 0;
+    for (const leader of leaders) {
+      if (isCardPinned(leader)) {
+        notes.push(`"${taskById.get(leader)?.title}" sabitlenmiş olduğu için geciken işlerde kapatılmadı.`);
+        continue;
+      }
+      requestRemoval(leader, 'Geciken iş kapatıldı');
+      closedCount++;
+    }
+    backlog.push({ action: 'close', tasks: closedCount });
   }
 
   const taskRemovals: TaskRemovalRow[] = [...removalIds].map(([task_id, reason]) => ({ task_id, reason }));
@@ -2368,6 +2721,17 @@ export function planCheckinEffects({
   }
 
   const moveByTaskId = new Map<string, IsoDate>();
+  const moveMeta: Record<string, MoveMeta> = {};
+  const recordMove = (taskId: string, to: IsoDate, meta: MoveMeta): void => {
+    const original = taskById.get(taskId);
+    if (original && original.dueDate === to) {
+      moveByTaskId.delete(taskId);
+      delete moveMeta[taskId];
+      return;
+    }
+    moveByTaskId.set(taskId, to);
+    moveMeta[taskId] = meta;
+  };
   /**
    * Work the student reported on in the same breath still has to leave a closed
    * day: "5 soru çözdüm, pazarı boşalt" leaves five questions to do, and they
@@ -2407,10 +2771,9 @@ export function planCheckinEffects({
   // concept page and the Feynman page are one sitting. A part of homework may
   // move on its own: "grafiği cumaya al" is exactly that.
   const explicitMoves = new Set<string>();
-  const moveTo = (task: CandidateTask, date: IsoDate): void => {
+  const moveTo = (task: CandidateTask, date: IsoDate, reason?: string): void => {
     explicitMoves.add(task.id);
-    if (date !== task.dueDate) moveByTaskId.set(task.id, date);
-    else moveByTaskId.delete(task.id);
+    recordMove(task.id, date, reason ? { cause: 'requested', reason } : { cause: 'requested' });
   };
   for (const move of extraction.taskReschedules.slice(0, MAX_MOVES)) {
     const task = taskById.get(move.taskId);
@@ -2460,7 +2823,7 @@ export function planCheckinEffects({
    * Cards, not rows: a learning task's two steps placed one by one could land
    * on different days, and the one sitting they stand for would be split.
    */
-  const moveCards = (leaders: Iterable<string>, days: readonly IsoDate[]): void => {
+  const moveCards = (leaders: Iterable<string>, days: readonly IsoDate[], reason?: string): void => {
     const cards = [...new Set(leaders)]
       .slice(0, MAX_MOVES)
       .map((leader) => ({ leader, members: movingPart(leader) }))
@@ -2494,12 +2857,15 @@ export function planCheckinEffects({
         dueDate: deadlines[0] ?? dayOfTask(members[0]!),
         estimatedMinutes: minutesOf(members),
         hasDeadline: deadlines.length > 0,
+        pinned: members.some(isTaskPinned),
       };
     });
 
     const spread = planDayClearance({ days: budgets, tasks: cleared });
     for (const placement of spread.placements) {
-      for (const member of movingPart(placement.taskId)) moveByTaskId.set(member.id, placement.date);
+      for (const member of movingPart(placement.taskId)) {
+        recordMove(member.id, placement.date, reason ? { cause: 'requested', reason } : { cause: 'requested' });
+      }
     }
     for (const leader of spread.lateTaskIds) {
       const title = taskById.get(leader)?.title;
@@ -2544,11 +2910,15 @@ export function planCheckinEffects({
     ];
     for (const { leader, to } of plan) {
       const members = movingPart(leader);
+      if (members.some(isTaskPinned)) {
+        notes.push(`"${taskById.get(leader)?.title}" sabitlenmiş olduğu için gün değişiminde yerinde kaldı.`);
+        continue;
+      }
       if (members.some((member) => isDeadlineSource(member) && member.dueDate < to)) {
         notes.push(`"${taskById.get(leader)?.title}" teslimi ${relativeDay(to, logDate)} günden önce olduğu için yerinde kaldı.`);
         continue;
       }
-      for (const member of members) moveTo(member, to);
+      for (const member of members) moveTo(member, to, 'günler yer değiştirdi');
     }
     swaps.push({ first, second });
   }
@@ -2571,7 +2941,16 @@ export function planCheckinEffects({
         tasks
           .filter((task) => {
             const day = dayOfTask(task);
-            if (!canMove(task) || explicitMoves.has(task.id) || isUrgent(task) || day < from || day > until) return false;
+            if (
+              !canMove(task) ||
+              explicitMoves.has(task.id) ||
+              isUrgent(task) ||
+              isTaskPinned(task) ||
+              day < from ||
+              day > until
+            ) {
+              return false;
+            }
             const course = courseOf(task);
             return onlyCourses.size === 0 || (course !== null && onlyCourses.has(course));
           })
@@ -2626,8 +3005,7 @@ export function planCheckinEffects({
       if (currentDay(leader) === to) continue;
       moved++;
       for (const member of movingPart(leader)) {
-        if (to !== member.dueDate) moveByTaskId.set(member.id, to);
-        else moveByTaskId.delete(member.id);
+        recordMove(member.id, to, { cause: 'requested', reason: 'konu sırasına dizildi' });
       }
     }
     for (const date of window) orderedDates.add(date);
@@ -2637,9 +3015,20 @@ export function planCheckinEffects({
   // Work off an emptied day, and off a day they say they never got to at all
   // ("bugün hiç çalışamadım"): kept, and spread over the days that can take it.
   const leaving = new Set<string>();
+  const pinnedOnCleared = new Set<string>();
   for (const task of tasks) {
     if (!canMove(task) || explicitMoves.has(task.id)) continue;
-    if (clearedDates.has(task.dueDate) || missedTaskIds.has(task.id)) leaving.add(leaderOf(task));
+    if (clearedDates.has(task.dueDate) || missedTaskIds.has(task.id)) {
+      const leader = leaderOf(task);
+      if (isCardPinned(leader)) {
+        pinnedOnCleared.add(leader);
+      } else {
+        leaving.add(leader);
+      }
+    }
+  }
+  for (const leader of pinnedOnCleared) {
+    notes.push(`"${taskById.get(leader)?.title}" sabitlenmiş olduğu için gün boşaltmada yerinde kaldı.`);
   }
   if (leaving.size > 0) {
     const days: IsoDate[] = [];
@@ -2647,7 +3036,7 @@ export function planCheckinEffects({
       const date = addDays(logDate, (statedSpreadFrom ?? 0) + ahead);
       if (!offLimits(date)) days.push(date);
     }
-    moveCards(leaving, days);
+    moveCards(leaving, days, 'gün boşaltıldı');
   }
 
   // --- Whole courses set aside for a stretch.
@@ -2683,7 +3072,10 @@ export function planCheckinEffects({
     }
     for (const leader of [...leaders]) {
       const members = movingPart(leader);
-      if (members.some((member) => hasDeadline(member) && member.dueDate <= until)) {
+      if (members.some(isTaskPinned)) {
+        leaders.delete(leader);
+        notes.push(`"${taskById.get(leader)?.title}" sabitlenmiş olduğu için yerinde kaldı.`);
+      } else if (members.some((member) => hasDeadline(member) && member.dueDate <= until)) {
         leaders.delete(leader);
         notes.push(`"${taskById.get(leader)?.title}" teslimi bu aralıkta olduğu için yerinde kaldı.`);
       } else if (members.some(isUrgent)) {
@@ -2698,7 +3090,7 @@ export function planCheckinEffects({
       const date = addDays(logDate, ahead);
       if (!offLimits(date)) after.push(date);
     }
-    moveCards(leaders, after);
+    moveCards(leaders, after, 'ders bekletme');
   }
   /** A set-aside course's work must not drift back into its stretch in the repair below. */
   const heldBack = (task: CandidateTask): boolean =>
@@ -2723,8 +3115,13 @@ export function planCheckinEffects({
     const cards = [...onDay.entries()].map(([leader, members]) => ({
       leader,
       minutes: minutesOf(members),
+      pinned: members.some(isTaskPinned),
       fixed: members.some(
-        (member) => explicitMoves.has(member.id) || isUrgent(member) || (hasDeadline(member) && member.dueDate <= date),
+        (member) =>
+          explicitMoves.has(member.id) ||
+          isUrgent(member) ||
+          isTaskPinned(member) ||
+          (hasDeadline(member) && member.dueDate <= date),
       ),
       rank: Math.min(...members.map((member) => KEEP_RANK[member.type] ?? DEFAULT_KEEP_RANK)),
     }));
@@ -2740,7 +3137,11 @@ export function planCheckinEffects({
       else overflow.push(card.leader);
     }
     if (cards.some((card) => card.fixed) && used > budget) {
-      notes.push(`${relativeDay(date, logDate)} için söylediğin süre, o gün teslimi olan işe yetmiyor.`);
+      notes.push(
+        cards.some((card) => card.pinned)
+          ? `${relativeDay(date, logDate)} için söylediğin süre sabitlenmiş görevlere yetmiyor; sabit görevler yerinde kaldı.`
+          : `${relativeDay(date, logDate)} için söylediğin süre, o gün teslimi olan işe yetmiyor.`,
+      );
     }
 
     const later: IsoDate[] = [];
@@ -2748,21 +3149,29 @@ export function planCheckinEffects({
       const day = addDays(logDate, ahead);
       if (!offLimits(day)) later.push(day);
     }
-    moveCards(overflow, later);
+    moveCards(overflow, later, 'gün süresi sınırı');
   }
 
   // --- "Geciken işleri dağıt": overdue cards into the coming week, the same
   // way an emptied day's work is spread — deadlines first, room first.
   if (backlogActions.has('spread') && !backlogActions.has('close')) {
-    const leaders = new Set(
+    const rawLeaders = new Set(
       tasks.filter((task) => canMove(task) && !explicitMoves.has(task.id) && dayOfTask(task) < logDate).map(leaderOf),
     );
+    const leaders = new Set<string>();
+    for (const leader of rawLeaders) {
+      if (isCardPinned(leader)) {
+        notes.push(`"${taskById.get(leader)?.title}" sabitlenmiş olduğu için geciken iş dağıtımında yerinde kaldı.`);
+        continue;
+      }
+      leaders.add(leader);
+    }
     const days: IsoDate[] = [];
     for (let ahead = 0; ahead <= DEFAULT_STRETCH_DAYS; ahead++) {
       const date = addDays(logDate, ahead);
       if (!offLimits(date)) days.push(date);
     }
-    moveCards(leaders, days);
+    moveCards(leaders, days, 'geciken işler dağıtıldı');
     backlog.push({ action: 'spread', tasks: leaders.size });
   }
 
@@ -2848,6 +3257,7 @@ export function planCheckinEffects({
       estimatedMinutes: hasListedSteps.has(task.id) ? 0 : (task.estimatedMinutes ?? ASSUMED_TASK_MINUTES),
       parentId: task.parentTaskId,
       hasDeadline: hasDeadline(task),
+      pinned: isTaskPinned(task),
       // Work already sitting on its own deadline has nowhere left to go: later
       // is past it, and the repair never pulls work earlier.
       // A day the student named is theirs: "bunu bugüne al" used to be undone
@@ -2857,9 +3267,25 @@ export function planCheckinEffects({
         !explicitMoves.has(task.id) &&
         !heldBack(task) &&
         !isUrgent(task) &&
+        !isTaskPinned(task) &&
         !(hasDeadline(task) && dayOfTask(task) >= task.dueDate) &&
         (affectedTopics.has(task.topicId) || affectedDates.has(dayOfTask(task))),
     }));
+
+    const shapeReasonText = (reason: ShapeMove['reason']): string => {
+      switch (reason) {
+        case 'capacity':
+          return 'kapasite aşımı nedeniyle kaydırıldı';
+        case 'day_cap':
+          return 'günlük görev sınırı nedeniyle kaydırıldı';
+        case 'pair':
+          return 'konsept ve Feynman aynı güne alındı';
+        case 'quiz_after_feynman':
+          return 'öğrenme sırası: sınav Feynman sonrasına alındı';
+        case 'advanced_after_quiz':
+          return 'öğrenme sırası: ileri sorular sınav sonrasına alındı';
+      }
+    };
 
     const shaped = planWeekShape({
       today: logDate,
@@ -2867,7 +3293,12 @@ export function planCheckinEffects({
       tasks: shapeTasks,
       groupExistingPairs: tidyDates.size > 0,
     });
-    for (const move of shaped.moves) moveByTaskId.set(move.taskId, move.to);
+    for (const move of shaped.moves) {
+      recordMove(move.taskId, move.to, {
+        cause: 'side_effect',
+        reason: shapeReasonText(move.reason),
+      });
+    }
     notes.push(...shaped.notes);
 
     // Pairs the repair left on one day, inside a stretch the student asked to
@@ -2884,7 +3315,8 @@ export function planCheckinEffects({
   }
 
   // A learning card is one sitting: its container stands on the day its
-  // steps are, whichever of the moves above put them there.
+  // steps are, whichever of the moves above put them there — unless the
+  // container itself is pinned.
   for (const container of tasks) {
     if (container.type !== 'learning' || !hasListedSteps.has(container.id) || ungrouped.has(container.id)) continue;
     if (!canMove(container)) continue;
@@ -2894,8 +3326,11 @@ export function planCheckinEffects({
       .sort();
     const day = stepDays[0];
     if (day === undefined || day === dayOfTask(container)) continue;
-    if (day !== container.dueDate) moveByTaskId.set(container.id, day);
-    else moveByTaskId.delete(container.id);
+    if (isTaskPinned(container) && !explicitMoves.has(container.id)) {
+      notes.push(`"${container.title}" sabitlenmiş olduğu için kapsayıcı takip taşımasına alınmadı.`);
+      continue;
+    }
+    recordMove(container.id, day, { cause: 'side_effect', reason: 'kapsayıcı adımı izledi' });
   }
   for (const title of lateTitles) notes.push(`"${title}" teslim tarihinden önce yer bulamadı; teslimden sonraya kondu.`);
 
@@ -2975,6 +3410,26 @@ export function planCheckinEffects({
 
   let spread = 0;
   const dueByDraftId = new Map<string, IsoDate>();
+  if (drafts.length > MAX_NEW_TASKS) {
+    const capMsg = `Bir çağrıda en fazla ${MAX_NEW_TASKS} yeni görev oluşturulabilir; ${drafts.length - MAX_NEW_TASKS} taslak sınır nedeniyle eklenmedi.`;
+    notes.push(capMsg);
+    const droppedDraftIds = new Set(
+      drafts
+        .slice(MAX_NEW_TASKS)
+        .map((d) => d.id)
+        .filter((id): id is string => typeof id === 'string'),
+    );
+    for (const [k, outcome] of Object.entries(studyStepOutcomes)) {
+      if (outcome.taskId && droppedDraftIds.has(outcome.taskId)) {
+        studyStepOutcomes[Number(k)] = { status: 'rejected', reason: capMsg };
+      }
+    }
+    for (const [k, outcome] of Object.entries(plannedWorkOutcomes)) {
+      if (outcome.taskId && droppedDraftIds.has(outcome.taskId)) {
+        plannedWorkOutcomes[Number(k)] = { status: 'rejected', reason: capMsg };
+      }
+    }
+  }
   const newTasks: NewTaskRow[] = [
     ...drafts.slice(0, MAX_NEW_TASKS).map(({ fixed_due_date, follows_parent, id, parent_task_id, ...draft }) => {
       const taskId = id ?? crypto.randomUUID();
@@ -3074,6 +3529,11 @@ export function planCheckinEffects({
     examScopes,
     examResults,
     priorities,
+    pins,
+    moveMeta,
+    studyStepOutcomes,
+    plannedWorkOutcomes,
+    mixedSetOutcomes,
     examLinks,
     attachmentFilings,
     reminders,

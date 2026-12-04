@@ -26,6 +26,8 @@ export interface TaskCardModel {
   subtaskProgress: string | null;
   /** Marked urgent by the student; open work only — a finished task is not urgent. */
   isUrgent: boolean;
+  /** Pinned so automatic planners will not move or remove it. */
+  isPinned: boolean;
   /** PDFs, photos and links on the task: the paperclip on the card. */
   attachmentCount: number;
 }
@@ -70,7 +72,7 @@ export function toTaskCardModel(
     dueLabel: overdue ? (lateBy === 1 ? 'Dün teslimdi' : `${lateBy} gün gecikti`) : `${formatShortDate(task.dueDate)} teslim`,
     isOverdue: overdue,
     isDone: task.status === 'completed',
-    isFailed: task.status === 'failed',
+    isFailed: task.status === 'failed' || task.scorePassed === false,
     progress: progressRatio(task),
     // Accuracy is the more useful number when it exists: "6/10 doğru" says
     // what "10/10 çözüldü" hides.
@@ -97,6 +99,7 @@ export function toTaskCardModel(
         ? null
         : `${subtasks.filter((step) => step.status === 'completed').length}/${subtasks.length}`,
     isUrgent: task.isPriority && (task.status === 'pending' || task.status === 'in_progress'),
+    isPinned: task.pinned,
     attachmentCount: task.attachmentCount,
   };
 }

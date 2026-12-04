@@ -22,7 +22,7 @@ const MAX_DIRECTIVES = 20;
 const MAX_NOTE_INDEX = 150;
 
 const TASK_COLUMNS =
-  'id, topic_id, title, type, status, due_date, target_count, completed_count, estimated_minutes, instructions, source, parent_task_id, origin_exam_id, is_priority';
+  'id, topic_id, title, type, status, due_date, target_count, completed_count, estimated_minutes, instructions, source, parent_task_id, origin_exam_id, is_priority, pinned, is_extra, score_passed';
 const TOPIC_COLUMNS =
   'id, course_id, title, week_number, position, ease_factor, interval_days, repetitions, next_review_on, last_reviewed_at, course:courses!topics_course_fk(name)';
 
@@ -177,6 +177,9 @@ type TaskRow = {
   parent_task_id: string | null;
   origin_exam_id: string | null;
   is_priority: boolean;
+  pinned?: boolean;
+  is_extra?: boolean;
+  score_passed?: boolean | null;
 };
 
 export const toCandidateTask = (t: TaskRow): CandidateTask => ({
@@ -194,6 +197,9 @@ export const toCandidateTask = (t: TaskRow): CandidateTask => ({
   parentTaskId: t.parent_task_id,
   originExamId: t.origin_exam_id,
   isPriority: t.is_priority,
+  pinned: t.pinned ?? false,
+  isExtra: t.is_extra ?? false,
+  scorePassed: t.score_passed ?? null,
 });
 
 export class SnapshotRepository {

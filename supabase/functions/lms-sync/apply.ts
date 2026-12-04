@@ -25,7 +25,7 @@ import { CheckinRepository } from '../daily-checkin/repository.ts';
 export const OKUL_PREFIX = '/okul: ';
 
 const TASK_COLUMNS =
-  'id, topic_id, title, type, status, due_date, target_count, completed_count, estimated_minutes, instructions, source, parent_task_id, origin_exam_id, is_priority';
+  'id, topic_id, title, type, status, due_date, target_count, completed_count, estimated_minutes, instructions, source, parent_task_id, origin_exam_id, is_priority, pinned, is_extra, score_passed';
 
 function dbError(operation: string, cause: unknown): HttpError {
   return new HttpError('internal', `Database error during ${operation}.`, { cause });
@@ -80,6 +80,9 @@ const toCandidateTask = (row: {
   parent_task_id: string | null;
   origin_exam_id: string | null;
   is_priority: boolean;
+  pinned?: boolean;
+  is_extra?: boolean;
+  score_passed?: boolean | null;
 }): CandidateTask => ({
   id: row.id,
   topicId: row.topic_id,
@@ -95,6 +98,9 @@ const toCandidateTask = (row: {
   parentTaskId: row.parent_task_id,
   originExamId: row.origin_exam_id,
   isPriority: row.is_priority,
+  pinned: row.pinned ?? false,
+  isExtra: row.is_extra ?? false,
+  scorePassed: row.score_passed ?? null,
 });
 
 export interface ApplyDeps {
@@ -109,6 +115,9 @@ export interface ApplyOutcome extends LmsApplyResponse {
   tasksByEvent: Map<string, string[]>;
   /** Updates whose homework the planner could not place: they stay in the inbox, not "applied". */
   unplaced: string[];
+  /** Full planner output + snapshot tasks, for structured diffs (2.1). */
+  plan: CheckinPlan;
+  tasks: CandidateTask[];
 }
 
 /**
@@ -251,6 +260,8 @@ export async function applyEvents(
       createdTaskIds: applied.createdTaskIds,
       tasksByEvent,
       unplaced: unplaced.map((event) => event.id),
+      plan,
+      tasks: context.tasks,
     };
   } catch (error) {
     const message = error instanceof HttpError ? error.message : 'Okul güncellemesi uygulanamadı.';

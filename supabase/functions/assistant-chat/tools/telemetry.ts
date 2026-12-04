@@ -280,7 +280,7 @@ async function loadAllTasks(ctx: Pick<ToolContext, 'user'>): Promise<RecordTask[
     const { data, error } = await ctx.user
       .from('tasks')
       .select(
-        'id, topic_id, parent_task_id, type, status, title, due_date, estimated_minutes, completed_at, completed_count, correct_count, source',
+        'id, topic_id, parent_task_id, type, status, title, due_date, estimated_minutes, completed_at, completed_count, correct_count, score_passed, source',
       )
       .order('id', { ascending: true })
       .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
@@ -298,6 +298,7 @@ async function loadAllTasks(ctx: Pick<ToolContext, 'user'>): Promise<RecordTask[
         completedAt: row.completed_at,
         completedCount: row.completed_count,
         correctCount: row.correct_count,
+        scorePassed: row.score_passed,
         source: row.source,
       })),
     );

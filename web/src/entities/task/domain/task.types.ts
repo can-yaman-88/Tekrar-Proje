@@ -43,6 +43,12 @@ export interface Task {
   source: TaskSource;
   /** Marked urgent by the student, by hand or in a report: first on the board. */
   isPriority: boolean;
+  /** Pinned by the student or assistant: automatic planners will not move or remove it. */
+  pinned: boolean;
+  /** Extra task added on a topic whose study loop was already finished. */
+  isExtra?: boolean;
+  /** Whether a scored attempt passed (>= 60%); null when unscored. */
+  scorePassed?: boolean | null;
   completedAt: string | null;
   /** Why the weekly planner chose it; null for every other kind of task. */
   planReason: string | null;

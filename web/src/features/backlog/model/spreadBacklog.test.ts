@@ -50,4 +50,11 @@ describe('biriken işleri dağıtma', () => {
     const plan = planSpread({ today, chosen, scheduled: chosen, capacityByWeekday: capacity });
     expect(groupByDate(plan)).toEqual(new Map([[today, ['x', 'y']]]));
   });
+
+  it('sabitlenmiş (pinned) işleri dağıtmaz', () => {
+    const pinnedTask = { ...task('pin', '2026-10-10', 20), pinned: true };
+    const normalTask = { ...task('ok', '2026-10-11', 20), pinned: false };
+    const plan = planSpread({ today, chosen: [pinnedTask, normalTask], scheduled: [], capacityByWeekday: capacity });
+    expect(plan.placements.map((p) => p.taskId)).toEqual(['ok']);
+  });
 });

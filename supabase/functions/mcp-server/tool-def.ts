@@ -35,3 +35,17 @@ export const joined = (blocks: readonly string[]): string => blocks.join('\n\n')
 
 /** A list of the same row kind, as the writing tools take them. */
 export const handles = (what: string, max: number) => z.array(handle(what)).max(max).optional();
+
+/** Optional idempotency key (K8): replays the cached outcome when repeated within 7 days. */
+export const requestIdField = () =>
+  z
+    .string()
+    .trim()
+    .min(1)
+    .max(128)
+    .optional()
+    .describe('Optional idempotency key (1–128 chars). Repeating the same key for this tool within 7 days replays the prior result without repeating writes.');
+
+/** Single day parameter (K11): either an integer offset from today or a YYYY-MM-DD calendar date. */
+export const dayField = (what: string) =>
+  z.union([z.number().int().min(-365).max(365), z.string().trim().min(1).max(32)]).describe(what);

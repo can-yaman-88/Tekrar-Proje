@@ -8,7 +8,7 @@ import { TaskAssistantButton, TaskChatList, useTaskChats } from '@features/task-
 import { paths, topicPath } from '@shared/config';
 import { cn } from '@shared/lib/cn';
 import { Badge, Button, Card, CardHeader, ErrorState, Skeleton } from '@shared/ui';
-import { ArrowLeft, Check, Flag, Lightbulb, MessageSquareWarning, RefreshCcw } from 'lucide-react';
+import { ArrowLeft, Check, Flag, Lightbulb, MessageSquareWarning, Pin, RefreshCcw } from 'lucide-react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 
 import { useTaskDetailPage } from '../model/useTaskDetailPage';
@@ -16,6 +16,7 @@ import {
   TaskAllocationSection,
   TaskEditSection,
   TaskNotesSection,
+  TaskPinSection,
   TaskPrioritySection,
   TaskSubtaskSection,
   TaskTimerSection,
@@ -93,6 +94,12 @@ export function TaskDetailPage() {
 
         <h1 className="text-2xl font-semibold tracking-tight text-fg">{task.title}</h1>
         <div className="flex flex-wrap items-center gap-1.5">
+          {header.isPinned ? (
+            <Badge tone="primary">
+              <Pin className="size-3" aria-hidden />
+              Sabit
+            </Badge>
+          ) : null}
           {header.isUrgent ? (
             <Badge tone="danger">
               <Flag className="size-3" aria-hidden />
@@ -163,6 +170,7 @@ export function TaskDetailPage() {
               {completion.label}
             </Button>
             <TaskAssistantButton taskId={task.id} />
+            <TaskPinSection task={task} />
             <TaskPrioritySection task={task} />
           </div>
           <TaskTimerSection task={task} />

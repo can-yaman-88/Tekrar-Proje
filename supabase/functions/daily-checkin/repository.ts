@@ -80,7 +80,7 @@ const UNDO_WINDOW_MS = 48 * 60 * 60_000;
 const RECENT_FAILURE_DAYS = 30;
 
 const TASK_COLUMNS =
-  'id, topic_id, title, type, status, due_date, target_count, completed_count, estimated_minutes, instructions, source, parent_task_id, origin_exam_id, is_priority';
+  'id, topic_id, title, type, status, due_date, target_count, completed_count, estimated_minutes, instructions, source, parent_task_id, origin_exam_id, is_priority, pinned, is_extra, score_passed';
 const MAX_ATTACHMENTS = 5;
 const ATTACHMENT_BUCKET = 'checkin-attachments';
 /** Where a check-in file is kept for its task or topic: the bucket the app's own attachments live in. */
@@ -115,6 +115,9 @@ type TaskRow = {
   parent_task_id: string | null;
   origin_exam_id: string | null;
   is_priority: boolean;
+  pinned?: boolean;
+  is_extra?: boolean;
+  score_passed?: boolean | null;
 };
 
 const toCandidate = (t: TaskRow): CandidateTask => ({
@@ -132,6 +135,9 @@ const toCandidate = (t: TaskRow): CandidateTask => ({
   parentTaskId: t.parent_task_id,
   originExamId: t.origin_exam_id,
   isPriority: t.is_priority,
+  pinned: Boolean(t.pinned),
+  isExtra: Boolean(t.is_extra),
+  scorePassed: t.score_passed ?? null,
 });
 
 /** The earlier check-in a report took back. */

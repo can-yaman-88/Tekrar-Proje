@@ -29,6 +29,7 @@ export interface RecordTask {
   completedAt: string | null;
   completedCount: number;
   correctCount: number | null;
+  scorePassed?: boolean | null;
   source: string;
 }
 
@@ -203,6 +204,9 @@ export function progressTopics(record: StudyRecord): Map<string, ProgressTopic &
       continue;
     }
     if (task.status !== 'completed') continue;
+    if (task.scorePassed === false && task.dueDate >= recentFrom) {
+      failures.set(task.topicId, (failures.get(task.topicId) ?? 0) + 1);
+    }
     if (task.correctCount !== null && task.completedCount > 0) {
       const sum = scored.get(task.topicId) ?? { correct: 0, attempted: 0 };
       sum.correct += task.correctCount;

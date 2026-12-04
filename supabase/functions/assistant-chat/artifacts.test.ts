@@ -10,6 +10,8 @@ import {
 } from '../_shared/contracts/assistant.contract.ts';
 import { HttpError } from '../_shared/errors.ts';
 import { applyArtifactChanges, isExamArtifact, quizCardRows, quizCardSources, quizMistakes, scoreQuiz } from './artifacts.ts';
+import type { CandidateTask } from '../daily-checkin/planner.ts';
+import { scoreTarget } from './tools/materials.ts';
 
 const TOPIC_A = 'a0000000-0000-4000-8000-000000000001';
 const TOPIC_B = 'a0000000-0000-4000-8000-000000000002';
@@ -193,4 +195,36 @@ Deno.test('yanlışlar ikiz kart olur: kaynakta şıklar ve öğrencinin seçti�
   assertEquals(rows[0]?.front, '$\\int x^2 e^{3x}\\,dx$ için $u$ ne seçilir?');
   assertEquals(rows[0]?.card_type, 'quiz_variant');
   assertEquals(rows[0]?.source_key, `quiz:${MESSAGE}:q1`);
+});
+
+Deno.test('scoreTarget accepts all scorable task types and mixed sets (R14)', () => {
+  const mk = (id: string, type: CandidateTask['type'], parentTaskId: string | null = null): CandidateTask => ({
+    id,
+    topicId: TOPIC_A,
+    title: id,
+    type,
+    status: 'pending',
+    dueDate: '2026-12-04',
+    targetCount: 10,
+    completedCount: 0,
+    estimatedMinutes: 30,
+    instructions: null,
+    source: 'manual',
+    parentTaskId,
+    originExamId: null,
+    isPriority: false,
+    pinned: false,
+  });
+
+  for (const type of ['quiz', 'spaced_review', 'problem_set', 'advanced_problems', 'mock_exam'] as const) {
+    const t = mk(`t-${type}`, type);
+    assertEquals(scoreTarget(t, [t]), 'quiz_task', type);
+  }
+  for (const type of ['concept_note', 'feynman', 'learning'] as const) {
+    const t = mk(`t-${type}`, type);
+    assertEquals(scoreTarget(t, [t]), null, type);
+  }
+  const parent = mk('grp', 'mock_exam');
+  const child = mk('step-1', 'quiz', 'grp');
+  assertEquals(scoreTarget(parent, [parent, child]), 'mixed_set');
 });

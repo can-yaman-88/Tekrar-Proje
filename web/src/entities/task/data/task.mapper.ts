@@ -4,7 +4,7 @@ import type { Task } from '../domain/task.types';
 
 /** Single source of truth for the columns the Task domain model needs. */
 export const TASK_SELECT =
-  'id, type, title, instructions, target_count, completed_count, correct_count, estimated_minutes, due_date, starts_on, day_allocations, parent_task_id, status, confidence_level, source, is_priority, completed_at, plan_reason, topic:topics!tasks_topic_fk(id, title, course:courses!topics_course_fk(id, name, code, color_hex)), attachments:attachments!attachments_task_fk(count)';
+  'id, type, title, instructions, target_count, completed_count, correct_count, estimated_minutes, due_date, starts_on, day_allocations, parent_task_id, status, confidence_level, source, is_priority, pinned, is_extra, score_passed, completed_at, plan_reason, topic:topics!tasks_topic_fk(id, title, course:courses!topics_course_fk(id, name, code, color_hex)), attachments:attachments!attachments_task_fk(count)';
 
 type TaskColumns = Pick<
   Tables<'tasks'>,
@@ -24,6 +24,9 @@ type TaskColumns = Pick<
   | 'confidence_level'
   | 'source'
   | 'is_priority'
+  | 'pinned'
+  | 'is_extra'
+  | 'score_passed'
   | 'completed_at'
   | 'plan_reason'
 >;
@@ -67,6 +70,9 @@ export function toTask(row: TaskRow): Task {
     confidenceLevel: row.confidence_level,
     source: row.source,
     isPriority: row.is_priority,
+    pinned: row.pinned,
+    isExtra: row.is_extra,
+    scorePassed: row.score_passed,
     completedAt: row.completed_at,
     planReason: row.plan_reason,
     topic: { id: row.topic.id, title: row.topic.title },

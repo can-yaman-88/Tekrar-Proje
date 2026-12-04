@@ -8,6 +8,9 @@ import type { Json } from '../_shared/database.types.ts';
 import { type OutsideAiKind, outsideAiKindOf, outsideAiName } from '../_shared/domain/outside-ai.ts';
 import { HttpError } from '../_shared/errors.ts';
 import type { TypedClient } from '../_shared/supabase.ts';
+import { McpToolError } from './errors.ts';
+
+export type McpActorKind = 'claude_chat' | 'claude_scheduled';
 
 export interface ConnectionRow {
   id: string;
@@ -25,6 +28,21 @@ export interface SessionRow {
   connectionId: string;
   threadId: string | null;
   protocolVersion: string;
+  actorKind: McpActorKind;
+  actorLabel: string | null;
+  begunAt: string | null;
+}
+
+export interface LastSessionSummary {
+  at: string;
+  kind: McpActorKind;
+  label: string | null;
+}
+
+export interface IdempotencyRecord {
+  isError: boolean;
+  text: string;
+  structuredContent: Record<string, unknown> | null;
 }
 
 export interface HandoffRow {
@@ -72,6 +90,32 @@ function toConnection(row: ConnectionRecord): ConnectionRow {
     label: row.label,
     canWrite: row.can_write,
     name: outsideAiName({ label: row.label, kind, clientName: row.client_name }),
+  };
+}
+
+const SESSION_COLUMNS = 'id, connection_id, thread_id, protocol_version, actor_kind, actor_label, begun_at';
+
+function toActorKind(value: string | null | undefined): McpActorKind {
+  return value === 'claude_scheduled' ? 'claude_scheduled' : 'claude_chat';
+}
+
+function toSession(row: {
+  id: string;
+  connection_id: string;
+  thread_id: string | null;
+  protocol_version: string;
+  actor_kind: string;
+  actor_label: string | null;
+  begun_at: string | null;
+}): SessionRow {
+  return {
+    id: row.id,
+    connectionId: row.connection_id,
+    threadId: row.thread_id,
+    protocolVersion: row.protocol_version,
+    actorKind: toActorKind(row.actor_kind),
+    actorLabel: row.actor_label,
+    begunAt: row.begun_at,
   };
 }
 
@@ -126,10 +170,10 @@ export class McpStore {
     const { data, error } = await this.service
       .from('mcp_sessions')
       .insert({ user_id: this.userId, connection_id: connectionId, protocol_version: protocolVersion })
-      .select('id, connection_id, thread_id, protocol_version')
+      .select(SESSION_COLUMNS)
       .single();
     if (error) throw dbError('create session', error);
-    return { id: data.id, connectionId: data.connection_id, threadId: data.thread_id, protocolVersion: data.protocol_version };
+    return toSession(data);
   }
 
   /** A session by the id the client sends back; null when it is not this connection's (or gone). */
@@ -137,20 +181,20 @@ export class McpStore {
     if (!/^[0-9a-f-]{36}$/i.test(id)) return null;
     const { data, error } = await this.service
       .from('mcp_sessions')
-      .select('id, connection_id, thread_id, protocol_version')
+      .select(SESSION_COLUMNS)
       .eq('id', id)
       .eq('user_id', this.userId)
       .eq('connection_id', connectionId)
       .maybeSingle();
     if (error) throw dbError('load session', error);
-    return data ? { id: data.id, connectionId: data.connection_id, threadId: data.thread_id, protocolVersion: data.protocol_version } : null;
+    return data ? toSession(data) : null;
   }
 
   /** A client that sends no session id keeps writing into the session it used last, for a few hours. */
   async statelessSession(connectionId: string, protocolVersion: string): Promise<SessionRow> {
     const { data, error } = await this.service
       .from('mcp_sessions')
-      .select('id, connection_id, thread_id, protocol_version, last_seen_at')
+      .select(`${SESSION_COLUMNS}, last_seen_at`)
       .eq('user_id', this.userId)
       .eq('connection_id', connectionId)
       .order('last_seen_at', { ascending: false })
@@ -158,9 +202,91 @@ export class McpStore {
       .maybeSingle();
     if (error) throw dbError('load last session', error);
     if (data && Date.now() - Date.parse(data.last_seen_at) < STATELESS_SESSION_MS) {
-      return { id: data.id, connectionId: data.connection_id, threadId: data.thread_id, protocolVersion: data.protocol_version };
+      return toSession(data);
     }
     return this.createSession(connectionId, protocolVersion);
+  }
+
+  /** Declares who is running this session (K9) and returns the student's previous session, if any. */
+  async beginSession(
+    sessionId: string,
+    kind: 'chat' | 'scheduled',
+    label: string | null,
+  ): Promise<{ session: SessionRow; lastSession: LastSessionSummary | null }> {
+    const actorKind: McpActorKind = kind === 'scheduled' ? 'claude_scheduled' : 'claude_chat';
+    const cleanLabel = label ? label.replace(/\s+/g, ' ').trim().slice(0, 120) || null : null;
+    const nowIso = new Date().toISOString();
+
+    const { data: prev, error: prevErr } = await this.service
+      .from('mcp_sessions')
+      .select('actor_kind, actor_label, begun_at, last_seen_at')
+      .eq('user_id', this.userId)
+      .neq('id', sessionId)
+      .order('begun_at', { ascending: false, nullsFirst: false })
+      .order('last_seen_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (prevErr) throw dbError('load previous session', prevErr);
+
+    const { data, error } = await this.service
+      .from('mcp_sessions')
+      .update({
+        actor_kind: actorKind,
+        actor_label: cleanLabel,
+        begun_at: nowIso,
+        last_seen_at: nowIso,
+      })
+      .eq('id', sessionId)
+      .eq('user_id', this.userId)
+      .select(SESSION_COLUMNS)
+      .single();
+    if (error) throw dbError('begin session', error);
+
+    const lastSession: LastSessionSummary | null = prev
+      ? {
+          at: prev.begun_at ?? prev.last_seen_at,
+          kind: toActorKind(prev.actor_kind),
+          label: prev.actor_label,
+        }
+      : null;
+
+    return { session: toSession(data), lastSession };
+  }
+
+  async readIdempotency(toolName: string, requestId: string): Promise<IdempotencyRecord | null> {
+    const { data, error } = await this.service
+      .from('mcp_idempotency_keys')
+      .select('is_error, result_text, structured_content')
+      .eq('user_id', this.userId)
+      .eq('tool_name', toolName)
+      .eq('request_id', requestId)
+      .maybeSingle();
+    if (error) throw dbError('read idempotency key', error);
+    if (!data) return null;
+    const structured =
+      data.structured_content && typeof data.structured_content === 'object' && !Array.isArray(data.structured_content)
+        ? (data.structured_content as Record<string, unknown>)
+        : null;
+    return {
+      isError: data.is_error,
+      text: data.result_text,
+      structuredContent: structured,
+    };
+  }
+
+  async writeIdempotency(toolName: string, requestId: string, record: IdempotencyRecord): Promise<void> {
+    const { error } = await this.service.from('mcp_idempotency_keys').upsert(
+      {
+        user_id: this.userId,
+        tool_name: toolName.slice(0, 80),
+        request_id: requestId.slice(0, 128),
+        is_error: record.isError,
+        result_text: record.text.slice(0, 200_000),
+        structured_content: (record.structuredContent ?? null) as Json,
+      },
+      { onConflict: 'user_id,tool_name,request_id', ignoreDuplicates: true },
+    );
+    if (error) console.warn(JSON.stringify({ event: 'mcp_idempotency_write_failed', message: error.message }));
   }
 
   async endSession(id: string): Promise<void> {
@@ -208,7 +334,11 @@ export class McpStore {
       const { data, error } = await this.service.rpc('mcp_session_lock', { p_session_id: sessionId, p_user_id: this.userId, p_seconds: seconds });
       if (error) throw dbError('lock session', error);
       if (data === true) break;
-      if (Date.now() > waitUntil) throw new HttpError('conflict', 'Bu oturumda başka bir araç hâlâ çalışıyor; biraz sonra tekrar dene.');
+      if (Date.now() > waitUntil) {
+        throw new McpToolError('LOCK_BUSY', 'Bu oturumda başka bir araç hâlâ çalışıyor; biraz sonra tekrar dene.', {
+          retryable: true,
+        });
+      }
       await new Promise((resolve) => setTimeout(resolve, 400));
     }
     try {

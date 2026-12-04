@@ -1327,6 +1327,49 @@ export type Database = {
           },
         ]
       }
+      daily_log_focus_sessions: {
+        Row: {
+          created_at: string
+          daily_log_id: string
+          focus_session_id: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          daily_log_id: string
+          focus_session_id: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          daily_log_id?: string
+          focus_session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "daily_log_focus_sessions_log_fk"
+            columns: ["daily_log_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "daily_logs"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "daily_log_focus_sessions_session_fk"
+            columns: ["focus_session_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "focus_sessions"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "daily_log_focus_sessions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       daily_log_task_deletions: {
         Row: {
           created_at: string
@@ -1387,6 +1430,7 @@ export type Database = {
           previous_correct_count: number | null
           previous_due_date: string | null
           previous_fields: Json | null
+          previous_score_passed: boolean | null
           previous_starts_on: string | null
           previous_status: Database["public"]["Enums"]["task_status"]
           problems_solved: number | null
@@ -1407,6 +1451,7 @@ export type Database = {
           previous_correct_count?: number | null
           previous_due_date?: string | null
           previous_fields?: Json | null
+          previous_score_passed?: boolean | null
           previous_starts_on?: string | null
           previous_status: Database["public"]["Enums"]["task_status"]
           problems_solved?: number | null
@@ -1427,6 +1472,7 @@ export type Database = {
           previous_correct_count?: number | null
           previous_due_date?: string | null
           previous_fields?: Json | null
+          previous_score_passed?: boolean | null
           previous_starts_on?: string | null
           previous_status?: Database["public"]["Enums"]["task_status"]
           problems_solved?: number | null
@@ -1523,6 +1569,7 @@ export type Database = {
       }
       daily_logs: {
         Row: {
+          actor: string
           capacity_free_from: string | null
           capacity_free_until: string | null
           created_at: string
@@ -1541,6 +1588,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          actor?: string
           capacity_free_from?: string | null
           capacity_free_until?: string | null
           created_at?: string
@@ -1559,6 +1607,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          actor?: string
           capacity_free_from?: string | null
           capacity_free_until?: string | null
           created_at?: string
@@ -2924,6 +2973,44 @@ export type Database = {
           },
         ]
       }
+      mcp_idempotency_keys: {
+        Row: {
+          created_at: string
+          is_error: boolean
+          request_id: string
+          result_text: string
+          structured_content: Json | null
+          tool_name: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          is_error?: boolean
+          request_id: string
+          result_text: string
+          structured_content?: Json | null
+          tool_name: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          is_error?: boolean
+          request_id?: string
+          result_text?: string
+          structured_content?: Json | null
+          tool_name?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mcp_idempotency_keys_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       mcp_live_events: {
         Row: {
           canvas: string | null
@@ -2983,6 +3070,9 @@ export type Database = {
       }
       mcp_sessions: {
         Row: {
+          actor_kind: string
+          actor_label: string | null
+          begun_at: string | null
           connection_id: string
           created_at: string
           id: string
@@ -2993,6 +3083,9 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          actor_kind?: string
+          actor_label?: string | null
+          begun_at?: string | null
           connection_id: string
           created_at?: string
           id?: string
@@ -3003,6 +3096,9 @@ export type Database = {
           user_id: string
         }
         Update: {
+          actor_kind?: string
+          actor_label?: string | null
+          begun_at?: string | null
           connection_id?: string
           created_at?: string
           id?: string
@@ -4114,13 +4210,16 @@ export type Database = {
           estimated_minutes: number | null
           id: string
           instructions: string | null
+          is_extra: boolean
           is_priority: boolean
           origin_daily_log_id: string | null
           origin_exam_id: string | null
           origin_plan_run_id: string | null
           parent_task_id: string | null
+          pinned: boolean
           plan_reason: string | null
           rescheduled_from_task_id: string | null
+          score_passed: boolean | null
           source: Database["public"]["Enums"]["task_source"]
           starts_on: string | null
           status: Database["public"]["Enums"]["task_status"]
@@ -4142,13 +4241,16 @@ export type Database = {
           estimated_minutes?: number | null
           id?: string
           instructions?: string | null
+          is_extra?: boolean
           is_priority?: boolean
           origin_daily_log_id?: string | null
           origin_exam_id?: string | null
           origin_plan_run_id?: string | null
           parent_task_id?: string | null
+          pinned?: boolean
           plan_reason?: string | null
           rescheduled_from_task_id?: string | null
+          score_passed?: boolean | null
           source?: Database["public"]["Enums"]["task_source"]
           starts_on?: string | null
           status?: Database["public"]["Enums"]["task_status"]
@@ -4170,13 +4272,16 @@ export type Database = {
           estimated_minutes?: number | null
           id?: string
           instructions?: string | null
+          is_extra?: boolean
           is_priority?: boolean
           origin_daily_log_id?: string | null
           origin_exam_id?: string | null
           origin_plan_run_id?: string | null
           parent_task_id?: string | null
+          pinned?: boolean
           plan_reason?: string | null
           rescheduled_from_task_id?: string | null
+          score_passed?: boolean | null
           source?: Database["public"]["Enums"]["task_source"]
           starts_on?: string | null
           status?: Database["public"]["Enums"]["task_status"]

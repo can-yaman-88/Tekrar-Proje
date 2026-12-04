@@ -419,6 +419,15 @@ export class TaskRepository extends BaseRepository {
     return toTask(row);
   }
 
+  /** "Sabitle" — automatic planners will not move or remove a pinned task. */
+  async setPinned(taskId: string, pinned: boolean): Promise<Task> {
+    const row = await this.execute(
+      'tasks.setPinned',
+      this.db.from('tasks').update({ pinned }).eq('id', taskId).select(TASK_SELECT).single(),
+    );
+    return toTask(row);
+  }
+
   /**
    * Every status change the student makes goes through the database function,
    * not a bare UPDATE: finishing (or failing) work there also counts as a

@@ -18,6 +18,7 @@ import {
   type DailyCheckinResponse,
 } from '../../_shared/contracts/daily-checkin.contract.ts';
 import type { IsoDate } from '../../_shared/contracts/enums.contract.ts';
+import { DEFAULT_TIMEZONE, localDayBoundsUtc, studyLogStartedAt } from '../../_shared/domain/dates.ts';
 import { HttpError } from '../../_shared/errors.ts';
 import type { TypedClient } from '../../_shared/supabase.ts';
 import { answerQuestions } from '../../daily-checkin/answers.ts';
@@ -35,8 +36,11 @@ import { toCandidateTask } from '../snapshot.ts';
 /** One task's result, in the check-in reader's own shape. */
 export type TaskOutcome = CheckinExtraction['taskOutcomes'][number];
 
+/** Who initiated a daily_logs entry (K9). */
+export type DailyLogActor = 'student' | 'claude_chat' | 'claude_scheduled' | 'tekrar_assistant' | 'system';
+
 const TASK_COLUMNS =
-  'id, topic_id, title, type, status, due_date, target_count, completed_count, estimated_minutes, instructions, source, parent_task_id, origin_exam_id, is_priority';
+  'id, topic_id, title, type, status, due_date, target_count, completed_count, estimated_minutes, instructions, source, parent_task_id, origin_exam_id, is_priority, pinned, is_extra, score_passed';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** daily_logs.raw_text: a "/" command, as the history screen lists it. */
 const COMMAND_PREFIX = '/asistan: ';
@@ -54,6 +58,15 @@ export function emptyExtraction(summary: string): CheckinExtraction {
   return CheckinExtractionSchema.parse(empty);
 }
 
+/** Maps an `addWork[index]` item to the planner arrays it expanded into (K7). */
+export interface AddWorkRoute {
+  index: number;
+  kind: AddWork[number]['kind'];
+  studyStepIndices: { topicId: string; index: number }[];
+  plannedWorkIndices: { topicId: string; index: number }[];
+  mixedSetIndex: number | null;
+}
+
 /** What the planner is handed for the assistant's operations. */
 export interface PlannerAsk {
   extraction: CheckinExtraction;
@@ -63,6 +76,12 @@ export interface PlannerAsk {
   addOnlySprintExamIds: string[];
   /** Single steps moved without their card: no check-in reader has them either. */
   stepMoves: NonNullable<CheckinProposal['stepMoves']>;
+  /** Pin toggles requested on tasks (2.3). */
+  pins: NonNullable<CheckinProposal['pins']>;
+  /** Study-step indices whose caller explicitly asked for includePrerequisites=false (2.2). */
+  studyStepNoPrereqs: Set<number>;
+  /** Per-addWork routing for K7 ItemResult attribution. */
+  addWorkRoutes: AddWorkRoute[];
 }
 
 const EXTRA_PROBLEMS = 10;
@@ -80,27 +99,73 @@ export function plannerAskFor(
   summary: string,
   topics: readonly Pick<CandidateTopic, 'id' | 'title'>[] = [],
 ): PlannerAsk {
-  const { addWork, examPlans, stepMoves = [], ...operations } = changes;
+  const {
+    addWork,
+    examPlans,
+    stepMoves = [],
+    pins = [],
+    outcomes,
+    taskNotes,
+    logTimeItems: _logTimeItems,
+    extraction: rawExtraction,
+    ...operations
+  } = changes;
+
+  if (rawExtraction) {
+    return {
+      extraction: rawExtraction,
+      mixedSetRequests: [],
+      addOnlySprintExamIds: [],
+      stepMoves,
+      pins,
+      studyStepNoPrereqs: new Set(),
+      addWorkRoutes: [],
+    };
+  }
+
   const studySteps: CheckinExtraction['studySteps'] = [];
   const plannedWork: CheckinExtraction['plannedWork'] = [];
   const mixedSetRequests: MixedSetRequest[] = [];
+  const studyStepNoPrereqs = new Set<number>();
+  const addWorkRoutes: AddWorkRoute[] = [];
   const titleOf = new Map(topics.map((topic) => [topic.id, topic.title]));
-  for (const work of addWork) {
+
+  for (let workIndex = 0; workIndex < addWork.length; workIndex++) {
+    const work = addWork[workIndex]!;
     const topicIds = [...new Set(work.topicIds)];
+    const route: AddWorkRoute = {
+      index: workIndex,
+      kind: work.kind,
+      studyStepIndices: [],
+      plannedWorkIndices: [],
+      mixedSetIndex: null,
+    };
     if (work.kind === 'mixed_set') {
+      route.mixedSetIndex = mixedSetRequests.length;
       mixedSetRequests.push({ topicIds, problemCount: work.problemCount, dueInDays: work.dueInDays });
+      addWorkRoutes.push(route);
       continue;
     }
     for (const topicId of topicIds) {
       if (LOOP_KINDS.has(work.kind)) {
+        const idx = studySteps.length;
+        if (work.includePrerequisites === false) studyStepNoPrereqs.add(idx);
+        route.studyStepIndices.push({ topicId, index: idx });
         // No reason of its own: the line then reads "Eklendi: … — bugün".
-        studySteps.push({ topicId, step: work.kind as CheckinExtraction['studySteps'][number]['step'], dueInDays: work.dueInDays, reason: '' });
+        studySteps.push({
+          topicId,
+          step: work.kind as CheckinExtraction['studySteps'][number]['step'],
+          dueInDays: work.dueInDays,
+          reason: '',
+        });
         continue;
       }
       const count = work.problemCount !== null && Number.isFinite(work.problemCount) && work.problemCount > 0
         ? Math.round(work.problemCount)
         : EXTRA_PROBLEMS;
       const title = titleOf.get(topicId);
+      const idx = plannedWork.length;
+      route.plannedWorkIndices.push({ topicId, index: idx });
       plannedWork.push({
         topicId,
         // An unknown topic keeps a title that names no course: the planner drops the work instead of guessing.
@@ -116,6 +181,7 @@ export function plannerAskFor(
         fileIds: [],
       });
     }
+    addWorkRoutes.push(route);
   }
   return {
     extraction: {
@@ -124,10 +190,15 @@ export function plannerAskFor(
       studySteps,
       plannedWork,
       examPlans: examPlans.map(({ examId }) => ({ examId })),
+      ...(outcomes && outcomes.length > 0 ? { taskOutcomes: outcomes } : {}),
+      ...(taskNotes && taskNotes.length > 0 ? { taskNotes: taskNotes.map((n) => ({ taskId: n.taskId, body: n.body })) } : {}),
     },
     mixedSetRequests,
     addOnlySprintExamIds: examPlans.filter((plan) => plan.keepExisting).map((plan) => plan.examId),
     stepMoves,
+    pins,
+    studyStepNoPrereqs,
+    addWorkRoutes,
   };
 }
 
@@ -169,6 +240,126 @@ export interface EngineRun {
   /** The rows the planner worked on, for naming what it changed. */
   context: CheckinContext;
   tasks: CandidateTask[];
+  /** What the planner was asked for (including addWork routing). */
+  ask: PlannerAsk;
+}
+
+export interface LogTimeItem {
+  taskId: string;
+  minutes: number;
+  day: IsoDate;
+}
+
+export interface LogTimeOutcome {
+  loggedTaskIds: string[];
+  skippedTaskIds: string[];
+  warnings: string[];
+}
+
+async function loadTimeZone(user: TypedClient, userId: string): Promise<string> {
+  const { data } = await user.from('profiles').select('timezone').eq('id', userId).maybeSingle();
+  return data?.timezone || DEFAULT_TIMEZONE;
+}
+
+/** True if either stopwatch or focus timer already logged time for `taskId` on `day`. */
+export async function hasTaskTimeOnDay(
+  user: TypedClient,
+  taskId: string,
+  day: IsoDate,
+  timeZone: string,
+): Promise<boolean> {
+  const { startUtc, endUtc } = localDayBoundsUtc(day, timeZone);
+  const [taskSessions, focusSessions] = await Promise.all([
+    user.from('task_sessions').select('id').eq('task_id', taskId).gte('started_at', startUtc).lt('started_at', endUtc).limit(1),
+    user.from('focus_sessions').select('id').eq('task_id', taskId).gte('started_at', startUtc).lt('started_at', endUtc).limit(1),
+  ]);
+  if (taskSessions.error) throw dbError('check task_sessions overlap', taskSessions.error);
+  if (focusSessions.error) throw dbError('check focus_sessions overlap', focusSessions.error);
+  return taskSessions.data.length > 0 || focusSessions.data.length > 0;
+}
+
+/** Checks double-count and date validity for `logTimeItems` without writing (dry_run/propose). */
+export async function previewLogTimeItems(
+  deps: EngineDeps,
+  today: IsoDate,
+  items: readonly LogTimeItem[],
+  tasks: readonly Pick<CandidateTask, 'id' | 'title'>[],
+): Promise<LogTimeOutcome> {
+  if (items.length === 0) return { loggedTaskIds: [], skippedTaskIds: [], warnings: [] };
+  const tz = await loadTimeZone(deps.user, deps.userId);
+  const titleById = new Map(tasks.map((t) => [t.id, t.title]));
+  const loggedTaskIds: string[] = [];
+  const skippedTaskIds: string[] = [];
+  const warnings: string[] = [];
+  for (const item of items) {
+    const title = titleById.get(item.taskId) ?? 'Görev';
+    if (studyLogStartedAt(item.day, today, item.minutes, tz) === null) {
+      skippedTaskIds.push(item.taskId);
+      warnings.push(`"${title}" için gelecek güne (${item.day}) çalışma süresi kaydedilemez.`);
+      continue;
+    }
+    if (await hasTaskTimeOnDay(deps.user, item.taskId, item.day, tz)) {
+      skippedTaskIds.push(item.taskId);
+      warnings.push(`"${title}" için ${item.day} gününde zaten süre kaydı var; çift sayımı önlemek için tekrar kaydedilmedi.`);
+      continue;
+    }
+    loggedTaskIds.push(item.taskId);
+  }
+  return { loggedTaskIds, skippedTaskIds, warnings };
+}
+
+/** Writes focus_sessions via `log_study_time` with double-count protection and undo links. */
+export async function applyLogTimeItems(
+  deps: EngineDeps,
+  dailyLogId: string,
+  today: IsoDate,
+  items: readonly LogTimeItem[],
+  tasks: readonly Pick<CandidateTask, 'id' | 'title'>[],
+): Promise<LogTimeOutcome> {
+  if (items.length === 0) return { loggedTaskIds: [], skippedTaskIds: [], warnings: [] };
+  const tz = await loadTimeZone(deps.user, deps.userId);
+  const titleById = new Map(tasks.map((t) => [t.id, t.title]));
+  const loggedTaskIds: string[] = [];
+  const skippedTaskIds: string[] = [];
+  const warnings: string[] = [];
+  for (const item of items) {
+    const title = titleById.get(item.taskId) ?? 'Görev';
+    const startedAt = studyLogStartedAt(item.day, today, item.minutes, tz);
+    if (startedAt === null) {
+      skippedTaskIds.push(item.taskId);
+      warnings.push(`"${title}" için gelecek güne (${item.day}) çalışma süresi kaydedilemez.`);
+      continue;
+    }
+    if (await hasTaskTimeOnDay(deps.user, item.taskId, item.day, tz)) {
+      skippedTaskIds.push(item.taskId);
+      warnings.push(`"${title}" için ${item.day} gününde zaten süre kaydı var; çift sayımı önlemek için tekrar kaydedilmedi.`);
+      continue;
+    }
+    const { data, error } = await deps.user.rpc('log_study_time', {
+      p_started_at: startedAt,
+      p_minutes: item.minutes,
+      p_task_id: item.taskId,
+    });
+    if (error) {
+      skippedTaskIds.push(item.taskId);
+      warnings.push(`"${title}" için süre kaydedilemedi: ${error.message}`);
+      continue;
+    }
+    const sessionId =
+      data !== null && typeof data === 'object' && !Array.isArray(data) && typeof (data as { id?: unknown }).id === 'string'
+        ? (data as { id: string }).id
+        : null;
+    if (sessionId) {
+      const { error: linkError } = await deps.service
+        .from('daily_log_focus_sessions')
+        .insert({ daily_log_id: dailyLogId, focus_session_id: sessionId, user_id: deps.userId });
+      if (linkError) {
+        console.warn(JSON.stringify({ event: 'daily_log_focus_link_failed', message: linkError.message }));
+      }
+    }
+    loggedTaskIds.push(item.taskId);
+  }
+  return { loggedTaskIds, skippedTaskIds, warnings };
 }
 
 /**
@@ -185,12 +376,17 @@ async function planFor(
 ): Promise<EngineRun> {
   const repo = new CheckinRepository(deps.service, deps.user, deps.userId);
   // A topic named for new work stays in the list even when it is out of the study loop.
-  const keepTopicIds = changes.addWork.flatMap((work) => work.topicIds).filter((id) => UUID.test(id));
+  const keepTopicIds = [
+    ...changes.addWork.flatMap((work) => work.topicIds),
+    ...(changes.extraction?.studySteps.map((step) => step.topicId) ?? []),
+    ...(changes.extraction?.plannedWork.flatMap((work) => (work.topicId ? [work.topicId] : [])) ?? []),
+  ].filter((id) => UUID.test(id));
   const context = await repo.loadContext(reportDate, label, { keepTopicIds });
   const ask = plannerAskFor(changes, label, context.topics);
-  const extraction = { ...ask.extraction, taskOutcomes: outcomes };
+  const mergedOutcomes = outcomes.length > 0 ? [...ask.extraction.taskOutcomes, ...outcomes] : ask.extraction.taskOutcomes;
+  const extraction = { ...ask.extraction, taskOutcomes: mergedOutcomes };
   const listed = new Set(context.tasks.map((task) => task.id));
-  const named = [...new Set([...referencedIds(changes), ...outcomes.map((outcome) => outcome.taskId)])].filter(
+  const named = [...new Set([...referencedIds(changes), ...mergedOutcomes.map((outcome) => outcome.taskId)])].filter(
     (id) => !listed.has(id),
   );
   if (named.length > 0) {
@@ -225,18 +421,27 @@ async function planFor(
     mixedSetRequests: ask.mixedSetRequests,
     addOnlySprintExamIds: ask.addOnlySprintExamIds,
     stepMoves: ask.stepMoves,
+    pins: ask.pins,
+    studyStepNoPrereqs: ask.studyStepNoPrereqs,
   });
   const lines = describePlan({ plan, logDate: reportDate, ...context, tasks });
-  return { plan, lines, context, tasks };
+  return { plan, lines, context, tasks, ask };
 }
 
 /** What the operations would do, written nowhere: the proposal card's lines. */
-export async function dryRun(deps: EngineDeps, reportDate: IsoDate, changes: CheckinProposal, label: string): Promise<EngineRun> {
-  return await planFor(deps, reportDate, changes, label, []);
+export async function dryRun(
+  deps: EngineDeps,
+  reportDate: IsoDate,
+  changes: CheckinProposal,
+  label: string,
+  outcomes: TaskOutcome[] = [],
+): Promise<EngineRun> {
+  return await planFor(deps, reportDate, changes, label, outcomes);
 }
 
 export interface AppliedRun extends EngineRun {
   dailyLogId: string;
+  logTime?: LogTimeOutcome;
 }
 
 /**
@@ -247,16 +452,31 @@ export interface AppliedRun extends EngineRun {
  * would report "10 soruda 7 doğru".
  */
 export async function applyRun(
-  deps: EngineDeps & { model: string },
+  deps: EngineDeps & { model: string; actor?: DailyLogActor },
   reportDate: IsoDate,
   changes: CheckinProposal,
   label: string,
   outcomes: TaskOutcome[] = [],
+  options: { rejectEmpty?: boolean } = {},
 ): Promise<AppliedRun> {
+  let prePlanned: EngineRun | null = null;
+  if (options.rejectEmpty) {
+    prePlanned = await planFor(deps, reportDate, changes, label, outcomes);
+    if (!planChangesAnything(prePlanned.plan) && !(changes.logTimeItems && changes.logTimeItems.length > 0)) {
+      throw new HttpError('bad_request', prePlanned.plan.notes[0] ?? 'Planlayıcı uygulanacak bir değişiklik bulmadı.');
+    }
+  }
+
   const rawText = `${COMMAND_PREFIX}${label}`.slice(0, 4000);
   const { data: log, error } = await deps.service
     .from('daily_logs')
-    .insert({ user_id: deps.userId, log_date: reportDate, raw_text: rawText.length >= 3 ? rawText : '/asistan', status: 'pending' })
+    .insert({
+      user_id: deps.userId,
+      log_date: reportDate,
+      raw_text: rawText.length >= 3 ? rawText : '/asistan',
+      status: 'pending',
+      actor: deps.actor ?? 'tekrar_assistant',
+    })
     .select('id')
     .single();
   if (error) throw dbError('record assistant change', error);
@@ -264,7 +484,7 @@ export async function applyRun(
   const repo = new CheckinRepository(deps.service, deps.user, deps.userId);
   const claimed = await repo.claim(log.id);
   try {
-    const run = await planFor(deps, reportDate, changes, label, outcomes);
+    const run = prePlanned ?? (await planFor(deps, reportDate, changes, label, outcomes));
     if (run.plan.droppedReferences > 0) {
       console.info(JSON.stringify({ event: 'assistant_dropped_references', count: run.plan.droppedReferences }));
     }
@@ -289,7 +509,11 @@ export async function applyRun(
       unmatchedMentions: [],
     };
     await repo.saveResult(claimed.id, body, run.plan.capacityWaiver);
-    return { ...run, dailyLogId: claimed.id };
+    const logTime =
+      changes.logTimeItems && changes.logTimeItems.length > 0
+        ? await applyLogTimeItems(deps, claimed.id, reportDate, changes.logTimeItems, run.tasks)
+        : undefined;
+    return { ...run, dailyLogId: claimed.id, ...(logTime ? { logTime } : {}) };
   } catch (error) {
     const message = error instanceof HttpError ? error.message : 'Değişiklik uygulanamadı.';
     await repo.markFailed(claimed.id, message);
@@ -305,10 +529,24 @@ export function planChangesAnything(plan: CheckinPlan): boolean {
       plan.taskMoves.length +
       plan.taskUpdates.length +
       plan.taskEdits.length +
+      plan.taskGroups.length +
+      plan.taskUngroups.length +
+      plan.taskNotes.length +
+      plan.timeLogs.length +
+      plan.topicReviews.length +
+      plan.topicFlags.length +
+      plan.topicMistakes.length +
+      plan.examChanges.length +
+      plan.examScopes.length +
+      plan.examResults.length +
+      plan.mistakeResolutions.length +
+      plan.extraWork.length +
       plan.priorities.length +
+      (plan.pins?.length ?? 0) +
       plan.blockWeekdays.length +
       plan.reopenWeekdays.length +
-      plan.examLinks.length >
+      plan.examLinks.length +
+      plan.attachmentFilings.length >
       0 || plan.capacityWaiver !== null
   );
 }

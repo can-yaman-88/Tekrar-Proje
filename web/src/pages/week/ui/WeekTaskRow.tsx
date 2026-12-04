@@ -2,7 +2,7 @@ import { taskPath } from '@shared/config';
 import { cn } from '@shared/lib/cn';
 import { formatMinutes } from '@shared/lib/date';
 import { CheckButton } from '@shared/ui';
-import { Flag, ListChecks } from 'lucide-react';
+import { Flag, ListChecks, Pin } from 'lucide-react';
 import { memo, type ReactNode } from 'react';
 import { Link } from 'react-router';
 import type { WeekItem } from '../model/weekBoard';
@@ -13,13 +13,14 @@ export interface WeekTaskRowProps {
   pendingId: string | null;
 }
 
-function Flagged({ tone, children }: { tone: 'danger' | 'warning' | 'neutral'; children: ReactNode }) {
+function Flagged({ tone, children }: { tone: 'danger' | 'warning' | 'neutral' | 'primary'; children: ReactNode }) {
   return (
     <span
       className={cn(
         'inline-flex h-[18px] items-center gap-1 rounded px-1.5 text-[11px] font-medium whitespace-nowrap',
         tone === 'danger' && 'bg-danger-muted text-danger',
         tone === 'warning' && 'bg-warning-muted text-warning',
+        tone === 'primary' && 'bg-primary-muted text-primary',
         tone === 'neutral' && 'bg-surface-muted text-fg-muted',
       )}
     >
@@ -28,10 +29,16 @@ function Flagged({ tone, children }: { tone: 'danger' | 'warning' | 'neutral'; c
   );
 }
 
-/** What needs the eye: urgent, late, to be tried again — and the counts that say how far it got. */
+/** What needs the eye: pinned, urgent, late, to be tried again — and the counts that say how far it got. */
 function Flags({ item, withCounts }: { item: WeekItem; withCounts: 'all' | 'started' | 'none' }) {
   const { card } = item;
   const flags = [
+    card.isPinned ? (
+      <Flagged key="pinned" tone="primary">
+        <Pin className="size-3" aria-hidden />
+        Sabit
+      </Flagged>
+    ) : null,
     card.isUrgent ? (
       <Flagged key="urgent" tone="danger">
         <Flag className="size-3" aria-hidden />
