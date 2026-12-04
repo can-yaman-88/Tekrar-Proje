@@ -33,7 +33,9 @@ import {
   TelemetryViewSchema,
   type WebSource,
 } from '../_shared/contracts/assistant.contract.ts';
+import { CustomWorkKindSchema } from '../_shared/contracts/daily-checkin.contract.ts';
 import { FlashcardDraftSchema } from '../_shared/contracts/cards.contract.ts';
+import { diffInDays } from '../_shared/domain/dates.ts';
 import { normaliseHandoffCode } from '../_shared/domain/outside-ai.ts';
 import { replaceRefTags, REF_TAG_PREFIX } from '../_shared/domain/ref-tags.ts';
 import { HttpError } from '../_shared/errors.ts';
@@ -55,12 +57,13 @@ import { executeTaskChanges } from '../assistant-chat/tools/task-changes.ts';
 import { diffFromPlanDiffCard, formatTaskDiff } from '../assistant-chat/tools/task-diff.ts';
 import { runTelemetry } from '../assistant-chat/tools/telemetry.ts';
 import { EMPTY_DIRECTIVES } from '../generate-weekly-plan/directives.ts';
-import { resolveDueInDays } from './dates.ts';
+import { isValidIsoDate, resolveDayParam, resolveDueInDays } from './dates.ts';
 import { formatItemResults, type ItemResult, McpToolError } from './errors.ts';
 import { parseCardRef, renderCard } from './render.ts';
 import { capabilitiesOf, type CallOutcome, type CallPlan, type CallScope, liveUrl } from './run.ts';
-import { basePlan, handle, joined, requestIdField, tool, type ToolDef } from './tool-def.ts';
+import { basePlan, dayField, handle, joined, requestIdField, tool, type ToolDef } from './tool-def.ts';
 import { MAS_TOOLS } from './mas/index.ts';
+import { EXAM_TOPIC_TOOLS } from './tools-exams-topics.ts';
 import { LIBRARY_TOOLS } from './tools-library.ts';
 import { RESULT_TOOLS } from './tools-results.ts';
 import { SCHOOL_TOOLS } from './tools-school.ts';
@@ -525,6 +528,67 @@ const McpPinsSchema = z
   .optional()
   .describe('Pin or unpin tasks (2.3). Pinned tasks stay untouched by automatic reshaping, clearances, holds, backlog spread and plan replacements.');
 
+const McpTaskRemovalsSchema = z
+  .array(
+    z
+      .object({
+        taskId: handle('Task handle (T…) to remove.').optional(),
+        task: handle('Task handle (T…) to remove (alias for taskId).').optional(),
+        reason: z.string().max(300).nullable().optional().default(null),
+        keepLoop: z
+          .boolean()
+          .optional()
+          .describe('Keep topic loop progress when removing a step (default true: removed step is marked skipped rather than resetting the topic).'),
+        suppressUntil: z
+          .string()
+          .trim()
+          .optional()
+          .describe('Optional YYYY-MM-DD date until which spaced reviews will not be regenerated for this topic.'),
+      })
+      .refine((v) => Boolean(v.taskId || v.task), { message: 'task veya taskId zorunludur.' }),
+  )
+  .max(40)
+  .optional();
+
+const McpTaskEditsSchema = z
+  .array(
+    z.object({
+      task: handle('Task handle (T…) to edit.'),
+      title: z.string().trim().min(1).max(200).optional(),
+      estimateMinutes: z.number().int().min(5).max(600).optional(),
+      note: z.string().trim().min(1).max(2000).optional(),
+      topic: z
+        .string()
+        .trim()
+        .min(2)
+        .max(16)
+        .optional()
+        .describe('New topic handle (K…), or "none" to detach the task into the course general topic.'),
+      course: handle('Optional course handle (D…) when re-filing to another course\'s general topic.').optional(),
+    }),
+  )
+  .max(30)
+  .optional()
+  .describe('Edit task fields (title, estimateMinutes, note) or re-link to another topic / "none" (general topic); recalculates loop states (2.9).');
+
+const McpCustomWorkSchema = z
+  .array(
+    z.object({
+      course: handle('Course handle (D…).'),
+      topic: handle('Optional topic handle (K…); omit to file directly under the course (hidden general topic).').optional(),
+      title: z.string().trim().min(1).max(200),
+      kind: CustomWorkKindSchema.describe('homework | lab_report | reading | project | other'),
+      day: dayField('Work day: integer daysAhead (0 = today) or YYYY-MM-DD (K11).'),
+      dueDate: z.string().trim().optional().describe('Optional deadline YYYY-MM-DD.'),
+      estimateMinutes: z.number().int().min(5).max(600),
+      steps: z.array(z.string().trim().min(1).max(200)).max(20).optional().describe('Optional steps appended to task instructions.'),
+      urgent: z.boolean().optional().describe('true: mark task as priority (acil).'),
+    }),
+  )
+  .max(20)
+  .optional()
+  .describe('Add non-loop custom work (homework, lab_report, reading, project, other): deducts from daily capacity without entering the study loop (2.9).');
+
 function requireResolvedOffset(
   input: { date?: string; daysAhead?: number },
   today: string,
@@ -543,11 +607,14 @@ const changeTasks = tool({
   name: 'change_tasks',
   description:
     "Change the student's schedule through Tekrar's deterministic check-in planner: move (taskReschedules / stepMoves), remove " +
-    '(taskRemovals), clear days (dayClearances), lighten crowded days (dayLoads), waive capacity (capacityWaivers), hold a course ' +
+    '(taskRemovals — keepLoop defaults to true; optional suppressUntil suppresses due reviews), edit fields or topic link ' +
+    '(taskEdits: title, estimateMinutes, note, topic K…|"none"), add non-loop custom work (customWork: homework/lab_report/reading/project/other), ' +
+    'clear days (dayClearances), lighten crowded days (dayLoads), waive capacity (capacityWaivers), hold a course with balanced spread ' +
     '(courseHolds), split a task (taskBreakdowns), spread backlog (backlogActions), set priorities, pin/unpin tasks (pins), and add ' +
-    'named work (addWork — in MCP includePrerequisites defaults to false; finished-loop topics accept extra tasks). Supports mode ' +
-    '"dry_run" (exact TaskDiff, zero writes, no card), "propose" (preview card), and "apply" (undoable card). Dates accept either ' +
-    'daysAhead/dueInDays or YYYY-MM-DD (never both). Do NOT use this to record completion or scores (use record_task_results).',
+    'named loop work (addWork — in MCP includePrerequisites defaults to false; finished-loop topics accept extra tasks). Warns when ' +
+    'noNewTopicBeforeExam standing rule is violated. Supports mode "dry_run" (exact TaskDiff, zero writes, no card), "propose" (preview card), ' +
+    'and "apply" (undoable card). Dates accept either daysAhead/dueInDays or YYYY-MM-DD (never both). Do NOT use this to record completion ' +
+    'or scores (use record_task_results).',
   input: z.object({
     mode: z
       .enum(['apply', 'propose', 'dry_run'])
@@ -556,11 +623,14 @@ const changeTasks = tool({
     ...AssistantTaskChangesSchema.partial().shape,
     addWork: McpAddWorkSchema.optional(),
     taskReschedules: McpTaskReschedulesSchema.optional(),
+    taskRemovals: McpTaskRemovalsSchema,
     dayClearances: McpDayClearancesSchema.optional(),
     dayLoads: McpDayLoadsSchema.optional(),
     capacityWaivers: McpCapacityWaiversSchema.optional(),
     stepMoves: McpStepMovesSchema,
     pins: McpPinsSchema,
+    taskEdits: McpTaskEditsSchema,
+    customWork: McpCustomWorkSchema,
     requestId: requestIdField(),
   }),
   annotations: { title: 'Görevleri değiştir', readOnlyHint: false, destructiveHint: true, openWorldHint: false },
@@ -575,7 +645,7 @@ const changeTasks = tool({
   }),
   async run(scope, args) {
     const { ctx, deps, today } = scope;
-    const { mode, label, stepMoves, pins, requestId: _reqId, ...rawOps } = args;
+    const { mode, label, stepMoves, pins, taskEdits: rawTaskEdits, customWork: rawCustomWork, requestId: _reqId, ...rawOps } = args;
 
     // Resolve K11 date / offset choices before building the proposal.
     const addWork = (rawOps.addWork ?? []).map((work, i) => ({
@@ -589,6 +659,19 @@ const changeTasks = tool({
       taskId: item.taskId,
       dueInDays: requireResolvedOffset({ date: item.date, daysAhead: item.dueInDays }, today, `taskReschedules[${i}]`),
     }));
+    const normalizedRemovals = (rawOps.taskRemovals ?? []).map((item, i) => {
+      if (item.suppressUntil !== undefined && !isValidIsoDate(item.suppressUntil)) {
+        throw new McpToolError('INVALID_PARAMS', `taskRemovals[${i}].suppressUntil: geçersiz tarih "${item.suppressUntil}" (YYYY-MM-DD beklenir).`, {
+          details: { field: `taskRemovals[${i}].suppressUntil`, value: item.suppressUntil },
+        });
+      }
+      return {
+        taskId: (item.taskId ?? item.task)!,
+        reason: item.reason ?? null,
+        keepLoop: item.keepLoop ?? true,
+        ...(item.suppressUntil !== undefined ? { suppressUntil: item.suppressUntil } : {}),
+      };
+    });
     const dayClearances = (rawOps.dayClearances ?? []).map((item, i) => ({
       daysAhead: requireResolvedOffset({ date: item.date, daysAhead: item.daysAhead }, today, `dayClearances[${i}]`),
       untilDaysAhead: item.untilDaysAhead,
@@ -614,19 +697,183 @@ const changeTasks = tool({
       pinned: item.pinned,
     }));
 
+    // Resolve hidden course general topics lazily for taskEdits(topic:"none") and customWork(no topic).
+    const generalTopicCache = new Map<string, string>();
+    const resolveGeneralTopicId = async (courseId: string): Promise<string> => {
+      const cached = generalTopicCache.get(courseId);
+      if (cached) return cached;
+      const { data: existing, error: selErr } = await ctx.user
+        .from('topics')
+        .select('id')
+        .eq('course_id', courseId)
+        .eq('is_general', true)
+        .maybeSingle();
+      if (selErr) throw new HttpError('internal', 'Database error during load general topic.', { cause: selErr });
+      if (existing?.id) {
+        generalTopicCache.set(courseId, existing.id);
+        return existing.id;
+      }
+      if (mode === 'dry_run') {
+        const synthetic = `__general__:${courseId}`;
+        generalTopicCache.set(courseId, synthetic);
+        return synthetic;
+      }
+      const { data: createdId, error: rpcErr } = await ctx.user.rpc('course_general_topic', { p_course_id: courseId });
+      if (rpcErr || typeof createdId !== 'string') {
+        throw new HttpError('internal', 'Database error during course_general_topic.', { cause: rpcErr });
+      }
+      generalTopicCache.set(courseId, createdId);
+      return createdId;
+    };
+
+    const preRejectedResults: ItemResult[] = [];
+    const resolvedTaskEdits: NonNullable<CheckinProposal['taskEdits']> = [];
+    const taskEditIndexMap: { inputIndex: number; handle: string; plannedIndex: number }[] = [];
+    if ((rawTaskEdits?.length ?? 0) > 0) {
+      // Map taskId -> courseId from snapshot + DB fallback for out-of-window tasks.
+      const topicCourseMap = new Map(ctx.snapshot.context.topics.map((t) => [t.id, t.courseId]));
+      const taskTopicMap = new Map(ctx.snapshot.context.tasks.map((t) => [t.id, t.topicId]));
+      const needTaskLookup: string[] = [];
+      for (const edit of rawTaskEdits!) {
+        const tid = ctx.handles.idOf(edit.task, 'T');
+        if (tid && !taskTopicMap.has(tid)) needTaskLookup.push(tid);
+      }
+      if (needTaskLookup.length > 0) {
+        const { data: rows } = await ctx.user
+          .from('tasks')
+          .select('id, topic_id, topic:topics!tasks_topic_fk(course_id)')
+          .in('id', needTaskLookup);
+        for (const r of rows ?? []) {
+          taskTopicMap.set(r.id, r.topic_id);
+          if (r.topic?.course_id) topicCourseMap.set(r.topic_id, r.topic.course_id);
+        }
+      }
+
+      for (let i = 0; i < rawTaskEdits!.length; i++) {
+        const item = rawTaskEdits![i]!;
+        const taskId = ctx.handles.idOf(item.task, 'T');
+        if (!taskId) {
+          preRejectedResults.push({ index: i, input: `taskEdits[${i}] ${item.task}`, status: 'rejected', reason: 'Görev tutamacı bulunamadı.' });
+          continue;
+        }
+        let topicId: string | undefined;
+        if (item.topic !== undefined) {
+          if (item.topic.toLowerCase() === 'none') {
+            const explicitCourseId = item.course ? ctx.handles.idOf(item.course, 'D') : null;
+            if (item.course && !explicitCourseId) {
+              preRejectedResults.push({ index: i, input: `taskEdits[${i}] ${item.task}`, status: 'rejected', reason: `${item.course} dersi bulunamadı.` });
+              continue;
+            }
+            const curTopicId = taskTopicMap.get(taskId);
+            const fallbackCourseId = curTopicId ? topicCourseMap.get(curTopicId) : undefined;
+            const courseId = explicitCourseId ?? fallbackCourseId ?? null;
+            if (!courseId) {
+              preRejectedResults.push({ index: i, input: `taskEdits[${i}] ${item.task}`, status: 'rejected', reason: 'Görevin dersi belirlenemedi.' });
+              continue;
+            }
+            topicId = await resolveGeneralTopicId(courseId);
+          } else {
+            const resolvedTopic = ctx.handles.idOf(item.topic, 'K');
+            if (!resolvedTopic) {
+              preRejectedResults.push({ index: i, input: `taskEdits[${i}] ${item.task}`, status: 'rejected', reason: `${item.topic} konusu bulunamadı.` });
+              continue;
+            }
+            if (item.course) {
+              const explicitCourseId = ctx.handles.idOf(item.course, 'D');
+              const topicCourse = topicCourseMap.get(resolvedTopic);
+              if (!explicitCourseId || (topicCourse && topicCourse !== explicitCourseId)) {
+                preRejectedResults.push({ index: i, input: `taskEdits[${i}] ${item.task}`, status: 'rejected', reason: `${item.topic} konusu ${item.course} dersine ait değil.` });
+                continue;
+              }
+            }
+            topicId = resolvedTopic;
+          }
+        } else if (item.course !== undefined) {
+          const explicitCourseId = ctx.handles.idOf(item.course, 'D');
+          if (!explicitCourseId) {
+            preRejectedResults.push({ index: i, input: `taskEdits[${i}] ${item.task}`, status: 'rejected', reason: `${item.course} dersi bulunamadı.` });
+            continue;
+          }
+          topicId = await resolveGeneralTopicId(explicitCourseId);
+        }
+
+        if (item.title === undefined && item.estimateMinutes === undefined && item.note === undefined && topicId === undefined) {
+          preRejectedResults.push({ index: i, input: `taskEdits[${i}] ${item.task}`, status: 'skipped', handle: item.task, reason: 'Değişiklik alanı verilmedi.' });
+          continue;
+        }
+        taskEditIndexMap.push({ inputIndex: i, handle: item.task, plannedIndex: resolvedTaskEdits.length });
+        resolvedTaskEdits.push({
+          taskId,
+          ...(item.title !== undefined ? { title: item.title } : {}),
+          ...(item.estimateMinutes !== undefined ? { estimateMinutes: item.estimateMinutes } : {}),
+          ...(item.note !== undefined ? { note: item.note } : {}),
+          ...(topicId !== undefined ? { topicId } : {}),
+        });
+      }
+    }
+
+    const resolvedCustomWork: NonNullable<CheckinProposal['customWork']> = [];
+    const customWorkIndexMap: { inputIndex: number; title: string; plannedIndex: number }[] = [];
+    if ((rawCustomWork?.length ?? 0) > 0) {
+      for (let i = 0; i < rawCustomWork!.length; i++) {
+        const item = rawCustomWork![i]!;
+        const workDay = resolveDayParam(item.day, today, { minDays: -7, maxDays: 365, field: `customWork[${i}].day` });
+        if (item.dueDate !== undefined && !isValidIsoDate(item.dueDate)) {
+          throw new McpToolError('INVALID_PARAMS', `customWork[${i}].dueDate: geçersiz tarih "${item.dueDate}" (YYYY-MM-DD beklenir).`, {
+            details: { field: `customWork[${i}].dueDate`, value: item.dueDate },
+          });
+        }
+        const courseId = ctx.handles.idOf(item.course, 'D');
+        if (!courseId) {
+          preRejectedResults.push({ index: i, input: `customWork[${i}] ${item.title}`, status: 'rejected', reason: `${item.course} dersi bulunamadı.` });
+          continue;
+        }
+        let topicId: string;
+        if (item.topic) {
+          const resolvedTopic = ctx.handles.idOf(item.topic, 'K');
+          if (!resolvedTopic) {
+            preRejectedResults.push({ index: i, input: `customWork[${i}] ${item.title}`, status: 'rejected', reason: `${item.topic} konusu bulunamadı.` });
+            continue;
+          }
+          const topicObj = ctx.snapshot.context.topics.find((t) => t.id === resolvedTopic);
+          if (topicObj && topicObj.courseId !== courseId) {
+            preRejectedResults.push({ index: i, input: `customWork[${i}] ${item.title}`, status: 'rejected', reason: `${item.topic} konusu ${item.course} dersine ait değil.` });
+            continue;
+          }
+          topicId = resolvedTopic;
+        } else {
+          topicId = await resolveGeneralTopicId(courseId);
+        }
+        customWorkIndexMap.push({ inputIndex: i, title: item.title, plannedIndex: resolvedCustomWork.length });
+        resolvedCustomWork.push({
+          courseId,
+          topicId,
+          title: item.title,
+          kind: item.kind,
+          dueInDays: diffInDays(today, workDay),
+          ...(item.dueDate !== undefined ? { dueDate: item.dueDate } : {}),
+          estimateMinutes: item.estimateMinutes,
+          ...(item.steps && item.steps.length > 0 ? { steps: item.steps } : {}),
+          ...(item.urgent !== undefined ? { urgent: item.urgent } : {}),
+        });
+      }
+    }
+
     const hasAnyOp =
       addWork.length +
         taskReschedules.length +
         dayClearances.length +
         dayLoads.length +
         capacityWaivers.length +
-        (rawOps.taskRemovals?.length ?? 0) +
+        normalizedRemovals.length +
         (rawOps.courseHolds?.length ?? 0) +
         (rawOps.taskBreakdowns?.length ?? 0) +
         (rawOps.backlogActions?.length ?? 0) +
         (rawOps.priorities?.length ?? 0) +
         resolvedStepMoves.length +
-        resolvedPins.length >
+        resolvedPins.length +
+        (rawTaskEdits?.length ?? 0) +
+        (rawCustomWork?.length ?? 0) >
       0;
     if (!hasAnyOp) {
       throw new McpToolError('INVALID_PARAMS', 'Bir değişiklik verilmedi: listelerden en az birini doldur.');
@@ -636,7 +883,7 @@ const changeTasks = tool({
       ...EMPTY_TASK_CHANGES,
       ...ctx.handles.resolve({
         taskReschedules,
-        taskRemovals: rawOps.taskRemovals ?? [],
+        taskRemovals: normalizedRemovals,
         dayClearances,
         dayLoads,
         capacityWaivers,
@@ -649,6 +896,8 @@ const changeTasks = tool({
       examPlans: [],
       ...(resolvedStepMoves.length > 0 ? { stepMoves: ctx.handles.resolve(resolvedStepMoves) } : {}),
       ...(resolvedPins.length > 0 ? { pins: resolvedPins } : {}),
+      ...(resolvedTaskEdits.length > 0 ? { taskEdits: resolvedTaskEdits } : {}),
+      ...(resolvedCustomWork.length > 0 ? { customWork: resolvedCustomWork } : {}),
     };
 
     const executed = await executeTaskChanges(ctx, {
@@ -662,7 +911,7 @@ const changeTasks = tool({
     // Build per-item K7 ItemResult[] across all array inputs.
     const handleView = mode === 'apply' ? ctx.handles : ThreadHandles.from(ctx.handles.toStored());
     const handleFor = (id?: string) => (id ? handleView.of('T', id) : undefined);
-    const results: ItemResult[] = [];
+    const results: ItemResult[] = [...preRejectedResults];
     const { plan, ask } = executed.run;
 
     for (const route of ask.addWorkRoutes) {
@@ -727,8 +976,8 @@ const changeTasks = tool({
         results.push({ index: i, input: `stepMoves[${i}] ${orig.taskId}`, status: 'skipped', handle: orig.taskId, reason: 'Adım zaten o günde veya açık değil.' });
       }
     }
-    for (let i = 0; i < (rawOps.taskRemovals?.length ?? 0); i++) {
-      const orig = rawOps.taskRemovals![i]!;
+    for (let i = 0; i < normalizedRemovals.length; i++) {
+      const orig = normalizedRemovals[i]!;
       const resolvedId = ctx.handles.idOf(orig.taskId, 'T');
       if (!resolvedId) {
         results.push({ index: i, input: `taskRemovals[${i}] ${orig.taskId}`, status: 'rejected', reason: 'Görev tutamacı bulunamadı.' });
@@ -737,6 +986,26 @@ const changeTasks = tool({
       } else {
         results.push({ index: i, input: `taskRemovals[${i}] ${orig.taskId}`, status: 'skipped', handle: orig.taskId, reason: 'Görev silinemedi veya bulunamadı.' });
       }
+    }
+    for (const entry of taskEditIndexMap) {
+      const out = plan.taskEditOutcomes?.[entry.plannedIndex];
+      results.push({
+        index: entry.inputIndex,
+        input: `taskEdits[${entry.inputIndex}] ${entry.handle}`,
+        status: out?.status ?? 'skipped',
+        handle: entry.handle,
+        ...(out?.reason ? { reason: out.reason } : {}),
+      });
+    }
+    for (const entry of customWorkIndexMap) {
+      const out = plan.customWorkOutcomes?.[entry.plannedIndex];
+      results.push({
+        index: entry.inputIndex,
+        input: `customWork[${entry.inputIndex}] ${entry.title}`,
+        status: out?.status ?? 'skipped',
+        ...(out?.taskId ? { handle: handleFor(out.taskId) } : {}),
+        ...(out?.reason ? { reason: out.reason } : {}),
+      });
     }
     for (let i = 0; i < (pins?.length ?? 0); i++) {
       const orig = pins![i]!;
@@ -1423,6 +1692,7 @@ export const TOOLS: readonly ToolDef[] = [
   previewPlan,
   changeTasks,
   ...RESULT_TOOLS,
+  ...EXAM_TOPIC_TOOLS,
   setExamScope,
   setTermWeek,
   updateMistakeBook,

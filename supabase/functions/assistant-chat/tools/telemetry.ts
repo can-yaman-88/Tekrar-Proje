@@ -124,9 +124,9 @@ export async function loadStudyRecord(ctx: Pick<ToolContext, 'user' | 'userId' |
       .limit(5000),
     user
       .from('topics')
-      .select('id, course_id, title, week_number, position, ease_factor, repetitions, next_review_on, in_study_cycle')
+      .select('id, course_id, title, week_number, position, ease_factor, repetitions, next_review_on, in_study_cycle, is_general, not_covered')
       .limit(1000),
-    user.from('courses').select('id, name, code').order('name'),
+    user.from('courses').select('id, name, code, archived_at').order('name'),
     user.from('exams').select('id, course_id, title, exam_date').gte('exam_date', addDays(today, -30)).order('exam_date'),
     user.from('exam_topics').select('exam_id, topic_id'),
     user.from('topic_mistakes').select('id, topic_id, body').is('resolved_at', null).limit(400),
@@ -241,6 +241,8 @@ export async function loadStudyRecord(ctx: Pick<ToolContext, 'user' | 'userId' |
   const topicsByExam = new Map<string, string[]>();
   for (const link of links.data) topicsByExam.set(link.exam_id, [...(topicsByExam.get(link.exam_id) ?? []), link.topic_id]);
 
+  const activeCourses = courses.data.filter((row) => row.archived_at === null);
+  const activeCourseIds = new Set(activeCourses.map((row) => row.id));
   const record: StudyRecord = {
     today,
     timeZone,
@@ -248,7 +250,7 @@ export async function loadStudyRecord(ctx: Pick<ToolContext, 'user' | 'userId' |
     tasks,
     sessions,
     topics: topics.data
-      .filter((row) => row.in_study_cycle)
+      .filter((row) => row.in_study_cycle && !row.is_general && activeCourseIds.has(row.course_id))
       .map((row) => ({
         id: row.id,
         courseId: row.course_id,
@@ -259,14 +261,16 @@ export async function loadStudyRecord(ctx: Pick<ToolContext, 'user' | 'userId' |
         repetitions: row.repetitions,
         nextReviewOn: row.next_review_on,
       })),
-    courses: courses.data.map((row) => ({ id: row.id, label: row.code ?? row.name })),
-    exams: exams.data.map((row) => ({
-      id: row.id,
-      courseId: row.course_id,
-      title: row.title,
-      examDate: row.exam_date,
-      topicIds: topicsByExam.get(row.id) ?? [],
-    })),
+    courses: activeCourses.map((row) => ({ id: row.id, label: row.code ?? row.name })),
+    exams: exams.data
+      .filter((row) => activeCourseIds.has(row.course_id))
+      .map((row) => ({
+        id: row.id,
+        courseId: row.course_id,
+        title: row.title,
+        examDate: row.exam_date,
+        topicIds: topicsByExam.get(row.id) ?? [],
+      })),
     openMistakes: mistakes.data.map((row) => ({ id: row.id, topicId: row.topic_id, body: row.body })),
   };
   studyTimeRecords.set(record, taggedSessions);

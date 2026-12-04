@@ -102,6 +102,7 @@ export async function runTaskChanges(
           error: null,
         });
         for (const family of ['tasks', 'checkins', 'capacity', 'topics'] as const) ctx.invalidate.add(family);
+        if (run.plan.examChanges.length > 0 || run.plan.examScopes.length > 0) ctx.invalidate.add('exams');
         return {
           value: {
             lines: [
@@ -235,6 +236,7 @@ export async function executeTaskChanges(
     error: null,
   });
   for (const family of ['tasks', 'checkins', 'capacity', 'topics'] as const) ctx.invalidate.add(family);
+  if (run.plan.examChanges.length > 0 || run.plan.examScopes.length > 0) ctx.invalidate.add('exams');
   return {
     mode: 'apply',
     run,

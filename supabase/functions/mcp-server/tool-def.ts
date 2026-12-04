@@ -18,6 +18,8 @@ export interface ToolDef<A = unknown> {
   annotations: ToolAnnotations;
   /** Changes the student's plan, tasks, mistake book, notes or files: refused when the connection's writing is off. */
   writes: boolean;
+  /** Optional predicate for hybrid tools (e.g. daily_note action="get") that are read-only for some argument shapes. */
+  readOnlyArgs?: (args: A) => boolean;
   plan(args: A, deps: CallDeps): Promise<CallPlan> | CallPlan;
   run(scope: CallScope, args: A, plan: CallPlan): Promise<CallOutcome>;
 }

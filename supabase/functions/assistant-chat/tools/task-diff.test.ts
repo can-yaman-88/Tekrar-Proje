@@ -54,6 +54,9 @@ const EMPTY_PLAN: CheckinPlan = {
     backlog: [],
   },
   droppedReferences: 0,
+  customWorkOutcomes: {},
+  taskEditOutcomes: {},
+  examChangeOutcomes: {},
 };
 
 function makeTask(id: string, overrides: Partial<CandidateTask> = {}): CandidateTask {
@@ -124,7 +127,7 @@ Deno.test('buildTaskDiff distinguishes requested vs side_effect moves and added 
       'task-a': { cause: 'requested' },
       'task-b': { cause: 'side_effect', reason: 'günün kapasitesini aştığı için kaydırıldı' },
     },
-    taskRemovals: [{ task_id: 'task-c', reason: 'öğrenci sildi' }],
+    taskRemovals: [{ task_id: 'task-c', reason: 'öğrenci sildi', keep_loop: true }],
     pins: [{ task_id: 'task-a', pinned: true }],
   };
 

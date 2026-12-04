@@ -1,8 +1,15 @@
 // Deterministic translation of an LLM extraction into database effects.
 // The LLM only classifies what happened; dates, SM-2 and task generation are
 // decided here so they are testable and cannot be hallucinated.
-import type { CheckinExtraction, CheckinReminder } from '../_shared/contracts/daily-checkin.contract.ts';
 import type {
+  CheckinExtraction,
+  CheckinReminder,
+  CustomWorkKind,
+  ExamFormat,
+  ExamPointTableEntry,
+} from '../_shared/contracts/daily-checkin.contract.ts';
+import type {
+  ExamKind,
   IsoDate,
   StudyStep,
   TaskSource as TaskSourceValue,
@@ -25,7 +32,7 @@ import {
   riskOf,
 } from '../_shared/domain/cram-plan.ts';
 import { addDays, diffInDays, isoWeekday } from '../_shared/domain/dates.ts';
-import { type ClearedTask, planDayClearance } from '../_shared/domain/day-clearance.ts';
+import { type ClearanceStrategy, type ClearedTask, planDayClearance } from '../_shared/domain/day-clearance.ts';
 import { effortOf, stepCopy, taskTypeOf } from '../_shared/domain/loop-tasks.ts';
 import { isLoopFinished, learningTitle, REVIEW_TASK, stepsDoneBy } from '../_shared/domain/study-loop.ts';
 import { bySyllabusOrder } from '../_shared/domain/syllabus-order.ts';
@@ -96,6 +103,17 @@ export interface CandidateTopic {
    * learning, not a review: the schedule waits for the loop to end.
    */
   loopSteps: readonly StudyStep[];
+  /** Hidden per-course general topic for course-level tasks without a syllabus topic (2.9, KARARLAR #1). */
+  isGeneral?: boolean;
+  /** Marked "işlenmedi": planners and review generators skip it (2.10). */
+  notCovered?: boolean;
+  /** Optional chapter/unit label (2.10). */
+  chapter?: string | null;
+  /** Preserved/skipped loop steps from taskRemovals(keepLoop: true) (2.6). */
+  loopPreservedSteps?: readonly string[];
+  loopSkippedSteps?: readonly string[];
+  /** Spaced reviews suppressed until this date (2.6). */
+  reviewSuppressedUntil?: IsoDate | null;
 }
 
 /** Where a topic stands in its loop, for a "/" command: read from every task it ever had. */
@@ -143,6 +161,13 @@ export interface CandidateExam {
   courseId: string;
   title: string;
   examDate: IsoDate;
+  kind?: ExamKind;
+  startTime?: string | null;
+  weightPercent?: number | null;
+  durationMinutes?: number | null;
+  location?: string | null;
+  format?: ExamFormat | null;
+  pointTable?: readonly ExamPointTableEntry[] | null;
 }
 
 /** What "vize için plan çıkar" needs to build the same plan the exam screen would. */
@@ -237,6 +262,10 @@ export type TaskSource = 'ai_checkin_reschedule' | 'ai_attachment' | 'homework' 
 export type TaskRemovalRow = {
   task_id: string;
   reason: string | null;
+  /** Preserve/skip removed loop steps so the topic does not fall back to unstarted (2.6; default true). */
+  keep_loop: boolean;
+  /** Suppress spaced-review generation for this topic until this date (2.6). */
+  suppress_until?: IsoDate | null;
 };
 
 export type NewTaskRow = {
@@ -256,8 +285,10 @@ export type NewTaskRow = {
   /** What a report creates is one of `TaskSource`; a step takes its card's, whatever that is. */
   source: TaskSourceValue;
   rescheduled_from_task_id: string | null;
-  /** True for extra study added on a topic whose study loop is already finished (2.7). */
+  /** True for extra study added on a topic whose study loop is already finished (2.7) or custom work (2.9). */
   is_extra?: boolean;
+  /** True when urgent custom work is marked priority on insert (2.9). */
+  is_priority?: boolean;
 };
 
 /** A task that keeps everything it has and only changes the day it is due. */
@@ -317,6 +348,7 @@ export interface TaskEditFields {
   starts_on?: IsoDate;
   day_allocations?: Record<IsoDate, number>;
   pinned?: boolean;
+  topic_id?: string;
 }
 
 export type TaskEditRow = {
@@ -346,9 +378,15 @@ export type ExamChangeRow = {
   action: 'insert' | 'update' | 'delete';
   exam_id: string | null;
   course_id: string | null;
-  kind: 'midterm' | 'final' | 'quiz' | 'other' | null;
+  kind: ExamKind | null;
   title: string | null;
   exam_date: IsoDate | null;
+  start_time?: string | null;
+  weight_percent?: number | null;
+  duration_minutes?: number | null;
+  location?: string | null;
+  format?: ExamFormat | null;
+  point_table?: ExamPointTableEntry[] | null;
 };
 
 export type MistakeResolutionRow = {
@@ -500,10 +538,13 @@ export interface CheckinPlan {
   pins: PinRow[];
   /** Cause and Turkish reason for each task move (keyed by task_id, kept separate from TaskMoveRow). */
   moveMeta: Readonly<Record<string, MoveMeta>>;
-  /** Per-index outcomes for studySteps, plannedWork and mixedSetRequests (no silent dropping, 2.2). */
+  /** Per-index outcomes for studySteps, plannedWork, mixedSetRequests, customWork, taskEdits, examChanges (2.2). */
   studyStepOutcomes: Readonly<Record<number, PlanItemOutcome>>;
   plannedWorkOutcomes: Readonly<Record<number, PlanItemOutcome>>;
   mixedSetOutcomes: Readonly<Record<number, PlanItemOutcome>>;
+  customWorkOutcomes: Readonly<Record<number, PlanItemOutcome>>;
+  taskEditOutcomes: Readonly<Record<number, PlanItemOutcome>>;
+  examChangeOutcomes: Readonly<Record<number, PlanItemOutcome>>;
   examLinks: ExamLinkRow[];
   /** Where each attached file is kept from now on. */
   attachmentFilings: AttachmentFilingRow[];
@@ -575,10 +616,55 @@ export interface PlanInput {
   stepMoves?: readonly StepMove[];
   /** Explicit pin/unpin requests (2.3). */
   pins?: readonly { taskId: string; pinned: boolean }[];
+  /** Per-task removal options for 2.6 (`keepLoop` defaults true; optional `suppressUntil`). */
+  removalOptions?: Readonly<Record<string, { keepLoop?: boolean; suppressUntil?: IsoDate | null }>>;
+  /** Structured task field edits including topic re-binding and notes (2.9). */
+  extraTaskEdits?: readonly ExtraTaskEditRequest[];
+  /** Non-loop custom work items (2.9). */
+  customWork?: readonly CustomWorkRequest[];
+  /** Rich exam calendar mutations with full metadata & app-chosen ids (1.2). */
+  extraExamChanges?: readonly RichExamChangeRequest[];
+  /** Standing plan rule: warn when placing a new topic on the eve of its course's exam (2.8). */
+  noNewTopicBeforeExam?: boolean;
   /** Whether studySteps auto-prepend missing prerequisites (default true; MCP addWork defaults false). */
   includePrerequisites?: boolean;
   /** Study-step indices that explicitly disable prerequisite auto-add. */
   studyStepNoPrereqs?: ReadonlySet<number>;
+}
+
+export interface ExtraTaskEditRequest {
+  taskId: string;
+  title?: string;
+  estimateMinutes?: number;
+  note?: string;
+  topicId?: string;
+}
+
+export interface CustomWorkRequest {
+  courseId: string;
+  topicId: string;
+  title: string;
+  kind: CustomWorkKind;
+  dueInDays: number;
+  dueDate?: IsoDate | null;
+  estimateMinutes: number;
+  steps?: readonly string[];
+  urgent?: boolean;
+}
+
+export interface RichExamChangeRequest {
+  action: 'insert' | 'update' | 'delete';
+  examId?: string | null;
+  courseId?: string | null;
+  kind?: ExamKind | null;
+  title?: string | null;
+  examDate?: IsoDate | null;
+  startTime?: string | null;
+  durationMinutes?: number | null;
+  location?: string | null;
+  format?: ExamFormat | null;
+  pointTable?: readonly ExamPointTableEntry[] | null;
+  weightPercent?: number | null;
 }
 
 /** A step going to another day while the rest of its card stays. */
@@ -812,6 +898,11 @@ export function planCheckinEffects({
   addOnlySprintExamIds = [],
   stepMoves = [],
   pins: requestedPins = [],
+  removalOptions = {},
+  extraTaskEdits = [],
+  customWork = [],
+  extraExamChanges = [],
+  noNewTopicBeforeExam = false,
   includePrerequisites = true,
   studyStepNoPrereqs,
 }: PlanInput): CheckinPlan {
@@ -1336,8 +1427,12 @@ export function planCheckinEffects({
   // "Bu ödev bu haftaki 3 görevi karşılar" is two statements at once — a new
   // task and three that are no longer needed — so the replacements are
   // collected here and removed below.
-  const removalIds = new Map<string, string | null>();
-  const requestRemoval = (taskId: string, reason: string | null): void => {
+  const removalIds = new Map<string, { reason: string | null; keepLoop: boolean; suppressUntil: IsoDate | null }>();
+  const requestRemoval = (
+    taskId: string,
+    reason: string | null,
+    opts?: { keepLoop?: boolean; suppressUntil?: IsoDate | null },
+  ): void => {
     const task = taskById.get(taskId);
     if (!task) {
       droppedReferences++;
@@ -1345,7 +1440,14 @@ export function planCheckinEffects({
     }
     // A task they reported working on is not a task they asked to delete.
     if (handledTaskIds.has(taskId)) return;
-    if (!removalIds.has(taskId)) removalIds.set(taskId, reason);
+    if (!removalIds.has(taskId)) {
+      const fromInput = removalOptions[taskId];
+      removalIds.set(taskId, {
+        reason,
+        keepLoop: opts?.keepLoop ?? fromInput?.keepLoop ?? true,
+        suppressUntil: opts?.suppressUntil ?? fromInput?.suppressUntil ?? null,
+      });
+    }
   };
 
   const plannedWorkOutcomes: Record<number, PlanItemOutcome> = {};
@@ -2014,6 +2116,92 @@ export function planCheckinEffects({
     mixedSetOutcomes[msIndex] = { status: 'applied', taskId: setId };
   }
 
+  // --- Custom work (2.9): non-loop assignments, lab reports, readings, projects.
+  // Deducts from capacity, stays out of the study loop (is_extra: true), and
+  // appears with the same source/type as radar homework when applicable.
+  const customWorkOutcomes: Record<number, PlanItemOutcome> = {};
+  for (let cwIndex = 0; cwIndex < customWork.length; cwIndex++) {
+    const item = customWork[cwIndex]!;
+    const title = clamp(item.title, 200);
+    if (!title) {
+      customWorkOutcomes[cwIndex] = { status: 'rejected', reason: 'Başlık boş.' };
+      continue;
+    }
+    const topic = topicById.get(item.topicId);
+    if (!topic) {
+      droppedReferences++;
+      customWorkOutcomes[cwIndex] = { status: 'rejected', reason: 'Konu veya ders bulunamadı.' };
+      continue;
+    }
+    const due: IsoDate =
+      (item.dueDate ? validDate(item.dueDate, addDays(logDate, -MAX_DAYS_AGO), addDays(logDate, MAX_DAYS_AHEAD)) : null) ??
+      addDays(logDate, Math.min(MAX_DAYS_AHEAD, Math.max(0, Math.round(item.dueInDays))));
+    const estimate = Math.min(600, Math.max(5, Math.round(item.estimateMinutes)));
+    const source: TaskSource = item.kind === 'reading' || item.kind === 'other' ? 'manual' : 'homework';
+    const type: TaskType = item.kind === 'reading' ? 'concept_review' : 'problem_set';
+    const steps = (item.steps ?? [])
+      .map((s) => clamp(s, 200))
+      .filter((s): s is string => s !== null)
+      .slice(0, MAX_STEPS_PER_TASK);
+    const parentId = crypto.randomUUID();
+    const isPriority = Boolean(item.urgent);
+
+    if (steps.length >= 2) {
+      drafts.push({
+        id: parentId,
+        parent_task_id: null,
+        topic_id: topic.id,
+        type,
+        title,
+        instructions: null,
+        target_count: null,
+        estimated_minutes: null,
+        source,
+        rescheduled_from_task_id: null,
+        is_extra: true,
+        ...(isPriority ? { is_priority: true } : {}),
+        fixed_due_date: due,
+      });
+      const perStep = Math.max(5, Math.round(estimate / steps.length));
+      for (const stepTitle of steps) {
+        drafts.push({
+          id: crypto.randomUUID(),
+          parent_task_id: parentId,
+          follows_parent: parentId,
+          topic_id: topic.id,
+          type,
+          title: stepTitle,
+          instructions: null,
+          target_count: null,
+          estimated_minutes: perStep,
+          source,
+          rescheduled_from_task_id: null,
+          is_extra: true,
+          ...(isPriority ? { is_priority: true } : {}),
+          fixed_due_date: due,
+        });
+      }
+    } else {
+      drafts.push({
+        id: parentId,
+        parent_task_id: null,
+        topic_id: topic.id,
+        type,
+        title,
+        instructions: null,
+        target_count: null,
+        estimated_minutes: estimate,
+        source,
+        rescheduled_from_task_id: null,
+        is_extra: true,
+        ...(isPriority ? { is_priority: true } : {}),
+        fixed_due_date: due,
+      });
+    }
+    minutesAdded.set(due, (minutesAdded.get(due) ?? 0) + estimate);
+    customWorkOutcomes[cwIndex] = { status: 'applied', taskId: parentId };
+  }
+
   // A day asked to carry more than it can: done as asked, but said so.
   for (const [date, extra] of [...minutesAdded].sort(([a], [b]) => a.localeCompare(b))) {
     const known = commandState?.days.find((d) => d.date === date);
@@ -2110,6 +2298,69 @@ export function planCheckinEffects({
     if (Object.keys(fields).length === 0) continue;
     editedTaskIds.add(task.id);
     taskEdits.push({ task_id: task.id, fields });
+  }
+
+  // --- Structured task field edits + topic re-binding (2.9)
+  const taskEditOutcomes: Record<number, PlanItemOutcome> = {};
+  const extraTaskNotes: TaskNoteRow[] = [];
+  for (let ei = 0; ei < extraTaskEdits.length; ei++) {
+    const req = extraTaskEdits[ei]!;
+    const task = taskById.get(req.taskId);
+    if (!task) {
+      droppedReferences++;
+      taskEditOutcomes[ei] = { status: 'rejected', reason: 'Görev bulunamadı.' };
+      continue;
+    }
+    const fields: TaskEditFields = {};
+    if (req.title !== undefined) {
+      const t = clamp(req.title, 200);
+      if (t !== null && t !== task.title) fields.title = t;
+    }
+    if (req.estimateMinutes !== undefined && Number.isFinite(req.estimateMinutes)) {
+      const m = Math.min(600, Math.max(5, Math.round(req.estimateMinutes)));
+      if (m !== task.estimatedMinutes) fields.estimated_minutes = m;
+    }
+    if (req.topicId !== undefined) {
+      const nextTopic = topicById.get(req.topicId);
+      if (!nextTopic) {
+        droppedReferences++;
+        taskEditOutcomes[ei] = { status: 'rejected', reason: 'Hedef konu bulunamadı.' };
+        continue;
+      }
+      if (req.topicId !== task.topicId) {
+        fields.topic_id = req.topicId;
+        if (task.status === 'completed' && !task.isExtra && stepsDoneBy(task.type).length > 0) {
+          const oldTopic = topicById.get(task.topicId);
+          notes.push(
+            `"${task.title}" görevinin konu bağlantısı değişti (${oldTopic?.title ?? 'eski konu'} → ${
+              nextTopic.isGeneral ? nextTopic.courseName : nextTopic.title
+            }); döngü durumları buna göre yeniden hesaplanır.`,
+          );
+        }
+      }
+    }
+    let addedNote = false;
+    if (req.note !== undefined) {
+      const body = clamp(req.note, 2000);
+      if (body !== null) {
+        extraTaskNotes.push({ task_id: task.id, body });
+        addedNote = true;
+      }
+    }
+    if (Object.keys(fields).length > 0) {
+      const existing = taskEdits.find((e) => e.task_id === task.id);
+      if (existing) {
+        Object.assign(existing.fields, fields);
+      } else {
+        editedTaskIds.add(task.id);
+        taskEdits.push({ task_id: task.id, fields });
+      }
+      taskEditOutcomes[ei] = { status: 'applied', taskId: task.id };
+    } else if (addedNote) {
+      taskEditOutcomes[ei] = { status: 'applied', taskId: task.id };
+    } else {
+      taskEditOutcomes[ei] = { status: 'skipped', taskId: task.id, reason: 'Değişecek alan yok.' };
+    }
   }
 
   // --- Explicit pin / unpin (2.3): persisted via taskEdits for K4 undo and
@@ -2234,7 +2485,7 @@ export function planCheckinEffects({
   }
 
   // --- A note against a task: something to remember, not something done.
-  const taskNotes: TaskNoteRow[] = [];
+  const taskNotes: TaskNoteRow[] = [...extraTaskNotes];
   for (const note of extraction.taskNotes.slice(0, MAX_NOTES)) {
     const task = taskById.get(note.taskId);
     if (!task) {
@@ -2311,6 +2562,125 @@ export function planCheckinEffects({
       title: change.action === 'delete' ? null : title,
       exam_date: change.action === 'delete' ? null : examDate,
     });
+  }
+
+  // --- Rich exam mutations from manage_exams (1.2): app-chosen ids, full
+  // metadata (startTime, durationMinutes, location, format, pointTable), and
+  // immediate visibility in examById for examScopes & noNewTopicBeforeExam.
+  const examChangeOutcomes: Record<number, PlanItemOutcome> = {};
+  const deletedExamIds = new Set<string>();
+  for (let exi = 0; exi < extraExamChanges.length; exi++) {
+    const req = extraExamChanges[exi]!;
+    if (req.action === 'insert') {
+      const course = req.courseId ? courseById.get(req.courseId) : undefined;
+      const examDate = req.examDate
+        ? validDate(req.examDate, addDays(logDate, -365), addDays(logDate, MAX_EXAM_DAYS_AHEAD))
+        : null;
+      if (!course || !examDate) {
+        droppedReferences++;
+        examChangeOutcomes[exi] = { status: 'rejected', reason: !course ? 'Ders bulunamadı.' : 'Geçersiz sınav tarihi.' };
+        continue;
+      }
+      const id = req.examId ?? crypto.randomUUID();
+      const title = clamp(req.title ?? null, 120) ?? `${course.name} sınavı`;
+      const kind: ExamKind = req.kind ?? 'other';
+      const row: ExamChangeRow = {
+        action: 'insert',
+        exam_id: id,
+        course_id: course.id,
+        kind,
+        title,
+        exam_date: examDate,
+        ...(req.startTime !== undefined ? { start_time: req.startTime } : {}),
+        ...(req.weightPercent !== undefined ? { weight_percent: req.weightPercent } : {}),
+        ...(req.durationMinutes !== undefined ? { duration_minutes: req.durationMinutes } : {}),
+        ...(req.location !== undefined ? { location: req.location } : {}),
+        ...(req.format !== undefined ? { format: req.format } : {}),
+        ...(req.pointTable !== undefined ? { point_table: req.pointTable ? [...req.pointTable] : null } : {}),
+      };
+      examChanges.push(row);
+      examById.set(id, {
+        id,
+        courseId: course.id,
+        kind,
+        title,
+        examDate,
+        startTime: req.startTime ?? null,
+        weightPercent: req.weightPercent ?? null,
+        durationMinutes: req.durationMinutes ?? null,
+        location: req.location ?? null,
+        format: req.format ?? null,
+        pointTable: req.pointTable ?? null,
+      });
+      examChangeOutcomes[exi] = { status: 'applied', taskId: id };
+      continue;
+    }
+
+    const exam = req.examId ? examById.get(req.examId) : undefined;
+    if (!exam || touchedExamIds.has(exam.id)) {
+      if (!exam) droppedReferences++;
+      examChangeOutcomes[exi] = { status: 'rejected', reason: !exam ? 'Sınav bulunamadı.' : 'Aynı sınav birden fazla kez değiştirildi.' };
+      continue;
+    }
+
+    if (req.action === 'delete') {
+      touchedExamIds.add(exam.id);
+      deletedExamIds.add(exam.id);
+      examChanges.push({
+        action: 'delete',
+        exam_id: exam.id,
+        course_id: null,
+        kind: null,
+        title: null,
+        exam_date: null,
+      });
+      examChangeOutcomes[exi] = { status: 'applied', taskId: exam.id };
+      continue;
+    }
+
+    const title = req.title !== undefined ? clamp(req.title, 120) : null;
+    const examDate = req.examDate
+      ? validDate(req.examDate, addDays(logDate, -365), addDays(logDate, MAX_EXAM_DAYS_AHEAD))
+      : null;
+    const row: ExamChangeRow = {
+      action: 'update',
+      exam_id: exam.id,
+      course_id: req.courseId ?? null,
+      kind: req.kind ?? null,
+      title,
+      exam_date: examDate,
+      ...(req.startTime !== undefined ? { start_time: req.startTime } : {}),
+      ...(req.weightPercent !== undefined ? { weight_percent: req.weightPercent } : {}),
+      ...(req.durationMinutes !== undefined ? { duration_minutes: req.durationMinutes } : {}),
+      ...(req.location !== undefined ? { location: req.location } : {}),
+      ...(req.format !== undefined ? { format: req.format } : {}),
+      ...(req.pointTable !== undefined ? { point_table: req.pointTable ? [...req.pointTable] : null } : {}),
+    };
+    const changedAnything =
+      row.course_id !== null ||
+      row.kind !== null ||
+      row.title !== null ||
+      row.exam_date !== null ||
+      'start_time' in row ||
+      'weight_percent' in row ||
+      'duration_minutes' in row ||
+      'location' in row ||
+      'format' in row ||
+      'point_table' in row;
+    if (!changedAnything) {
+      examChangeOutcomes[exi] = { status: 'skipped', taskId: exam.id, reason: 'Değişecek alan yok.' };
+      continue;
+    }
+    touchedExamIds.add(exam.id);
+    examChanges.push(row);
+    examById.set(exam.id, {
+      ...exam,
+      courseId: row.course_id ?? exam.courseId,
+      kind: row.kind ?? exam.kind,
+      title: row.title ?? exam.title,
+      examDate: row.exam_date ?? exam.examDate,
+    });
+    examChangeOutcomes[exi] = { status: 'applied', taskId: exam.id };
   }
 
   // --- Book entries they say are behind them now.
@@ -2637,7 +3007,12 @@ export function planCheckinEffects({
     backlog.push({ action: 'close', tasks: closedCount });
   }
 
-  const taskRemovals: TaskRemovalRow[] = [...removalIds].map(([task_id, reason]) => ({ task_id, reason }));
+  const taskRemovals: TaskRemovalRow[] = [...removalIds].map(([task_id, info]) => ({
+    task_id,
+    reason: info.reason,
+    keep_loop: info.keepLoop,
+    ...(info.suppressUntil ? { suppress_until: info.suppressUntil } : {}),
+  }));
 
   // --- Days the student cannot work.
   //
@@ -2823,15 +3198,20 @@ export function planCheckinEffects({
    * Cards, not rows: a learning task's two steps placed one by one could land
    * on different days, and the one sitting they stand for would be split.
    */
-  const moveCards = (leaders: Iterable<string>, days: readonly IsoDate[], reason?: string): void => {
+  const moveCards = (
+    leaders: Iterable<string>,
+    days: readonly IsoDate[],
+    reason?: string,
+    strategy: ClearanceStrategy = 'first_fit',
+  ): { overflowMinutes: number } => {
     const cards = [...new Set(leaders)]
       .slice(0, MAX_MOVES)
       .map((leader) => ({ leader, members: movingPart(leader) }))
       .filter((card) => card.members.length > 0);
-    if (cards.length === 0) return;
+    if (cards.length === 0) return { overflowMinutes: 0 };
     if (days.length === 0) {
       notes.push('Taşınacak boş gün kalmadı; bazı görevler yerinde kaldı.');
-      return;
+      return { overflowMinutes: 0 };
     }
 
     const moving = new Set(cards.flatMap((card) => card.members.map((member) => member.id)));
@@ -2861,7 +3241,7 @@ export function planCheckinEffects({
       };
     });
 
-    const spread = planDayClearance({ days: budgets, tasks: cleared });
+    const spread = planDayClearance({ days: budgets, tasks: cleared, strategy });
     for (const placement of spread.placements) {
       for (const member of movingPart(placement.taskId)) {
         recordMove(member.id, placement.date, reason ? { cause: 'requested', reason } : { cause: 'requested' });
@@ -2871,6 +3251,7 @@ export function planCheckinEffects({
       const title = taskById.get(leader)?.title;
       if (title) lateTitles.add(title);
     }
+    return { overflowMinutes: spread.overflowMinutes };
   };
 
   // A learning pair grouped in this report is one sitting, so one day: the
@@ -3090,7 +3471,12 @@ export function planCheckinEffects({
       const date = addDays(logDate, ahead);
       if (!offLimits(date)) after.push(date);
     }
-    moveCards(leaders, after, 'ders bekletme');
+    const spread = moveCards(leaders, after, 'ders bekletme', 'balanced');
+    if (spread.overflowMinutes > 0) {
+      notes.push(
+        `Ders bekletme sonrasında tüm işler kapasiteye sığmadı (${spread.overflowMinutes} dk taşma); en boş günlere dağıtıldı.`,
+      );
+    }
   }
   /** A set-aside course's work must not drift back into its stretch in the repair below. */
   const heldBack = (task: CandidateTask): boolean =>
@@ -3458,6 +3844,46 @@ export function planCheckinEffects({
     }),
   ];
 
+  // --- Standing rule `noNewTopicBeforeExam` (2.8): warn whenever a moved or
+  // newly added non-extra study task for an untouched topic lands on the day
+  // before an exam of its course.
+  if (noNewTopicBeforeExam) {
+    const activeExams = [...examById.values()].filter(
+      (exam) => !deletedExamIds.has(exam.id) && exam.kind !== 'lab',
+    );
+    const eveByCourseAndDate = new Map<string, CandidateExam>();
+    for (const exam of activeExams) {
+      const eve = addDays(exam.examDate, -1);
+      eveByCourseAndDate.set(`${exam.courseId}|${eve}`, exam);
+    }
+    const isUntouchedTopic = (topic: CandidateTopic): boolean => {
+      if (topic.isGeneral) return false;
+      const done = commandState?.loops[topic.id]?.done ?? topic.loopSteps;
+      return done.length === 0;
+    };
+    const warnedEve = new Set<string>();
+    const checkEve = (topicId: string, date: IsoDate, type: TaskType, isExtra: boolean | undefined): void => {
+      if (isExtra || type === 'spaced_review' || type === 'mock_exam') return;
+      const topic = topicById.get(topicId);
+      if (!topic || !isUntouchedTopic(topic)) return;
+      const exam = eveByCourseAndDate.get(`${topic.courseId}|${date}`);
+      if (!exam) return;
+      const key = `${exam.id}|${topic.id}`;
+      if (warnedEve.has(key)) return;
+      warnedEve.add(key);
+      notes.push(
+        `Sınav arifesi uyarısı (noNewTopicBeforeExam): "${topic.title}" henüz başlanmamış bir konu ve ${exam.title} sınavından bir gün öncesine (${date}) yerleştirildi.`,
+      );
+    };
+    for (const [taskId, toDate] of moveByTaskId) {
+      const task = taskById.get(taskId);
+      if (task) checkEve(task.topicId, toDate, task.type, task.isExtra);
+    }
+    for (const row of newTasks) {
+      checkEve(row.topic_id, row.due_date, row.type, row.is_extra);
+    }
+  }
+
   const attachmentFilings = fileAttachments({
     attachments,
     extraction,
@@ -3534,6 +3960,9 @@ export function planCheckinEffects({
     studyStepOutcomes,
     plannedWorkOutcomes,
     mixedSetOutcomes,
+    customWorkOutcomes,
+    taskEditOutcomes,
+    examChangeOutcomes,
     examLinks,
     attachmentFilings,
     reminders,

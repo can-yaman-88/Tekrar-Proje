@@ -45,7 +45,7 @@ export const TaskSourceSchema = z.enum([
 ]);
 export type TaskSource = z.infer<typeof TaskSourceSchema>;
 
-export const ExamKindSchema = z.enum(['quiz', 'midterm', 'final', 'lab', 'other']);
+export const ExamKindSchema = z.enum(['quiz', 'midterm', 'final', 'lab', 'lab_exam', 'other']);
 export type ExamKind = z.infer<typeof ExamKindSchema>;
 
 export const ProcessingStatusSchema = z.enum(['pending', 'processing', 'succeeded', 'failed']);

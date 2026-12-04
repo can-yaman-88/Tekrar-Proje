@@ -1147,6 +1147,7 @@ export type Database = {
       }
       courses: {
         Row: {
+          archived_at: string | null
           code: string | null
           color_hex: string | null
           created_at: string
@@ -1158,6 +1159,7 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          archived_at?: string | null
           code?: string | null
           color_hex?: string | null
           created_at?: string
@@ -1169,6 +1171,7 @@ export type Database = {
           user_id: string
         }
         Update: {
+          archived_at?: string | null
           code?: string | null
           color_hex?: string | null
           created_at?: string
@@ -1512,8 +1515,11 @@ export type Database = {
           previous_has_advanced_material: boolean
           previous_interval_days: number
           previous_last_reviewed_at: string | null
+          previous_loop_preserved_steps: string[] | null
+          previous_loop_skipped_steps: string[] | null
           previous_next_review_on: string | null
           previous_repetitions: number
+          previous_review_suppressed_until: string | null
           topic_id: string
           user_id: string
         }
@@ -1525,8 +1531,11 @@ export type Database = {
           previous_has_advanced_material: boolean
           previous_interval_days: number
           previous_last_reviewed_at?: string | null
+          previous_loop_preserved_steps?: string[] | null
+          previous_loop_skipped_steps?: string[] | null
           previous_next_review_on?: string | null
           previous_repetitions: number
+          previous_review_suppressed_until?: string | null
           topic_id: string
           user_id: string
         }
@@ -1538,8 +1547,11 @@ export type Database = {
           previous_has_advanced_material?: boolean
           previous_interval_days?: number
           previous_last_reviewed_at?: string | null
+          previous_loop_preserved_steps?: string[] | null
+          previous_loop_skipped_steps?: string[] | null
           previous_next_review_on?: string | null
           previous_repetitions?: number
+          previous_review_suppressed_until?: string | null
           topic_id?: string
           user_id?: string
         }
@@ -1727,11 +1739,15 @@ export type Database = {
         Row: {
           course_id: string
           created_at: string
+          duration_minutes: number | null
           exam_date: string
+          format: Json | null
           id: string
           kind: Database["public"]["Enums"]["exam_kind"]
+          location: string | null
           outcome: number | null
           outcome_note: string | null
+          point_table: Json | null
           reviewed_at: string | null
           start_time: string | null
           title: string
@@ -1742,11 +1758,15 @@ export type Database = {
         Insert: {
           course_id: string
           created_at?: string
+          duration_minutes?: number | null
           exam_date: string
+          format?: Json | null
           id?: string
           kind: Database["public"]["Enums"]["exam_kind"]
+          location?: string | null
           outcome?: number | null
           outcome_note?: string | null
+          point_table?: Json | null
           reviewed_at?: string | null
           start_time?: string | null
           title: string
@@ -1757,11 +1777,15 @@ export type Database = {
         Update: {
           course_id?: string
           created_at?: string
+          duration_minutes?: number | null
           exam_date?: string
+          format?: Json | null
           id?: string
           kind?: Database["public"]["Enums"]["exam_kind"]
+          location?: string | null
           outcome?: number | null
           outcome_note?: string | null
+          point_table?: Json | null
           reviewed_at?: string | null
           start_time?: string | null
           title?: string
@@ -4544,6 +4568,7 @@ export type Database = {
       }
       topics: {
         Row: {
+          chapter: string | null
           course_id: string
           created_at: string
           ease_factor: number
@@ -4551,10 +4576,15 @@ export type Database = {
           id: string
           in_study_cycle: boolean
           interval_days: number
+          is_general: boolean
           last_reviewed_at: string | null
+          loop_preserved_steps: string[]
+          loop_skipped_steps: string[]
           next_review_on: string | null
+          not_covered: boolean
           position: number
           repetitions: number
+          review_suppressed_until: string | null
           review_task_on: string | null
           title: string
           updated_at: string
@@ -4562,6 +4592,7 @@ export type Database = {
           week_number: number | null
         }
         Insert: {
+          chapter?: string | null
           course_id: string
           created_at?: string
           ease_factor?: number
@@ -4569,10 +4600,15 @@ export type Database = {
           id?: string
           in_study_cycle?: boolean
           interval_days?: number
+          is_general?: boolean
           last_reviewed_at?: string | null
+          loop_preserved_steps?: string[]
+          loop_skipped_steps?: string[]
           next_review_on?: string | null
+          not_covered?: boolean
           position?: number
           repetitions?: number
+          review_suppressed_until?: string | null
           review_task_on?: string | null
           title: string
           updated_at?: string
@@ -4580,6 +4616,7 @@ export type Database = {
           week_number?: number | null
         }
         Update: {
+          chapter?: string | null
           course_id?: string
           created_at?: string
           ease_factor?: number
@@ -4587,10 +4624,15 @@ export type Database = {
           id?: string
           in_study_cycle?: boolean
           interval_days?: number
+          is_general?: boolean
           last_reviewed_at?: string | null
+          loop_preserved_steps?: string[]
+          loop_skipped_steps?: string[]
           next_review_on?: string | null
+          not_covered?: boolean
           position?: number
           repetitions?: number
+          review_suppressed_until?: string | null
           review_task_on?: string | null
           title?: string
           updated_at?: string
@@ -4607,6 +4649,50 @@ export type Database = {
           },
           {
             foreignKeyName: "topics_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      undo_batches: {
+        Row: {
+          actor: string
+          after_summary: Json
+          before_state: Json
+          created_at: string
+          id: string
+          kind: string
+          label: string
+          reverted_at: string | null
+          user_id: string
+        }
+        Insert: {
+          actor?: string
+          after_summary?: Json
+          before_state?: Json
+          created_at?: string
+          id?: string
+          kind: string
+          label: string
+          reverted_at?: string | null
+          user_id: string
+        }
+        Update: {
+          actor?: string
+          after_summary?: Json
+          before_state?: Json
+          created_at?: string
+          id?: string
+          kind?: string
+          label?: string
+          reverted_at?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "undo_batches_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -4747,6 +4833,10 @@ export type Database = {
       }
     }
     Functions: {
+      _merge_topics_step: {
+        Args: { p_from_ids: string[]; p_into_id: string; p_user: string }
+        Returns: Json
+      }
       admin_error_digest: { Args: { p_days?: number }; Returns: Json }
       admin_error_group_reports: {
         Args: { p_fingerprint: string; p_limit?: number }
@@ -4831,6 +4921,15 @@ export type Database = {
           p_payload: Json
           p_upload_id: string
           p_user_id: string
+        }
+        Returns: Json
+      }
+      apply_topic_course_batch: {
+        Args: {
+          p_actor?: string
+          p_kind: string
+          p_label: string
+          p_ops?: Json
         }
         Returns: Json
       }
@@ -4987,6 +5086,7 @@ export type Database = {
         }
         Returns: string
       }
+      course_general_topic: { Args: { p_course_id: string }; Returns: string }
       create_due_review_tasks: {
         Args: {
           p_budget_minutes: number
@@ -5163,6 +5263,15 @@ export type Database = {
         Returns: undefined
       }
       mcp_token_secret_name: { Args: { p_server_id: string }; Returns: string }
+      merge_topics: {
+        Args: {
+          p_actor?: string
+          p_from_ids: string[]
+          p_into_id: string
+          p_label?: string
+        }
+        Returns: Json
+      }
       move_tasks: {
         Args: { p_due_date: string; p_task_ids: string[] }
         Returns: number
@@ -5287,6 +5396,7 @@ export type Database = {
       }
       retry_automation_job: { Args: { p_id: string }; Returns: undefined }
       revert_daily_checkin: { Args: { p_daily_log_id: string }; Returns: Json }
+      revert_undo_batch: { Args: { p_batch_id: string }; Returns: Json }
       revert_weekly_plan_run: { Args: { p_run_id: string }; Returns: Json }
       revoke_automation_worker: { Args: { p_id: string }; Returns: undefined }
       revoke_focus_timer_link: {
@@ -5482,7 +5592,7 @@ export type Database = {
     }
     Enums: {
       attachment_kind: "file" | "link"
-      exam_kind: "quiz" | "midterm" | "final" | "lab" | "other"
+      exam_kind: "quiz" | "midterm" | "final" | "lab" | "other" | "lab_exam"
       processing_status: "pending" | "processing" | "succeeded" | "failed"
       task_source:
         | "manual"
@@ -5635,7 +5745,7 @@ export const Constants = {
   public: {
     Enums: {
       attachment_kind: ["file", "link"],
-      exam_kind: ["quiz", "midterm", "final", "lab", "other"],
+      exam_kind: ["quiz", "midterm", "final", "lab", "other", "lab_exam"],
       processing_status: ["pending", "processing", "succeeded", "failed"],
       task_source: [
         "manual",

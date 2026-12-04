@@ -143,6 +143,7 @@ async function loadReaderContext(user: TypedClient, today: IsoDate, courses: Rea
       .from('topics')
       .select('id, course_id, title, week_number, position')
       .in('course_id', courseIds)
+      .eq('is_general', false)
       .order('week_number', { ascending: true, nullsFirst: false })
       .order('position', { ascending: true })
       .limit(600),
@@ -157,12 +158,12 @@ async function loadReaderContext(user: TypedClient, today: IsoDate, courses: Rea
       .from('tasks')
       .select('title, due_date, topic:topics!tasks_topic_fk!inner(course_id)')
       .in('topic.course_id', courseIds)
-      .in('source', ['homework', 'ai_attachment'])
+      .or('source.in.(homework,ai_attachment),and(source.eq.manual,is_extra.eq.true)')
       .in('status', ['pending', 'in_progress'])
       .is('parent_task_id', null)
       .gte('due_date', addDays(today, -7))
       .order('due_date', { ascending: true })
-      .limit(40),
+      .limit(80),
   ]);
   if (topics.error) throw new HttpError('internal', 'Database error during load topics.', { cause: topics.error });
   if (exams.error) throw new HttpError('internal', 'Database error during load exams.', { cause: exams.error });

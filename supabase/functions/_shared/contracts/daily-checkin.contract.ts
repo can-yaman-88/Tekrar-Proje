@@ -1,5 +1,24 @@
 import { z } from 'zod';
 
+/** Structured exam format stored on `exams.format` (1.2). */
+export const ExamFormatSchema = z.object({
+  openBook: z.boolean().optional(),
+  allowedMaterials: z.string().max(400).nullable().optional(),
+  calculator: z.boolean().optional(),
+});
+export type ExamFormat = z.infer<typeof ExamFormatSchema>;
+
+/** Single entry in `exams.point_table` (1.2). */
+export const ExamPointTableEntrySchema = z.object({
+  label: z.string().min(1).max(40),
+  points: z.number().positive().max(1000),
+  topic: z.string().max(120).nullable().optional(),
+});
+export type ExamPointTableEntry = z.infer<typeof ExamPointTableEntrySchema>;
+
+export const CustomWorkKindSchema = z.enum(['homework', 'lab_report', 'reading', 'project', 'other']);
+export type CustomWorkKind = z.infer<typeof CustomWorkKindSchema>;
+
 // ---------------------------------------------------------------------------
 // Client ⇄ Edge Function
 // ---------------------------------------------------------------------------

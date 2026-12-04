@@ -96,3 +96,25 @@ Deno.test('gidecek gün yoksa hiçbir şey taşınmaz', () => {
   const plan = planDayClearance({ days: [], tasks: [task('a', '2026-10-04')] });
   assertEquals(plan, { placements: [], overflowMinutes: 0, lateTaskIds: [] });
 });
+
+Deno.test('balanced strateji (R10): 12 tekrar görevi hiçbir günün kapasitesini aşmadan dengeli yayılır', () => {
+  const days = [
+    day('2026-12-03', 60, 0),
+    day('2026-12-04', 60, 0),
+    day('2026-12-05', 45, 0),
+    day('2026-12-06', 45, 0),
+  ];
+  const tasks = Array.from({ length: 12 }, (_, i) => task(`rev-${i + 1}`, '2026-12-01', 15));
+  const plan = planDayClearance({ days, tasks, strategy: 'balanced' });
+
+  assertEquals(plan.placements.length, 12);
+  assertEquals(plan.overflowMinutes, 0);
+  const perDay = new Map<string, number>();
+  for (const p of plan.placements) perDay.set(p.date, (perDay.get(p.date) ?? 0) + 15);
+  for (const d of days) {
+    const used = perDay.get(d.date) ?? 0;
+    assertEquals(used <= d.capacityMinutes, true, `${d.date}: ${used} > ${d.capacityMinutes}`);
+  }
+  // Spread across all 4 days (never piled onto a single day).
+  assertEquals(perDay.size, 4);
+});

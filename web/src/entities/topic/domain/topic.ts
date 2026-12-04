@@ -20,6 +20,10 @@ export interface Topic {
    * plan work, no reviews, not counted in progress.
    */
   inStudyCycle: boolean;
+  /** Optional chapter / unit label (2.10). */
+  chapter?: string | null;
+  /** True when the topic was skipped in class ("İşlenmedi"); planners generate no work for it. */
+  notCovered?: boolean;
   /** Rollups over this topic's tasks. */
   openTasks: number;
   failedTasks: number;

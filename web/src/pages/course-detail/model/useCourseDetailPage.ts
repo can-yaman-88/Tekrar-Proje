@@ -1,5 +1,5 @@
 import { teachingWeekOf } from '@domain/term';
-import { courseAccent, useCourse, useCourseTerms, useDeleteCourse } from '@entities/course';
+import { courseAccent, useCourse, useCourseTerms, useDeleteCourse, useSetCourseArchived } from '@entities/course';
 import { EXAM_KIND_LABEL, useCourseExams } from '@entities/exam';
 import { entriesBetween, summarizeByTopic, totalMinutes, useCourseStudyTime } from '@entities/study-time';
 import { isWeak, MASTERY_LABEL, masteryOf, type Topic, type TopicRowModel, useCourseTopics, useSetAdvancedMaterial } from '@entities/topic';
@@ -31,6 +31,7 @@ function toRowModel(topic: Topic, today: string, currentWeek: number | null, stu
       statsLabel: topic.openTasks > 0 ? `${topic.openTasks} açık görev` : null,
       hasAdvancedMaterial: topic.hasAdvancedMaterial,
       inStudyCycle: false,
+      notCovered: topic.notCovered ?? false,
     };
   }
   const stats: string[] = [];
@@ -58,6 +59,7 @@ function toRowModel(topic: Topic, today: string, currentWeek: number | null, stu
     statsLabel: stats.join(' · ') || null,
     hasAdvancedMaterial: topic.hasAdvancedMaterial,
     inStudyCycle: true,
+    notCovered: topic.notCovered ?? false,
   };
 }
 
@@ -75,6 +77,7 @@ export function useCourseDetailPage(courseId: string) {
   const studyCycle = useTopicStudyCycle();
   const examEditor = useExamEditor(courseId);
   const deleteCourse = useDeleteCourse();
+  const setArchived = useSetCourseArchived();
   const [isEditing, setIsEditing] = useState(false);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [showExamForm, setShowExamForm] = useState(false);
@@ -101,6 +104,7 @@ export function useCourseDetailPage(courseId: string) {
     return {
       title: course.name,
       code: course.code,
+      isArchived: Boolean(course.archivedAt),
       accent: courseAccent(course),
       weekLabel: currentWeek === null ? 'Dönem haftası girilmedi' : `Dönemin ${currentWeek}. haftası`,
       stats: [
@@ -214,6 +218,20 @@ export function useCourseDetailPage(courseId: string) {
         onError: (error) => showToast(describeError(error).message, 'danger'),
       });
     },
+    onToggleArchive: () => {
+      const course = courseQuery.data;
+      if (!course) return;
+      const next = !course.archivedAt;
+      setArchived.mutate(
+        { courseId, archived: next, courseName: course.name },
+        {
+          onSuccess: () =>
+            showToast(next ? `${course.name} arşivlendi; plan ve sınav listelerinden çıktı.` : `${course.name} arşivden çıkarıldı.`, 'success'),
+          onError: (error) => showToast(describeError(error).message, 'danger'),
+        },
+      );
+    },
+    isArchiving: setArchived.isPending,
     isDeleting: deleteCourse.isPending,
   };
 }

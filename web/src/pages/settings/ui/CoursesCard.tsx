@@ -1,10 +1,10 @@
-import { useDeleteCourse, type CourseWithStats } from '@entities/course';
+import { useDeleteCourse, useSetCourseArchived, type CourseWithStats } from '@entities/course';
 import { formatRelativeDay } from '@shared/lib/date';
 import { confirmAction } from '@shared/lib/confirm';
 import { describeError } from '@shared/lib/errors';
 import { showToast } from '@shared/lib/toast';
 import { Badge, Button, Card, CardHeader, EmptyState, Skeleton } from '@shared/ui';
-import { BookOpen, Trash2 } from 'lucide-react';
+import { Archive, ArchiveRestore, BookOpen, Trash2 } from 'lucide-react';
 import type { IsoDate } from '@contracts/enums.contract';
 import { coursePath } from '@shared/config';
 import { Link } from 'react-router';
@@ -18,6 +18,7 @@ export interface CoursesCardProps {
 /** Every course: topics in cycle, next exam, delete. Term start is shared (see TermWeekCard). */
 export function CoursesCard({ courses, isLoading, today }: CoursesCardProps) {
   const remove = useDeleteCourse();
+  const setArchived = useSetCourseArchived();
 
   return (
     <Card>
@@ -50,6 +51,26 @@ export function CoursesCard({ courses, isLoading, today }: CoursesCardProps) {
                   </p>
                 </div>
                 {course.code ? <Badge tone="neutral">{course.code}</Badge> : null}
+                {course.archivedAt ? <Badge tone="warning">Arşivli</Badge> : null}
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  icon={course.archivedAt ? ArchiveRestore : Archive}
+                  loading={setArchived.isPending && setArchived.variables?.courseId === course.id}
+                  disabled={setArchived.isPending}
+                  onClick={() =>
+                    setArchived.mutate(
+                      { courseId: course.id, archived: !course.archivedAt, courseName: course.name },
+                      {
+                        onSuccess: () =>
+                          showToast(course.archivedAt ? `${course.name} geri getirildi.` : `${course.name} arşivlendi.`, 'success'),
+                        onError: (error) => showToast(describeError(error).message, 'danger'),
+                      },
+                    )
+                  }
+                >
+                  {course.archivedAt ? 'Geri getir' : 'Arşivle'}
+                </Button>
                 <Button
                   variant="ghost"
                   size="sm"

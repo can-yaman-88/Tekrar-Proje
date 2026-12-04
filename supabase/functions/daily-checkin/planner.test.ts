@@ -448,7 +448,7 @@ Deno.test('silme isteği görevleri kaldırma listesine koyar', () => {
     }),
   });
 
-  assertEquals(plan.taskRemovals, [{ task_id: 't-truss', reason: 'ilk hafta işlenmedi' }]);
+  assertEquals(plan.taskRemovals, [{ task_id: 't-truss', reason: 'ilk hafta işlenmedi', keep_loop: true }]);
   assertEquals(plan.newTasks.length, 0);
 });
 
@@ -2856,4 +2856,135 @@ Deno.test('studyStepNoPrereqs (includePrerequisites=false) önkoşul eklemeden y
   });
   assertEquals(plan.newTasks.map((t) => t.type), ['quiz']);
   assertEquals(plan.studyStepOutcomes?.[0]?.status, 'applied');
+});
+
+Deno.test('taskRemovals keepLoop varsayılanı true, false geçilebilir ve suppressUntil aktarılır (2.6)', () => {
+  const plan = planCheckinEffects({
+    logDate: TODAY,
+    tasks,
+    topics,
+    extraction: extraction({
+      taskRemovals: [
+        { taskId: 't-truss', reason: 'atla' },
+        { taskId: 't-carnot', reason: 'sıfırla' },
+      ],
+    }),
+    removalOptions: {
+      't-truss': { keepLoop: true, suppressUntil: '2026-10-15' },
+      't-carnot': { keepLoop: false },
+    },
+  });
+  assertEquals(plan.taskRemovals, [
+    { task_id: 't-truss', reason: 'atla', keep_loop: true, suppress_until: '2026-10-15' },
+    { task_id: 't-carnot', reason: 'sıfırla', keep_loop: false },
+  ]);
+});
+
+Deno.test('courseHolds (R10): 12 tekrar görevini kapasiteyi aşmadan dengeli dağıtır', () => {
+  const twelveReviews = Array.from({ length: 12 }, (_, i) =>
+    task(`rev-${i + 1}`, 'top-truss', {
+      type: 'spaced_review',
+      title: `Tekrar ${i + 1}`,
+      dueDate: TODAY,
+      estimatedMinutes: 15,
+      source: 'spaced_repetition',
+    }),
+  );
+  const plan = planCheckinEffects({
+    logDate: TODAY,
+    tasks: twelveReviews,
+    topics,
+    courses: [{ id: 'c-statics', name: 'Statics' }],
+    capacityByWeekday: { 1: 60, 2: 60, 3: 60, 4: 60, 5: 60, 6: 60, 7: 60 },
+    extraction: extraction({
+      courseHolds: [{ mode: 'pause', courseIds: ['c-statics'], fromDaysAhead: 0, untilDaysAhead: 1 }],
+    }),
+  });
+
+  assertEquals(plan.taskMoves.length, 12);
+  const minutesByDay = new Map<string, number>();
+  for (const move of plan.taskMoves) {
+    assertEquals(move.due_date > '2026-10-06', true, `hold bitişi 2026-10-06 sonrası olmalı: ${move.due_date}`);
+    minutesByDay.set(move.due_date, (minutesByDay.get(move.due_date) ?? 0) + 15);
+  }
+  for (const [day, mins] of minutesByDay.entries()) {
+    assertEquals(mins <= 60, true, `${day} günü kapasiteyi aştı: ${mins} dk`);
+  }
+  assertEquals(minutesByDay.size >= 3, true, 'tek güne yığılmamalı');
+});
+
+Deno.test('noNewTopicBeforeExam (2.8): sınav arifesine yeni konu taşınınca uyarı döner', () => {
+  const examDate = '2026-10-08'; // eve = 2026-10-07 (dueInDays = 2)
+  const freshTask = task('t-fresh', 'top-truss', { type: 'concept_note', dueDate: TODAY, status: 'pending' });
+  const plan = planCheckinEffects({
+    logDate: TODAY,
+    tasks: [freshTask],
+    topics: [{ ...topics[0]!, loopSteps: [] }],
+    exams: [{ id: 'ex-stat', courseId: 'c-statics', title: 'Statics Midterm', examDate }],
+    noNewTopicBeforeExam: true,
+    extraction: extraction({
+      taskReschedules: [{ taskId: 't-fresh', dueInDays: 2 }],
+    }),
+  });
+  assertEquals(plan.taskMoves.some((m) => m.task_id === 't-fresh' && m.due_date === '2026-10-07'), true);
+  assertEquals(plan.notes.some((n) => n.includes('noNewTopicBeforeExam') || n.includes('sınavından bir gün önce')), true);
+});
+
+Deno.test('taskEdits & customWork (2.9, R11): konu bağlantısını genel konuya çekme ve döngüsüz özel görev', () => {
+  const generalTopic: CandidateTopic = {
+    id: 'top-statics-gen',
+    courseId: 'c-statics',
+    title: 'Genel',
+    courseName: 'Statics',
+    weekNumber: null,
+    position: 0,
+    srs: { easeFactor: 2.5, intervalDays: 0, repetitions: 0 },
+    nextReviewOn: null,
+    lastReviewedOn: null,
+    loopSteps: [],
+    isGeneral: true,
+  };
+  const hw = task('t-hw2', 'top-truss', { title: 'HW 2', source: 'homework', type: 'problem_set', estimatedMinutes: 45 });
+  const plan = planCheckinEffects({
+    logDate: TODAY,
+    tasks: [hw],
+    topics: [...topics, generalTopic],
+    courses: [{ id: 'c-statics', name: 'Statics' }],
+    extraction: extraction({}),
+    extraTaskEdits: [
+      { taskId: 't-hw2', title: 'HW 2 (Güncel)', estimateMinutes: 60, note: 'Bölüm 3', topicId: 'top-statics-gen' },
+    ],
+    customWork: [
+      {
+        courseId: 'c-statics',
+        topicId: 'top-statics-gen',
+        title: 'Lab Raporu 1',
+        kind: 'lab_report',
+        dueInDays: 1,
+        dueDate: '2026-10-08',
+        estimateMinutes: 50,
+        steps: ['Verileri düzenle', 'Grafik çiz'],
+        urgent: true,
+      },
+    ],
+  });
+
+  assertEquals(plan.taskEditOutcomes?.[0]?.status, 'applied');
+  assertEquals(plan.taskEdits[0]?.fields.topic_id, 'top-statics-gen');
+  assertEquals(plan.taskEdits[0]?.fields.title, 'HW 2 (Güncel)');
+  assertEquals(plan.taskEdits[0]?.fields.estimated_minutes, 60);
+  assertEquals(plan.taskNotes.some((n) => n.task_id === 't-hw2' && n.body === 'Bölüm 3'), true);
+
+  assertEquals(plan.customWorkOutcomes?.[0]?.status, 'applied');
+  const created = plan.newTasks.find((t) => t.title === 'Lab Raporu 1');
+  assertEquals(created?.topic_id, 'top-statics-gen');
+  assertEquals(created?.is_extra, true);
+  assertEquals(created?.is_priority, true);
+  // Two or more steps make a card with its steps under it, like homework with parts:
+  // the card has no estimate of its own, the steps share the 50 minutes.
+  assertEquals(created?.estimated_minutes, null);
+  const stepRows = plan.newTasks.filter((t) => t.parent_task_id === created?.id);
+  assertEquals(stepRows.map((t) => t.title), ['Verileri düzenle', 'Grafik çiz']);
+  assertEquals(stepRows.reduce((sum, t) => sum + (t.estimated_minutes ?? 0), 0), 50);
+  assertEquals(stepRows.every((t) => t.is_extra === true), true);
 });

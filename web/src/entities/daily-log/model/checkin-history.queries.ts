@@ -4,8 +4,25 @@ import { checkinHistoryRepository } from '../data/checkin-history.repository';
 export const checkinHistoryKeys = {
   all: ['checkin-history'] as const,
   list: () => [...checkinHistoryKeys.all, 'list'] as const,
+  batches: () => [...checkinHistoryKeys.all, 'undo-batches'] as const,
   changes: (dailyLogId: string) => [...checkinHistoryKeys.all, 'changes', dailyLogId] as const,
 };
+
+export function useUndoBatches() {
+  return useQuery({
+    queryKey: checkinHistoryKeys.batches(),
+    queryFn: () => checkinHistoryRepository.listUndoBatches(),
+  });
+}
+
+export function useRevertUndoBatch() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    networkMode: 'always' as const,
+    mutationFn: (batchId: string) => checkinHistoryRepository.revertUndoBatch(batchId),
+    onSettled: () => queryClient.invalidateQueries(),
+  });
+}
 
 export function useCheckinHistory() {
   return useQuery({

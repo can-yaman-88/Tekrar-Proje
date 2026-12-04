@@ -174,8 +174,9 @@ export function cleanNoteTags(tags: readonly string[]): string[] {
 const listNotes = tool({
   name: 'list_notes',
   description:
-    'List the student\'s notes (Not merkezi) with their handles (N…), newest change first: the archive too, which get_state ' +
-    'and search leave out. Narrow by kind, topic, course, tag or words in the title. Read one with read_note.',
+    'List the student\'s notes (Not merkezi) with their handles (N…), newest change first (or newest daily_date first, ' +
+    'including future dates, when kind is "daily"): the archive too, which get_state and search leave out. Narrow by kind, ' +
+    'topic, course, tag or words in the title. Read one with read_note.',
   input: z.object({
     archived: z.boolean().default(false).describe('true: only archived notes. false: only notes in use.'),
     kind: z.enum(['general', 'lecture', 'concept', 'feynman', 'daily', 'canvas']).optional(),
@@ -190,7 +191,7 @@ const listNotes = tool({
   plan: () => basePlan(null, 'Notlar listelendi'),
   async run(scope, args) {
     const { user, handles: known } = scope.ctx;
-    let query = user.from('notes').select('id, title, kind, tags, topic_id, course_id, archived_at, updated_at').is('mas_project_id', null);
+    let query = user.from('notes').select('id, title, kind, tags, topic_id, course_id, archived_at, updated_at, daily_date').is('mas_project_id', null);
     query = args.archived ? query.not('archived_at', 'is', null) : query.is('archived_at', null);
     if (args.kind) query = query.eq('kind', args.kind);
     if (args.topic) {
@@ -206,15 +207,36 @@ const listNotes = tool({
     if (args.tag) query = query.contains('tags', cleanNoteTags([args.tag]));
     const words = searchWords(args.query ?? '');
     if (words) query = query.ilike('title', `%${words}%`);
+    if (args.kind === 'daily') {
+      query = query.order('daily_date', { ascending: false, nullsFirst: false });
+    }
     const { data, error } = await query.order('updated_at', { ascending: false }).limit(args.limit);
     if (error) throw dbError('list notes', error);
-    if (data.length === 0) return { text: args.archived ? 'Bu ölçütlere uyan arşivlenmiş not yok.' : 'Bu ölçütlere uyan not yok.' };
+    if (data.length === 0) {
+      return {
+        text: args.archived ? 'Bu ölçütlere uyan arşivlenmiş not yok.' : 'Bu ölçütlere uyan not yok.',
+        structured: { notes: [] },
+      };
+    }
     const lines = data.map((row) => {
       const place = row.topic_id ? ` · ${known.of('K', row.topic_id)}` : row.course_id ? ` · ${known.of('D', row.course_id)}` : '';
       const tags = row.tags.length > 0 ? ` · #${row.tags.join(' #')}` : '';
-      return `- [${known.of('N', row.id)}] ${oneLine(row.title, 120)} · ${row.kind}${place}${tags} · ${row.updated_at.slice(0, 10)}`;
+      const dateCol = row.daily_date ?? row.updated_at.slice(0, 10);
+      return `- [${known.of('N', row.id)}] ${oneLine(row.title, 120)} · ${row.kind}${place}${tags} · ${dateCol}`;
     });
-    return { text: [`${data.length} not:`, ...lines].join('\n') };
+    return {
+      text: [`${data.length} not:`, ...lines].join('\n'),
+      structured: {
+        notes: data.map((row) => ({
+          handle: known.of('N', row.id),
+          title: row.title,
+          kind: row.kind,
+          dailyDate: row.daily_date,
+          updatedAt: row.updated_at,
+          tags: row.tags,
+        })),
+      },
+    };
   },
 });
 

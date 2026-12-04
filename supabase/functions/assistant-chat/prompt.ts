@@ -416,6 +416,7 @@ function rankTopics(input: TurnPromptInput): { topic: CandidateTopic; tier: numb
     return 5;
   };
   return context.topics
+    .filter((topic) => !topic.isGeneral)
     .map((topic) => ({ topic, tier: tier(topic) }))
     .sort((a, b) => a.tier - b.tier || bySyllabus(a.topic, b.topic));
 }
@@ -434,7 +435,7 @@ export function buildTurnPrompt(input: TurnPromptInput): BuiltTurnPrompt {
   // K2… in syllabus order and T1, T2… in calendar order; a thread that
   // already named a row keeps its handle.
   for (const course of context.courses) handles.of('D', course.id);
-  for (const topic of [...context.topics].sort(bySyllabus)) handles.of('K', topic.id);
+  for (const topic of [...context.topics].filter((t) => !t.isGeneral).sort(bySyllabus)) handles.of('K', topic.id);
   for (const task of context.tasks) handles.of('T', task.id);
   for (const exam of context.exams) handles.of('S', exam.id);
   for (const mistake of context.openMistakes) handles.of('H', mistake.id);
@@ -489,12 +490,26 @@ export function buildTurnPrompt(input: TurnPromptInput): BuiltTurnPrompt {
   const exams = [...context.exams]
     .sort((a, b) => a.examDate.localeCompare(b.examDate))
     .map((exam) => {
-      const covered = (state.examTopics[exam.id] ?? []).filter((id) => topicById.has(id));
+      const covered = (state.examTopics[exam.id] ?? []).filter((id) => {
+        const t = topicById.get(id);
+        return t !== undefined && !t.isGeneral;
+      });
+      const details: string[] = [];
+      if (exam.startTime) details.push(exam.startTime.slice(0, 5));
+      if (exam.location) details.push(exam.location);
+      if (exam.durationMinutes != null) details.push(`${exam.durationMinutes} dk`);
+      if (exam.format?.openBook) details.push('açık kitap');
+      if (exam.format?.allowedMaterials) details.push(exam.format.allowedMaterials);
+      if (exam.pointTable && exam.pointTable.length > 0) {
+        const total = exam.pointTable.reduce((sum, entry) => sum + entry.points, 0);
+        details.push(`${total} puan`);
+      }
       return line(
         handles.of('S', exam.id),
         `${handles.of('D', exam.courseId)} ${courseLabel(exam.courseId)}`,
         exam.title,
         dayRef(exam.examDate, today),
+        details.length > 0 ? details.join(' · ') : null,
         exam.examDate < today
           ? 'geçti'
           : covered.length === 0
@@ -663,7 +678,7 @@ export function buildTurnPrompt(input: TurnPromptInput): BuiltTurnPrompt {
         'COURSES (handle | course | teaching days | term week):',
         ...(courses.length ? courses : ['(none)']),
         '',
-        'EXAMS (handle | course | title | day | covers):',
+        'EXAMS (handle | course | title | day | details | covers):',
         ...(exams.length ? exams : ['(none)']),
         '',
         'DAYS (day | budget dk | planned dk | free dk):',
@@ -720,6 +735,8 @@ export function buildTurnPrompt(input: TurnPromptInput): BuiltTurnPrompt {
       `${handles.of('D', topic.courseId)} ${topic.courseName}`,
       topic.title,
       topic.weekNumber === null ? null : `hafta ${topic.weekNumber}`,
+      topic.chapter ? topic.chapter : null,
+      topic.notCovered ? 'işlenmedi' : null,
       loop ? TAUGHT_LABEL[loop.taught] : null,
       loop ? loopCell(loop, topic.nextReviewOn ?? null, today) : null,
       topic.srs.easeFactor < 2.3 ? `kolaylık ${topic.srs.easeFactor.toFixed(2)}` : null,
@@ -828,7 +845,7 @@ function taskLines(input: TurnPromptInput, topicById: ReadonlyMap<string, Candid
     ].filter((mark): mark is string => mark !== null);
     return line(
       handles.of('T', task.id),
-      topic ? `${topic.courseName} › ${topic.title}` : 'unknown topic',
+      topic ? (topic.isGeneral ? topic.courseName : `${topic.courseName} › ${topic.title}`) : 'unknown topic',
       task.type,
       task.title,
       dayRef(task.dueDate, snapshot.today),

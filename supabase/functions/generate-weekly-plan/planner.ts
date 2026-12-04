@@ -63,6 +63,8 @@ export interface PlanTopic {
   hasTeacherMaterial: boolean;
   /** A review task is already waiting: a second one is never planned beside it. */
   hasOpenReview: boolean;
+  /** Spaced reviews are suppressed before this date (2.6). */
+  reviewSuppressedUntil?: IsoDate | null;
 }
 
 export interface PlanExam {
@@ -174,8 +176,8 @@ const MAX_TOPICS_PER_WEEK = 10;
 /** Concept page, quiz, Feynman page, and the optional harder set. */
 const MAX_STEPS_PER_TOPIC = 4;
 
-/** Labs and quizzes are the student's own business; the planner ignores them. */
-const PLANNED_EXAM_KINDS: ReadonlySet<ExamKind> = new Set<ExamKind>(['midterm', 'final', 'other']);
+/** Weekly labs and quizzes are the student's own business; major exams and lab exams steer the plan. */
+const PLANNED_EXAM_KINDS: ReadonlySet<ExamKind> = new Set<ExamKind>(['midterm', 'final', 'lab_exam', 'other']);
 
 interface TopicPlan {
   topic: PlanTopic;
@@ -277,11 +279,17 @@ function planTopic(
 
   // "Tekrarları öne al" reaches a week further; "ertele" plans none; a topic
   // the student singled out gets its review whenever its loop is done.
+  // A review suppressed via taskRemovals.suppressUntil (2.6) is never generated before that date.
   const reviewHorizon = d.reviews === 'prioritize' ? addDays(weekEnd, 7) : weekEnd;
+  const reviewSuppressed =
+    topic.reviewSuppressedUntil !== null &&
+    topic.reviewSuppressedUntil !== undefined &&
+    topic.reviewSuppressedUntil > weekEnd;
   const scheduled = topic.nextReviewOn !== null && topic.nextReviewOn <= weekEnd;
   const reviewDue =
-    (d.reviews !== 'postpone' && topic.nextReviewOn !== null && topic.nextReviewOn <= reviewHorizon) ||
-    ((pinned || focusedExam !== null) && finishedFirstCycle(topic));
+    !reviewSuppressed &&
+    ((d.reviews !== 'postpone' && topic.nextReviewOn !== null && topic.nextReviewOn <= reviewHorizon) ||
+      ((pinned || focusedExam !== null) && finishedFirstCycle(topic)));
   const overdueReview = topic.nextReviewOn !== null && topic.nextReviewOn < weekStart;
   const { steps, isReview } = stepsFor(topic, reviewDue, d.skipSteps);
   if (steps.length === 0) return null;
@@ -684,14 +692,21 @@ export function planWeek({
       termStart !== null &&
       plan.topic.weekNumber === teachingWeekOf(termStart, weekStart);
     const firstClassDay = taughtOn.length > 0 ? days.indexOf(taughtOn[0] as IsoDate) : 0;
-    const reviewDay = (due: IsoDate): number => {
+    const reviewDay = (due: IsoDate, hardFloor: boolean): number => {
       const index = days.findIndex((day) => day >= due);
-      if (index >= 0 || !plan.pulledReview) return index;
+      if (index >= 0 || hardFloor || !plan.pulledReview) return index;
       return plan.pinned || plan.focusedExam ? 0 : Math.max(0, days.length - 3);
     };
+    const suppressedUntil = plan.topic.reviewSuppressedUntil ?? null;
+    const reviewFloor =
+      suppressedUntil !== null && (plan.topic.nextReviewOn === null || suppressedUntil > plan.topic.nextReviewOn)
+        ? { date: suppressedUntil, hard: true }
+        : plan.topic.nextReviewOn !== null && plan.topic.nextReviewOn > weekStart
+          ? { date: plan.topic.nextReviewOn, hard: false }
+          : null;
     const notBefore =
-      plan.isReview && plan.topic.nextReviewOn !== null && plan.topic.nextReviewOn > weekStart
-        ? reviewDay(plan.topic.nextReviewOn)
+      plan.isReview && reviewFloor !== null
+        ? reviewDay(reviewFloor.date, reviewFloor.hard)
         : taughtThisWeek
           ? firstClassDay
           : 0;

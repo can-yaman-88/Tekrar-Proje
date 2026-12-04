@@ -32,6 +32,16 @@ export interface CheckinTaskChange {
 
 export const isRevertable = (record: CheckinRecord): boolean => record.revertedAt === null;
 
+/** One topic/course batch recorded in `undo_batches` (2.10), reversible via `revert_undo_batch`. */
+export interface UndoBatchRecord {
+  id: string;
+  kind: string;
+  actor: string;
+  label: string;
+  createdAt: string;
+  revertedAt: string | null;
+}
+
 /** A file the student attached to a check-in, after upload. */
 export interface CheckinAttachment {
   id: string;

@@ -4,7 +4,7 @@ import { OutsideAiButton } from '@entities/outside-ai';
 import { assistantAskPath, examPath, filesPath, paths, topicPath } from '@shared/config';
 import { cn } from '@shared/lib/cn';
 import { Badge, Button, buttonStyles, Card, CardBody, CardHeader, EmptyState, ErrorState, IconButton, Page, Skeleton } from '@shared/ui';
-import { ArrowLeft, CalendarClock, Clock, FolderOpen, ListChecks, PencilLine, Plus, Sparkles, Trash2, TriangleAlert, X } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowLeft, CalendarClock, Clock, FolderOpen, ListChecks, PencilLine, Plus, Sparkles, Trash2, TriangleAlert, X } from 'lucide-react';
 import { Link, useParams } from 'react-router';
 import { useCourseDetailPage } from '../model/useCourseDetailPage';
 
@@ -44,6 +44,7 @@ export function CourseDetailPage() {
         <span className="inline-flex flex-wrap items-center gap-2">
           <span className="inline-block size-2.5 rounded-full" style={{ backgroundColor: view.accent }} aria-hidden />
           {view.code ? <span className="font-medium text-fg">{view.code}</span> : null}
+          {view.isArchived ? <Badge tone="neutral">Arşivli</Badge> : null}
           <span>{view.weekLabel}</span>
         </span>
       }
@@ -236,6 +237,25 @@ export function CourseDetailPage() {
               </CardBody>
             </Card>
           ) : null}
+
+          <Card>
+            <CardBody className="flex items-center justify-between gap-3 pt-5">
+              <p className="text-xs text-fg-muted">
+                {view.isArchived
+                  ? 'Bu ders arşivde: verileri durur ama planlayıcıya ve aktif listelere girmez.'
+                  : 'Arşivlenen dersin verileri silinmez, yalnızca haftalık plandan ve aktif listelerden çıkar.'}
+              </p>
+              <Button
+                size="sm"
+                variant="secondary"
+                icon={view.isArchived ? ArchiveRestore : Archive}
+                loading={vm.isArchiving}
+                onClick={vm.onToggleArchive}
+              >
+                {view.isArchived ? 'Geri getir' : 'Arşivle'}
+              </Button>
+            </CardBody>
+          </Card>
 
           <Card className="border-danger/25">
             <CardBody className="flex items-center justify-between gap-3 pt-5">

@@ -27,8 +27,11 @@ import {
   type CandidateTask,
   type CandidateTopic,
   type CheckinPlan,
+  type CustomWorkRequest,
+  type ExtraTaskEditRequest,
   type MixedSetRequest,
   planCheckinEffects,
+  type RichExamChangeRequest,
 } from '../../daily-checkin/planner.ts';
 import { type CheckinContext, CheckinRepository } from '../../daily-checkin/repository.ts';
 import { toCandidateTask } from '../snapshot.ts';
@@ -41,6 +44,8 @@ export type DailyLogActor = 'student' | 'claude_chat' | 'claude_scheduled' | 'te
 
 const TASK_COLUMNS =
   'id, topic_id, title, type, status, due_date, target_count, completed_count, estimated_minutes, instructions, source, parent_task_id, origin_exam_id, is_priority, pinned, is_extra, score_passed';
+const TOPIC_COLUMNS =
+  'id, course_id, title, week_number, position, ease_factor, interval_days, repetitions, next_review_on, last_reviewed_at, is_general, chapter, not_covered, course:courses!topics_course_fk(name)';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** daily_logs.raw_text: a "/" command, as the history screen lists it. */
 const COMMAND_PREFIX = '/asistan: ';
@@ -78,6 +83,14 @@ export interface PlannerAsk {
   stepMoves: NonNullable<CheckinProposal['stepMoves']>;
   /** Pin toggles requested on tasks (2.3). */
   pins: NonNullable<CheckinProposal['pins']>;
+  /** Per-task removal options for 2.6 (`keepLoop`, `suppressUntil`). */
+  removalOptions: Record<string, { keepLoop?: boolean; suppressUntil?: IsoDate | null }>;
+  /** Field edits & topic re-binding (2.9). */
+  extraTaskEdits: ExtraTaskEditRequest[];
+  /** Non-loop custom work items (2.9). */
+  customWork: CustomWorkRequest[];
+  /** Rich exam calendar mutations (1.2). */
+  extraExamChanges: RichExamChangeRequest[];
   /** Study-step indices whose caller explicitly asked for includePrerequisites=false (2.2). */
   studyStepNoPrereqs: Set<number>;
   /** Per-addWork routing for K7 ItemResult attribution. */
@@ -104,12 +117,27 @@ export function plannerAskFor(
     examPlans,
     stepMoves = [],
     pins = [],
+    taskRemovals,
+    taskEdits: extraTaskEdits = [],
+    customWork = [],
+    examChanges: extraExamChanges = [],
+    examScopes = [],
     outcomes,
     taskNotes,
     logTimeItems: _logTimeItems,
     extraction: rawExtraction,
     ...operations
   } = changes;
+
+  const removalOptions: Record<string, { keepLoop?: boolean; suppressUntil?: IsoDate | null }> = {};
+  for (const rem of taskRemovals) {
+    if (rem.keepLoop !== undefined || rem.suppressUntil !== undefined) {
+      removalOptions[rem.taskId] = {
+        ...(rem.keepLoop !== undefined ? { keepLoop: rem.keepLoop } : {}),
+        ...(rem.suppressUntil !== undefined ? { suppressUntil: rem.suppressUntil } : {}),
+      };
+    }
+  }
 
   if (rawExtraction) {
     return {
@@ -118,6 +146,10 @@ export function plannerAskFor(
       addOnlySprintExamIds: [],
       stepMoves,
       pins,
+      removalOptions,
+      extraTaskEdits,
+      customWork,
+      extraExamChanges,
       studyStepNoPrereqs: new Set(),
       addWorkRoutes: [],
     };
@@ -187,9 +219,11 @@ export function plannerAskFor(
     extraction: {
       ...emptyExtraction(summary),
       ...operations,
+      taskRemovals: taskRemovals.map(({ taskId, reason }) => ({ taskId, reason })),
       studySteps,
       plannedWork,
       examPlans: examPlans.map(({ examId }) => ({ examId })),
+      ...(examScopes.length > 0 ? { examScopes } : {}),
       ...(outcomes && outcomes.length > 0 ? { taskOutcomes: outcomes } : {}),
       ...(taskNotes && taskNotes.length > 0 ? { taskNotes: taskNotes.map((n) => ({ taskId: n.taskId, body: n.body })) } : {}),
     },
@@ -197,6 +231,10 @@ export function plannerAskFor(
     addOnlySprintExamIds: examPlans.filter((plan) => plan.keepExisting).map((plan) => plan.examId),
     stepMoves,
     pins,
+    removalOptions,
+    extraTaskEdits,
+    customWork,
+    extraExamChanges,
     studyStepNoPrereqs,
     addWorkRoutes,
   };
@@ -378,10 +416,39 @@ async function planFor(
   // A topic named for new work stays in the list even when it is out of the study loop.
   const keepTopicIds = [
     ...changes.addWork.flatMap((work) => work.topicIds),
+    ...(changes.taskEdits?.flatMap((edit) => (edit.topicId ? [edit.topicId] : [])) ?? []),
+    ...(changes.customWork?.map((work) => work.topicId) ?? []),
+    ...(changes.examScopes?.flatMap((scope) => scope.topicIds) ?? []),
     ...(changes.extraction?.studySteps.map((step) => step.topicId) ?? []),
     ...(changes.extraction?.plannedWork.flatMap((work) => (work.topicId ? [work.topicId] : [])) ?? []),
   ].filter((id) => UUID.test(id));
   const context = await repo.loadContext(reportDate, label, { keepTopicIds });
+  // Dry-run synthetic general topic placeholder (`__general__:<courseId>`) so dry_run writes nothing to DB.
+  const virtualGeneralIds = [
+    ...(changes.taskEdits?.flatMap((edit) => (edit.topicId?.startsWith('__general__:') ? [edit.topicId] : [])) ?? []),
+    ...(changes.customWork?.flatMap((work) => (work.topicId.startsWith('__general__:') ? [work.topicId] : [])) ?? []),
+  ];
+  for (const virtualId of new Set(virtualGeneralIds)) {
+    if (context.topics.some((t) => t.id === virtualId)) continue;
+    const courseId = virtualId.slice('__general__:'.length);
+    const course = context.courses.find((c) => c.id === courseId);
+    if (!course) continue;
+    context.topics.push({
+      id: virtualId,
+      courseId,
+      title: 'Genel',
+      courseName: course.name,
+      weekNumber: null,
+      position: 0,
+      srs: { easeFactor: 2.5, intervalDays: 0, repetitions: 0 },
+      nextReviewOn: null,
+      lastReviewedOn: null,
+      loopSteps: [],
+      isGeneral: true,
+      chapter: null,
+      notCovered: false,
+    });
+  }
   const ask = plannerAskFor(changes, label, context.topics);
   const mergedOutcomes = outcomes.length > 0 ? [...ask.extraction.taskOutcomes, ...outcomes] : ask.extraction.taskOutcomes;
   const extraction = { ...ask.extraction, taskOutcomes: mergedOutcomes };
@@ -393,13 +460,75 @@ async function planFor(
     const { data, error } = await deps.user.from('tasks').select(TASK_COLUMNS).in('id', named);
     if (error) throw dbError('load named tasks', error);
     for (const row of data) if (!listed.has(row.id)) context.tasks.push(toCandidateTask(row));
+    const missingTopicIds = [...new Set(data.map((row) => row.topic_id))].filter(
+      (id) => !context.topics.some((topic) => topic.id === id),
+    );
+    if (missingTopicIds.length > 0) {
+      const { data: extraTopics, error: topicErr } = await deps.user.from('topics').select(TOPIC_COLUMNS).in('id', missingTopicIds);
+      if (topicErr) throw dbError('load named task topics', topicErr);
+      for (const row of extraTopics) {
+        if (context.topics.some((topic) => topic.id === row.id)) continue;
+        context.topics.push({
+          id: row.id,
+          courseId: row.course_id,
+          title: row.title,
+          courseName: row.course.name,
+          weekNumber: row.week_number,
+          position: row.position,
+          srs: { easeFactor: Number(row.ease_factor), intervalDays: row.interval_days, repetitions: row.repetitions },
+          nextReviewOn: row.next_review_on,
+          lastReviewedOn: row.last_reviewed_at?.slice(0, 10) ?? null,
+          loopSteps: [],
+          isGeneral: row.is_general,
+          chapter: row.chapter,
+          notCovered: row.not_covered,
+        });
+      }
+    }
+  }
+
+  // Ensure any exam referenced by update/delete/scope (even >30 days old) is present in context.exams.
+  const listedExamIds = new Set(context.exams.map((exam) => exam.id));
+  const extraExamIds = [
+    ...new Set([
+      ...(changes.examChanges?.flatMap((e) => (e.action !== 'insert' && e.examId && UUID.test(e.examId) ? [e.examId] : [])) ?? []),
+      ...(changes.examScopes?.flatMap((s) => (UUID.test(s.examId) ? [s.examId] : [])) ?? []),
+    ]),
+  ].filter((id) => !listedExamIds.has(id));
+  if (extraExamIds.length > 0) {
+    const { data: extraExams, error: examErr } = await deps.user
+      .from('exams')
+      .select('id, course_id, kind, title, exam_date, start_time, weight_percent, duration_minutes, location')
+      .in('id', extraExamIds);
+    if (examErr) throw dbError('load named exams', examErr);
+    for (const row of extraExams) {
+      if (listedExamIds.has(row.id)) continue;
+      context.exams.push({
+        id: row.id,
+        courseId: row.course_id,
+        title: row.title,
+        examDate: row.exam_date,
+        kind: row.kind,
+        startTime: row.start_time,
+        weightPercent: row.weight_percent === null ? null : Number(row.weight_percent),
+        durationMinutes: row.duration_minutes,
+        location: row.location,
+      });
+    }
   }
 
   const knownExams = new Set(context.exams.map((exam) => exam.id));
   const planExamIds = [...new Set(extraction.examPlans.map((request) => request.examId))].filter((id) => knownExams.has(id));
   // Work asked for by name is held to the loop and to each day's budget: the
   // whole state, as a "/" command reads it.
-  const needsState = extraction.studySteps.length > 0 || ask.mixedSetRequests.length > 0;
+  const needsState =
+    extraction.studySteps.length > 0 ||
+    ask.mixedSetRequests.length > 0 ||
+    ask.customWork.length > 0 ||
+    ask.extraTaskEdits.some((edit) => edit.topicId !== undefined) ||
+    extraction.taskReschedules.length > 0 ||
+    ask.stepMoves.length > 0 ||
+    extraction.plannedWork.length > 0;
   const [capacity, cram, commandState] = await Promise.all([
     repo.loadCapacity(reportDate),
     repo.loadCramContexts(planExamIds, reportDate),
@@ -422,6 +551,11 @@ async function planFor(
     addOnlySprintExamIds: ask.addOnlySprintExamIds,
     stepMoves: ask.stepMoves,
     pins: ask.pins,
+    removalOptions: ask.removalOptions,
+    extraTaskEdits: ask.extraTaskEdits,
+    customWork: ask.customWork,
+    extraExamChanges: ask.extraExamChanges,
+    noNewTopicBeforeExam: capacity.noNewTopicBeforeExam,
     studyStepNoPrereqs: ask.studyStepNoPrereqs,
   });
   const lines = describePlan({ plan, logDate: reportDate, ...context, tasks });

@@ -56,6 +56,32 @@ export const isLoopFinished = (completed: Iterable<StudyStep>): boolean => {
   return FINISHING_STEPS.every((step) => done.has(step));
 };
 
+const VALID_STEPS: ReadonlySet<string> = new Set<StudyStep>([
+  'concept_note',
+  'feynman',
+  'quiz',
+  'advanced_problems',
+]);
+
+/**
+ * Combines loop steps completed on non-extra tasks with steps preserved or
+ * intentionally skipped via `taskRemovals(keepLoop: true)` (2.6).
+ */
+export function effectiveLoopSteps(
+  completed: Iterable<StudyStep>,
+  preserved?: readonly string[] | null,
+  skipped?: readonly string[] | null,
+): Set<StudyStep> {
+  const out = new Set<StudyStep>(completed);
+  for (const step of preserved ?? []) {
+    if (VALID_STEPS.has(step)) out.add(step as StudyStep);
+  }
+  for (const step of skipped ?? []) {
+    if (VALID_STEPS.has(step)) out.add(step as StudyStep);
+  }
+  return out;
+}
+
 /**
  * The day the loop was first finished: the later of the days each finishing
  * step was first done. Later reviews never move it — they are not the loop.

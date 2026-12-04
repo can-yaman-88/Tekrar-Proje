@@ -23,7 +23,7 @@ import { describeError } from '@shared/lib/errors';
 import { useDeferredValue, useMemo, useState } from 'react';
 import { useSearchParams } from 'react-router';
 import { applyConditions, type Condition, parseConditions } from './conditions';
-import { dailyStrip, filterHub, hubFacets, type HubFilter, type HubSort, type HubView, isHubSort, isHubView, sortHub } from './hub';
+import { dailyStrip, filterHub, futureDailyNotes, hubFacets, type HubFilter, type HubSort, type HubView, isHubSort, isHubView, sortHub } from './hub';
 
 /** What the board's columns are made of. */
 export type BoardGroup = 'status' | 'kind' | 'course';
@@ -80,12 +80,21 @@ export function useNotesHub() {
   const filter: HubFilter = { view, tag, course, query: deferredQuery };
   // "Changed within N days" is read against when the notes came.
   const now = notes.dataUpdatedAt;
-  const shown = useMemo(
-    () => applyConditions(sortHub(filterHub(all, { view, tag, course, query: deferredQuery }, orphans), sort, backlinks), conditions, { backlinks, now }),
-    [all, backlinks, conditions, course, deferredQuery, now, orphans, sort, tag, view],
-  );
+  const shown = useMemo(() => {
+    const filteredList = filterHub(all, { view, tag, course, query: deferredQuery }, orphans);
+    const sorted =
+      view === 'daily' && sort === 'updated'
+        ? [...filteredList].sort((a, b) => (b.dailyDate ?? '').localeCompare(a.dailyDate ?? '') || b.updatedAt.localeCompare(a.updatedAt))
+        : sortHub(filteredList, sort, backlinks);
+    return applyConditions(sorted, conditions, { backlinks, now });
+  }, [all, backlinks, conditions, course, deferredQuery, now, orphans, sort, tag, view]);
   const day = studyDay();
   const strip = useMemo(() => dailyStrip(all, day), [all, day]);
+  const futureStrip = useMemo(() => futureDailyNotes(all, day), [all, day]);
+  const todayNoteId = useMemo(
+    () => all.find((note) => note.archivedAt === null && note.kind === 'daily' && note.dailyDate === day)?.id ?? null,
+    [all, day],
+  );
 
   const set = (changes: Record<string, string | null>, keepView = false) => {
     const next = new URLSearchParams(params);
@@ -149,6 +158,8 @@ export function useNotesHub() {
     facets,
     backlinks,
     strip,
+    futureStrip,
+    todayNoteId,
     filter,
     sort,
     filtered: view !== 'all' || tag !== null || course !== null || deferredQuery.trim() !== '' || conditions.length > 0,

@@ -55,7 +55,24 @@ WRITING (refused with WRITE_DISABLED when the student turned writing off for you
   (preview card the student applies) and "apply" (only when the student asked for exactly these changes; undoable via
   press_card_button undo). Every item in an array gets an ItemResult (applied / skipped / rejected with reason);
   addWork defaults includePrerequisites to false in MCP and allows adding extra tasks (is_extra) to finished-loop
-  topics. Use pins to pin/unpin tasks so automatic planners leave them untouched.
+  topics. Use pins to pin/unpin tasks so automatic planners leave them untouched. taskRemovals defaults keepLoop to
+  true (preserves topic loop progress; set keepLoop=false to reset) and accepts suppressUntil (YYYY-MM-DD) to prevent
+  review regeneration before that date. courseHolds spreads held tasks evenly across post-hold capacity. taskEdits
+  changes title/estimateMinutes/note or re-links a task to another topic (or "none" for the course general topic,
+  recalculating old/new topic loop status). customWork adds non-loop work (homework, lab_report, reading, project,
+  other) that deducts from daily capacity and deduplicates with the school radar.
+- Exams: use manage_exams (mode dry_run / propose / apply) to create, update or delete exams with date, startTime,
+  durationMinutes, location, format (openBook, allowedMaterials, calculator), pointTable and optional topic scope.
+  When an exam moves earlier, prep tasks on/after the new date appear in warnings; set shiftPrepWork=true to move
+  unpinned prep tasks before the exam. Duplicate (course, date, title) returns DUPLICATE_EXAM. Deleting an exam only
+  unlinks its tasks (never deletes them) and is undoable via press_card_button undo.
+- Topics & courses: use manage_topics (create, update, merge, markNotCovered, delete) and manage_courses (archive,
+  restore), both with mode dry_run / propose / apply and atomic undo via press_card_button undo. Archived courses
+  leave get_state and planners without losing history; markNotCovered keeps skipped syllabus topics out of planners.
+- Daily notes: use daily_note (date or daysAhead, action get | create | replace | append | set_section, checkPlan=true
+  by default) for past, today or future daily notes. It preserves the student's daily template, writes via Sürümler
+  history, and checks [T…] links against live task dates/statuses (moved / done / removed). list_notes(kind:"daily")
+  includes future dates.
 - Recording progress and scores: use record_task_results when you know the task handles (T…) and outcomes/scores
   (fast, deterministic, zero LLM cost, supports mode dry_run / propose / apply, optional logTime with double-count
   protection, and undo reverts time logs too). Never pass a group parent card — pass its child step (TASK_IS_GROUP).
@@ -64,7 +81,8 @@ WRITING (refused with WRITE_DISABLED when the student turned writing off for you
 - update_mistake_book only for concrete mistakes the student states or confirms, in their words.
 - change_tasks moves a whole card; stepMoves moves one step of it and leaves the rest.
 - update_standing_rules only for rules meant for every week. noNewTopicBeforeExam keeps a course's new topics
-  off the day before its exam in weekly and daily plans; change_tasks is not bound by it.
+  off the day before its exam in weekly/daily plans and emits a warning in change_tasks and manage_exams when
+  an untouched topic lands on an exam's eve.
 
 KEEPING THINGS TIDY. list_cards and manage_cards suspend, bring back or delete flashcards; list_notes (the
 archive too), update_note and manage_notes edit, archive or delete notes. A note's old text stays under

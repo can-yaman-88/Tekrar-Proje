@@ -25,9 +25,22 @@ export class CourseRepository extends BaseRepository {
   async getById(courseId: string): Promise<CourseRef> {
     const row = await this.execute(
       'courses.getById',
-      this.db.from('courses').select('id, name, code, color_hex').eq('id', courseId).single(),
+      this.db.from('courses').select('id, name, code, color_hex, archived_at').eq('id', courseId).single(),
     );
     return toCourseRef(row);
+  }
+
+  /** Archives or restores a course through undo_batches so the change stays reversible in Geçmiş. */
+  async setArchived(courseId: string, archived: boolean, courseName?: string): Promise<void> {
+    await this.execute(
+      'courses.setArchived',
+      this.db.rpc('apply_topic_course_batch', {
+        p_kind: 'manage_courses',
+        p_label: courseName ? `"${courseName}" ${archived ? 'arşivlendi' : 'arşivden çıkarıldı'}` : archived ? 'Ders arşivlendi' : 'Ders geri getirildi',
+        p_actor: 'student',
+        p_ops: archived ? { archive: [courseId] } : { restore: [courseId] },
+      }),
+    );
   }
 
   /** Every course's term start — a course without one borrows the semester's. */
@@ -50,10 +63,10 @@ export class CourseRepository extends BaseRepository {
     const [courses, topics, exams] = await Promise.all([
       this.execute(
         'courses.list',
-        this.db.from('courses').select('id, name, code, color_hex').order('name', { ascending: true }),
+        this.db.from('courses').select('id, name, code, color_hex, archived_at').order('name', { ascending: true }),
       ),
-      // Only what is studied counts: "Dersin tanıtımı" is not a topic to get through.
-      this.execute('courses.topicIds', this.db.from('topics').select('id, course_id').eq('in_study_cycle', true)),
+      // Only what is studied counts: "Dersin tanıtımı" and hidden "Genel" are not syllabus topics.
+      this.execute('courses.topicIds', this.db.from('topics').select('id, course_id').eq('in_study_cycle', true).eq('is_general', false)),
       this.execute(
         'courses.nextExams',
         this.db

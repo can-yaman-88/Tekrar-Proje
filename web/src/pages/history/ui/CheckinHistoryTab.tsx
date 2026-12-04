@@ -2,7 +2,7 @@ import { confirmAction } from '@shared/lib/confirm';
 import { cn } from '@shared/lib/cn';
 import { Badge, Button, Card, Dialog, EmptyState, ErrorState, Skeleton } from '@shared/ui';
 import { ChevronDown, ChevronUp, FileText, Trash2, Undo2 } from 'lucide-react';
-import { useCheckinHistoryTab, type CheckinCardModel } from '../model/useCheckinHistoryTab';
+import { useCheckinHistoryTab, type CheckinCardModel, type UndoBatchCardModel } from '../model/useCheckinHistoryTab';
 
 function DeleteDialog({
   card,
@@ -75,13 +75,23 @@ export function CheckinHistoryTab() {
       </div>
     );
   }
-  if (vm.cards.length === 0) {
+  if (vm.cards.length === 0 && vm.batches.length === 0) {
     return (
       <Card>
         <EmptyState icon={FileText} title="Henüz değerlendirme yok" message="İlk günlük değerlendirmeni yazdığında burada görünecek." />
       </Card>
     );
   }
+
+  const confirmRevertBatch = async (batch: UndoBatchCardModel) => {
+    const confirmed = await confirmAction({
+      title: 'Konu / ders değişikliği geri alınsın mı?',
+      message: `"${batch.label}" işlemi geri alınacak; taşınan veya silinen konular, görevler ve ders arşivi eski haline dönecek.`,
+      confirmLabel: 'Geri al',
+      tone: 'danger',
+    });
+    if (confirmed) vm.onRevertBatch(batch.id);
+  };
 
   const confirmRevert = async (card: CheckinCardModel) => {
     const confirmed = await confirmAction({
@@ -178,6 +188,39 @@ export function CheckinHistoryTab() {
         })}
       </ul>
       <DeleteDialog card={vm.deleting} isDeleting={vm.isDeleting} onCancel={vm.onCancelDelete} onDelete={vm.onDelete} />
+
+      {vm.batches.length > 0 ? (
+        <section className="space-y-3 pt-4">
+          <h3 className="text-xs font-semibold tracking-wide text-fg-subtle uppercase">Konu ve ders değişiklikleri</h3>
+          <ul className="space-y-2.5">
+            {vm.batches.map((batch) => (
+              <li key={batch.id}>
+                <Card className={cn('flex flex-wrap items-center justify-between gap-3 px-5 py-3.5', batch.isReverted && 'opacity-70')}>
+                  <div className="min-w-0 flex-1 space-y-0.5">
+                    <div className="flex flex-wrap items-center gap-2">
+                      <Badge tone="neutral">{batch.kindLabel}</Badge>
+                      <span className="text-xs text-fg-subtle">{batch.createdLabel}</span>
+                      {batch.isReverted ? <Badge>geri alındı</Badge> : null}
+                    </div>
+                    <p className="text-sm font-medium text-fg">{batch.label}</p>
+                  </div>
+                  {batch.canRevert ? (
+                    <Button
+                      size="sm"
+                      variant="secondary"
+                      icon={Undo2}
+                      loading={vm.revertingBatchId === batch.id}
+                      onClick={() => void confirmRevertBatch(batch)}
+                    >
+                      Geri al
+                    </Button>
+                  ) : null}
+                </Card>
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
     </div>
   );
 }

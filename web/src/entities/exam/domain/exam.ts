@@ -20,14 +20,15 @@ export interface NewExam {
   examDate: IsoDate;
 }
 
-/** Labs are never planned, so they are not offered when adding an exam by hand. */
-export const SELECTABLE_EXAM_KINDS = ['midterm', 'final', 'quiz', 'other'] as const;
+/** Labs are never planned, so they are not offered when adding an exam by hand; lab exams are. */
+export const SELECTABLE_EXAM_KINDS = ['midterm', 'final', 'quiz', 'lab_exam', 'other'] as const;
 
 export const EXAM_KIND_LABEL: Record<ExamKind, string> = {
   midterm: 'Vize',
   final: 'Final',
   quiz: 'Quiz',
   lab: 'Lab',
+  lab_exam: 'Lab sınavı',
   other: 'Diğer',
 };
 

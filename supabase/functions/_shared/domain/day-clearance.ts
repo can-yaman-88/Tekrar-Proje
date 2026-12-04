@@ -48,12 +48,17 @@ const DEFAULT_TASK_MINUTES = 30;
 const minutesOf = (task: ClearedTask): number =>
   task.estimatedMinutes > 0 ? task.estimatedMinutes : DEFAULT_TASK_MINUTES;
 
+export type ClearanceStrategy = 'first_fit' | 'balanced';
+
 export function planDayClearance({
   days,
   tasks,
+  strategy = 'first_fit',
 }: {
   days: readonly DayBudget[];
   tasks: readonly ClearedTask[];
+  /** `balanced` (courseHolds, R10) spreads tasks across the emptiest fitting days instead of filling day 1 first. */
+  strategy?: ClearanceStrategy;
 }): ClearancePlan {
   if (days.length === 0) return { placements: [], overflowMinutes: 0, lateTaskIds: [] };
 
@@ -72,27 +77,46 @@ export function planDayClearance({
   };
 
   /** The day with the most room left; ties go to the earliest, as always. */
-  const emptiestDay = (): IsoDate =>
-    days.reduce((best, day) => ((free.get(day.date) ?? 0) > (free.get(best.date) ?? 0) ? day : best), days[0]!).date;
+  const emptiestFrom = (pool: readonly DayBudget[]): DayBudget | undefined => {
+    if (pool.length === 0) return undefined;
+    return pool.reduce(
+      (best, day) => ((free.get(day.date) ?? 0) > (free.get(best.date) ?? 0) ? day : best),
+      pool[0]!,
+    );
+  };
+
+  const emptiestDay = (): IsoDate => emptiestFrom(days)!.date;
+
+  const pickFitting = (pool: readonly DayBudget[], minutes: number): DayBudget | undefined => {
+    const fitting = pool.filter((day) => (free.get(day.date) ?? 0) >= minutes);
+    if (fitting.length === 0) return undefined;
+    return strategy === 'balanced' ? emptiestFrom(fitting) : fitting[0];
+  };
 
   // Deadlines first, earliest deadline first: they have the fewest days to
   // choose from, so they choose before anything else takes the room.
+  // Under `balanced`, larger tasks place before smaller ones within the same
+  // deadline tier so they spread evenly without exceeding any day's capacity.
   // Pinned tasks are left untouched on their own day.
   const ordered = tasks
     .filter((task) => !task.pinned)
     .sort(
-    (a, b) =>
-      Number(b.hasDeadline) - Number(a.hasDeadline) ||
-      a.dueDate.localeCompare(b.dueDate) ||
-      a.id.localeCompare(b.id),
-  );
+      (a, b) =>
+        Number(b.hasDeadline) - Number(a.hasDeadline) ||
+        (strategy === 'balanced' ? minutesOf(b) - minutesOf(a) : 0) ||
+        a.dueDate.localeCompare(b.dueDate) ||
+        a.id.localeCompare(b.id),
+    );
 
   for (const task of ordered) {
     const minutes = minutesOf(task);
     const beforeDeadline = task.hasDeadline
-      ? days.find((day) => day.date < task.dueDate && (free.get(day.date) ?? 0) >= minutes)
+      ? pickFitting(
+          days.filter((day) => day.date < task.dueDate),
+          minutes,
+        )
       : undefined;
-    const anyRoom = beforeDeadline ?? days.find((day) => (free.get(day.date) ?? 0) >= minutes);
+    const anyRoom = beforeDeadline ?? pickFitting(days, minutes);
     const date = anyRoom?.date ?? emptiestDay();
 
     if (task.hasDeadline && date > task.dueDate) lateTaskIds.push(task.id);

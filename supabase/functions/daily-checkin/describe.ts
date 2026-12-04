@@ -33,6 +33,7 @@ const FIELD_LABEL: Record<string, (value: unknown) => string> = {
   starts_on: (value) => `başlangıç ${dayName(String(value))}`,
   day_allocations: () => 'gün payları',
   pinned: (value) => (value ? 'sabitlendi' : 'sabitleme kaldırıldı'),
+  topic_id: () => 'konu bağlantısı',
 };
 
 export function describePlan({
@@ -269,10 +270,12 @@ export function describePlan({
   for (const change of plan.examChanges) {
     const title = change.title ?? (change.exam_id ? examTitle.get(change.exam_id) : null) ?? 'Sınav';
     if (change.action === 'insert') {
+      if (change.exam_id) examTitle.set(change.exam_id, title);
       add('calendar', `Sınav eklendi: ${title} — ${change.exam_date ? dayName(change.exam_date) : 'tarihsiz'}.`);
     } else if (change.action === 'delete') {
       add('calendar', `Sınav silindi: ${title}.`);
     } else {
+      if (change.exam_id && change.title) examTitle.set(change.exam_id, change.title);
       add('calendar', `${title} güncellendi${change.exam_date ? `: ${dayName(change.exam_date)}` : ''}.`);
     }
   }

@@ -8,6 +8,7 @@
 // them: what it remembers, the standing plan rules, what the question points
 // at, and the files dropped into the chat.
 import { type ContextRef, type QuizArtifact, QuizArtifactSchema } from '../_shared/contracts/assistant.contract.ts';
+import { ExamFormatSchema, ExamPointTableEntrySchema } from '../_shared/contracts/daily-checkin.contract.ts';
 import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
 import { HttpError } from '../_shared/errors.ts';
 import type { TypedClient } from '../_shared/supabase.ts';
@@ -24,7 +25,7 @@ const MAX_NOTE_INDEX = 150;
 const TASK_COLUMNS =
   'id, topic_id, title, type, status, due_date, target_count, completed_count, estimated_minutes, instructions, source, parent_task_id, origin_exam_id, is_priority, pinned, is_extra, score_passed';
 const TOPIC_COLUMNS =
-  'id, course_id, title, week_number, position, ease_factor, interval_days, repetitions, next_review_on, last_reviewed_at, course:courses!topics_course_fk(name)';
+  'id, course_id, title, week_number, position, ease_factor, interval_days, repetitions, next_review_on, last_reviewed_at, is_general, chapter, not_covered, course:courses!topics_course_fk(name)';
 
 export interface MemoryRow {
   id: string;
@@ -234,7 +235,7 @@ export class SnapshotRepository {
         context.topics,
         context.exams.map((exam) => exam.id),
       ),
-      this.user.from('courses').select('id, code'),
+      this.user.from('courses').select('id, code').is('archived_at', null),
       this.user
         .from('assistant_memories')
         .select('id, kind, body')
@@ -348,7 +349,7 @@ export class SnapshotRepository {
     const [exams, mistakes, attachments, files, questions, cards, notes, quizzes, quizNotes] = await Promise.all([
       this.user
         .from('exams')
-        .select('id, course_id, title, exam_date')
+        .select('id, course_id, title, exam_date, kind, start_time, weight_percent, duration_minutes, location, format, point_table')
         .in('id', missingExams.length > 0 ? missingExams : none),
       this.user
         .from('topic_mistakes')
@@ -458,7 +459,26 @@ export class SnapshotRepository {
     );
 
     for (const exam of exams.data) {
-      context.exams.push({ id: exam.id, courseId: exam.course_id, title: exam.title, examDate: exam.exam_date });
+      const parsedFormat = exam.format ? ExamFormatSchema.safeParse(exam.format) : null;
+      const parsedTable = Array.isArray(exam.point_table)
+        ? exam.point_table
+            .map((entry) => ExamPointTableEntrySchema.safeParse(entry))
+            .filter((res) => res.success)
+            .map((res) => res.data)
+        : null;
+      context.exams.push({
+        id: exam.id,
+        courseId: exam.course_id,
+        title: exam.title,
+        examDate: exam.exam_date,
+        kind: exam.kind,
+        startTime: exam.start_time,
+        weightPercent: exam.weight_percent === null ? null : Number(exam.weight_percent),
+        durationMinutes: exam.duration_minutes,
+        location: exam.location,
+        format: parsedFormat?.success ? parsedFormat.data : null,
+        pointTable: parsedTable && parsedTable.length > 0 ? parsedTable : null,
+      });
     }
     for (const mistake of mistakes.data) {
       if (mistake.resolved_at === null) {
@@ -638,6 +658,9 @@ export class SnapshotRepository {
         nextReviewOn: row.next_review_on,
         lastReviewedOn: row.last_reviewed_at?.slice(0, 10) ?? null,
         loopSteps: [],
+        isGeneral: row.is_general,
+        chapter: row.chapter,
+        notCovered: row.not_covered,
       };
       snapshot.context.topics.push(topic);
       added.push(topic);

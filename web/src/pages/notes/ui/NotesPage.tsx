@@ -1,3 +1,4 @@
+import type { IsoDate } from '@contracts/enums.contract';
 import { NOTE_KIND_ICON, NOTE_LAYOUT_LABEL, type NoteKind, type NoteLayout, TagChip } from '@entities/note';
 import { NewNoteDialog, NoteList, NoteMoveDialog, RenameNoteDialog } from '@features/file-library';
 import { useLibraryPlaces } from '@entities/attachment';
@@ -134,12 +135,13 @@ function Facets({ vm }: { vm: NotesHubModel }) {
   );
 }
 
-/** The last seven study days: a day with its note opens it, a day without writes it. */
+/** The last seven study days plus future daily notes and a date picker for any day. */
 function DailyStrip({ vm }: { vm: NotesHubModel }) {
   // On a narrow screen the strip scrolls; it opens on today, at its end.
   const toEnd = (list: HTMLOListElement | null) => {
     if (list) list.scrollLeft = list.scrollWidth;
   };
+  const cells = [...vm.strip, ...vm.futureStrip];
   return (
     <Card className="mb-6 flex flex-wrap items-center gap-3 px-4 py-3">
       <div className="mr-1 flex items-center gap-2">
@@ -147,12 +149,17 @@ function DailyStrip({ vm }: { vm: NotesHubModel }) {
         <span className="text-sm font-medium text-fg">Günlük notlar</span>
       </div>
       <ol ref={toEnd} className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto">
-        {vm.strip.map((cell) => {
+        {cells.map((cell) => {
           const isToday = cell.date === vm.studyDay;
+          const isFuture = cell.date > vm.studyDay;
           const label = formatDayShort(cell.date);
           const look = cn(
             'flex min-w-14 flex-col items-center rounded-lg border px-2 py-1 text-xs transition-colors',
-            cell.noteId ? 'border-success/40 bg-success-muted text-fg hover:border-success' : 'border-dashed border-border text-fg-subtle hover:border-border-strong hover:text-fg',
+            cell.noteId
+              ? isFuture
+                ? 'border-primary/40 bg-primary-muted/60 text-fg hover:border-primary'
+                : 'border-success/40 bg-success-muted text-fg hover:border-success'
+              : 'border-dashed border-border text-fg-subtle hover:border-border-strong hover:text-fg',
             isToday && 'ring-2 ring-primary/40',
           );
           return (
@@ -160,7 +167,7 @@ function DailyStrip({ vm }: { vm: NotesHubModel }) {
               {cell.noteId ? (
                 <Link to={notePath(cell.noteId)} className={look} title={`${label} notunu aç`}>
                   <span>{label}</span>
-                  <span className="text-[10px] text-success">●</span>
+                  <span className={cn('text-[10px]', isFuture ? 'text-primary' : 'text-success')}>●</span>
                 </Link>
               ) : (
                 <button type="button" className={look} onClick={() => void vm.actions.openDaily(cell.date)} title={`${label} için not yaz`} disabled={vm.actions.openingDaily}>
@@ -172,6 +179,24 @@ function DailyStrip({ vm }: { vm: NotesHubModel }) {
           );
         })}
       </ol>
+      <label className="inline-flex items-center gap-1.5 text-xs text-fg-muted">
+        <span className="sr-only">Günlük not tarihi seç</span>
+        <input
+          type="date"
+          aria-label="Herhangi bir tarih için günlük not aç"
+          defaultValue=""
+          disabled={vm.actions.openingDaily}
+          onChange={(event) => {
+            const value = event.target.value;
+            if (/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+              void vm.actions.openDaily(value as IsoDate);
+              event.target.value = '';
+            }
+          }}
+          className="h-8 rounded-lg border border-border bg-surface px-2 text-xs text-fg shadow-soft hover:border-border-strong"
+          title="Herhangi bir geçmiş veya gelecek tarih için günlük not aç"
+        />
+      </label>
       <Button size="sm" variant="ghost" onClick={() => vm.setView('daily')}>
         Hepsi
       </Button>
@@ -245,9 +270,17 @@ export function NotesPage() {
               Grafik
             </Button>
           </Link>
-          <Button variant="secondary" icon={CalendarPlus} loading={vm.actions.openingDaily} onClick={() => void vm.actions.openDaily()}>
-            Bugünün notu
-          </Button>
+          {vm.todayNoteId ? (
+            <Link to={notePath(vm.todayNoteId)}>
+              <Button variant="secondary" icon={CalendarPlus}>
+                Bugünün notu
+              </Button>
+            </Link>
+          ) : (
+            <Button variant="secondary" icon={CalendarPlus} loading={vm.actions.openingDaily} onClick={() => void vm.actions.openDaily()}>
+              Bugünün notu
+            </Button>
+          )}
           <Button icon={Plus} onClick={() => vm.openNew()}>
             Yeni not
           </Button>

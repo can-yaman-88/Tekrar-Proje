@@ -66,7 +66,7 @@ export function toTaskCardModel(
     id: task.id,
     group,
     title: task.title,
-    subtitle: `${courseLabel(task.course)} · ${task.topic.title}`,
+    subtitle: task.topic.isGeneral ? courseLabel(task.course) : `${courseLabel(task.course)} · ${task.topic.title}`,
     accent: courseAccent(task.course),
     meta,
     dueLabel: overdue ? (lateBy === 1 ? 'Dün teslimdi' : `${lateBy} gün gecikti`) : `${formatShortDate(task.dueDate)} teslim`,

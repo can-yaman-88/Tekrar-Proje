@@ -80,7 +80,9 @@ export function ChangeSetCardView({ messageId, card }: { messageId: string; card
           : card.status === 'applied'
             ? card.dailyLogId
               ? 'Geçmiş → Değerlendirmeler\'de "/asistan" kaydı olarak duruyor.'
-              : 'Uygulandı.'
+              : card.undoBatchId
+                ? 'Geçmiş ekranından da geri alınabilir.'
+                : 'Uygulandı.'
             : undefined
       }
       badge={<Badge tone={CHANGE_STATUS[card.status].tone}>{CHANGE_STATUS[card.status].label}</Badge>}
@@ -94,7 +96,7 @@ export function ChangeSetCardView({ messageId, card }: { messageId: string; card
               Vazgeç
             </Button>
           </>
-        ) : card.status === 'applied' && card.dailyLogId ? (
+        ) : card.status === 'applied' && (card.dailyLogId || card.undoBatchId) ? (
           <>
             <Button size="sm" variant="secondary" icon={RotateCcw} loading={pending('undo')} disabled={anyPending} onClick={() => actions.cardAction(messageId, card.id, 'undo')}>
               Geri al

@@ -8,6 +8,7 @@ export {
   type CheckinTaskChange,
   type NewCheckinFile,
   type NewDailyLog,
+  type UndoBatchRecord,
 } from './domain/daily-log';
 export {
   checkinHistoryKeys,
@@ -15,5 +16,7 @@ export {
   useCheckinHistory,
   useDeleteCheckin,
   useRevertCheckin,
+  useRevertUndoBatch,
+  useUndoBatches,
 } from './model/checkin-history.queries';
 export { dailyLogKeys, useLastCheckinDate } from './model/daily-log.queries';

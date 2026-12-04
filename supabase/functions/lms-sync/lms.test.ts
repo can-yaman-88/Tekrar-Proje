@@ -15,7 +15,7 @@ import {
 } from './calendar.ts';
 import { collectItems, diffItems, type IncomingItem, keepable, readingOrder } from './collect.ts';
 import { describeMoodleError, flattenParams, isPrivateHost, loginForToken, makeSafeFetch, MoodleClient, MoodleError, publicConfig } from './moodle.ts';
-import { buildReadingPrompt, fallbackTopic, proposalsFrom, type ReaderContext, type ReaderItem } from './reader.ts';
+import { buildReadingPrompt, fallbackTopic, findDuplicateHomework, homeworkTitleSimilarity, proposalsFrom, type ReaderContext, type ReaderItem } from './reader.ts';
 
 const SITE = 'https://lms.okul.edu.tr';
 const TOKEN = '0123456789abcdef0123456789abcdef';
@@ -610,4 +610,29 @@ Deno.test('readCalendar: takvim, Moodle\'ın reddi, okulun engeli ve takvim olma
   assertEquals([blocked.code, blocked.message], ['blocked', 'Engellendi.']);
   const page = await assertRejects(() => readCalendar(answer(new Response('<html>Giriş</html>')), URL_, 'UTC'), MoodleError);
   assertEquals(page.code, 'not_calendar');
+});
+
+Deno.test('radar tekilleştirmesi (2.9): ders + başlık benzerliği + teslim ±2 gün aynı ödevi ikinci kez açmaz', () => {
+  assertEquals(homeworkTitleSimilarity('Homework 3: Gauss Law', 'Gauss Law Homework 3') >= 0.75, true);
+  // Distinct assignment numbers never collide.
+  assertEquals(homeworkTitleSimilarity('Homework 2', 'Homework 3'), 0);
+
+  const existing = [
+    { id: 't-custom-hw3', courseId: 'course-physics', title: 'Homework 3', dueDate: '2026-11-11' },
+  ];
+  assertEquals(
+    findDuplicateHomework({ courseId: 'course-physics', title: 'Homework 3', dueDate: '2026-11-10' }, existing)?.title,
+    'Homework 3',
+  );
+  // > 2 days apart -> not a duplicate
+  assertEquals(findDuplicateHomework({ courseId: 'course-physics', title: 'Homework 3', dueDate: '2026-11-15' }, existing), null);
+  // Different course -> not a duplicate
+  assertEquals(findDuplicateHomework({ courseId: 'course-statics', title: 'Homework 3', dueDate: '2026-11-10' }, existing), null);
+
+  // Full proposalsFrom integration: duplicate assignment produces no plannedWork.
+  const dedupContext: ReaderContext = { ...context, homework: existing };
+  const prompt = buildReadingPrompt([items[0]!], dedupContext);
+  const proposals = proposalsFrom(null, prompt, dedupContext);
+  const hwProposal = proposals.get('assign:11')!;
+  assertEquals(hwProposal.changes.plannedWork, []);
 });

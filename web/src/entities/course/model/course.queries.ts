@@ -31,6 +31,7 @@ export function useCourseTerms() {
 
 export const courseMutationKeys = {
   remove: [...courseKeys.all, 'delete'] as const,
+  archive: [...courseKeys.all, 'archive'] as const,
   termStart: [...courseKeys.all, 'term-start'] as const,
 };
 
@@ -41,6 +42,16 @@ export function useSetTermStart() {
     mutationFn: ({ courseIds, termStartDate }: { courseIds: readonly string[]; termStartDate: string }) =>
       courseRepository.setTermStart(courseIds, termStartDate),
     onSettled: () => queryClient.invalidateQueries({ queryKey: courseKeys.all }),
+  });
+}
+
+export function useSetCourseArchived() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: courseMutationKeys.archive,
+    mutationFn: ({ courseId, archived, courseName }: { courseId: string; archived: boolean; courseName?: string }) =>
+      courseRepository.setArchived(courseId, archived, courseName),
+    onSettled: () => queryClient.invalidateQueries(),
   });
 }
 

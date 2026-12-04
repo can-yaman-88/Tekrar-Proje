@@ -220,6 +220,7 @@ Deno.serve(
         blockedWeekdays: capacity?.blockedWeekdays,
         uncappedDates: capacity?.uncappedDates ?? state?.days.filter((day) => day.uncapped).map((day) => day.date),
         sideReservedByDate: capacity?.sideReservedByDate,
+        noNewTopicBeforeExam: capacity?.noNewTopicBeforeExam,
         examTopicIds,
         cramContexts: cram.contexts,
         commandState: state,

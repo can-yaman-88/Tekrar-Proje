@@ -287,20 +287,113 @@ function fallbackSummary(item: IncomingItem): string {
   return clamp(first.replace(/^[^:]{1,60}:\s*/, ''), 140) ?? item.title;
 }
 
+/** Similarity threshold and deadline window for radar homework deduplication (2.9). */
+export const HOMEWORK_DEDUP_SIMILARITY = 0.75;
+export const HOMEWORK_DEDUP_DAYS = 2;
+
+const foldHomeworkTitle = (value: string): string =>
+  value
+    .replaceAll('İ', 'i')
+    .replaceAll('I', 'ı')
+    .toLowerCase()
+    .replaceAll('ı', 'i')
+    .replaceAll('ğ', 'g')
+    .replaceAll('ü', 'u')
+    .replaceAll('ş', 's')
+    .replaceAll('ö', 'o')
+    .replaceAll('ç', 'c')
+    .replace(/[^a-z0-9]+/g, ' ')
+    .trim();
+
+function diceSets(a: readonly string[], b: readonly string[]): number {
+  if (a.length === 0 || b.length === 0) return 0;
+  const counts = new Map<string, number>();
+  for (const item of a) counts.set(item, (counts.get(item) ?? 0) + 1);
+  let overlap = 0;
+  for (const item of b) {
+    const left = counts.get(item) ?? 0;
+    if (left > 0) {
+      overlap++;
+      counts.set(item, left - 1);
+    }
+  }
+  return (2 * overlap) / (a.length + b.length);
+}
+
+function charBigrams(text: string): string[] {
+  const compact = text.replace(/\s+/g, '');
+  if (compact.length < 2) return compact ? [compact] : [];
+  const out: string[] = [];
+  for (let i = 0; i < compact.length - 1; i++) out.push(compact.slice(i, i + 2));
+  return out;
+}
+
+/**
+ * Normalized similarity in [0, 1] between two homework titles (2.9).
+ * Distinct numeric identifiers ("HW 2" vs "HW 3") return 0 to prevent false matches.
+ */
+export function homeworkTitleSimilarity(a: string, b: string): number {
+  const fa = foldHomeworkTitle(a);
+  const fb = foldHomeworkTitle(b);
+  if (!fa || !fb) return 0;
+  if (fa === fb) return 1;
+  const numsA = fa.match(/\d+/g) ?? [];
+  const numsB = fb.match(/\d+/g) ?? [];
+  if (numsA.length > 0 && numsB.length > 0) {
+    const keyA = [...new Set(numsA)].sort().join(',');
+    const keyB = [...new Set(numsB)].sort().join(',');
+    if (keyA !== keyB) return 0;
+  }
+  const tokensA = fa.split(' ').filter(Boolean);
+  const tokensB = fb.split(' ').filter(Boolean);
+  return Math.max(diceSets(tokensA, tokensB), diceSets(charBigrams(fa), charBigrams(fb)));
+}
+
+/**
+ * Matches a candidate radar homework against already-open tasks of the same course
+ * (including `customWork` created via MCP) using course + title similarity ≥ 0.75
+ * and due-date proximity ≤ 2 days (2.9).
+ */
+export function findDuplicateHomework(
+  candidate: { courseId: string; title: string; dueDate: IsoDate | null },
+  existing: readonly ReaderHomework[],
+): ReaderHomework | null {
+  for (const row of existing) {
+    if (row.courseId !== candidate.courseId) continue;
+    const sim = homeworkTitleSimilarity(candidate.title, row.title);
+    if (sim < HOMEWORK_DEDUP_SIMILARITY) continue;
+    if (candidate.dueDate && row.dueDate) {
+      if (Math.abs(diffInDays(candidate.dueDate, row.dueDate)) <= HOMEWORK_DEDUP_DAYS) return row;
+    } else if (!candidate.dueDate && !row.dueDate && sim >= 0.85) {
+      return row;
+    }
+  }
+  return null;
+}
+
 /** The suggestion for one update, from the model's entry (null: made without it). */
 export function proposalFor(entry: ReaderItem, read: Entry | null, context: ReaderContext): LmsProposal {
   const { item } = entry;
   const changes: LmsChanges = { ...EMPTY_LMS_CHANGES, plannedWork: [], examChanges: [], examScopes: [], taskNotes: [] };
   const notes: string[] = [];
 
-  const works = (read?.plannedWork ?? [])
+  const rawWorks = (read?.plannedWork ?? [])
     .map((raw) => cleanWork(raw, entry, context))
     .filter((work): work is PlannedWork => work !== null)
     .slice(0, item.kind === 'assignment' ? 1 : 2);
-  if (item.kind === 'assignment' && works.length === 0) {
+  if (item.kind === 'assignment' && rawWorks.length === 0) {
     const fallback = homeworkFallback(entry, context);
-    if (fallback) works.push(fallback);
+    if (fallback) rawWorks.push(fallback);
     else notes.push('Bu dersin konu listesi yok: izlenceyi yükleyince ödev olarak eklenebilir.');
+  }
+  const works: PlannedWork[] = [];
+  for (const work of rawWorks) {
+    const duplicate = findDuplicateHomework({ courseId: item.courseId, title: work.title, dueDate: work.dueDate }, context.homework);
+    if (duplicate) {
+      notes.push(`"${work.title}" zaten açık görevlerin arasında ("${duplicate.title}"); ikinci görev önerilmedi.`);
+      continue;
+    }
+    works.push(work);
   }
   changes.examChanges = (read?.examChanges ?? [])
     .map((raw) => cleanExamChange(raw, entry, context))

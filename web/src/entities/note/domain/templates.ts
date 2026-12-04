@@ -1,6 +1,9 @@
 import type { IsoDate } from '@contracts/enums.contract';
+import { dailyNoteBody } from '@domain/daily-note';
 import { formatLongDate, formatShortDate } from '@shared/lib/date';
 import type { NoteKind } from './note';
+
+export { dailyNoteBody };
 
 /** What a template knows when a note is opened from it. */
 export interface TemplateContext {
@@ -219,22 +222,3 @@ export const NOTE_TEMPLATES: readonly NoteTemplate[] = [
 ];
 
 export const noteTemplate = (id: NoteTemplateId): NoteTemplate => NOTE_TEMPLATES.find((template) => template.id === id) ?? (NOTE_TEMPLATES[0] as NoteTemplate);
-
-/** The day's note as it starts: what was done, learnt, where it got stuck, and tomorrow's list. */
-export function dailyNoteBody(): string {
-  return lines(
-    '## Bugün ne yaptım?',
-    '',
-    '- ',
-    '',
-    '## Öğrendiklerim',
-    '',
-    '## Takıldığım yerler',
-    '',
-    '- ',
-    '',
-    '## Yarın için',
-    '',
-    '- [ ] ',
-  );
-}

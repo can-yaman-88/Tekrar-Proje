@@ -15,7 +15,8 @@ import {
 import { readSideLoad, type SideTask } from '../_shared/mas-load.ts';
 import { addDays, isoWeekday } from '../_shared/domain/dates.ts';
 import { CRAM_WINDOW_DAYS } from '../_shared/domain/cram-plan.ts';
-import { REVIEW_TASK, stepsDoneBy } from '../_shared/domain/study-loop.ts';
+import { effectiveLoopSteps, REVIEW_TASK, stepsDoneBy } from '../_shared/domain/study-loop.ts';
+import type { ExamFormat, ExamPointTableEntry } from '../_shared/contracts/daily-checkin.contract.ts';
 import { isTaughtBy, resolveTermStarts, teachingWeekOf } from '../_shared/domain/term.ts';
 import { HttpError } from '../_shared/errors.ts';
 import { ATTACHMENT_QUOTA_BYTES, ATTACHMENT_QUOTA_LABEL } from '../_shared/files/quota.ts';
@@ -167,6 +168,8 @@ export interface CapacityContext {
   uncappedDates: IsoDate[];
   /** MAS deep work on the coming days (read-only): it comes off each day's study budget. */
   sideReservedByDate: Record<IsoDate, number>;
+  /** Standing plan directive: warn when placing a new topic on the eve of its course's exam (2.8). */
+  noNewTopicBeforeExam?: boolean;
 }
 
 export interface ClaimedLog {
@@ -269,16 +272,16 @@ export class CheckinRepository {
       this.user
         .from('topics')
         .select(
-          'id, course_id, title, week_number, position, ease_factor, interval_days, repetitions, next_review_on, last_reviewed_at, in_study_cycle, course:courses!topics_course_fk(name)',
+          'id, course_id, title, week_number, position, ease_factor, interval_days, repetitions, next_review_on, last_reviewed_at, in_study_cycle, is_general, not_covered, chapter, loop_preserved_steps, loop_skipped_steps, review_suppressed_until, course:courses!topics_course_fk(name, archived_at)',
         )
         .order('course_id')
         .order('week_number', { ascending: true, nullsFirst: false })
         .order('position', { ascending: true })
         .limit(MAX_TOPICS),
-      this.user.from('courses').select('id, name').order('name').limit(MAX_COURSES),
+      this.user.from('courses').select('id, name').is('archived_at', null).order('name').limit(MAX_COURSES),
       this.user
         .from('exams')
-        .select('id, course_id, title, exam_date')
+        .select('id, course_id, kind, title, exam_date, start_time, weight_percent, duration_minutes, location, format, point_table')
         // A month back: late enough for a result, recent enough to stay short.
         .gte('exam_date', addDays(logDate, -EXAM_LOOKBACK_DAYS))
         .order('exam_date', { ascending: true })
@@ -321,15 +324,20 @@ export class CheckinRepository {
       if (!lastReviewedOn.has(row.topic_id)) lastReviewedOn.set(row.topic_id, row.reviewed_on);
     }
 
-    const tasks = selectCandidateTasks({ rows: tasksResult.data.map(toCandidate), logDate, report, limit: MAX_TASKS });
+    const activeCourseIds = new Set(coursesResult.data.map((c) => c.id));
+    const activeTopicIds = new Set(
+      topicsResult.data.filter((t) => activeCourseIds.has(t.course_id)).map((t) => t.id),
+    );
+    const activeTasks = tasksResult.data.filter((t) => activeTopicIds.has(t.topic_id)).map(toCandidate);
+    const tasks = selectCandidateTasks({ rows: activeTasks, logDate, report, limit: MAX_TASKS });
 
-    // A topic outside the study loop ("Dersin tanıtımı") is not offered to the
-    // model — a passing mention must not start a review schedule for it. One
-    // that a task in scope still points at stays, so that task keeps its
-    // course and its name; so does one the work names by id (homework on a
-    // course kept out of the loop is still homework).
+    // A topic outside the study loop ("Dersin tanıtımı") or hidden general topic
+    // ("Genel") is not offered to the model unless a task in scope or explicit
+    // keepTopicIds points at it. Archived courses are excluded completely.
     const keep = new Set([...tasks.map((task) => task.topicId), ...(options.keepTopicIds ?? [])]);
-    const topics = topicsResult.data.filter((t) => t.in_study_cycle || keep.has(t.id));
+    const topics = topicsResult.data.filter(
+      (t) => activeCourseIds.has(t.course_id) && ((!t.is_general && t.in_study_cycle) || keep.has(t.id)),
+    );
 
     return {
       tasks,
@@ -345,16 +353,33 @@ export class CheckinRepository {
         // Reviews from before the history existed only left a timestamp (UTC,
         // as the database reads it too).
         lastReviewedOn: lastReviewedOn.get(t.id) ?? t.last_reviewed_at?.slice(0, 10) ?? null,
-        loopSteps: loopSteps.get(t.id) ?? [],
+        loopSteps: [...effectiveLoopSteps(loopSteps.get(t.id) ?? [], t.loop_preserved_steps, t.loop_skipped_steps)],
+        isGeneral: t.is_general,
+        notCovered: t.not_covered,
+        chapter: t.chapter,
+        loopPreservedSteps: t.loop_preserved_steps,
+        loopSkippedSteps: t.loop_skipped_steps,
+        reviewSuppressedUntil: t.review_suppressed_until,
       })),
       courses: coursesResult.data.map((c) => ({ id: c.id, name: c.name })),
-      exams: examsResult.data.map((e) => ({
-        id: e.id,
-        courseId: e.course_id,
-        title: e.title,
-        examDate: e.exam_date,
-      })),
-      openMistakes: mistakesResult.data.map((m) => ({ id: m.id, topicId: m.topic_id, body: m.body })),
+      exams: examsResult.data
+        .filter((e) => activeCourseIds.has(e.course_id))
+        .map((e) => ({
+          id: e.id,
+          courseId: e.course_id,
+          kind: e.kind,
+          title: e.title,
+          examDate: e.exam_date,
+          startTime: e.start_time,
+          weightPercent: e.weight_percent === null ? null : Number(e.weight_percent),
+          durationMinutes: e.duration_minutes,
+          location: e.location,
+          format: (e.format as ExamFormat | null) ?? null,
+          pointTable: (e.point_table as ExamPointTableEntry[] | null) ?? null,
+        })),
+      openMistakes: mistakesResult.data
+        .filter((m) => activeTopicIds.has(m.topic_id))
+        .map((m) => ({ id: m.id, topicId: m.topic_id, body: m.body })),
       sessionNotes: await notesRead,
       sideTasks: (await sideRead).tasks,
     };
@@ -396,7 +421,8 @@ export class CheckinRepository {
    */
   async loadCapacity(logDate: IsoDate): Promise<CapacityContext> {
     const historyStart = addDays(logDate, -LOOKBACK_WEEKS * 7);
-    const [finishedResult, sessionsResult, timerResult, looseTimerResult, profileResult, waiversResult] = await Promise.all([
+    const [finishedResult, sessionsResult, timerResult, looseTimerResult, profileResult, waiversResult, directivesResult] =
+      await Promise.all([
       this.user
         .from('tasks')
         .select('id, parent_task_id, completed_at, estimated_minutes')
@@ -439,6 +465,11 @@ export class CheckinRepository {
         .is('reverted_at', null)
         .gte('capacity_free_until', logDate)
         .lte('capacity_free_from', addDays(logDate, UNCAPPED_LOOKAHEAD_DAYS)),
+      // Standing rules (2.8): check if noNewTopicBeforeExam is active.
+      this.user
+        .from('plan_standing_directives')
+        .select('directives')
+        .order('created_at', { ascending: true }),
     ]);
 
     if (finishedResult.error) throw dbError('load finished tasks', finishedResult.error);
@@ -447,6 +478,12 @@ export class CheckinRepository {
     if (timerResult.error) throw dbError('load focus timer sessions', timerResult.error);
     if (looseTimerResult.error) throw dbError('load loose focus timer sessions', looseTimerResult.error);
     if (profileResult.error) throw dbError('load profile', profileResult.error);
+    if (directivesResult.error) throw dbError('load standing directives', directivesResult.error);
+
+    const noNewTopicBeforeExam = (directivesResult.data ?? []).some((row) => {
+      const d = row.directives;
+      return typeof d === 'object' && d !== null && !Array.isArray(d) && (d as Record<string, unknown>).noNewTopicBeforeExam === true;
+    });
 
     const timeZone = profileResult.data?.timezone ?? 'UTC';
     const blockedWeekdays = (profileResult.data?.blocked_weekdays ?? []).filter(
@@ -498,6 +535,7 @@ export class CheckinRepository {
       blockedWeekdays,
       uncappedDates: [...uncappedDates].sort(),
       sideReservedByDate: sideWorkReservations(side.tasks, logDate, sideWindowEnd),
+      noNewTopicBeforeExam,
     };
   }
 
@@ -514,7 +552,7 @@ export class CheckinRepository {
   ): Promise<CommandState> {
     const [tasks, coursesResult, sessionsResult, capacity, examTopics] = await Promise.all([
       this.loadLoopTasks(),
-      this.user.from('courses').select('id, term_start_date'),
+      this.user.from('courses').select('id, term_start_date').is('archived_at', null),
       this.user.from('class_sessions').select('course_id, weekday, is_lab'),
       this.loadCapacity(logDate),
       this.loadExamTopics(examIds),
@@ -529,16 +567,20 @@ export class CheckinRepository {
     const planned = new Map<IsoDate, number>();
     for (const task of tasks) {
       if (task.status === 'completed') {
-        const steps = done.get(task.topic_id) ?? new Set<StudyStep>();
-        for (const step of stepsDoneBy(task.type)) steps.add(step);
-        done.set(task.topic_id, steps);
+        if (!task.is_extra) {
+          const steps = done.get(task.topic_id) ?? new Set<StudyStep>();
+          for (const step of stepsDoneBy(task.type)) steps.add(step);
+          done.set(task.topic_id, steps);
+        }
         continue;
       }
       // Waiting work, by the step it does the job of — the weekly planner reads it the same way.
-      const entries = open.get(task.topic_id) ?? [];
-      if (task.type === REVIEW_TASK.type) entries.push({ taskId: task.id, step: 'review', dueDate: task.due_date });
-      for (const step of stepsDoneBy(task.type)) entries.push({ taskId: task.id, step, dueDate: task.due_date });
-      open.set(task.topic_id, entries);
+      if (!task.is_extra) {
+        const entries = open.get(task.topic_id) ?? [];
+        if (task.type === REVIEW_TASK.type) entries.push({ taskId: task.id, step: 'review', dueDate: task.due_date });
+        for (const step of stepsDoneBy(task.type)) entries.push({ taskId: task.id, step, dueDate: task.due_date });
+        open.set(task.topic_id, entries);
+      }
       if (!containers.has(task.id) && task.due_date >= logDate && task.due_date <= lastDay) {
         planned.set(task.due_date, (planned.get(task.due_date) ?? 0) + (task.estimated_minutes ?? 0));
       }
@@ -552,7 +594,7 @@ export class CheckinRepository {
     for (const topic of topics) {
       const termStart = termStarts[topic.courseId] ?? null;
       loops[topic.id] = {
-        done: [...(done.get(topic.id) ?? [])],
+        done: [...effectiveLoopSteps(done.get(topic.id) ?? [], topic.loopPreservedSteps, topic.loopSkippedSteps)],
         open: open.get(topic.id) ?? [],
         taught: isTaughtBy(topic.weekNumber, termStart, logDate)
           ? 'taught'
@@ -600,7 +642,7 @@ export class CheckinRepository {
     for (let page = 0; page < MAX_LOOP_TASK_PAGES; page++) {
       const { data, error } = await this.user
         .from('tasks')
-        .select('id, topic_id, type, status, due_date, estimated_minutes, parent_task_id')
+        .select('id, topic_id, type, status, due_date, estimated_minutes, parent_task_id, is_extra')
         .in('status', ['pending', 'in_progress', 'completed'])
         .order('id', { ascending: true })
         .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
@@ -639,10 +681,12 @@ export class CheckinRepository {
     const [topicsResult, tasksResult, mistakesResult, windowResult] = await Promise.all([
       this.user
         .from('topics')
-        .select('id, title, week_number, position, ease_factor, repetitions, next_review_on')
+        .select('id, title, week_number, position, ease_factor, repetitions, next_review_on, loop_preserved_steps, loop_skipped_steps')
         .in('id', topicIds.length > 0 ? topicIds : none)
         // On the exam's weeks but not on the paper: no sprint work for it.
-        .eq('in_study_cycle', true),
+        .eq('in_study_cycle', true)
+        .eq('not_covered', false)
+        .eq('is_general', false),
       this.user
         .from('tasks')
         .select(`${TASK_COLUMNS}, correct_count, completed_at`)
@@ -675,10 +719,12 @@ export class CheckinRepository {
       }
       if (task.status !== 'completed') continue;
       // Read exactly as the exam screen reads it: finished work counts for the
-      // step it did the job of, whatever its type.
-      const steps = completed.get(task.topic_id) ?? new Set<StudyStep>();
-      for (const step of stepsDoneBy(task.type)) steps.add(step);
-      completed.set(task.topic_id, steps);
+      // step it did the job of, whatever its type (extra study stays out of loop).
+      if (!task.is_extra) {
+        const steps = completed.get(task.topic_id) ?? new Set<StudyStep>();
+        for (const step of stepsDoneBy(task.type)) steps.add(step);
+        completed.set(task.topic_id, steps);
+      }
       if (task.correct_count !== null && task.completed_count > 0 && task.completed_at !== null) {
         const current = latestScored.get(task.topic_id);
         if (!current || task.completed_at > current.at) {
@@ -724,7 +770,7 @@ export class CheckinRepository {
               easeFactor: Number(topic.ease_factor),
               repetitions: topic.repetitions,
               nextReviewOn: topic.next_review_on,
-              completedSteps: [...(completed.get(topic.id) ?? [])],
+              completedSteps: [...effectiveLoopSteps(completed.get(topic.id) ?? [], topic.loop_preserved_steps, topic.loop_skipped_steps)],
               recentFailures: failures.get(topic.id) ?? 0,
               lastAccuracy: latestScored.get(topic.id)?.accuracy ?? null,
               openMistakes: openMistakes.get(topic.id) ?? 0,

@@ -28,6 +28,7 @@ import {
   type PlanDiffCard,
 } from '../_shared/contracts/assistant.contract.ts';
 import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
+import type { Json } from '../_shared/database.types.ts';
 import type { Env } from '../_shared/env.ts';
 import { HttpError } from '../_shared/errors.ts';
 import type { Logger } from '../_shared/http.ts';
@@ -63,7 +64,8 @@ export interface CardActionResult {
   warnings?: string[];
 }
 
-const TASK_FAMILIES: AssistantInvalidation[] = ['tasks', 'checkins', 'capacity', 'topics', 'threads'];
+const TASK_FAMILIES: AssistantInvalidation[] = ['tasks', 'checkins', 'capacity', 'topics', 'exams', 'threads'];
+const BATCH_FAMILIES: AssistantInvalidation[] = ['tasks', 'courses', 'topics', 'exams', 'threads'];
 
 function refuse(message: string): never {
   throw new HttpError('bad_request', message);
@@ -192,7 +194,32 @@ async function onChangeSet(
     return { card: { ...card, status: 'dismissed' }, added: null, invalidate: ['threads'] };
   }
   if (op === 'apply') {
-    if (card.status !== 'proposed' || card.proposal === null) refuse('Bu öneri artık uygulanamaz.');
+    if (card.status !== 'proposed') refuse('Bu öneri artık uygulanamaz.');
+    if (card.batchProposal) {
+      const { data: batchResult, error } = await deps.user.rpc('apply_topic_course_batch', {
+        p_kind: card.batchProposal.kind,
+        p_label: card.batchProposal.label,
+        p_actor: deps.actor ?? 'student',
+        p_ops: card.batchProposal.ops as Json,
+      });
+      if (error) throw new HttpError('conflict', error.message, { cause: error });
+      const batchId =
+        batchResult !== null && typeof batchResult === 'object' && !Array.isArray(batchResult) &&
+        typeof (batchResult as { batch_id?: unknown }).batch_id === 'string'
+          ? (batchResult as { batch_id: string }).batch_id
+          : null;
+      return {
+        card: {
+          ...card,
+          status: 'applied',
+          undoBatchId: batchId,
+          error: null,
+        },
+        added: null,
+        invalidate: BATCH_FAMILIES,
+      };
+    }
+    if (card.proposal === null) refuse('Bu öneri artık uygulanamaz.');
     if (card.proposal.reportDate !== today) {
       throw new HttpError('conflict', 'Bu öneri başka bir gün için hazırlanmıştı; günler kaydı. Asistandan yeniden iste.');
     }
@@ -219,7 +246,13 @@ async function onChangeSet(
     };
   }
   if (op === 'undo') {
-    if (card.status !== 'applied' || card.dailyLogId === null) refuse('Bu değişikliğin geri alınacak bir kaydı yok.');
+    if (card.status !== 'applied') refuse('Bu değişikliğin geri alınacak bir kaydı yok.');
+    if (card.undoBatchId) {
+      const { error } = await deps.user.rpc('revert_undo_batch', { p_batch_id: card.undoBatchId });
+      if (error) throw undoError(error.message);
+      return { card: { ...card, status: 'reverted' }, added: null, invalidate: BATCH_FAMILIES };
+    }
+    if (card.dailyLogId === null) refuse('Bu değişikliğin geri alınacak bir kaydı yok.');
     const diff = await undoDiffForCheckin(deps.service, deps.userId, card.dailyLogId, deps.handles);
     const { error } = await deps.user.rpc('revert_daily_checkin', { p_daily_log_id: card.dailyLogId });
     if (error) throw undoError(error.message);

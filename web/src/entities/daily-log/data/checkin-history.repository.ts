@@ -1,6 +1,6 @@
 import { BaseRepository } from '@shared/api/repository';
 import { AppError } from '@shared/lib/errors';
-import type { CheckinRecord, CheckinTaskChange } from '../domain/daily-log';
+import type { CheckinRecord, CheckinTaskChange, UndoBatchRecord } from '../domain/daily-log';
 import { CHECKIN_FILE_BUCKET } from './checkin-file.repository';
 
 const LOG_SELECT = 'id, log_date, raw_text, summary, created_at, reverted_at';
@@ -116,6 +116,36 @@ export class CheckinHistoryRepository extends BaseRepository {
     });
 
     return [...transitions, ...removed];
+  }
+
+  /** Topic/course batches recorded in `undo_batches` (2.10), newest first. */
+  async listUndoBatches(limit = 30): Promise<UndoBatchRecord[]> {
+    const rows = await this.execute(
+      'undo_batches.list',
+      this.db
+        .from('undo_batches')
+        .select('id, kind, actor, label, created_at, reverted_at')
+        .order('created_at', { ascending: false })
+        .limit(limit),
+    );
+    return rows.map((row) => ({
+      id: row.id,
+      kind: row.kind,
+      actor: row.actor,
+      label: row.label,
+      createdAt: row.created_at,
+      revertedAt: row.reverted_at,
+    }));
+  }
+
+  /** Reverts a topic/course undo batch atomically. */
+  async revertUndoBatch(batchId: string): Promise<void> {
+    const { error } = await this.db.rpc('revert_undo_batch', { p_batch_id: batchId });
+    if (error) {
+      throw /already reverted|already undone/i.test(error.message)
+        ? new AppError('conflict', 'Bu işlem zaten geri alınmış.', { cause: error })
+        : new AppError('server', 'Geri alma başarısız oldu.', { cause: error });
+    }
   }
 
   /** Puts everything this check-in touched back the way it was. */

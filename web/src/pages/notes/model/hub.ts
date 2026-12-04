@@ -111,9 +111,17 @@ export interface DayCell {
 
 /** The last `days` study days, today last, each with its daily note if it has one. */
 export function dailyStrip(notes: readonly Note[], today: IsoDate, days = 7): DayCell[] {
-  const byDate = new Map(notes.filter((note) => note.dailyDate).map((note) => [note.dailyDate as IsoDate, note.id]));
+  const byDate = new Map(notes.filter((note) => note.dailyDate && note.archivedAt === null).map((note) => [note.dailyDate as IsoDate, note.id]));
   return Array.from({ length: days }, (_, index) => {
     const date = addDays(today, index - days + 1);
     return { date, noteId: byDate.get(date) ?? null };
   });
+}
+
+/** Existing daily notes scheduled after `today`, nearest future day first. */
+export function futureDailyNotes(notes: readonly Note[], today: IsoDate): DayCell[] {
+  return notes
+    .filter((note) => note.archivedAt === null && note.kind === 'daily' && note.dailyDate !== null && note.dailyDate > today)
+    .sort((a, b) => (a.dailyDate as string).localeCompare(b.dailyDate as string))
+    .map((note) => ({ date: note.dailyDate as IsoDate, noteId: note.id }));
 }

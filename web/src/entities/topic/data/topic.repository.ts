@@ -18,7 +18,7 @@ export interface StudyCycleChange {
 }
 
 const TOPIC_SELECT =
-  'id, course_id, title, week_number, position, ease_factor, interval_days, repetitions, next_review_on, last_reviewed_at, has_advanced_material, in_study_cycle';
+  'id, course_id, title, week_number, position, ease_factor, interval_days, repetitions, next_review_on, last_reviewed_at, has_advanced_material, in_study_cycle, chapter, not_covered';
 
 export interface RadarTopic extends Topic {
   courseLabel: string;
@@ -42,6 +42,8 @@ type TopicRecord = {
   last_reviewed_at: string | null;
   has_advanced_material: boolean;
   in_study_cycle: boolean;
+  chapter?: string | null;
+  not_covered?: boolean;
 };
 
 type Rollup = { open: number; failed: number; solved: number };
@@ -59,6 +61,8 @@ const toTopic = (row: TopicRecord, counts: Rollup = { open: 0, failed: 0, solved
   lastReviewedAt: row.last_reviewed_at,
   hasAdvancedMaterial: row.has_advanced_material,
   inStudyCycle: row.in_study_cycle,
+  chapter: row.chapter ?? null,
+  notCovered: row.not_covered ?? false,
   openTasks: counts.open,
   failedTasks: counts.failed,
   solvedProblems: counts.solved,
@@ -84,15 +88,18 @@ export class TopicRepository extends BaseRepository {
       'topics.listReviewRadar',
       this.db
         .from('topics')
-        .select(`${TOPIC_SELECT}, course:courses!topics_course_fk(name, code)`)
+        .select(`${TOPIC_SELECT}, course:courses!topics_course_fk(name, code, archived_at)`)
         .eq('in_study_cycle', true)
+        .eq('is_general', false)
+        .eq('not_covered', false)
         .order('next_review_on', { ascending: true, nullsFirst: false })
         .order('week_number', { ascending: true, nullsFirst: false })
         .order('position', { ascending: true })
         .limit(200),
 
     );
-    if (rows.length === 0) return [];
+    const active = rows.filter((row) => !row.course.archived_at);
+    if (active.length === 0) return [];
 
     const tasks = await this.execute(
       'topics.radarRollups',
@@ -101,12 +108,12 @@ export class TopicRepository extends BaseRepository {
         .select('topic_id, status, completed_count')
         .in(
           'topic_id',
-          rows.map((r) => r.id),
+          active.map((r) => r.id),
         ),
     );
 
     const rollup = rollupTasks(tasks);
-    return rows.map((row) => ({
+    return active.map((row) => ({
       ...toTopic(row, rollup.get(row.id)),
       courseLabel: row.course.code ?? row.course.name,
     }));
@@ -141,6 +148,7 @@ export class TopicRepository extends BaseRepository {
         .from('topics')
         .select(TOPIC_SELECT)
         .eq('course_id', courseId)
+        .eq('is_general', false)
         .order('week_number', { ascending: true, nullsFirst: false })
         .order('position', { ascending: true }),
     );

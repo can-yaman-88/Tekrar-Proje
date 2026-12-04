@@ -111,7 +111,7 @@ async function callTool(scope: RequestScope, params: unknown): Promise<ToolResul
     return textResult(err.message, true, errorStructured(err));
   }
   const { connection, store, caller, log } = scope;
-  if (def.writes && !connection.canWrite) {
+  if (def.writes && !def.readOnlyArgs?.(parsed.data) && !connection.canWrite) {
     const err = new McpToolError(
       'WRITE_DISABLED',
       `${connection.name} için Tekrar'da yazma izni kapalı: planı, görevleri, hata defterini değiştiremezsin. ` +

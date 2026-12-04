@@ -4,7 +4,7 @@ import { BaseRepository } from '@shared/api/repository';
 import type { Exam, NewExam } from '../domain/exam';
 
 const EXAM_SELECT =
-  'id, kind, title, exam_date, start_time, course:courses!exams_course_fk(id, name, code, color_hex), exam_topics(count)';
+  'id, kind, title, exam_date, start_time, course:courses!exams_course_fk(id, name, code, color_hex, archived_at), exam_topics(count)';
 
 type ExamRow = {
   id: string;
@@ -12,7 +12,7 @@ type ExamRow = {
   title: string;
   exam_date: string;
   start_time: string | null;
-  course: { id: string; name: string; code: string | null; color_hex: string | null };
+  course: { id: string; name: string; code: string | null; color_hex: string | null; archived_at?: string | null };
   exam_topics: { count: number }[];
 };
 
@@ -102,7 +102,7 @@ export class ExamRepository extends BaseRepository {
         .order('exam_date', { ascending: true })
         .limit(60),
     );
-    return rows.map(toExam);
+    return rows.filter((row) => !row.course.archived_at).map(toExam);
   }
 
   async listUpcoming(today: IsoDate, limit = 8): Promise<Exam[]> {
@@ -113,9 +113,9 @@ export class ExamRepository extends BaseRepository {
         .select(EXAM_SELECT)
         .gte('exam_date', today)
         .order('exam_date', { ascending: true })
-        .limit(limit),
+        .limit(limit * 2),
     );
-    return rows.map(toExam);
+    return rows.filter((row) => !row.course.archived_at).slice(0, limit).map(toExam);
   }
 }
 

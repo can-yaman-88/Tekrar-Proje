@@ -19,6 +19,8 @@ export interface TopicRowModel {
   hasAdvancedMaterial: boolean;
   /** False: dimmed, labelled "Döngü dışı" instead of a mastery level. Defaults to true. */
   inStudyCycle?: boolean;
+  /** True: topic skipped in class ("İşlenmedi"); planners generate no work for it. */
+  notCovered?: boolean;
 }
 
 const MASTERY_TONE: Record<MasteryLevel, BadgeTone> = {
@@ -66,6 +68,7 @@ export function TopicRow({ model, to, onClick, onToggleAdvanced, toggleDisabled 
           Zor soru
         </Badge>
       ) : null}
+      {model.notCovered ? <Badge tone="warning">İşlenmedi</Badge> : null}
       <Badge tone={inCycle ? MASTERY_TONE[model.mastery] : 'neutral'}>
         {inCycle ? model.masteryLabel : 'Döngü dışı'}
       </Badge>
@@ -108,7 +111,7 @@ export function TopicRow({ model, to, onClick, onToggleAdvanced, toggleDisabled 
     selection?.selected
       ? 'border-primary bg-primary-muted/20'
       : 'border-border hover:border-border-strong',
-    !inCycle && !selection?.selected && 'opacity-65',
+    (!inCycle || model.notCovered) && !selection?.selected && 'opacity-65',
   );
 
   if (selection) {

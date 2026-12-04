@@ -9,6 +9,7 @@ export {
   useCourses,
   useCourseTerms,
   useDeleteCourse,
+  useSetCourseArchived,
   useSetTermStart,
 } from './model/course.queries';
 

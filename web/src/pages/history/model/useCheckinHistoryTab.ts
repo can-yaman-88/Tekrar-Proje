@@ -4,6 +4,8 @@ import {
   useCheckinHistory,
   useDeleteCheckin,
   useRevertCheckin,
+  useRevertUndoBatch,
+  useUndoBatches,
   type CheckinRecord,
 } from '@entities/daily-log';
 import { TASK_STATUS_LABEL, type TaskStatus } from '@entities/task';
@@ -23,6 +25,21 @@ export interface CheckinCardModel {
   isReverted: boolean;
 }
 
+export interface UndoBatchCardModel {
+  id: string;
+  kindLabel: string;
+  label: string;
+  createdLabel: string;
+  canRevert: boolean;
+  isReverted: boolean;
+}
+
+const BATCH_KIND_LABEL: Record<string, string> = {
+  manage_topics: 'Konular',
+  manage_courses: 'Dersler',
+  topic_merge: 'Konu birleştirme',
+};
+
 const changesLabel = (record: CheckinRecord): string => {
   const parts: string[] = [];
   if (record.taskChanges > 0) parts.push(`${record.taskChanges} görev`);
@@ -37,7 +54,9 @@ const statusLabel = (status: string): string => TASK_STATUS_LABEL[status as Task
 /** What each past report did, and the way back if it got something wrong. */
 export function useCheckinHistoryTab() {
   const history = useCheckinHistory();
+  const batchesQuery = useUndoBatches();
   const revert = useRevertCheckin();
+  const revertBatch = useRevertUndoBatch();
   const remove = useDeleteCheckin();
   const [expandedId, setExpandedId] = useState<string | null>(null);
   const [deleting, setDeleting] = useState<CheckinCardModel | null>(null);
@@ -63,11 +82,39 @@ export function useCheckinHistoryTab() {
     [history.data],
   );
 
+  const batches = useMemo<UndoBatchCardModel[]>(
+    () =>
+      (batchesQuery.data ?? []).map((batch) => ({
+        id: batch.id,
+        kindLabel: BATCH_KIND_LABEL[batch.kind] ?? batch.kind,
+        label: batch.label,
+        createdLabel: new Date(batch.createdAt).toLocaleString('tr-TR', {
+          day: 'numeric',
+          month: 'short',
+          hour: '2-digit',
+          minute: '2-digit',
+        }),
+        canRevert: batch.revertedAt === null,
+        isReverted: batch.revertedAt !== null,
+      })),
+    [batchesQuery.data],
+  );
+
   return {
     isLoading: history.isPending,
     error: history.data === undefined && history.isError ? describeError(history.error) : null,
-    retry: () => void history.refetch(),
+    retry: () => {
+      void history.refetch();
+      void batchesQuery.refetch();
+    },
     cards,
+    batches,
+    onRevertBatch: (id: string) =>
+      revertBatch.mutate(id, {
+        onSuccess: () => showToast('Konu / ders değişikliği geri alındı.', 'success'),
+        onError: (error) => showToast(describeError(error).message, 'danger'),
+      }),
+    revertingBatchId: revertBatch.isPending ? (revertBatch.variables ?? null) : null,
     expandedId,
     onToggleExpand: (id: string) => setExpandedId((current) => (current === id ? null : id)),
     changes: (changes.data ?? []).map((change) => ({

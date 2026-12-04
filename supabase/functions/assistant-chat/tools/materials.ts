@@ -20,7 +20,7 @@ import {
 } from '../../_shared/contracts/assistant.contract.ts';
 import { interleave } from '../../_shared/domain/cram-plan.ts';
 import { sanitiseForPrompt } from '../../_shared/llm/guards.ts';
-import type { CandidateTask } from '../../daily-checkin/planner.ts';
+import type { CandidateExam, CandidateTask } from '../../daily-checkin/planner.ts';
 import { resultBlock } from '../prompt.ts';
 import { describeFailure, type ToolContext } from './context.ts';
 import { topicDossier } from './dossier.ts';
@@ -213,6 +213,55 @@ export function documentTopicIds(input: {
   return [];
 }
 
+/** Formats an exam's timing, format rules and point table into a single brief line for quiz/material generation (1.2). */
+export function formatExamBriefLine(exam: CandidateExam): string | null {
+  const parts: string[] = [];
+  if (exam.durationMinutes != null) parts.push(`${exam.durationMinutes} dk`);
+  if (exam.location) parts.push(exam.location);
+  if (exam.format) {
+    if (exam.format.openBook === true) parts.push('açık kitap (open book)');
+    else if (exam.format.openBook === false) parts.push('kapalı kitap (closed book)');
+    if (exam.format.calculator === true) parts.push('hesap makinesi izinli');
+    else if (exam.format.calculator === false) parts.push('hesap makinesi yasak');
+    if (exam.format.allowedMaterials) parts.push(`izinli kaynaklar: ${exam.format.allowedMaterials}`);
+  }
+  if (exam.pointTable && exam.pointTable.length > 0) {
+    const total = exam.pointTable.reduce((sum, entry) => sum + entry.points, 0);
+    const breakdown = exam.pointTable
+      .slice(0, 12)
+      .map((entry) => `${entry.label}: ${entry.points}p`)
+      .join(', ');
+    parts.push(`puan dağılımı (${total} puan): ${breakdown}`);
+  }
+  if (parts.length === 0) return null;
+  return `${exam.title} (${exam.examDate}) — ${parts.join(' · ')}`;
+}
+
+/** Finds the most relevant upcoming/pointed exam carrying format/point details for `topicIds`. */
+export function findRelevantExamForTopics(
+  topicIds: readonly string[],
+  ctx: Pick<ToolContext, 'snapshot'>,
+): CandidateExam | null {
+  const { context, state, today, pointed } = ctx.snapshot;
+  const pointedExamId = pointed.find((row) => row.ref.kind === 'exam')?.ref.id ?? null;
+  if (pointedExamId) {
+    const hit = context.exams.find((exam) => exam.id === pointedExamId);
+    if (hit && formatExamBriefLine(hit) !== null) return hit;
+  }
+  const wanted = new Set(topicIds);
+  const upcoming = [...context.exams]
+    .filter((exam) => exam.examDate >= today && formatExamBriefLine(exam) !== null)
+    .sort((a, b) => a.examDate.localeCompare(b.examDate));
+  for (const exam of upcoming) {
+    const scope = state.examTopics[exam.id] ?? [];
+    if (scope.some((id) => wanted.has(id))) return exam;
+  }
+  const courseIds = new Set(
+    context.topics.filter((topic) => wanted.has(topic.id)).map((topic) => topic.courseId),
+  );
+  return upcoming.find((exam) => courseIds.has(exam.courseId)) ?? null;
+}
+
 /** What the student sees when a document needs a topic and none was named. */
 export const NO_TOPIC_HINT =
   'Hangi konu için olduğu belli değil. Mesajda @ ile konuyu etiketle (Sınav analizinden geliyorsan sorulara konu ata) ve tekrar iste.';
@@ -267,10 +316,15 @@ export async function runMaterials(ctx: ToolContext, requests: AssistantStep['ma
       const models = modelQuestions(ctx);
       const dossier = await topicDossier(ctx, topicIds, Math.max(0, MATERIAL_CHARS - given.length - models.length));
       const topicLabel = dossier.topics.map((topic) => topic.title).join(', ');
+      const matchedExam = findRelevantExamForTopics(topicIds, ctx);
+      const examFormatLine = matchedExam ? formatExamBriefLine(matchedExam) : null;
       const common = [
         'STUDENT (topics, place in the syllabus, mistake-book entries, how they learn):',
         ...dossier.lines,
         '',
+        ...(examFormatLine
+          ? [`EXAM FORMAT (match the student's real exam rules, duration and point distribution): ${sanitiseForPrompt(examFormatLine, 600)}`, '']
+          : []),
         ...(given ? ['MATERIAL GIVEN WITH THE QUESTION (the student means these — base the document on them):', given, ''] : []),
         ...(models
           ? [

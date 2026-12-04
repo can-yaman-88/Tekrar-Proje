@@ -134,6 +134,7 @@ export class LmsStore {
       .from('courses')
       .select('id, name, lms_course_id, term_start_date')
       .eq('user_id', this.userId)
+      .is('archived_at', null)
       .not('lms_course_id', 'is', null)
       .order('name');
     if (error) throw dbError('load matched courses', error);

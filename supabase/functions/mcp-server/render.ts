@@ -35,7 +35,7 @@ export function buttonsOf(card: AssistantCard): string[] {
       return [];
     case 'change_set':
       if (card.status === 'proposed') return ['apply', 'dismiss'];
-      if (card.status === 'applied' && card.dailyLogId) return ['undo'];
+      if (card.status === 'applied' && (card.dailyLogId || card.undoBatchId)) return ['undo'];
       return [];
     case 'exam_scope_set':
       return card.status === 'set' ? ['undo'] : [];

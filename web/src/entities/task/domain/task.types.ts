@@ -52,7 +52,7 @@ export interface Task {
   completedAt: string | null;
   /** Why the weekly planner chose it; null for every other kind of task. */
   planReason: string | null;
-  topic: { id: string; title: string };
+  topic: { id: string; title: string; isGeneral?: boolean };
   course: CourseRef;
   /** PDFs, photos and links added to this task (not its topic's others). */
   attachmentCount: number;

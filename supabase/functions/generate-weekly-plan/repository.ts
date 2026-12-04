@@ -5,7 +5,7 @@ import { HttpError } from '../_shared/errors.ts';
 import { addDays } from '../_shared/domain/dates.ts';
 import type { TypedClient } from '../_shared/supabase.ts';
 import type { StudyStep } from '../_shared/contracts/enums.contract.ts';
-import { learningTitle, REVIEW_TASK, stepsDoneBy } from '../_shared/domain/study-loop.ts';
+import { effectiveLoopSteps, learningTitle, REVIEW_TASK, stepsDoneBy } from '../_shared/domain/study-loop.ts';
 import { resolveTermStarts } from '../_shared/domain/term.ts';
 import {
   type CapacityProfile,
@@ -233,11 +233,13 @@ export class WeeklyPlanRepository {
         this.service
           .from('topics')
           .select(
-            'id, title, course_id, week_number, position, ease_factor, repetitions, next_review_on, last_reviewed_at, has_advanced_material, course:courses!topics_course_fk(name, code)',
+            'id, title, course_id, week_number, position, ease_factor, repetitions, next_review_on, last_reviewed_at, has_advanced_material, loop_preserved_steps, loop_skipped_steps, review_suppressed_until, course:courses!topics_course_fk(name, code, archived_at)',
           )
           .eq('user_id', this.userId)
-          // "Dersin tanıtımı" and the like: nothing to write up, nothing to review.
+          // "Dersin tanıtımı", "İşlenmedi" and hidden general topics stay out of weekly plans.
           .eq('in_study_cycle', true)
+          .eq('not_covered', false)
+          .eq('is_general', false)
           .limit(MAX_TOPICS),
         this.service
           .from('exams')
@@ -277,7 +279,11 @@ export class WeeklyPlanRepository {
           .select('blocked_weekdays, capacity_overrides, timezone')
           .eq('id', this.userId)
           .maybeSingle(),
-        this.service.from('courses').select('id, name, code, term_start_date').eq('user_id', this.userId),
+        this.service
+          .from('courses')
+          .select('id, name, code, term_start_date')
+          .eq('user_id', this.userId)
+          .is('archived_at', null),
         // The same definition apply_weekly_plan_run deletes by: what is planned
         // around here is exactly what applying removes. Adding removes nothing.
         replace.additive
@@ -300,6 +306,11 @@ export class WeeklyPlanRepository {
     if (profileResult.error) throw dbError('load profile', profileResult.error);
     if (coursesResult.error) throw dbError('load courses', coursesResult.error);
     if (removableResult.error) throw dbError('load replaceable tasks', removableResult.error);
+
+    const activeCourseIds = new Set(coursesResult.data.map((course) => course.id));
+    const activeTopics = topicsResult.data.filter((t) => activeCourseIds.has(t.course_id));
+    const activeExams = examsResult.data.filter((e) => activeCourseIds.has(e.course_id));
+    const activeClassSessions = classResult.data.filter((s) => activeCourseIds.has(s.course_id));
 
     const removableIds = RemovableIdsSchema.parse(removableResult.data ?? []);
     const removable = new Set(removableIds);
@@ -350,10 +361,8 @@ export class WeeklyPlanRepository {
       }
 
       // Work counts for the step it does the job of, whatever kind of task it
-      // is — finished or still waiting. A check-in's "20 türev sorusu" is a
-      // problem set; it used to block nothing, and the planner put a quiz on
-      // the same topic beside it as if the check-in had never spoken.
-      const counted: readonly StudyStep[] = task.status === 'completed' || open ? stepsDoneBy(task.type) : [];
+      // is — finished or still waiting (extra tasks never reopen or fill the loop).
+      const counted: readonly StudyStep[] = !task.is_extra && (task.status === 'completed' || open) ? stepsDoneBy(task.type) : [];
       if (counted.length === 0) continue;
       const bucket = task.status === 'completed' ? completedSteps : openSteps;
       const steps = bucket.get(task.topic_id) ?? new Set<StudyStep>();
@@ -407,7 +416,7 @@ export class WeeklyPlanRepository {
     // handles labs alone, so the planner keeps out of them.
     const classLoad: Record<number, number> = {};
     const teachingDays = new Map<string, Set<number>>();
-    for (const session of classResult.data) {
+    for (const session of activeClassSessions) {
       classLoad[session.weekday] =
         (classLoad[session.weekday] ?? 0) + minutesBetween(session.start_time, session.end_time);
       if (session.is_lab) continue;
@@ -458,7 +467,7 @@ export class WeeklyPlanRepository {
       termStartByCourse: resolveTermStarts(
         coursesResult.data.map((course) => ({ id: course.id, termStartDate: course.term_start_date })),
       ),
-      topics: topicsResult.data.map((t) => ({
+      topics: activeTopics.map((t) => ({
         id: t.id,
         title: t.title,
         courseId: t.course_id,
@@ -469,14 +478,15 @@ export class WeeklyPlanRepository {
         repetitions: t.repetitions,
         nextReviewOn: t.next_review_on,
         lastReviewedAt: t.last_reviewed_at,
-        completedSteps: [...(completedSteps.get(t.id) ?? [])],
+        completedSteps: [...effectiveLoopSteps(completedSteps.get(t.id) ?? [], t.loop_preserved_steps, t.loop_skipped_steps)],
         openSteps: [...(openSteps.get(t.id) ?? [])],
         recentFailures: failures.get(t.id) ?? 0,
         hasAdvancedMaterial: t.has_advanced_material,
         hasTeacherMaterial: teacherMaterial.has(t.id),
         hasOpenReview: openReviews.has(t.id),
+        reviewSuppressedUntil: t.review_suppressed_until,
       })),
-      exams: examsResult.data.map((e) => ({
+      exams: activeExams.map((e) => ({
         id: e.id,
         courseId: e.course_id,
         kind: e.kind,
@@ -498,7 +508,7 @@ export class WeeklyPlanRepository {
       const { data, error } = await this.service
         .from('tasks')
         .select(
-          'id, topic_id, type, status, due_date, starts_on, source, target_count, completed_count, estimated_minutes, completed_at, parent_task_id',
+          'id, topic_id, type, status, due_date, starts_on, source, target_count, completed_count, estimated_minutes, completed_at, parent_task_id, is_extra',
         )
         .eq('user_id', this.userId)
         .order('id', { ascending: true })

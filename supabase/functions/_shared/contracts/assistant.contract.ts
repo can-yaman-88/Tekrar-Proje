@@ -1,7 +1,14 @@
 import { z } from 'zod';
 import { CardKindSchema } from './cards.contract.ts';
-import { CheckinChangeSchema, CheckinExtractionSchema, CheckinPlanSchema } from './daily-checkin.contract.ts';
-import { IsoDateSchema, StudyStepSchema, TaskTypeSchema } from './enums.contract.ts';
+import {
+  CheckinChangeSchema,
+  CheckinExtractionSchema,
+  CheckinPlanSchema,
+  CustomWorkKindSchema,
+  ExamFormatSchema,
+  ExamPointTableEntrySchema,
+} from './daily-checkin.contract.ts';
+import { ExamKindSchema, IsoDateSchema, StudyStepSchema, TaskTypeSchema } from './enums.contract.ts';
 import { ReasoningEffortSchema } from './llm-models.contract.ts';
 import { PlanCourseMinutesSchema, PlanInterpretationSchema, WeeklyPlanModeSchema } from './weekly-plan.contract.ts';
 
@@ -432,6 +439,50 @@ export const ProposalTaskNoteSchema = z.object({
   body: z.string().min(1).max(2000),
 });
 
+export const ProposalTaskRemovalSchema = checkinOps.taskRemovals.element.extend({
+  keepLoop: z.boolean().optional(),
+  suppressUntil: IsoDateSchema.nullable().optional(),
+});
+export type ProposalTaskRemoval = z.infer<typeof ProposalTaskRemovalSchema>;
+
+export const ProposalTaskEditSchema = z.object({
+  taskId: z.string(),
+  title: z.string().min(1).max(200).optional(),
+  estimateMinutes: z.number().int().min(5).max(600).optional(),
+  note: z.string().min(1).max(2000).optional(),
+  topicId: z.string().optional(),
+});
+export type ProposalTaskEdit = z.infer<typeof ProposalTaskEditSchema>;
+
+export const ProposalCustomWorkSchema = z.object({
+  courseId: z.string(),
+  topicId: z.string(),
+  title: z.string().min(1).max(200),
+  kind: CustomWorkKindSchema,
+  dueInDays: z.number().int(),
+  dueDate: IsoDateSchema.nullable().optional(),
+  estimateMinutes: z.number().int().min(5).max(600),
+  steps: z.array(z.string().min(1).max(200)).max(20).optional(),
+  urgent: z.boolean().optional(),
+});
+export type ProposalCustomWork = z.infer<typeof ProposalCustomWorkSchema>;
+
+export const ProposalExamChangeSchema = z.object({
+  action: z.enum(['insert', 'update', 'delete']),
+  examId: z.string().nullable().optional(),
+  courseId: z.string().nullable().optional(),
+  kind: ExamKindSchema.nullable().optional(),
+  title: z.string().min(1).max(120).nullable().optional(),
+  examDate: IsoDateSchema.nullable().optional(),
+  startTime: z.string().nullable().optional(),
+  durationMinutes: z.number().int().min(5).max(600).nullable().optional(),
+  location: z.string().max(120).nullable().optional(),
+  format: ExamFormatSchema.nullable().optional(),
+  pointTable: z.array(ExamPointTableEntrySchema).max(60).nullable().optional(),
+  weightPercent: z.number().min(0).max(100).nullable().optional(),
+});
+export type ProposalExamChange = z.infer<typeof ProposalExamChangeSchema>;
+
 /**
  * What a proposal keeps until "Uygula": the task changes, and an exam sprint
  * ("vize için plan çıkar") — both run by the check-in engine as one "/"
@@ -440,6 +491,7 @@ export const ProposalTaskNoteSchema = z.object({
 export const CheckinProposalSchema = AssistantTaskChangesSchema.extend({
   // A proposal saved before addWork existed has none.
   addWork: ProposalAddWorkSchema.default([]),
+  taskRemovals: z.array(ProposalTaskRemovalSchema),
   examPlans: z.array(
     z.object({
       examId: z.string(),
@@ -452,6 +504,13 @@ export const CheckinProposalSchema = AssistantTaskChangesSchema.extend({
   stepMoves: z.array(z.object({ taskId: z.string(), dueInDays: z.number().int() })).optional(),
   // Pinned state changes (2.3); outside AIs ask via change_tasks.pins.
   pins: z.array(ProposalPinSchema).optional(),
+  // Field edits & topic re-binding (2.9).
+  taskEdits: z.array(ProposalTaskEditSchema).optional(),
+  // Non-loop custom work (2.9).
+  customWork: z.array(ProposalCustomWorkSchema).optional(),
+  // Exam calendar & scope edits (1.2).
+  examChanges: z.array(ProposalExamChangeSchema).optional(),
+  examScopes: z.array(checkinOps.examScopes.element).optional(),
   // Task result outcomes, notes and focus-session time logs (1.1 record_task_results propose mode).
   outcomes: z.array(CheckinExtractionSchema.shape.taskOutcomes.element).optional(),
   taskNotes: z.array(ProposalTaskNoteSchema).optional(),
@@ -733,6 +792,13 @@ export type WorkloadGapCard = z.infer<typeof WorkloadGapCardSchema>;
  * asks assistant-chat to run them, so the app never sends a change set of its
  * own making.
  */
+export const BatchProposalSchema = z.object({
+  kind: z.enum(['manage_topics', 'manage_courses']),
+  label: z.string().max(240),
+  ops: z.record(z.string(), z.json()),
+});
+export type BatchProposal = z.infer<typeof BatchProposalSchema>;
+
 export const ChangeSetCardSchema = z.object({
   type: z.literal('change_set'),
   id: CardIdSchema,
@@ -740,7 +806,9 @@ export const ChangeSetCardSchema = z.object({
   label: z.string(),
   lines: z.array(CheckinChangeSchema).max(100),
   dailyLogId: z.uuid().nullable(),
+  undoBatchId: z.uuid().nullable().optional(),
   proposal: ProposalSchema.nullable(),
+  batchProposal: BatchProposalSchema.nullable().optional(),
   error: z.string().nullable().default(null),
 });
 export type ChangeSetCard = z.infer<typeof ChangeSetCardSchema>;

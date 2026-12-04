@@ -8,7 +8,7 @@ const week = z
 
 export const ExamFormSchema = z
   .object({
-    kind: z.enum(['midterm', 'final', 'quiz', 'other']),
+    kind: z.enum(['midterm', 'final', 'quiz', 'lab_exam', 'other']),
     title: z.string().trim().min(2, 'En az 2 karakter.').max(120, 'Çok uzun.'),
     examDate: z.iso.date('Tarih YYYY-AA-GG biçiminde olmalı.'),
     /** The weeks it covers; an open end runs to the course's first or last week. */
