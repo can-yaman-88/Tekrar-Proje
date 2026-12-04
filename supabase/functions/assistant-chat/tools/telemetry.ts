@@ -35,6 +35,7 @@ import {
   weakSpots,
   workload,
 } from './study-record.ts';
+import { formatStudyTime, type StudyTimeSession, summarizeStudyTime } from './study-time.ts';
 
 export type TelemetryRequest = AssistantStep['telemetry'][number];
 
@@ -69,7 +70,7 @@ const VIEW_LABEL: Record<TelemetryView, string> = {
   course: 'Ders',
   materials: 'Materyaller',
   checkins: 'Check-in geçmişi',
-  focus: 'Focus Timer',
+  focus: 'Çalışma süreleri',
   cards: 'Kartlar',
 };
 
@@ -78,6 +79,14 @@ function dbError(operation: string, cause: unknown): HttpError {
 }
 
 const records = new WeakMap<ToolContext, Promise<StudyRecord>>();
+
+interface TaggedStudySession {
+  courseId: string | null;
+  session: StudyTimeSession;
+}
+
+/** Resolved study-time sessions (with focus origin and mapped subjects) kept beside each loaded record. */
+const studyTimeRecords = new WeakMap<StudyRecord, readonly TaggedStudySession[]>();
 
 /** The record, read once per answer. */
 export function studyRecord(ctx: ToolContext): Promise<StudyRecord> {
@@ -110,14 +119,13 @@ export async function loadStudyRecord(ctx: Pick<ToolContext, 'user' | 'userId' |
       .limit(5000),
     user
       .from('focus_sessions')
-      .select('task_id, course_id, topic_id, started_at, minutes')
+      .select('task_id, course_id, topic_id, origin, started_at, minutes')
       .gte('started_at', `${since}T00:00:00Z`)
       .limit(5000),
     user
       .from('topics')
-      .select('id, course_id, title, week_number, position, ease_factor, repetitions, next_review_on')
-      .eq('in_study_cycle', true)
-      .limit(600),
+      .select('id, course_id, title, week_number, position, ease_factor, repetitions, next_review_on, in_study_cycle')
+      .limit(1000),
     user.from('courses').select('id, name, code').order('name'),
     user.from('exams').select('id, course_id, title, exam_date').gte('exam_date', addDays(today, -30)).order('exam_date'),
     user.from('exam_topics').select('exam_id, topic_id'),
@@ -134,12 +142,24 @@ export async function loadStudyRecord(ctx: Pick<ToolContext, 'user' | 'userId' |
 
   const timeZone = profile.data?.timezone ?? 'UTC';
   const blockedWeekdays = (profile.data?.blocked_weekdays ?? []).filter((day) => day >= 1 && day <= 7);
+  const taskById = new Map(tasks.map((task) => [task.id, task]));
+  const topicById = new Map(topics.data.map((row) => [row.id, row]));
+  const courseLabelById = new Map(courses.data.map((row) => [row.id, row.code ?? row.name]));
+
   const sessions: RecordSession[] = [
-    ...taskClock.data.flatMap((row) =>
-      row.minutes === null
-        ? []
-        : [{ taskId: row.task_id, courseId: null, topicId: null, startedAt: row.started_at, minutes: row.minutes, origin: 'task' as const }],
-    ),
+    ...taskClock.data.flatMap((row) => {
+      if (row.minutes === null) return [];
+      const task = taskById.get(row.task_id);
+      const topic = task ? topicById.get(task.topicId) : undefined;
+      return [{
+        taskId: row.task_id,
+        courseId: topic?.course_id ?? null,
+        topicId: task?.topicId ?? null,
+        startedAt: row.started_at,
+        minutes: row.minutes,
+        origin: 'task' as const,
+      }];
+    }),
     ...focusClock.data.map((row) => ({
       taskId: row.task_id,
       courseId: row.course_id,
@@ -148,6 +168,41 @@ export async function loadStudyRecord(ctx: Pick<ToolContext, 'user' | 'userId' |
       minutes: row.minutes,
       origin: 'focus' as const,
     })),
+  ];
+  const taggedSessions: TaggedStudySession[] = [
+    ...taskClock.data.flatMap((row) => {
+      if (row.minutes === null) return [];
+      const task = taskById.get(row.task_id);
+      const topic = task ? topicById.get(task.topicId) : undefined;
+      const resolvedCourseId = topic?.course_id ?? null;
+      return [{
+        courseId: resolvedCourseId,
+        session: {
+          startedAt: row.started_at,
+          minutes: row.minutes,
+          source: 'stopwatch' as const,
+          // A stopwatch row belongs to a task: if the task/course is not in the record, show '?' rather than "Konu dışı".
+          course: resolvedCourseId ? (courseLabelById.get(resolvedCourseId) ?? '?') : '?',
+          topic: topic?.title ?? null,
+        },
+      }];
+    }),
+    ...focusClock.data.map((row) => {
+      const task = row.task_id ? taskById.get(row.task_id) : undefined;
+      const resolvedTopicId = row.topic_id ?? task?.topicId ?? null;
+      const topic = resolvedTopicId ? topicById.get(resolvedTopicId) : undefined;
+      const resolvedCourseId = row.course_id ?? topic?.course_id ?? null;
+      return {
+        courseId: resolvedCourseId,
+        session: {
+          startedAt: row.started_at,
+          minutes: row.minutes,
+          source: row.origin === 'tekrar' ? ('entry' as const) : ('timer' as const),
+          course: resolvedCourseId === null ? null : (courseLabelById.get(resolvedCourseId) ?? '?'),
+          topic: resolvedTopicId === null ? null : (topic?.title ?? '?'),
+        },
+      };
+    }),
   ];
   const historyStart = addDays(today, -LOOKBACK_WEEKS * 7);
   // MAS deep work finished in the history is productive time, as in the planners (read-only).
@@ -167,11 +222,17 @@ export async function loadStudyRecord(ctx: Pick<ToolContext, 'user' | 'userId' |
             },
           ],
     ),
-    // Only readings filed under a task count towards capacity, as in the planners.
+    // Readings filed under a task stand in for that task's estimate, as in the planners.
     timed: sessions.flatMap((session) =>
       session.taskId === null || localDateIn(session.startedAt, timeZone) < addDays(historyStart, -1)
         ? []
         : [{ taskId: session.taskId, startedOn: localDateIn(session.startedAt, timeZone), minutes: session.minutes }],
+    ),
+    // Focus stretches under a course or topic (no task) count as measured study on their day; "konu dışı" does not.
+    looseStudy: sessions.flatMap((session) =>
+      session.origin !== 'focus' || session.courseId === null || session.taskId !== null
+        ? []
+        : [{ startedOn: localDateIn(session.startedAt, timeZone), minutes: session.minutes }],
     ),
     blockedWeekdays,
     overrides: parseCapacityOverrides(profile.data?.capacity_overrides),
@@ -180,22 +241,24 @@ export async function loadStudyRecord(ctx: Pick<ToolContext, 'user' | 'userId' |
   const topicsByExam = new Map<string, string[]>();
   for (const link of links.data) topicsByExam.set(link.exam_id, [...(topicsByExam.get(link.exam_id) ?? []), link.topic_id]);
 
-  return {
+  const record: StudyRecord = {
     today,
     timeZone,
     capacity,
     tasks,
     sessions,
-    topics: topics.data.map((row) => ({
-      id: row.id,
-      courseId: row.course_id,
-      title: row.title,
-      weekNumber: row.week_number,
-      position: row.position,
-      easeFactor: Number(row.ease_factor),
-      repetitions: row.repetitions,
-      nextReviewOn: row.next_review_on,
-    })),
+    topics: topics.data
+      .filter((row) => row.in_study_cycle)
+      .map((row) => ({
+        id: row.id,
+        courseId: row.course_id,
+        title: row.title,
+        weekNumber: row.week_number,
+        position: row.position,
+        easeFactor: Number(row.ease_factor),
+        repetitions: row.repetitions,
+        nextReviewOn: row.next_review_on,
+      })),
     courses: courses.data.map((row) => ({ id: row.id, label: row.code ?? row.name })),
     exams: exams.data.map((row) => ({
       id: row.id,
@@ -206,6 +269,8 @@ export async function loadStudyRecord(ctx: Pick<ToolContext, 'user' | 'userId' |
     })),
     openMistakes: mistakes.data.map((row) => ({ id: row.id, topicId: row.topic_id, body: row.body })),
   };
+  studyTimeRecords.set(record, taggedSessions);
+  return record;
 }
 
 /** Every task the student has, page by page: pace and accuracy reach back the whole term. */
@@ -303,7 +368,7 @@ async function runView(ctx: ToolContext, record: StudyRecord, request: Telemetry
     case 'checkins':
       return await checkinsView(ctx, days);
     case 'focus':
-      return focusView(record, days);
+      return focusView(record, days, courseId);
     case 'cards':
       return await cardsView(ctx, courseId, topicId, days);
   }
@@ -739,26 +804,46 @@ async function checkinsView(ctx: ToolContext, days: number): Promise<ViewResult>
   return { card: null, lines, refs: [], detail: `${data.length} kayıt` };
 }
 
-function focusView(record: StudyRecord, days: number): ViewResult {
-  const from = addDays(record.today, -days);
-  const focus = record.sessions.filter(
-    (session) => session.origin === 'focus' && localDateIn(session.startedAt, record.timeZone) >= from,
-  );
-  const byDay = new Map<IsoDate, number>();
-  const byCourse = new Map<string, number>();
-  for (const session of focus) {
-    const day = localDateIn(session.startedAt, record.timeZone);
-    byDay.set(day, (byDay.get(day) ?? 0) + session.minutes);
-    if (session.courseId) byCourse.set(session.courseId, (byCourse.get(session.courseId) ?? 0) + session.minutes);
-  }
-  const label = new Map(record.courses.map((course) => [course.id, course.label]));
-  const lines =
-    focus.length === 0
-      ? [`Son ${days} günde Focus Timer oturumu yok.`]
-      : [
-          `Son ${days} günde ${focus.length} oturum, toplam ${minutesLabel(focus.reduce((s, x) => s + x.minutes, 0))}.`,
-          `Derslere göre: ${[...byCourse].map(([id, minutes]) => `${label.get(id) ?? '?'} ${minutesLabel(minutes)}`).join(', ')}`,
-          ...[...byDay].sort(([a], [b]) => a.localeCompare(b)).map(([day, minutes]) => `${dayRef(day, record.today)} | ${minutes} dk`),
-        ];
-  return { card: null, lines, refs: [], detail: `${focus.length} oturum` };
+function fallbackStudySessions(record: StudyRecord): TaggedStudySession[] {
+  const taskById = new Map(record.tasks.map((task) => [task.id, task]));
+  const topicById = new Map(record.topics.map((topic) => [topic.id, topic]));
+  const courseLabel = new Map(record.courses.map((course) => [course.id, course.label]));
+  return record.sessions.map((session) => {
+    const task = session.taskId ? taskById.get(session.taskId) : undefined;
+    const topicId = session.topicId ?? task?.topicId ?? null;
+    const topic = topicId ? topicById.get(topicId) : undefined;
+    const courseId = session.courseId ?? topic?.courseId ?? null;
+    const isTask = session.origin === 'task';
+    return {
+      courseId,
+      session: {
+        startedAt: session.startedAt,
+        minutes: session.minutes,
+        source: isTask ? 'stopwatch' : 'timer',
+        course: isTask
+          ? (courseId ? (courseLabel.get(courseId) ?? '?') : '?')
+          : (courseId === null ? null : (courseLabel.get(courseId) ?? '?')),
+        topic: topicId === null ? null : (topic?.title ?? '?'),
+      },
+    };
+  });
+}
+
+function focusView(record: StudyRecord, days: number, courseId: string | null): ViewResult {
+  const tagged = studyTimeRecords.get(record) ?? fallbackStudySessions(record);
+  const filtered = courseId === null ? tagged : tagged.filter((row) => row.courseId === courseId);
+  const courseFilterLabel = courseId === null ? null : (record.courses.find((course) => course.id === courseId)?.label ?? null);
+  const summary = summarizeStudyTime({
+    sessions: filtered.map((row) => row.session),
+    timeZone: record.timeZone,
+    today: record.today,
+    days,
+  });
+  const lines = formatStudyTime(summary, (date) => dayRef(date, record.today), { courseFilterLabel });
+  return {
+    card: null,
+    lines,
+    refs: [],
+    detail: summary.windowSessions === 0 ? 'kayıt yok' : `${summary.windowSessions} oturum, ${minutesLabel(summary.windowMinutes)}`,
+  };
 }

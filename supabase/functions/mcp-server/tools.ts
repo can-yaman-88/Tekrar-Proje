@@ -59,6 +59,7 @@ import { basePlan, handle, joined, tool, type ToolDef } from './tool-def.ts';
 import { MAS_TOOLS } from './mas/index.ts';
 import { LIBRARY_TOOLS } from './tools-library.ts';
 import { SCHOOL_TOOLS } from './tools-school.ts';
+import { STUDY_TIME_TOOLS } from './tools-study-time.ts';
 
 export type { ToolAnnotations, ToolDef } from './tool-def.ts';
 
@@ -247,7 +248,7 @@ const VIEW_LABEL: Record<z.infer<typeof TelemetryViewSchema>, string> = {
   course: 'Ders özeti',
   materials: 'Malzemeler',
   checkins: 'Değerlendirmeler',
-  focus: 'Focus Timer',
+  focus: 'Çalışma süreleri',
   cards: 'Kartlar',
 };
 
@@ -1027,6 +1028,7 @@ export const TOOLS: readonly ToolDef[] = [
   postMessage,
   ...LIBRARY_TOOLS,
   ...SCHOOL_TOOLS,
+  ...STUDY_TIME_TOOLS,
   ...MAS_TOOLS,
 ] as ToolDef[];
 

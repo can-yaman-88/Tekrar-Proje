@@ -17,10 +17,10 @@ Deno.test('every tool is listed once, by a snake_case name, with an object schem
 });
 
 Deno.test('what the study assistant can change, an outside AI can too — and those calls are refused with writing off', () => {
-  for (const name of ['preview_plan', 'change_tasks', 'set_exam_scope', 'set_term_week', 'update_mistake_book', 'update_standing_rules', 'press_card_button', 'submit_quiz_answers', 'save_document', 'create_note', 'manage_cards', 'update_note', 'manage_notes', 'sync_school_updates', 'apply_school_updates', 'dismiss_school_updates']) {
+  for (const name of ['preview_plan', 'change_tasks', 'set_exam_scope', 'set_term_week', 'update_mistake_book', 'update_standing_rules', 'press_card_button', 'submit_quiz_answers', 'save_document', 'create_note', 'manage_cards', 'update_note', 'manage_notes', 'sync_school_updates', 'apply_school_updates', 'dismiss_school_updates', 'log_study_time']) {
     assertEquals(toolByName(name)?.writes, true, name);
   }
-  for (const name of ['get_state', 'search', 'read_note', 'read_file', 'read_telemetry', 'get_quiz_result', 'list_cards', 'list_notes', 'list_school_updates']) {
+  for (const name of ['get_state', 'search', 'read_note', 'read_file', 'read_telemetry', 'get_quiz_result', 'list_cards', 'list_notes', 'list_school_updates', 'list_study_sessions']) {
     assertEquals(toolByName(name)?.annotations.readOnlyHint, true, name);
     assertEquals(toolByName(name)?.writes, false, name);
   }

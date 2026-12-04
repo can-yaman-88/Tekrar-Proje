@@ -1544,7 +1544,8 @@ export const AssistantStepSchema = z.object({
             'topics left before an exam, pace now and pace needed. weak_spots: open mistakes, accuracy under 60 %, ' +
             'falling ease, overdue and fading reviews. workload: late work and coming deadlines against free ' +
             'capacity. course: one course\'s topics in syllabus order, its exams and what they cover. materials: ' +
-            'a topic\'s or a task\'s attachments. checkins: recent check-ins and days without one. focus: Focus Timer sessions. ' +
+            'a topic\'s or a task\'s attachments. checkins: recent check-ins and days without one. ' +
+            'focus: study time from every clock (Tekrar stopwatch, Focus Timer, entries): totals, averages, courses, patterns. ' +
             'cards: the flashcards (Kartlar) — how many, recall per topic, the ones forgotten most (C…).',
         ),
         courseId: z.string().nullable().describe('Course handle (D…) to narrow to; null for every course.'),

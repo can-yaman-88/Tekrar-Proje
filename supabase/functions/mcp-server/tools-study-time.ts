@@ -1,0 +1,627 @@
+// Study time for an outside AI: read stretches from both clocks (task_sessions
+// and focus_sessions) and log finished stretches via public.log_study_time.
+//
+// There is deliberately no delete or edit tool here: an outside AI may read
+// everything and enter time the student reports, never alter or remove history.
+import { z } from 'zod';
+import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
+import { addDays } from '../_shared/domain/dates.ts';
+import { HttpError } from '../_shared/errors.ts';
+import { sanitiseForPrompt } from '../_shared/llm/guards.ts';
+import { minutesLabel } from '../assistant-chat/tools/context.ts';
+import { forgetStudyRecord } from '../assistant-chat/tools/telemetry.ts';
+import type { CallScope } from './run.ts';
+import { basePlan, handle, tool, type ToolDef } from './tool-def.ts';
+
+const PAGE_SIZE = 1000;
+const MAX_PAGES = 10;
+const TASK_CHUNK = 500;
+
+export type SessionSource = 'stopwatch' | 'timer' | 'entry';
+
+const SOURCE_LABEL: Record<SessionSource, string> = {
+  stopwatch: 'Kronometre',
+  timer: 'Focus Timer',
+  entry: 'Elle girilen',
+};
+
+const dbError = (operation: string, cause: unknown) =>
+  new HttpError('internal', `Database error during ${operation}.`, { cause });
+
+const clean = (text: string, max: number): string => sanitiseForPrompt(text, max).replace(/\s+/g, ' ').trim();
+
+// ---------------------------------------------------------------------------
+// Timezone conversion (Intl offsets, DST-safe, no extra dependency)
+// ---------------------------------------------------------------------------
+
+/** Local calendar date (`YYYY-MM-DD`) and 24-hour clock (`HH:MM`) of a UTC timestamp in `timeZone`. */
+export function localPartsIn(timestamp: string | Date, timeZone: string): { date: IsoDate; time: string } {
+  const value = typeof timestamp === 'string' ? new Date(timestamp) : timestamp;
+  if (Number.isNaN(value.getTime())) return { date: '1970-01-01', time: '00:00' };
+  const fallback = (): { date: IsoDate; time: string } => {
+    const iso = value.toISOString();
+    return { date: iso.slice(0, 10), time: iso.slice(11, 16) };
+  };
+  try {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hourCycle: 'h23',
+    }).formatToParts(value);
+    const get = (type: string) => parts.find((part) => part.type === type)?.value ?? '';
+    const date = `${get('year')}-${get('month')}-${get('day')}`;
+    const rawHour = Number(get('hour'));
+    const minute = get('minute');
+    if (/^\d{4}-\d{2}-\d{2}$/.test(date) && Number.isInteger(rawHour) && /^\d{2}$/.test(minute)) {
+      return { date, time: `${String(rawHour % 24).padStart(2, '0')}:${minute}` };
+    }
+    return fallback();
+  } catch {
+    return fallback();
+  }
+}
+
+function wallClockUtcMs(instantMs: number, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    second: '2-digit',
+    hourCycle: 'h23',
+  }).formatToParts(new Date(instantMs));
+  const num = (type: string) => Number(parts.find((part) => part.type === type)?.value ?? 0);
+  return Date.UTC(num('year'), num('month') - 1, num('day'), num('hour') % 24, num('minute'), num('second'));
+}
+
+/**
+ * Converts a local calendar date (`YYYY-MM-DD`) and 24h time (`HH:MM`) in an
+ * IANA timezone to the corresponding UTC `Date`, handling DST transitions via
+ * `Intl` offset refinement. Unknown timezones fall back to UTC.
+ */
+export function localDateTimeToUtc(date: IsoDate, time: string, timeZone: string): Date {
+  const dateMatch = /^(\d{4})-(\d{2})-(\d{2})$/.exec(date);
+  const timeMatch = /^([01]?\d|2[0-3]):([0-5]\d)$/.exec(time.trim());
+  if (!dateMatch || !timeMatch) return new Date(Number.NaN);
+  const targetWallMs = Date.UTC(
+    Number(dateMatch[1]),
+    Number(dateMatch[2]) - 1,
+    Number(dateMatch[3]),
+    Number(timeMatch[1]),
+    Number(timeMatch[2]),
+    0,
+  );
+  try {
+    const offsetAt = (ms: number) => wallClockUtcMs(ms, timeZone) - ms;
+    const guess1 = targetWallMs - offsetAt(targetWallMs);
+    const guess2 = targetWallMs - offsetAt(guess1);
+    if (wallClockUtcMs(guess2, timeZone) === targetWallMs) return new Date(guess2);
+    if (wallClockUtcMs(guess1, timeZone) === targetWallMs) return new Date(guess1);
+    // Spring-forward gap (non-existent wall time): land immediately past the jump.
+    return new Date(Math.max(guess1, guess2));
+  } catch {
+    return new Date(targetWallMs);
+  }
+}
+
+/** Resolves start/end UTC instants for `log_study_time`. */
+export function resolveStudyStart(input: {
+  today: IsoDate;
+  daysAhead: number;
+  minutes: number;
+  start?: string;
+  timeZone: string;
+  now?: Date;
+}): { startedAt: Date; endedAt: Date } | { error: string } {
+  if (input.daysAhead < 0 && !input.start) {
+    return { error: 'Geçmiş günler için başlangıç saati (start, "HH:MM") gerekli.' };
+  }
+  if (input.start) {
+    const day = addDays(input.today, input.daysAhead);
+    const startedAt = localDateTimeToUtc(day, input.start, input.timeZone);
+    if (Number.isNaN(startedAt.getTime())) {
+      return { error: 'Başlangıç saati okunamadı: 24 saatlik "HH:MM" biçiminde olmalı.' };
+    }
+    return { startedAt, endedAt: new Date(startedAt.getTime() + input.minutes * 60_000) };
+  }
+  // Today without `start`: stretch ends now, floored to the minute so retries deduplicate cleanly.
+  const endMs = Math.floor((input.now ?? new Date()).getTime() / 60_000) * 60_000;
+  return { startedAt: new Date(endMs - input.minutes * 60_000), endedAt: new Date(endMs) };
+}
+
+// ---------------------------------------------------------------------------
+// Formatting and RPC error mapping
+// ---------------------------------------------------------------------------
+
+export interface SubjectParts {
+  courseHandle: string | null;
+  courseLabel: string | null;
+  topicHandle: string | null;
+  topicTitle: string | null;
+  taskHandle: string | null;
+  taskTitle: string | null;
+}
+
+/** Formats a stretch's subject with handles, "Konu geneli", or "Konu dışı". */
+export function formatSessionSubject(subject: SubjectParts): string {
+  const parts: string[] = [];
+  if (subject.courseHandle !== null || subject.courseLabel !== null) {
+    const label = subject.courseLabel ? clean(subject.courseLabel, 80) : '?';
+    parts.push(subject.courseHandle ? `[${subject.courseHandle}] ${label}` : label);
+  }
+  if (subject.topicHandle !== null || subject.topicTitle !== null) {
+    const title = subject.topicTitle ? clean(subject.topicTitle, 100) : '?';
+    parts.push(subject.topicHandle ? `[${subject.topicHandle}] ${title}` : title);
+  } else if (parts.length > 0 && subject.taskHandle === null && subject.taskTitle === null) {
+    parts.push('Konu geneli');
+  }
+  if (subject.taskHandle !== null || subject.taskTitle !== null) {
+    const title = subject.taskTitle ? clean(subject.taskTitle, 120) : '?';
+    parts.push(subject.taskHandle ? `[${subject.taskHandle}] ${title}` : title);
+  }
+  return parts.length > 0 ? parts.join(' › ') : 'Konu dışı';
+}
+
+export function formatSessionLine(input: {
+  startedAt: string;
+  endedAt: string | null;
+  minutes: number;
+  source: SessionSource;
+  timeZone: string;
+  subject: SubjectParts;
+}): string {
+  const start = localPartsIn(input.startedAt, input.timeZone);
+  const endSource = input.endedAt ?? new Date(Date.parse(input.startedAt) + input.minutes * 60_000);
+  const end = localPartsIn(endSource, input.timeZone);
+  return `${start.date} ${start.time}–${end.time} | ${input.minutes} dk | ${SOURCE_LABEL[input.source]} | ${formatSessionSubject(input.subject)}`;
+}
+
+export function formatLogResult(input: {
+  duplicate: boolean;
+  startedAt: string;
+  minutes: number;
+  timeZone: string;
+  subject: SubjectParts;
+}): string {
+  const start = localPartsIn(input.startedAt, input.timeZone);
+  const end = localPartsIn(new Date(Date.parse(input.startedAt) + input.minutes * 60_000), input.timeZone);
+  const prefix = input.duplicate ? 'Zaten kayıtlıydı' : 'Kaydedildi';
+  return `${prefix}: ${start.date} ${start.time}–${end.time} · ${input.minutes} dk · ${formatSessionSubject(input.subject)}`;
+}
+
+/** Maps known `public.log_study_time` SQLSTATE errors to short Turkish messages; null for unexpected errors. */
+export function mapLogStudyTimeError(error: { code?: string | null; message?: string | null }): string | null {
+  const code = error.code ?? '';
+  const msg = (error.message ?? '').toLowerCase();
+  if (code === '42501') return 'Oturum açık değil.';
+  if (code === '54000') return 'Bugün çok fazla kayıt girildi.';
+  if (code === 'P0002') {
+    if (msg.includes('task')) return 'Bu görev bulunamadı.';
+    if (msg.includes('topic')) return 'Bu konu bulunamadı.';
+    if (msg.includes('course')) return 'Bu ders bulunamadı.';
+    return 'Bu ders/konu/görev bulunamadı.';
+  }
+  if (code === '22023') {
+    if (msg.includes('minutes')) return 'Süre 1 ile 720 dakika arasında olmalı.';
+    if (msg.includes('400 days') || msg.includes('ended by now')) {
+      return 'Çalışma şu ana kadar bitmiş ve son 400 gün içinde başlamış olmalı (geleceğe kayıt girilemez).';
+    }
+    if (msg.includes('group task')) {
+      return 'Grup görevinin kendi süresi olmaz; süreyi adımlarından birine kaydet.';
+    }
+    if (msg.includes('task is not in that')) return 'Seçilen görev bu konu ya da derse ait değil.';
+    if (msg.includes('topic is not in that')) return 'Seçilen konu bu derse ait değil.';
+    return 'Geçersiz çalışma kaydı bilgisi.';
+  }
+  return null;
+}
+
+// ---------------------------------------------------------------------------
+// Queries (student's RLS client + explicit user_id filter)
+// ---------------------------------------------------------------------------
+
+async function loadPaged<T>(
+  fetchPage: (from: number, to: number) => PromiseLike<{ data: T[] | null; error: unknown }>,
+  operation: string,
+  maxPages = MAX_PAGES,
+): Promise<T[]> {
+  const rows: T[] = [];
+  for (let page = 0; page < maxPages; page++) {
+    const { data, error } = await fetchPage(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
+    if (error) throw dbError(operation, error);
+    const chunk = data ?? [];
+    rows.push(...chunk);
+    if (chunk.length < PAGE_SIZE) break;
+  }
+  return rows;
+}
+
+async function loadTimeZone(scope: CallScope): Promise<string> {
+  const { data, error } = await scope.ctx.user
+    .from('profiles')
+    .select('timezone')
+    .eq('id', scope.ctx.userId)
+    .maybeSingle();
+  if (error) throw dbError('load profile timezone', error);
+  return data?.timezone ?? 'UTC';
+}
+
+interface TopicRow {
+  id: string;
+  course_id: string;
+  title: string;
+}
+
+interface TaskSessionRow {
+  id: string;
+  task_id: string;
+  started_at: string;
+  ended_at: string | null;
+  minutes: number | null;
+}
+
+interface FocusSessionRow {
+  id: string;
+  course_id: string | null;
+  topic_id: string | null;
+  task_id: string | null;
+  origin: string;
+  started_at: string;
+  ended_at: string;
+  minutes: number;
+}
+
+interface MergedSession {
+  id: string;
+  startedAt: string;
+  startedMs: number;
+  endedAt: string | null;
+  minutes: number;
+  source: SessionSource;
+  courseId: string | null;
+  topicId: string | null;
+  taskId: string | null;
+}
+
+const listStudySessions = tool({
+  name: 'list_study_sessions',
+  description:
+    'List the student\'s individual study stretches from every clock (Tekrar task stopwatch, Focus Timer, manual entries), ' +
+    'newest first, with local date/time, duration, source and subject handles (D, K, T). Use read_telemetry focus for ' +
+    'totals, averages and patterns; use this to inspect individual sessions.',
+  input: z.object({
+    days: z.number().int().min(1).max(400).default(14).describe('Calendar days back from today (inclusive); default 14, max 400.'),
+    course: handle('Course handle (D…) to filter by.').optional(),
+    topic: handle('Topic handle (K…) to filter by.').optional(),
+    task: handle('Task handle (T…) to filter by.').optional(),
+    source: z.enum(['stopwatch', 'timer', 'entry']).optional().describe('stopwatch: Tekrar kronometresi · timer: Focus Timer · entry: Elle girilen.'),
+    limit: z.number().int().min(1).max(200).default(50).describe('Sessions per page (1–200, default 50).'),
+    offset: z.number().int().min(0).default(0).describe('Number of matching sessions to skip for pagination.'),
+  }),
+  annotations: { title: 'Çalışma kayıtlarını listele', readOnlyHint: true, idempotentHint: true, openWorldHint: false },
+  writes: false,
+  plan: () => basePlan(null, 'Çalışma kayıtları listelendi'),
+  async run(scope, args) {
+    const { user, userId, handles: known } = scope.ctx;
+    const filterCourseId = args.course ? known.idOf(args.course, 'D') : null;
+    if (args.course && !filterCourseId) {
+      return { text: `${args.course} bilinmiyor: get_state ya da search ile dersin tutamacını al.`, isError: true };
+    }
+    const filterTopicId = args.topic ? known.idOf(args.topic, 'K') : null;
+    if (args.topic && !filterTopicId) {
+      return { text: `${args.topic} bilinmiyor: get_state ya da search ile konunun tutamacını al.`, isError: true };
+    }
+    const filterTaskId = args.task ? known.idOf(args.task, 'T') : null;
+    if (args.task && !filterTaskId) {
+      return { text: `${args.task} bilinmiyor: get_state ya da search ile görevin tutamacını al.`, isError: true };
+    }
+
+    const fromDay = addDays(scope.today, -(args.days - 1));
+    // One-day UTC buffer handles timezones from UTC-12 to UTC+14.
+    const querySince = `${addDays(fromDay, -1)}T00:00:00Z`;
+    const wantStopwatch = !args.source || args.source === 'stopwatch';
+    const wantFocus = !args.source || args.source === 'timer' || args.source === 'entry';
+
+    const [timeZone, coursesRes, topicsData, taskRows, focusRows] = await Promise.all([
+      loadTimeZone(scope),
+      user.from('courses').select('id, name, code').eq('user_id', userId),
+      loadPaged<TopicRow>(
+        (from, to) =>
+          user
+            .from('topics')
+            .select('id, course_id, title')
+            .eq('user_id', userId)
+            .order('id', { ascending: true })
+            .range(from, to),
+        'load topics',
+        5,
+      ),
+      wantStopwatch
+        ? loadPaged<TaskSessionRow>(
+            (from, to) => {
+              let q = user
+                .from('task_sessions')
+                .select('id, task_id, started_at, ended_at, minutes')
+                .eq('user_id', userId)
+                .gte('started_at', querySince)
+                .not('minutes', 'is', null);
+              if (filterTaskId) q = q.eq('task_id', filterTaskId);
+              return q.order('started_at', { ascending: false }).order('id', { ascending: false }).range(from, to);
+            },
+            'load task sessions',
+          )
+        : Promise.resolve<TaskSessionRow[]>([]),
+      wantFocus
+        ? loadPaged<FocusSessionRow>(
+            (from, to) => {
+              let q = user
+                .from('focus_sessions')
+                .select('id, course_id, topic_id, task_id, origin, started_at, ended_at, minutes')
+                .eq('user_id', userId)
+                .gte('started_at', querySince);
+              if (args.source === 'timer') q = q.eq('origin', 'timer');
+              else if (args.source === 'entry') q = q.eq('origin', 'tekrar');
+              if (filterCourseId) q = q.eq('course_id', filterCourseId);
+              if (filterTopicId) q = q.eq('topic_id', filterTopicId);
+              if (filterTaskId) q = q.eq('task_id', filterTaskId);
+              return q.order('started_at', { ascending: false }).order('id', { ascending: false }).range(from, to);
+            },
+            'load focus sessions',
+          )
+        : Promise.resolve<FocusSessionRow[]>([]),
+    ]);
+    if (coursesRes.error) throw dbError('load courses', coursesRes.error);
+
+    const taskIds = [
+      ...new Set([
+        ...taskRows.map((row) => row.task_id),
+        ...focusRows.flatMap((row) => (row.task_id ? [row.task_id] : [])),
+      ]),
+    ];
+    const taskById = new Map<string, { id: string; topic_id: string; title: string }>();
+    for (let i = 0; i < taskIds.length; i += TASK_CHUNK) {
+      const chunk = taskIds.slice(i, i + TASK_CHUNK);
+      const { data, error } = await user
+        .from('tasks')
+        .select('id, topic_id, title')
+        .eq('user_id', userId)
+        .in('id', chunk);
+      if (error) throw dbError('load tasks', error);
+      for (const row of data ?? []) taskById.set(row.id, row);
+    }
+
+    const courseById = new Map((coursesRes.data ?? []).map((row) => [row.id, row.code ?? row.name]));
+    const topicById = new Map(topicsData.map((row) => [row.id, row]));
+
+    const merged: MergedSession[] = [];
+    for (const row of taskRows) {
+      if (row.minutes === null || row.minutes <= 0) continue;
+      const localDay = localPartsIn(row.started_at, timeZone).date;
+      if (localDay < fromDay || localDay > scope.today) continue;
+      const task = taskById.get(row.task_id);
+      const topicId = task?.topic_id ?? null;
+      const topic = topicId ? topicById.get(topicId) : undefined;
+      const courseId = topic?.course_id ?? null;
+      merged.push({
+        id: row.id,
+        startedAt: row.started_at,
+        startedMs: Date.parse(row.started_at),
+        endedAt: row.ended_at,
+        minutes: row.minutes,
+        source: 'stopwatch',
+        courseId,
+        topicId,
+        taskId: row.task_id,
+      });
+    }
+    for (const row of focusRows) {
+      if (row.minutes <= 0) continue;
+      const localDay = localPartsIn(row.started_at, timeZone).date;
+      if (localDay < fromDay || localDay > scope.today) continue;
+      const task = row.task_id ? taskById.get(row.task_id) : undefined;
+      const topicId = row.topic_id ?? task?.topic_id ?? null;
+      const topic = topicId ? topicById.get(topicId) : undefined;
+      const courseId = row.course_id ?? topic?.course_id ?? null;
+      merged.push({
+        id: row.id,
+        startedAt: row.started_at,
+        startedMs: Date.parse(row.started_at),
+        endedAt: row.ended_at,
+        minutes: row.minutes,
+        source: row.origin === 'tekrar' ? 'entry' : 'timer',
+        courseId,
+        topicId,
+        taskId: row.task_id,
+      });
+    }
+
+    const filtered = merged
+      .filter((item) => {
+        if (filterCourseId && item.courseId !== filterCourseId) return false;
+        if (filterTopicId && item.topicId !== filterTopicId) return false;
+        if (filterTaskId && item.taskId !== filterTaskId) return false;
+        if (args.source && item.source !== args.source) return false;
+        return true;
+      })
+      .sort((a, b) => b.startedMs - a.startedMs || b.id.localeCompare(a.id));
+
+    const totalCount = filtered.length;
+    if (totalCount === 0) {
+      return { text: `Son ${args.days} günde bu ölçütlere uyan çalışma kaydı yok.` };
+    }
+
+    const totalMinutes = filtered.reduce((sum, item) => sum + item.minutes, 0);
+    const page = filtered.slice(args.offset, args.offset + args.limit);
+    const lines: string[] = [
+      `Son ${args.days} gün (${fromDay} – ${scope.today}): ${totalCount} oturum, toplam ${minutesLabel(totalMinutes)} (${totalMinutes} dk).`,
+    ];
+
+    if (page.length === 0) {
+      lines.push(`offset=${args.offset} aralığın dışında (toplam ${totalCount} oturum var).`);
+    } else {
+      for (const item of page) {
+        const subject: SubjectParts = {
+          courseHandle: item.courseId ? known.of('D', item.courseId) : null,
+          courseLabel: item.courseId ? (courseById.get(item.courseId) ?? '?') : null,
+          topicHandle: item.topicId ? known.of('K', item.topicId) : null,
+          topicTitle: item.topicId ? (topicById.get(item.topicId)?.title ?? '?') : null,
+          taskHandle: item.taskId ? known.of('T', item.taskId) : null,
+          taskTitle: item.taskId ? (taskById.get(item.taskId)?.title ?? '?') : null,
+        };
+        lines.push(
+          formatSessionLine({
+            startedAt: item.startedAt,
+            endedAt: item.endedAt,
+            minutes: item.minutes,
+            source: item.source,
+            timeZone,
+            subject,
+          }),
+        );
+      }
+      const nextOffset = args.offset + page.length;
+      if (nextOffset < totalCount) {
+        lines.push(`Sonraki sayfa için offset=${nextOffset} kullan (${totalCount - nextOffset} oturum daha var).`);
+      }
+    }
+
+    return {
+      text: lines.join('\n'),
+      label: `Çalışma kayıtları listelendi (${totalCount} oturum)`,
+    };
+  },
+});
+
+const LogStudyTimeResultSchema = z.object({
+  id: z.string(),
+  duplicate: z.boolean(),
+  course_id: z.string().nullable(),
+  topic_id: z.string().nullable(),
+  task_id: z.string().nullable(),
+  started_at: z.string(),
+  minutes: z.number(),
+});
+
+const logStudyTime = tool({
+  name: 'log_study_time',
+  description:
+    'Record a finished study stretch that the student says they actually studied (never guess or fabricate one). Give ' +
+    'minutes (1–720), daysAhead from get_state\'s CALENDAR (0 = today, -1 = yesterday, down to -400), and optional start ' +
+    'time "HH:MM" in the student\'s local clock (required for past days; omitted for today means it just ended now). ' +
+    'Optional course (D…), topic (K…) or task (T…) handles; omit all three for "Konu dışı". Nothing deletes study time.',
+  input: z.object({
+    minutes: z.number().int().min(1).max(720).describe('Minutes actually studied (1–720).'),
+    daysAhead: z
+      .number()
+      .int()
+      .min(-400)
+      .max(0)
+      .default(0)
+      .describe('Day offset from get_state CALENDAR: 0 = today, -1 = yesterday, down to -400.'),
+    start: z
+      .string()
+      .regex(/^([01]?\d|2[0-3]):[0-5]\d$/, 'Saat 24 saatlik "HH:MM" biçiminde olmalı.')
+      .optional()
+      .describe('Local start time "HH:MM" (24h). Required when daysAhead < 0; omitted for today means the stretch ends now.'),
+    course: handle('Course handle (D…). Omit for "Konu dışı".').optional(),
+    topic: handle('Topic handle (K…).').optional(),
+    task: handle('Task handle (T…). Cannot be a group container; pick one of its steps.').optional(),
+  }),
+  annotations: { title: 'Çalışma süresi kaydet', readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
+  writes: true,
+  plan: (args) => basePlan(`⏱️ Çalışma süresi: ${args.minutes} dk`, `Çalışma süresi kaydedildi (${args.minutes} dk)`),
+  async run(scope, args) {
+    const { user, userId, handles: known } = scope.ctx;
+    const courseId = args.course ? known.idOf(args.course, 'D') : null;
+    if (args.course && !courseId) {
+      return { text: `${args.course} bilinmiyor: get_state ya da search ile dersin tutamacını al.`, isError: true };
+    }
+    const topicId = args.topic ? known.idOf(args.topic, 'K') : null;
+    if (args.topic && !topicId) {
+      return { text: `${args.topic} bilinmiyor: get_state ya da search ile konunun tutamacını al.`, isError: true };
+    }
+    const taskId = args.task ? known.idOf(args.task, 'T') : null;
+    if (args.task && !taskId) {
+      return { text: `${args.task} bilinmiyor: get_state ya da search ile görevin tutamacını al.`, isError: true };
+    }
+
+    const timeZone = await loadTimeZone(scope);
+    const resolved = resolveStudyStart({
+      today: scope.today,
+      daysAhead: args.daysAhead,
+      minutes: args.minutes,
+      start: args.start,
+      timeZone,
+    });
+    if ('error' in resolved) return { text: resolved.error, isError: true };
+
+    const { data, error } = await user.rpc('log_study_time', {
+      p_started_at: resolved.startedAt.toISOString(),
+      p_minutes: args.minutes,
+      ...(courseId ? { p_course_id: courseId } : {}),
+      ...(topicId ? { p_topic_id: topicId } : {}),
+      ...(taskId ? { p_task_id: taskId } : {}),
+    });
+    if (error) {
+      const mapped = mapLogStudyTimeError(error);
+      if (mapped) return { text: mapped, isError: true };
+      throw dbError('log study time', error);
+    }
+
+    const parsed = LogStudyTimeResultSchema.safeParse(data);
+    if (!parsed.success) throw dbError('parse log_study_time result', parsed.error);
+    const row = parsed.data;
+
+    const fetchCourseLabel = async (id: string | null): Promise<string | null> => {
+      if (!id) return null;
+      const res = await user.from('courses').select('name, code').eq('user_id', userId).eq('id', id).maybeSingle();
+      return res.data ? (res.data.code ?? res.data.name) : '?';
+    };
+    const fetchTopicTitle = async (id: string | null): Promise<string | null> => {
+      if (!id) return null;
+      const res = await user.from('topics').select('title').eq('user_id', userId).eq('id', id).maybeSingle();
+      return res.data?.title ?? '?';
+    };
+    const fetchTaskTitle = async (id: string | null): Promise<string | null> => {
+      if (!id) return null;
+      const res = await user.from('tasks').select('title').eq('user_id', userId).eq('id', id).maybeSingle();
+      return res.data?.title ?? '?';
+    };
+
+    const [courseLabel, topicTitle, taskTitle] = await Promise.all([
+      fetchCourseLabel(row.course_id),
+      fetchTopicTitle(row.topic_id),
+      fetchTaskTitle(row.task_id),
+    ]);
+
+    const subject: SubjectParts = {
+      courseHandle: row.course_id ? known.of('D', row.course_id) : null,
+      courseLabel,
+      topicHandle: row.topic_id ? known.of('K', row.topic_id) : null,
+      topicTitle,
+      taskHandle: row.task_id ? known.of('T', row.task_id) : null,
+      taskTitle,
+    };
+
+    forgetStudyRecord(scope.ctx);
+    scope.ctx.invalidate.add('capacity');
+    if (row.task_id) scope.ctx.invalidate.add('tasks');
+
+    const text = formatLogResult({
+      duplicate: row.duplicate,
+      startedAt: row.started_at,
+      minutes: row.minutes,
+      timeZone,
+      subject,
+    });
+    return { text, summary: text };
+  },
+});
+
+export const STUDY_TIME_TOOLS: readonly ToolDef[] = [listStudySessions, logStudyTime] as ToolDef[];
