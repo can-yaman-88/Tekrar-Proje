@@ -229,6 +229,9 @@ describe('CSV export and helpers', () => {
   it('escapes commas, quotes and newlines and prepends UTF-8 BOM', () => {
     expect(escapeCsvCell('plain')).toBe('plain');
     expect(escapeCsvCell('a,b')).toBe('"a,b"');
+    expect(escapeCsvCell('=HYPERLINK("x")')).toBe('"\'=HYPERLINK(""x"")"');
+    expect(escapeCsvCell('@SUM(A1)')).toBe("'@SUM(A1)");
+    expect(escapeCsvCell('-3+2')).toBe("'-3+2");
     expect(escapeCsvCell('say "hi"')).toBe('"say ""hi"""');
     expect(escapeCsvCell('line1\nline2')).toBe('"line1\nline2"');
 

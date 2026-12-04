@@ -436,10 +436,15 @@ export function formatSubject(
 
 const CSV_HEADER = 'tarih,başlangıç,bitiş,dakika,kaynak,ders,konu,görev';
 
-/** RFC 4180 cell escaping for commas, quotes, and line breaks. */
+/**
+ * RFC 4180 cell escaping for commas, quotes, and line breaks. A cell that a
+ * spreadsheet would read as a formula (a title starting with =, +, -, @) gets
+ * a leading apostrophe, so opening the file never runs anything.
+ */
 export function escapeCsvCell(value: string): string {
-  if (/[",\r\n]/.test(value)) return `"${value.replace(/"/g, '""')}"`;
-  return value;
+  const safe = /^[=+\-@\t\r]/.test(value) ? `'${value}` : value;
+  if (/[",\r\n]/.test(safe)) return `"${safe.replace(/"/g, '""')}"`;
+  return safe;
 }
 
 /** UTF-8 with BOM CSV export of the given session rows. */

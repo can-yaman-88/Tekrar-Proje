@@ -14,6 +14,9 @@
 -- 3. log_study_time adds one finished stretch for the signed-in student.
 --    There is deliberately no function that removes one: an outside AI may
 --    enter study time, never delete it.
+-- 4. The delete/update policies of both clocks' tables now refuse a token
+--    issued to an outside AI (OAuth client_id claim), so that rule holds in
+--    the database, not only in the MCP tools.
 -- =============================================================================
 
 alter table public.focus_sessions alter column course_id drop not null;
@@ -139,3 +142,29 @@ $$;
 
 revoke all on function public.log_study_time(timestamptz, integer, uuid, uuid, uuid) from public, anon;
 grant execute on function public.log_study_time(timestamptz, integer, uuid, uuid, uuid) to authenticated;
+
+-- -----------------------------------------------------------------------------
+-- An outside AI may read and add study time, never delete or change it.
+--
+-- The MCP server's callers hold an ordinary access token of the student's,
+-- issued by Supabase Auth's OAuth server with a client_id claim naming the AI
+-- (mcp-server/auth.ts). That token would pass the old "own row" policies, so
+-- the MCP tools' own restraint was the only thing keeping a client that holds
+-- it from deleting or rewriting measured time. The web app's own session
+-- token has no client_id and keeps what it could do.
+-- -----------------------------------------------------------------------------
+drop policy "focus_sessions_delete_own" on public.focus_sessions;
+create policy "focus_sessions_delete_own" on public.focus_sessions
+  for delete to authenticated
+  using ((select auth.uid()) = user_id and (select auth.jwt() ->> 'client_id') is null);
+
+drop policy "task_sessions_delete_own" on public.task_sessions;
+create policy "task_sessions_delete_own" on public.task_sessions
+  for delete to authenticated
+  using ((select auth.uid()) = user_id and (select auth.jwt() ->> 'client_id') is null);
+
+drop policy "task_sessions_update_own" on public.task_sessions;
+create policy "task_sessions_update_own" on public.task_sessions
+  for update to authenticated
+  using ((select auth.uid()) = user_id and (select auth.jwt() ->> 'client_id') is null)
+  with check ((select auth.uid()) = user_id and (select auth.jwt() ->> 'client_id') is null);

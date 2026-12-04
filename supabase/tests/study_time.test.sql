@@ -5,9 +5,11 @@
 -- task), that a row says who wrote it, and that log_study_time files a
 -- stretch under the most specific subject, refuses contradictions, a group
 -- task, other students' rows and impossible times, stores a repeat once, and
--- that nothing lets the signed-in student's client write the table directly.
+-- that nothing lets the signed-in student's client write the table directly,
+-- and that a token issued to an outside AI (OAuth client_id claim) can add
+-- study time but never delete or change either clock's rows.
 begin;
-select plan(19);
+select plan(25);
 
 create extension if not exists pgtap with schema extensions;
 
@@ -168,7 +170,63 @@ select throws_ok(
   'a direct insert from the app is still refused'
 );
 
+-- ---------------------------------------------------------------------------
+-- 4. An outside AI's token: add yes, delete or change no
+-- ---------------------------------------------------------------------------
 reset role;
+insert into public.task_sessions (id, user_id, task_id, started_at, ended_at, minutes) values
+  ('75a00000-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-0000000005a1', 'f5a00000-0000-4000-8000-000000000001',
+   now() - interval '9 hours', now() - interval '8 hours', 60);
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-0000000005a1","role":"authenticated","client_id":"claude-ai"}';
+
+select lives_ok(
+  $$select public.log_study_time(now() - interval '10 hours', 35)$$,
+  'an outside AI can enter study time'
+);
+
+delete from public.focus_sessions where user_id = 'aaaaaaaa-0000-4000-8000-0000000005a1';
+delete from public.task_sessions where user_id = 'aaaaaaaa-0000-4000-8000-0000000005a1';
+update public.task_sessions set minutes = 1 where id = '75a00000-0000-4000-8000-000000000001';
+
+reset role;
+select is(
+  (select count(*)::int from public.focus_sessions where user_id = 'aaaaaaaa-0000-4000-8000-0000000005a1'),
+  7,
+  'an outside AI''s delete leaves every focus row in place'
+);
+select is(
+  (select minutes::int from public.task_sessions where id = '75a00000-0000-4000-8000-000000000001'),
+  60,
+  'an outside AI can neither delete nor change a stopwatch row'
+);
+
+-- The web app's own session token (no client_id) keeps what it could do.
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"aaaaaaaa-0000-4000-8000-0000000005a1","role":"authenticated"}';
+update public.task_sessions set minutes = 55 where id = '75a00000-0000-4000-8000-000000000001';
+select is(
+  (select minutes::int from public.task_sessions where id = '75a00000-0000-4000-8000-000000000001'),
+  55,
+  'the web app can still correct its stopwatch'
+);
+delete from public.focus_sessions where client_id = '05a00000-0000-4000-8000-000000000001';
+select is(
+  (select count(*)::int from public.focus_sessions where client_id = '05a00000-0000-4000-8000-000000000001'),
+  0,
+  'the web app can still delete a focus row'
+);
+
+-- Another student's rows stay out of reach whatever the token.
+set local request.jwt.claims = '{"sub":"bbbbbbbb-0000-4000-8000-0000000005b2","role":"authenticated"}';
+delete from public.task_sessions where id = '75a00000-0000-4000-8000-000000000001';
+reset role;
+select is(
+  (select count(*)::int from public.task_sessions where id = '75a00000-0000-4000-8000-000000000001'),
+  1,
+  'another student cannot delete it'
+);
+
 select is(
   (select has_function_privilege('anon', 'public.log_study_time(timestamptz, integer, uuid, uuid, uuid)', 'execute')),
   false,
