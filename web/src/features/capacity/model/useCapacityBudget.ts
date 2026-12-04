@@ -3,7 +3,7 @@ import { sessionMinutes, useClassSchedule, WEEKDAYS } from '@entities/class-sess
 import { useMasTasks } from '@entities/mas';
 import { useProfile } from '@entities/profile';
 import { useCompletedSince } from '@entities/task';
-import { useSessionsSince } from '@entities/task-session';
+import { useLooseStudySince, useSessionsSince } from '@entities/task-session';
 import { addDays, localDateOf, useToday } from '@shared/lib/date';
 import { useMemo } from 'react';
 
@@ -34,6 +34,7 @@ export function useCapacityBudget(): CapacityBudget {
   const windowStart = useMemo(() => addDays(today, -LOOKBACK_WEEKS * 7), [today]);
   const finished = useCompletedSince(windowStart);
   const sessions = useSessionsSince(windowStart);
+  const loose = useLooseStudySince(windowStart);
   const schedule = useClassSchedule();
   const profile = useProfile();
   const mas = useMasTasks();
@@ -59,6 +60,10 @@ export function useCapacityBudget(): CapacityBudget {
           ? []
           : [{ taskId: session.taskId, startedOn: localDateOf(session.startedAt), minutes: session.minutes }],
       ),
+      looseStudy: (loose.data ?? []).map((session) => ({
+        startedOn: localDateOf(session.startedAt),
+        minutes: session.minutes,
+      })),
       blockedWeekdays: profile.data?.blockedWeekdays ?? [],
       overrides: profile.data?.capacityOverrides ?? {},
     });
@@ -77,7 +82,7 @@ export function useCapacityBudget(): CapacityBudget {
       minutesByWeekday: Object.fromEntries(days.map(([weekday, day]) => [weekday, day.minutes])) as Record<number, number>,
       reservedByDate: sideWorkReservations(masTasks, today, addDays(today, RESERVATION_DAYS)),
     };
-  }, [finished.data, mas.data, profile.data, schedule.data, sessions.data, today]);
+  }, [finished.data, loose.data, mas.data, profile.data, schedule.data, sessions.data, today]);
 
   return {
     budgetByWeekday,
@@ -86,6 +91,7 @@ export function useCapacityBudget(): CapacityBudget {
     isReady:
       finished.data !== undefined &&
       sessions.data !== undefined &&
+      loose.data !== undefined &&
       schedule.data !== undefined &&
       profile.data !== undefined,
   };

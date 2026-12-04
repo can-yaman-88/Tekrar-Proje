@@ -57,8 +57,8 @@ export function useWeeklySummary() {
         minutes: work.minutes,
         estimatedMinutes: work.estimatedMinutes,
       })),
-      // Timer time on a task already arrives with the measured work above.
-      timerSessions: (studyQuery.data ?? []).filter((entry) => entry.source === 'timer' && entry.taskId === null),
+      // Timer and manual stretches on a task already arrive with the measured work above.
+      timerSessions: (studyQuery.data ?? []).filter((entry) => entry.source !== 'task' && entry.taskId === null),
       checkinDates: (checkinsQuery.data ?? []).filter((record) => record.revertedAt === null).map((record) => record.logDate),
       topics: (topicsQuery.data ?? []).map((topic) => ({
         id: topic.id,
@@ -76,7 +76,7 @@ export function useWeeklySummary() {
     const rows = summarizeByCourse(entriesBetween(studyQuery.data ?? [], weekStart, weekEnd));
     const longest = Math.max(1, ...rows.map((row) => row.minutes));
     return rows.map((row) => ({
-      id: row.courseId,
+      id: row.courseId ?? 'no-course',
       label: row.label,
       minutes: row.minutes,
       minutesLabel: formatMinutes(row.minutes),

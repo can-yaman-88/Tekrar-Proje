@@ -26,6 +26,13 @@ export interface MeasuredWork {
   estimatedMinutes: number | null;
 }
 
+/** A focus stretch filed under a course (and maybe a topic) without a task. */
+export interface LooseStudySession {
+  id: string;
+  startedAt: string;
+  minutes: number;
+}
+
 /** Longer than this and the student clearly forgot to stop the clock. */
 export const MAX_SESSION_MINUTES = 240;
 

@@ -9,7 +9,7 @@ import { sessionMinutes, useClassSchedule, WEEKDAY_LABEL, WEEKDAY_SHORT, WEEKDAY
 import { useProfile } from '@entities/profile';
 import { useMasTasks } from '@entities/mas';
 import { useCompletedSince } from '@entities/task';
-import { useSessionsSince } from '@entities/task-session';
+import { useLooseStudySince, useSessionsSince } from '@entities/task-session';
 import { addDays, formatMinutes, formatShortDate, localDateOf, useToday } from '@shared/lib/date';
 import { useMemo } from 'react';
 
@@ -74,6 +74,7 @@ export function useCapacityView(): CapacityView & { isLoading: boolean } {
   const windowStart = useMemo(() => addDays(today, -LOOKBACK_WEEKS * 7), [today]);
   const finished = useCompletedSince(windowStart);
   const sessions = useSessionsSince(windowStart);
+  const loose = useLooseStudySince(windowStart);
   const schedule = useClassSchedule();
   const profile = useProfile();
   const mas = useMasTasks();
@@ -98,6 +99,10 @@ export function useCapacityView(): CapacityView & { isLoading: boolean } {
           ? []
           : [{ taskId: session.taskId, startedOn: localDateOf(session.startedAt), minutes: session.minutes }],
       ),
+      looseStudy: (loose.data ?? []).map((session) => ({
+        startedOn: localDateOf(session.startedAt),
+        minutes: session.minutes,
+      })),
       blockedWeekdays: profile.data?.blockedWeekdays ?? [],
       overrides: profile.data?.capacityOverrides ?? {},
     });
@@ -141,10 +146,10 @@ export function useCapacityView(): CapacityView & { isLoading: boolean } {
       measuredDays: capacity.measuredDays,
       weeks: LOOKBACK_WEEKS,
     };
-  }, [finished.data, mas.data, profile.data, schedule.data, sessions.data, today]);
+  }, [finished.data, loose.data, mas.data, profile.data, schedule.data, sessions.data, today]);
 
   return {
     ...view,
-    isLoading: finished.isPending || sessions.isPending || schedule.isPending || profile.isPending,
+    isLoading: finished.isPending || sessions.isPending || loose.isPending || schedule.isPending || profile.isPending,
   };
 }

@@ -8,6 +8,7 @@ export const taskSessionKeys = {
   /** A task, or a group with its steps: one list across both clocks. */
   forTasks: (taskIds: readonly string[]) => ['task-sessions', 'tasks', ...taskIds] as const,
   since: (from: string) => ['task-sessions', 'since', from] as const,
+  looseSince: (from: string) => ['task-sessions', 'loose-since', from] as const,
   measured: (from: string) => ['task-sessions', 'measured', from] as const,
 };
 
@@ -42,6 +43,14 @@ export function useSessionsSince(from: string) {
   return useQuery({
     queryKey: taskSessionKeys.since(from),
     queryFn: () => taskSessionRepository.listSince(from),
+  });
+}
+
+/** Course-filed focus stretches with no task, so web capacity matches the planners. */
+export function useLooseStudySince(from: string) {
+  return useQuery({
+    queryKey: taskSessionKeys.looseSince(from),
+    queryFn: () => taskSessionRepository.listLooseSince(from),
   });
 }
 

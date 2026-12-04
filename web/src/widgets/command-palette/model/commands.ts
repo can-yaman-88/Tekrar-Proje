@@ -30,6 +30,13 @@ export const PALETTE_COMMANDS: readonly PaletteCommand[] = [
   { id: 'notebook', label: 'Defter', keywords: 'hata defteri notebook', group: 'Git', to: paths.notebook },
   { id: 'exam-analysis', label: 'Sınav analizi', keywords: 'gecmis sinav analiz', group: 'Git', to: paths.examAnalysis },
   { id: 'history', label: 'Geçmiş', keywords: 'history gecmis', group: 'Git', to: paths.history },
+  {
+    id: 'study-time',
+    label: 'Çalışma süreleri',
+    keywords: 'çalışma süresi istatistik focus timer ortalama',
+    group: 'Git',
+    to: paths.studyTime,
+  },
   { id: 'progress', label: 'Gidişat', keywords: 'ilerleme progress', group: 'Git', to: paths.progress },
   { id: 'mas', label: 'MAS kokpiti', keywords: 'mas proje kokpit', group: 'Git', to: paths.mas },
   { id: 'projects', label: 'Projeler', keywords: 'proje projects', group: 'Git', to: paths.projects },

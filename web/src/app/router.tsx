@@ -87,6 +87,11 @@ export const router = createBrowserRouter([
                     lazy: lazyPage(() => import('@pages/weekly-summary'), 'WeeklySummaryPage'),
                   },
                   {
+                    path: paths.studyTime,
+                    handle: titled('Çalışma süreleri'),
+                    lazy: lazyPage(() => import('@pages/study-time'), 'StudyTimePage'),
+                  },
+                  {
                     path: paths.notebook,
                     handle: titled('Defter'),
                     lazy: lazyPage(() => import('@pages/notebook'), 'NotebookPage'),

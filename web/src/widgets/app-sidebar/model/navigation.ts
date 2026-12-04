@@ -18,6 +18,7 @@ import {
   SatelliteDish,
   Settings,
   Sparkles,
+  Timer,
   TrendingUp,
   WandSparkles,
   type LucideIcon,
@@ -72,6 +73,7 @@ export const MAIN_NAV: readonly NavSection[] = [
     items: [
       { to: paths.examAnalysis, label: 'Sınav analizi', icon: FileQuestion },
       { to: paths.weeklySummary, label: 'Haftalık özet', icon: BarChart3 },
+      { to: paths.studyTime, label: 'Çalışma süreleri', icon: Timer },
       { to: paths.history, label: 'Geçmiş', icon: History },
     ],
   },

@@ -10,6 +10,7 @@ export const paths = {
   checkIn: '/check-in',
   history: '/history',
   weeklySummary: '/weekly-summary',
+  studyTime: '/study-time',
   notebook: '/notebook',
   reviewRadar: '/review-radar',
   progress: '/progress',

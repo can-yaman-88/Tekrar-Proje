@@ -1,9 +1,21 @@
 import { BaseRepository } from '@shared/api/repository';
 import { AppError } from '@shared/lib/errors';
-import { elapsedMinutes, MAX_SESSION_MINUTES, type MeasuredWork, type TaskSession } from '../domain/task-session';
+import {
+  elapsedMinutes,
+  MAX_SESSION_MINUTES,
+  type LooseStudySession,
+  type MeasuredWork,
+  type TaskSession,
+} from '../domain/task-session';
 
+const PAGE_SIZE = 1000;
 const SESSION_SELECT = 'id, task_id, started_at, ended_at, minutes';
 const TIMER_SELECT = 'id, task_id, started_at, ended_at, minutes';
+
+const localDayStart = (day: string): string => {
+  const parsed = new Date(`${day}T00:00:00`);
+  return Number.isNaN(parsed.getTime()) ? `${day}T00:00:00` : parsed.toISOString();
+};
 
 const toSession = (row: {
   id: string;
@@ -102,6 +114,35 @@ export class TaskSessionRepository extends BaseRepository {
       ),
     ]);
     return [...stopwatch.map(toSession), ...timer.flatMap(fromTimer)].sort(newestFirst);
+  }
+
+  /**
+   * Focus stretches filed under a course (and maybe a topic) with no task:
+   * measured study that counts toward capacity without standing in for any
+   * task's estimate. Rows with no course ("konu dışı") are left out.
+   */
+  async listLooseSince(from: string): Promise<LooseStudySession[]> {
+    const since = localDayStart(from);
+    const all: LooseStudySession[] = [];
+    for (let offset = 0; ; offset += PAGE_SIZE) {
+      const page = await this.execute(
+        'focus_sessions.listLooseSince',
+        this.db
+          .from('focus_sessions')
+          .select('id, started_at, minutes')
+          .gte('started_at', since)
+          .not('course_id', 'is', null)
+          .is('task_id', null)
+          .gt('minutes', 0)
+          .order('started_at', { ascending: false })
+          .order('id', { ascending: false })
+          .range(offset, offset + PAGE_SIZE - 1),
+      );
+      for (const row of page) {
+        all.push({ id: row.id, startedAt: row.started_at, minutes: row.minutes });
+      }
+      if (page.length < PAGE_SIZE) return all;
+    }
   }
 
   /** Closed sessions with the task they belong to — estimate-vs-actual lives here. */
