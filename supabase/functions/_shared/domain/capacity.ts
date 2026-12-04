@@ -261,7 +261,7 @@ export interface CapacityProfile {
   historyDays: number;
   /** Days in the history with any work at all. */
   activeDays: number;
-  /** Days whose minutes came from the stopwatch. */
+  /** Days whose minutes came from a clock (the stopwatch, or the Focus Timer under a course or topic). */
   measuredDays: number;
   /** Recency-weighted minutes per day over the whole history; null without evidence. */
   averageMinutes: number | null;
@@ -281,11 +281,27 @@ export interface SideWork {
   minutes: number;
 }
 
+/**
+ * Focus Timer time filed under a course or a topic but no task ("Whole
+ * course" / "Whole topic"; to the student "konu geneli"). It is measured
+ * study, so it counts on the day it was spent; it belongs to no task, so it
+ * never stands in for a task's estimate. Time filed under no course at all
+ * ("konu dışı") is not given here: nothing says it was study, and a MAS
+ * stopwatch may already have counted it.
+ */
+export interface LooseStudy {
+  /** The day the stretch started, on the student's own calendar. */
+  startedOn: IsoDate;
+  minutes: number;
+}
+
 export interface CapacityInput {
   /** The history ends the day before this. */
   today: IsoDate;
   finished: readonly FinishedWork[];
   timed: readonly TimedWork[];
+  /** Measured study under a course or topic but no task. */
+  looseStudy?: readonly LooseStudy[];
   /** Finished MAS deep work, counted on the day it was done. */
   sideWork?: readonly SideWork[];
   blockedWeekdays?: readonly number[];
@@ -303,6 +319,7 @@ export function resolveCapacity({
   today,
   finished,
   timed,
+  looseStudy = [],
   sideWork = [],
   blockedWeekdays = [],
   overrides = {},
@@ -312,10 +329,20 @@ export function resolveCapacity({
   for (let day = windowStart; day < today; day = addDays(day, 1)) windowDays.push(day);
 
   const inWindow = (day: IsoDate) => day >= windowStart && day < today;
-  const { samples, measuredDays } = workSamples(
+  const timedInWindow = timed.filter((session) => inWindow(session.startedOn));
+  const { samples } = workSamples(
     finished.filter((task) => inWindow(task.finishedOn)),
-    timed.filter((session) => inWindow(session.startedOn)),
+    timedInWindow,
   );
+  // Time under a course or topic but no task is measured study on its day too.
+  const loose = looseStudy.filter(
+    (stretch) => inWindow(stretch.startedOn) && Number.isFinite(stretch.minutes) && stretch.minutes > 0,
+  );
+  for (const stretch of loose) samples.push({ date: stretch.startedOn, minutes: stretch.minutes });
+  const measuredDays = new Set([
+    ...timedInWindow.map((session) => session.startedOn),
+    ...loose.map((stretch) => stretch.startedOn),
+  ]).size;
   // Deep work on a side project was a productive day too.
   let sideWorkMinutes = 0;
   for (const work of sideWork) {

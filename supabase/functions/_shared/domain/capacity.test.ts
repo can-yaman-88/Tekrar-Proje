@@ -281,3 +281,50 @@ Deno.test('akademik bütçe MAS ayrımı kadar daralır, sıfırın altına inme
 Deno.test('daralan gün açıkça söylenir', () => {
   assertEquals(sideWorkNote('2026-10-29', 90), 'Perşembe: MAS proje görevleri nedeniyle 90 dk ayrıldı.');
 });
+
+// ---------------------------------------------------------------------------
+// Focus Timer'da ders ya da konu geneline (göreve değil) tutulan süre.
+// ---------------------------------------------------------------------------
+
+Deno.test('ders/konu geneline tutulan süre o günün ölçülmüş çalışmasına eklenir', () => {
+  const today = '2026-10-26'; // pazartesi
+  const mondays = [7, 14, 21, 28].map((back) => addDays(today, -back));
+  const finished = mondays.map((date, i) => ({
+    taskId: `t${i}`,
+    parentTaskId: null,
+    finishedOn: date,
+    estimatedMinutes: 60,
+  }));
+  const without = resolveCapacity({ today, finished, timed: [] });
+  const withLoose = resolveCapacity({
+    today,
+    finished,
+    timed: [],
+    looseStudy: [
+      { startedOn: mondays[0]!, minutes: 90 },
+      { startedOn: mondays[1]!, minutes: 90 },
+      // Pencerenin dışı, bugün ve boş/bozuk süreler sayılmaz.
+      { startedOn: addDays(today, -60), minutes: 300 },
+      { startedOn: today, minutes: 300 },
+      { startedOn: mondays[2]!, minutes: 0 },
+      { startedOn: mondays[3]!, minutes: Number.NaN },
+    ],
+  });
+  assertEquals(without.days[0]!.minutes, 60);
+  assertEquals(withLoose.days[0]!.minutes > without.days[0]!.minutes, true);
+  assertEquals(without.measuredDays, 0);
+  assertEquals(withLoose.measuredDays, 2);
+});
+
+Deno.test('ders geneli süre bir görevin tahminini silmez, aynı gün kronometreyle birlikte iki kez sayılmaz', () => {
+  const today = '2026-10-26';
+  const day = addDays(today, -7);
+  const profile = resolveCapacity({
+    today,
+    finished: [{ taskId: 't1', parentTaskId: null, finishedOn: day, estimatedMinutes: 40 }],
+    timed: [{ taskId: 't2', startedOn: day, minutes: 30 }],
+    looseStudy: [{ startedOn: day, minutes: 20 }],
+  });
+  // Ölçülen gün bir tane: kronometre ve Focus Timer aynı günde.
+  assertEquals(profile.measuredDays, 1);
+});

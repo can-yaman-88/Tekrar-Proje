@@ -1787,12 +1787,13 @@ export type Database = {
       focus_sessions: {
         Row: {
           client_id: string
-          course_id: string
+          course_id: string | null
           created_at: string
           ended_at: string
           id: string
           kind: string
           minutes: number
+          origin: string
           started_at: string
           task_id: string | null
           topic_id: string | null
@@ -1801,12 +1802,13 @@ export type Database = {
         }
         Insert: {
           client_id: string
-          course_id: string
+          course_id?: string | null
           created_at?: string
           ended_at: string
           id?: string
           kind: string
           minutes: number
+          origin?: string
           started_at: string
           task_id?: string | null
           topic_id?: string | null
@@ -1815,12 +1817,13 @@ export type Database = {
         }
         Update: {
           client_id?: string
-          course_id?: string
+          course_id?: string | null
           created_at?: string
           ended_at?: string
           id?: string
           kind?: string
           minutes?: number
+          origin?: string
           started_at?: string
           task_id?: string | null
           topic_id?: string | null
@@ -5031,6 +5034,16 @@ export type Database = {
       kick_off_weekly_plans: { Args: never; Returns: number }
       llm_key_secret_name: { Args: { p_user_id: string }; Returns: string }
       lms_secret_name: { Args: { p_user_id: string }; Returns: string }
+      log_study_time: {
+        Args: {
+          p_course_id?: string
+          p_minutes: number
+          p_started_at: string
+          p_task_id?: string
+          p_topic_id?: string
+        }
+        Returns: Json
+      }
       log_topic_review: {
         Args: { p_confidence: number; p_on?: string; p_topic_id: string }
         Returns: Json
