@@ -160,7 +160,8 @@ export function StudyTimePage() {
 
               <PatternCard weekdays={vm.weekdays} timeOfDay={vm.timeOfDay} />
 
-              <div className="grid gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+              {/* items-start: the course card keeps its own height instead of stretching to the day list's. */}
+              <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
                 <CoursesCard courses={vm.courses} />
                 <div className="space-y-5">
                   <SourcesCard sources={vm.sources} />
