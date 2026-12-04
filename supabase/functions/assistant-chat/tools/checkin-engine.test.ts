@@ -3,7 +3,14 @@ import { CheckinProposalSchema, EMPTY_CHECKIN_PROPOSAL } from '../../_shared/con
 import { CheckinExtractionSchema } from '../../_shared/contracts/daily-checkin.contract.ts';
 import { describePlan } from '../../daily-checkin/describe.ts';
 import { type CandidateTask, type CandidateTopic, planCheckinEffects } from '../../daily-checkin/planner.ts';
-import { emptyExtraction, extractionFor, planChangesAnything, plannerAskFor, referencedIds } from './checkin-engine.ts';
+import {
+  emptyExtraction,
+  extractionFor,
+  planChangesAnything,
+  plannerAskFor,
+  referencedIds,
+  stabilizeNewTaskIds,
+} from './checkin-engine.ts';
 
 const TODAY = '2026-10-15';
 const TOPIC = 'a0000000-0000-4000-8000-000000000001';
@@ -127,4 +134,32 @@ Deno.test('addWork öncesinden kalan bir öneri kartı hâlâ okunur', () => {
   const parsed = CheckinProposalSchema.parse(stored);
   assertEquals(parsed.addWork, []);
   assertEquals(parsed.examPlans, [{ examId: 'e1', keepExisting: false }]);
+});
+
+Deno.test('a new task never takes the id of a row the context did not load (a skipped twin from earlier today)', async () => {
+  const ask = plannerAskFor(
+    { ...EMPTY_CHECKIN_PROPOSAL, addWork: [{ kind: 'problems', topicIds: [TOPIC], dueInDays: 0, problemCount: null }] },
+    'Ek soru',
+    [topic],
+  );
+  const planOf = () => planCheckinEffects({ logDate: TODAY, extraction: ask.extraction, tasks: [task], topics: [topic] });
+
+  // Same request, same day: the same id (dry_run === apply).
+  const first = planOf();
+  const second = planOf();
+  await stabilizeNewTaskIds(first, [topic], [task], 'u1', TODAY);
+  await stabilizeNewTaskIds(second, [topic], [task], 'u1', TODAY);
+  const stableId = first.newTasks[0]!.id;
+  assertEquals(second.newTasks[0]!.id, stableId);
+
+  // The table already holds that id (the earlier twin was skipped, so the context left it out): another id.
+  const third = planOf();
+  const asked: string[][] = [];
+  await stabilizeNewTaskIds(third, [topic], [task], 'u1', TODAY, async (ids) => {
+    asked.push(ids);
+    return new Set(ids.filter((id) => id === stableId));
+  });
+  assert(third.newTasks[0]!.id !== stableId);
+  assertEquals(asked.length, 2, 'asked once, salted, asked again');
+  assertEquals(third.newTasks[0]!.id.length, 36);
 });

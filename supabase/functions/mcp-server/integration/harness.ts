@@ -188,11 +188,12 @@ export async function withTestUser(fn: (fixture: TestFixture) => Promise<void>):
   }
 }
 
-/** Extracts the handle (e.g. T1, K2) for a titled row from `get_state` output. */
+/** Extracts the permanent or sequential handle (e.g. Tb3f91a2c, T1, K2) for a titled row from `get_state` output. */
 export function findHandleByTitle(stateText: string, prefix: 'D' | 'K' | 'T' | 'S', title: string): string {
   const escaped = title.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const exactCell = new RegExp(`^(${prefix}\\d+)\\s*\\|[^\\n]*\\|\\s*${escaped}\\s*(?:\\||$)`, 'm');
-  const match = exactCell.exec(stateText) ?? new RegExp(`^(${prefix}\\d+)\\s*\\|[^\\n]*${escaped}`, 'm').exec(stateText);
+  const token = `${prefix}(?:[0-9a-f]{8}|\\d+)`;
+  const exactCell = new RegExp(`^(${token})\\s*\\|[^\\n]*\\|\\s*${escaped}\\s*(?:\\||$)`, 'm');
+  const match = exactCell.exec(stateText) ?? new RegExp(`^(${token})\\s*\\|[^\\n]*${escaped}`, 'm').exec(stateText);
   if (!match) throw new Error(`Handle ${prefix}* for "${title}" not found in get_state:\n${stateText.slice(0, 1500)}`);
   return match[1]!;
 }

@@ -172,3 +172,15 @@ describe('plainNoteText of Not merkezi marks', () => {
     expect(plainNoteText('Verim {{$\\eta$}} ve {{c2::Kelvin::birim}}. ^abc\n- [ ] Ödev @yarın')).toBe('Verim $\\eta$ ve Kelvin. Ödev @yarın');
   });
 });
+
+describe('answerAsNote with permanent MCP handles', () => {
+  it('turns permanent [Kb3f91a2c] and [T3c4d5e6f] handles into UUID row links', () => {
+    const topicId = 'b3f91a2c-0000-4000-8000-000000000001';
+    const taskId = '3c4d5e6f-0000-4000-8000-000000000002';
+    const out = answerAsNote('Önce [Kb3f91a2c] konusuna bak, sonra [T3c4d5e6f] görevini çöz.', [
+      { ref: 'Kb3f91a2c', kind: 'topic', targetId: topicId, label: 'Carnot', url: null },
+      { ref: 'T3c4d5e6f', kind: 'task', targetId: taskId, label: 'Carnot quiz', url: null },
+    ]);
+    expect(out).toBe(`Önce [[topic:${topicId}|Carnot]] konusuna bak, sonra [[task:${taskId}|Carnot quiz]] görevini çöz.`);
+  });
+});

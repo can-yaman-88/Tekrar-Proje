@@ -9,6 +9,174 @@ export type Json =
 export type Database = {
   public: {
     Tables: {
+      agent_file_versions: {
+        Row: {
+          actor: string
+          content: string
+          created_at: string
+          file_id: string
+          id: string
+          path: string
+          sha256: string
+          user_id: string
+          version: number
+        }
+        Insert: {
+          actor: string
+          content: string
+          created_at?: string
+          file_id: string
+          id?: string
+          path: string
+          sha256: string
+          user_id: string
+          version: number
+        }
+        Update: {
+          actor?: string
+          content?: string
+          created_at?: string
+          file_id?: string
+          id?: string
+          path?: string
+          sha256?: string
+          user_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_file_versions_file_id_fkey"
+            columns: ["file_id"]
+            isOneToOne: false
+            referencedRelation: "agent_files"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "agent_file_versions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agent_files: {
+        Row: {
+          actor: string
+          archived_at: string | null
+          content: string
+          created_at: string
+          id: string
+          path: string
+          sha256: string
+          size_bytes: number
+          updated_at: string
+          user_id: string
+          version: number
+        }
+        Insert: {
+          actor?: string
+          archived_at?: string | null
+          content?: string
+          created_at?: string
+          id?: string
+          path: string
+          sha256?: string
+          size_bytes?: number
+          updated_at?: string
+          user_id: string
+          version?: number
+        }
+        Update: {
+          actor?: string
+          archived_at?: string | null
+          content?: string
+          created_at?: string
+          id?: string
+          path?: string
+          sha256?: string
+          size_bytes?: number
+          updated_at?: string
+          user_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_files_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agent_sync_state: {
+        Row: {
+          last_conflicts: Json
+          last_local_sync_at: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          last_conflicts?: Json
+          last_local_sync_at?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          last_conflicts?: Json
+          last_local_sync_at?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_sync_state_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      agent_sync_tokens: {
+        Row: {
+          created_at: string
+          id: string
+          label: string
+          last_used_at: string | null
+          revoked_at: string | null
+          token_hash: string
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          id?: string
+          label?: string
+          last_used_at?: string | null
+          revoked_at?: string | null
+          token_hash: string
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          id?: string
+          label?: string
+          last_used_at?: string | null
+          revoked_at?: string | null
+          token_hash?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "agent_sync_tokens_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       app_admins: {
         Row: {
           added_at: string
@@ -470,6 +638,8 @@ export type Database = {
           content_sha256: string | null
           course_id: string | null
           created_at: string
+          exam_id: string | null
+          file_role: string
           id: string
           kind: Database["public"]["Enums"]["attachment_kind"]
           mas_page_id: string | null
@@ -496,6 +666,8 @@ export type Database = {
           content_sha256?: string | null
           course_id?: string | null
           created_at?: string
+          exam_id?: string | null
+          file_role?: string
           id?: string
           kind: Database["public"]["Enums"]["attachment_kind"]
           mas_page_id?: string | null
@@ -522,6 +694,8 @@ export type Database = {
           content_sha256?: string | null
           course_id?: string | null
           created_at?: string
+          exam_id?: string | null
+          file_role?: string
           id?: string
           kind?: Database["public"]["Enums"]["attachment_kind"]
           mas_page_id?: string | null
@@ -555,6 +729,13 @@ export type Database = {
             columns: ["course_id", "user_id"]
             isOneToOne: false
             referencedRelation: "courses"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "attachments_exam_fk"
+            columns: ["exam_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "exams"
             referencedColumns: ["id", "user_id"]
           },
           {
@@ -1640,6 +1821,35 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "daily_logs_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      deleted_code_tombstones: {
+        Row: {
+          deleted_at: string
+          hex8: string
+          kind: string
+          user_id: string
+        }
+        Insert: {
+          deleted_at?: string
+          hex8: string
+          kind: string
+          user_id: string
+        }
+        Update: {
+          deleted_at?: string
+          hex8?: string
+          kind?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "deleted_code_tombstones_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -4846,6 +5056,7 @@ export type Database = {
         Args: { p_fingerprint: string; p_note?: string; p_resolved: boolean }
         Returns: Json
       }
+      agent_sync_overview: { Args: never; Returns: Json }
       apply_checkin_edits: {
         Args: {
           p_daily_log_id: string
@@ -5233,6 +5444,7 @@ export type Database = {
       is_app_admin: { Args: never; Returns: boolean }
       is_valid_capacity_overrides: { Args: { p_value: Json }; Returns: boolean }
       is_valid_timezone: { Args: { p_name: string }; Returns: boolean }
+      issue_agent_sync_token: { Args: { p_label?: string }; Returns: Json }
       issue_automation_worker: { Args: { p_label?: string }; Returns: Json }
       issue_focus_timer_code: { Args: never; Returns: Json }
       issue_focus_timer_link: { Args: never; Returns: Json }
@@ -5398,6 +5610,7 @@ export type Database = {
       revert_daily_checkin: { Args: { p_daily_log_id: string }; Returns: Json }
       revert_undo_batch: { Args: { p_batch_id: string }; Returns: Json }
       revert_weekly_plan_run: { Args: { p_run_id: string }; Returns: Json }
+      revoke_agent_sync_token: { Args: { p_id: string }; Returns: undefined }
       revoke_automation_worker: { Args: { p_id: string }; Returns: undefined }
       revoke_focus_timer_link: {
         Args: { p_link_id?: string }

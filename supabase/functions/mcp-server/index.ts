@@ -130,6 +130,7 @@ async function callTool(scope: RequestScope, params: unknown): Promise<ToolResul
     const planWithMeta = {
       ...plan,
       toolName: def.name,
+      rawArgs: parsed.data,
       requestId: typeof rawRequestId === 'string' && rawRequestId.trim().length > 0 ? rawRequestId.trim() : null,
     };
     const result = await runCall(deps, planWithMeta, (callScope) => def.run(callScope, parsed.data, planWithMeta));

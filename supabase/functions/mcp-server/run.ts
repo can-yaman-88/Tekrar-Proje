@@ -28,15 +28,16 @@ import { MAX_PROMPT_CHARS } from '../_shared/llm/guards.ts';
 import type { TypedClient } from '../_shared/supabase.ts';
 import type { UserLlmSettings } from '../_shared/user-model.ts';
 import { AnswerWriter } from '../assistant-chat/answer.ts';
-import { buildCitations } from '../assistant-chat/citations.ts';
+import { buildCitations, citedHandles } from '../assistant-chat/citations.ts';
 import { ConversationRepository } from '../assistant-chat/conversation.ts';
-import { ThreadHandles } from '../assistant-chat/handles.ts';
+import type { ThreadHandles } from '../assistant-chat/handles.ts';
 import { readQuestionFiles } from '../assistant-chat/reading.ts';
 import { SnapshotRepository } from '../assistant-chat/snapshot.ts';
 import type { ToolContext } from '../assistant-chat/tools/context.ts';
 import { WebSourceBook } from '../assistant-chat/tools/web.ts';
 import type { OutsideWriter } from '../assistant-chat/tools/writer.ts';
 import { errorStructured, McpToolError, normalizeToolError, okStructured } from './errors.ts';
+import { createDbCodeResolver, PermanentHandles } from './permanent-handles.ts';
 import { renderCanvas, renderCard } from './render.ts';
 import type { ConnectionRow, IdempotencyRecord, McpStore, SessionRow } from './store.ts';
 
@@ -108,8 +109,9 @@ export interface CallPlan {
    * there to read) and its answer cites no study rows.
    */
   light?: boolean;
-  /** Tool name & optional K8 idempotency key (populated by callTool). */
+  /** Tool name, raw parsed arguments (for permanent-code pre-resolution) & optional K8 idempotency key. */
   toolName?: string;
+  rawArgs?: unknown;
   requestId?: string | null;
 }
 
@@ -263,8 +265,9 @@ export async function runCall(
         const startedAt = Date.now();
         const threadId = await threadFor(deps, plan);
         const conversation = new ConversationRepository(service, user, userId);
-        const [aliases, today] = await Promise.all([threadAliases(user, threadId), userToday(service, userId)]);
-        const handles = ThreadHandles.from(aliases);
+        const [, today] = await Promise.all([threadAliases(user, threadId), userToday(service, userId)]);
+        const handles = new PermanentHandles();
+        const codeResolver = createDbCodeResolver(service, user, userId);
         const capabilities = capabilitiesOf(connection);
 
         let answerId: string | null = null;
@@ -287,6 +290,9 @@ export async function runCall(
 
         const invalidate = new Set<AssistantInvalidation>(answerId ? ['threads'] : []);
         try {
+          if (!plan.light && plan.rawArgs !== undefined) {
+            await handles.resolveArguments(plan.rawArgs, codeResolver);
+          }
           const repo = new SnapshotRepository(service, user, userId);
           const attachmentIds = plan.files
             .map((handle) => handles.idOf(handle, 'E'))
@@ -307,6 +313,7 @@ export async function runCall(
                   ? readQuestionFiles({ service, user, userId, repo }, [], attachmentIds)
                   : Promise.resolve(null),
               ]);
+          if (!plan.light) handles.seedFromSnapshot(snapshot);
           const outside: OutsideWriter = { drafts: plan.drafts, asked: [] };
           const ctx: ToolContext = {
             service,
@@ -348,6 +355,9 @@ export async function runCall(
 
           if (answerId) {
             const content = (outcome.summary ?? `${plan.shows} — tamamlandı.`).trim().slice(0, 40_000);
+            if (!plan.light) {
+              await handles.resolveBestEffort(citedHandles(content), codeResolver).catch(() => {});
+            }
             const citations = plan.light
               ? []
               : await buildCitations(user, handles, ctx.snapshot, content, ctx.web).catch(() => []);

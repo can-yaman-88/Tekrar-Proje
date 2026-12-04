@@ -10,7 +10,6 @@ import {
   hasTaskChanges,
   TASK_CHANGE_FIELDS,
 } from '../../_shared/contracts/assistant.contract.ts';
-import { ThreadHandles } from '../handles.ts';
 import { resultBlock } from '../prompt.ts';
 import { applyRun, type DailyLogActor, dryRun, type EngineRun, planChangesAnything } from './checkin-engine.ts';
 import type { ToolContext } from './context.ts';
@@ -159,7 +158,7 @@ export async function executeTaskChanges(
 
   if (input.mode === 'dry_run') {
     const run = await dryRun(deps, ctx.today, input.changes, label);
-    const previewHandles = ThreadHandles.from(ctx.handles.toStored());
+    const previewHandles = ctx.handles.clone();
     const diff = buildTaskDiff(run.plan, run.tasks, previewHandles);
     return {
       mode: 'dry_run',
@@ -174,7 +173,7 @@ export async function executeTaskChanges(
 
   if (input.mode === 'propose') {
     const run = await dryRun(deps, ctx.today, input.changes, label);
-    const previewHandles = ThreadHandles.from(ctx.handles.toStored());
+    const previewHandles = ctx.handles.clone();
     const diff = buildTaskDiff(run.plan, run.tasks, previewHandles);
     if (!planChangesAnything(run.plan)) {
       return {

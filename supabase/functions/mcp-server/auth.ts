@@ -11,6 +11,7 @@
 // A request without a valid token gets 401 with the address of this
 // server's protected-resource metadata (RFC 9728), which names the sign-in
 // server; that is all a client needs to start the sign-in by itself.
+import { AGENT_SYNC_TOKEN_RE } from '../_shared/domain/agent-files.ts';
 import type { Env } from '../_shared/env.ts';
 import { createUserClient, type TypedClient } from '../_shared/supabase.ts';
 import { jsonBody, MCP_CORS_HEADERS } from './protocol.ts';
@@ -90,6 +91,8 @@ export const bearerOf = (req: Request): string | null => req.headers.get('Author
 
 /** The caller, or null when the token is missing, invalid, expired or its session revoked. */
 export async function authenticateMcp(token: string, env: Env, service: TypedClient): Promise<McpCaller | null> {
+  // Sync tokens (tekrar-sync) are scoped strictly to agent-sync and never accepted by MCP.
+  if (AGENT_SYNC_TOKEN_RE.test(token)) return null;
   const { data, error } = await service.auth.getUser(token);
   if (error || !data.user) return null;
   return {

@@ -28,12 +28,13 @@ import {
 } from '../_shared/domain/daily-note.ts';
 import { addDays, diffInDays } from '../_shared/domain/dates.ts';
 import { HttpError } from '../_shared/errors.ts';
-import { ThreadHandles } from '../assistant-chat/handles.ts';
 import { executeTaskChanges } from '../assistant-chat/tools/task-changes.ts';
 import { formatTaskDiff, type TaskDiff } from '../assistant-chat/tools/task-diff.ts';
 import type { CandidateTask } from '../daily-checkin/planner.ts';
 import { isValidIsoDate, resolveDateChoice } from './dates.ts';
 import { formatItemResults, type ItemResult, McpToolError } from './errors.ts';
+import type { ThreadHandles } from '../assistant-chat/handles.ts';
+import { createDbCodeResolver, PermanentHandles } from './permanent-handles.ts';
 import { basePlan, handle, requestIdField, tool, type ToolDef } from './tool-def.ts';
 
 const dbError = (operation: string, cause: unknown) =>
@@ -606,7 +607,7 @@ const manageExams = tool({
       throw new McpToolError('EMPTY_PLAN', why, { details: { results, warnings: [...warnings, ...executed.warnings] } });
     }
 
-    const handleView = args.mode === 'apply' ? ctx.handles : ThreadHandles.from(ctx.handles.toStored());
+    const handleView = args.mode === 'apply' ? ctx.handles : ctx.handles.clone();
     for (const meta of createdExamMeta) {
       const h = handleView.of('S', meta.id);
       if (results[meta.resultIndex]) {
@@ -720,6 +721,12 @@ const dailyNote = tool({
       if (!args.checkPlan) return [];
       const refs = extractDailyNoteTaskRefs(body);
       if (refs.length === 0) return [];
+      if (ctx.handles instanceof PermanentHandles) {
+        const handleRefs = refs.filter((ref): ref is { kind: 'handle'; handle: string } => ref.kind === 'handle').map((ref) => ref.handle);
+        if (handleRefs.length > 0) {
+          await ctx.handles.resolveBestEffort(handleRefs, createDbCodeResolver(ctx.service, ctx.user, ctx.userId));
+        }
+      }
       const taskIds = new Set<string>();
       for (const ref of refs) {
         if (ref.kind === 'uuid') taskIds.add(ref.taskId);
@@ -1109,7 +1116,7 @@ const manageTopics = tool({
         .in('topic_id', opsDelete)
         .order('due_date', { ascending: true });
       if (tErr) throw dbError('load tasks of deleted topics', tErr);
-      const handleView = args.mode === 'apply' ? ctx.handles : ThreadHandles.from(ctx.handles.toStored());
+      const handleView = args.mode === 'apply' ? ctx.handles : ctx.handles.clone();
       for (const task of affectedTasks ?? []) {
         const taskHandle = handleView.of('T', task.id);
         const topicTitle = topicById.get(task.topic_id)?.title ?? 'Konu';
@@ -1146,7 +1153,7 @@ const manageTopics = tool({
     };
     const label = lines.length === 1 ? lines[0]!.text.slice(0, 120) : `Konu düzenlemesi (${totalOps} işlem)`;
 
-    const handleView = args.mode === 'apply' ? ctx.handles : ThreadHandles.from(ctx.handles.toStored());
+    const handleView = args.mode === 'apply' ? ctx.handles : ctx.handles.clone();
     for (const meta of createdMeta) {
       const h = handleView.of('K', meta.id);
       if (results[meta.resultIndex]) {

@@ -1,6 +1,6 @@
 import { assert, assertEquals } from 'jsr:@std/assert@1';
 import { ASSISTANT_SLASH_TEMPLATES } from '../_shared/contracts/assistant.contract.ts';
-import { getPrompt, listPrompts } from './guide.ts';
+import { getPrompt, INSTRUCTIONS, listPrompts } from './guide.ts';
 import { listedTool, TOOLS, toolByName } from './tools.ts';
 
 Deno.test('every tool is listed once, by a snake_case name, with an object schema and a description', () => {
@@ -17,16 +17,17 @@ Deno.test('every tool is listed once, by a snake_case name, with an object schem
 });
 
 Deno.test('what the study assistant can change, an outside AI can too — and those calls are refused with writing off', () => {
-  for (const name of ['preview_plan', 'change_tasks', 'record_task_results', 'checkin', 'manage_exams', 'daily_note', 'manage_topics', 'manage_courses', 'set_exam_scope', 'set_term_week', 'update_mistake_book', 'update_standing_rules', 'press_card_button', 'submit_quiz_answers', 'save_document', 'create_note', 'manage_cards', 'update_note', 'manage_notes', 'sync_school_updates', 'apply_school_updates', 'dismiss_school_updates', 'log_study_time']) {
+  for (const name of ['preview_plan', 'change_tasks', 'record_task_results', 'checkin', 'manage_exams', 'daily_note', 'manage_topics', 'manage_courses', 'set_exam_scope', 'set_term_week', 'update_mistake_book', 'update_standing_rules', 'press_card_button', 'submit_quiz_answers', 'save_document', 'render_document', 'upload_file', 'agent_files_write', 'agent_files_edit', 'agent_files_archive', 'create_note', 'manage_cards', 'update_note', 'manage_notes', 'sync_school_updates', 'apply_school_updates', 'dismiss_school_updates', 'log_study_time']) {
     assertEquals(toolByName(name)?.writes, true, name);
   }
   assertEquals(toolByName('daily_note')?.readOnlyArgs?.({ action: 'get', date: '2026-12-10', checkPlan: true }), true);
   assertEquals(toolByName('daily_note')?.readOnlyArgs?.({ action: 'create', date: '2026-12-10', checkPlan: true }), false);
   assertEquals(toolByName('begin_session')?.writes, false);
-  for (const name of ['get_state', 'search', 'read_note', 'read_file', 'read_telemetry', 'get_quiz_result', 'list_cards', 'list_notes', 'list_school_updates', 'list_study_sessions']) {
+  for (const name of ['get_state', 'search', 'read_note', 'read_file', 'read_telemetry', 'get_quiz_result', 'list_cards', 'list_notes', 'list_school_updates', 'list_study_sessions', 'agent_files_list', 'agent_files_read']) {
     assertEquals(toolByName(name)?.annotations.readOnlyHint, true, name);
     assertEquals(toolByName(name)?.writes, false, name);
   }
+  assert(INSTRUCTIONS.includes('Handles are permanent across conversations'));
 });
 
 Deno.test('a document tool takes its content as the writer\'s own schema, and works without it', () => {

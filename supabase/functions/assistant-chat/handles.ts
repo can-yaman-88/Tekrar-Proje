@@ -130,6 +130,11 @@ export class ThreadHandles {
     return this.minted > 0;
   }
 
+  /** A copy that mints preview handles without changing this instance (dry_run / propose). */
+  clone(): ThreadHandles {
+    return ThreadHandles.from(this.toStored());
+  }
+
   /** What assistant_threads.aliases stores; null when it would not fit. */
   toStored(): ThreadAliases | null {
     const stored: ThreadAliases = Object.fromEntries(this.idByHandle);

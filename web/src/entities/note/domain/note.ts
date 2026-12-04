@@ -338,7 +338,7 @@ const CITED_ROW: Partial<Record<AssistantCitation['kind'], NoteRowKind>> = {
 export function answerAsNote(markdown: string, citations: readonly Pick<AssistantCitation, 'ref' | 'label' | 'url' | 'kind' | 'targetId'>[]): string {
   const byRef = new Map(citations.map((citation) => [citation.ref, citation]));
   const usedWeb: Pick<AssistantCitation, 'ref' | 'label' | 'url'>[] = [];
-  const body = markdown.replace(/\[([TKDSHFEPMQCNZW][1-9][0-9]{0,4})\]/g, (whole, ref: string) => {
+  const body = markdown.replace(/\[([TKDSHFEPMQCNZW](?:[0-9a-f]{8}|[1-9][0-9]{0,4}))\]/g, (whole, ref: string) => {
     const citation = byRef.get(ref);
     if (!citation) return whole;
     if (citation.url) {

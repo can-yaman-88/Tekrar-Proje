@@ -55,7 +55,7 @@ import { PlanCourseMinutesSchema, PlanInterpretationSchema, WeeklyPlanModeSchema
 export const AssistantHandlePrefixSchema = z.enum(['T', 'K', 'D', 'S', 'H', 'F', 'E', 'P', 'M', 'Q', 'C', 'N', 'Z', 'G']);
 export type AssistantHandlePrefix = z.infer<typeof AssistantHandlePrefixSchema>;
 
-export const AssistantHandleSchema = z.string().regex(/^[TKDSHFEPMQCNZG][1-9][0-9]{0,4}$/);
+export const AssistantHandleSchema = z.string().regex(/^[TKDSHFEPMQCNZG](?:[0-9a-f]{8}|[1-9][0-9]{0,4})$/);
 export type AssistantHandle = z.infer<typeof AssistantHandleSchema>;
 
 /** Web sources are numbered per answer (W1, W2…) and never kept as handles. */

@@ -17,7 +17,6 @@ import { diffInDays } from '../_shared/domain/dates.ts';
 import { HttpError } from '../_shared/errors.ts';
 import { createLlmProvider, type LlmProvider } from '../_shared/llm/index.ts';
 import { enforceRateLimit } from '../_shared/rate-limit.ts';
-import { ThreadHandles } from '../assistant-chat/handles.ts';
 import {
   applyRun,
   dryRun,
@@ -347,7 +346,7 @@ const recordTaskResults = tool({
     if (args.mode === 'dry_run') {
       const run = await dryRun(engineDeps, today, proposal, label);
       const timePreview = await previewLogTimeItems(engineDeps, today, logTimeItems, run.tasks);
-      const diff = buildTaskDiff(run.plan, run.tasks, ThreadHandles.from(ctx.handles.toStored()));
+      const diff = buildTaskDiff(run.plan, run.tasks, ctx.handles.clone());
       const warnings = [...run.plan.notes, ...timePreview.warnings];
       const results = buildResults(
         new Set(run.plan.taskUpdates.map((u) => u.task_id)),
@@ -384,7 +383,7 @@ const recordTaskResults = tool({
           details: { results, warnings },
         });
       }
-      const diff = buildTaskDiff(run.plan, run.tasks, ThreadHandles.from(ctx.handles.toStored()));
+      const diff = buildTaskDiff(run.plan, run.tasks, ctx.handles.clone());
       const cardId = ctx.answer.nextCardId('changes');
       ctx.answer.addCard({
         type: 'change_set',
@@ -521,7 +520,7 @@ const checkin = tool({
 
     if (args.mode === 'dry_run') {
       const run = await dryRun(engineDeps, reportDate, proposal, label);
-      const diff = buildTaskDiff(run.plan, run.tasks, ThreadHandles.from(ctx.handles.toStored()));
+      const diff = buildTaskDiff(run.plan, run.tasks, ctx.handles.clone());
       const warnings = [...run.plan.notes];
       const text = [
         `Değerlendirme önizlemesi (dry_run, ${reportDate} · ${diff.length} değişiklik):`,
@@ -545,7 +544,7 @@ const checkin = tool({
           details: { reportDate, parsed, warnings },
         });
       }
-      const diff = buildTaskDiff(run.plan, run.tasks, ThreadHandles.from(ctx.handles.toStored()));
+      const diff = buildTaskDiff(run.plan, run.tasks, ctx.handles.clone());
       const cardId = ctx.answer.nextCardId('changes');
       ctx.answer.addCard({
         type: 'change_set',

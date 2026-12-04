@@ -1,3 +1,4 @@
+import { AgentSyncCard } from '@features/agent-sync';
 import { McpConnectionsCard } from '@features/assistant-mcp';
 import { OutsideAiConnectionsCard } from '@features/outside-ai-connections';
 import { CapacityCard } from '@features/capacity';
@@ -63,6 +64,7 @@ export function SettingsPage() {
         <LlmModelCard settings={vm.llmModel} />
         <AutoSaveExamsCard />
         <OutsideAiConnectionsCard />
+        <AgentSyncCard />
         <McpConnectionsCard />
         <FocusTimerCard link={vm.focusTimer} />
         <ErrorDigestCard digest={vm.errorDigest} />

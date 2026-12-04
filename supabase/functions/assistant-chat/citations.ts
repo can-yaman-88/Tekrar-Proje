@@ -16,7 +16,7 @@ import type { StudentSnapshot } from './snapshot.ts';
 import type { TypedClient } from '../_shared/supabase.ts';
 import type { WebSourceBook } from './tools/web.ts';
 
-const CITED = /\[([TKDSHFEPMQCNZ][1-9][0-9]{0,4})\]/g;
+const CITED = /\[([TKDSHFEPMQCNZ](?:[0-9a-f]{8}|[1-9][0-9]{0,4}))\]/g;
 const CITED_WEB = /\[(W[1-9][0-9]{0,2})\]/g;
 
 /** The web sources a reply cites, each once, in order. */

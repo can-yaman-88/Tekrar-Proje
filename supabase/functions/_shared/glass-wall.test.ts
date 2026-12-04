@@ -21,7 +21,7 @@
 import { assertEquals } from 'jsr:@std/assert@1';
 
 const FUNCTIONS = new URL('../', import.meta.url);
-const STUDY_FUNCTIONS = ['daily-checkin', 'generate-weekly-plan', 'assistant-chat', 'lms-sync', 'note-coach', 'mcp-server'];
+const STUDY_FUNCTIONS = ['daily-checkin', 'generate-weekly-plan', 'assistant-chat', 'lms-sync', 'note-coach', 'mcp-server', 'agent-sync'];
 const MAS_FUNCTIONS = ['mas-gmail-radar', 'mas-manage', 'mcp-server/mas'];
 /** Folders inside a study function that belong to the MAS side. */
 const MAS_INSIDE_STUDY = ['mcp-server/mas/'];

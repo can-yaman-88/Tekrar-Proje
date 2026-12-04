@@ -42,7 +42,7 @@ import { HttpError } from '../_shared/errors.ts';
 import { createLlmProvider } from '../_shared/llm/index.ts';
 import { addQuizMistakes, examSaveTarget, recordQuizResult, saveArtifact } from '../assistant-chat/artifacts.ts';
 import { cardAction } from '../assistant-chat/cards.ts';
-import { ThreadHandles } from '../assistant-chat/handles.ts';
+import type { ThreadHandles } from '../assistant-chat/handles.ts';
 import { buildTurnPrompt } from '../assistant-chat/prompt.ts';
 import { quizNotesText } from '../assistant-chat/quiz-notes.ts';
 import { readQuestionFiles } from '../assistant-chat/reading.ts';
@@ -63,6 +63,8 @@ import { parseCardRef, renderCard } from './render.ts';
 import { capabilitiesOf, type CallOutcome, type CallPlan, type CallScope, liveUrl } from './run.ts';
 import { basePlan, dayField, handle, joined, requestIdField, tool, type ToolDef } from './tool-def.ts';
 import { MAS_TOOLS } from './mas/index.ts';
+import { AGENT_FILE_TOOLS } from './tools-agent-files.ts';
+import { DOC_TOOLS } from './tools-docs.ts';
 import { EXAM_TOPIC_TOOLS } from './tools-exams-topics.ts';
 import { LIBRARY_TOOLS } from './tools-library.ts';
 import { RESULT_TOOLS } from './tools-results.ts';
@@ -156,8 +158,8 @@ const getState = tool({
     "Read the student's study state in Tekrar: courses (D), exams and what they cover (S), the -10…+14 day CALENDAR " +
     '(daysAhead), each day\'s budget and free minutes, tasks near today (T), topics with their review loop (K), open ' +
     'mistakes (H), standing plan rules (P), notes by title (N), memory (M) and the library files pointed at (E). Every row ' +
-    'is named by a short handle that stays the same for this whole conversation: copy them into the other tools. Call this ' +
-    'first, and again after a change when you need the new numbers.',
+    'is named by a permanent handle (e.g. Tb3f91a2c) that stays the same across conversations: copy them into the other ' +
+    'tools. Call this first, and again after a change when you need the new numbers.',
   input: z.object({
     full: z
       .boolean()
@@ -909,7 +911,7 @@ const changeTasks = tool({
     });
 
     // Build per-item K7 ItemResult[] across all array inputs.
-    const handleView = mode === 'apply' ? ctx.handles : ThreadHandles.from(ctx.handles.toStored());
+    const handleView = mode === 'apply' ? ctx.handles : ctx.handles.clone();
     const handleFor = (id?: string) => (id ? handleView.of('T', id) : undefined);
     const results: ItemResult[] = [...preRejectedResults];
     const { plan, ask } = executed.run;
@@ -1268,10 +1270,12 @@ const createStudyMaterial = tool({
     const brief = briefOf(scope, 'create_study_material');
     if (brief) return brief;
     const opened = scope.ctx.answer.canvas;
+    const docHandle = opened && scope.answerId ? scope.ctx.handles.of('Z', scope.answerId) : null;
     return {
-      text: [joined(blocks), ...(opened && scope.answerId ? [`Belge kimliği (save_document için): ${scope.answerId}`] : [])].join('\n\n'),
+      text: [joined(blocks), ...(docHandle ? [`Belge tutamacı (save_document için): ${docHandle}`] : [])].join('\n\n'),
       summary: opened ? `${MATERIAL_LABEL[args.kind]} tuvalde açıldı.` : `${MATERIAL_LABEL[args.kind]} yazılamadı; nedeni yukarıda.`,
       isError: opened === null,
+      ...(docHandle ? { structured: { document: docHandle } } : {}),
     };
   },
 });
@@ -1574,9 +1578,11 @@ const publishResearchReport = tool({
       language: args.language,
     };
     answer.setCanvas(artifact);
+    const docHandle = scope.answerId ? handles.of('Z', scope.answerId) : null;
     return Promise.resolve({
-      text: `Rapor tuvalde açıldı (${sources.length} kaynak). Belge kimliği: ${scope.answerId}`,
+      text: `Rapor tuvalde açıldı (${sources.length} kaynak).${docHandle ? ` Belge tutamacı: ${docHandle}` : ''}`,
       summary: `Araştırma raporu tuvalde: ${args.question}`,
+      ...(docHandle ? { structured: { document: docHandle } } : {}),
     });
   },
 });
@@ -1584,10 +1590,10 @@ const publishResearchReport = tool({
 const saveDocument = tool({
   name: 'save_document',
   description:
-    'Keep a canvas document (a study material or a quiz) as a PDF next to its topic — and its task — in the student\'s ' +
+    'Keep a canvas document (a study material or a quiz, Z…) as a PDF next to its topic — and its task — in the student\'s ' +
     'library, Turkish characters and formulas set properly. What "Eklere kaydet" does on the canvas.',
   input: z.object({
-    document: z.string().min(2).max(40).describe('The document id a create_* result gave, or a quiz handle (Z…).'),
+    document: z.string().min(2).max(40).describe('The permanent Z… handle a create_study_material / create_quiz / publish_research_report result gave.'),
     topic: handle('Topic (K…) to keep it under; default its own first topic.').optional(),
     task: handle('Task (T…) to keep it on as well.').optional(),
   }),
@@ -1596,11 +1602,16 @@ const saveDocument = tool({
   plan: () => basePlan(null, 'Belge PDF olarak kaydedildi'),
   async run(scope, args) {
     const { handles, user, service, userId } = scope.ctx;
-    const messageId = /^[0-9a-f-]{36}$/i.test(args.document) ? args.document.toLowerCase() : handles.idOf(args.document, 'Z');
-    if (!messageId) return { text: `${args.document} bir belge kimliği değil.`, isError: true };
+    const isRawUuid = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(args.document.trim());
+    const messageId = isRawUuid ? args.document.trim().toLowerCase() : handles.idOf(args.document, 'Z');
+    if (!messageId) return { text: `${args.document} geçerli bir Z… belge tutamacı değil.`, isError: true };
+    const warnings: string[] = [];
+    if (isRawUuid) {
+      warnings.push(`Ham UUID yerine kalıcı Z… kodunu kullan (${handles.of('Z', messageId)}); ham UUID desteği bir sonraki sürümde kaldırılacak.`);
+    }
     const { data } = await user.from('assistant_messages').select('canvas_artifact').eq('id', messageId).maybeSingle();
     const artifact = CanvasArtifactSchema.safeParse(data?.canvas_artifact).data;
-    if (!artifact || (artifact.kind !== 'material' && artifact.kind !== 'quiz')) return { text: 'Bu kimlikte kaydedilecek bir belge yok.', isError: true };
+    if (!artifact || (artifact.kind !== 'material' && artifact.kind !== 'quiz')) return { text: 'Bu tutamaçta kaydedilecek bir belge yok.', isError: true };
     let topicId = args.topic ? handles.idOf(args.topic, 'K') : null;
     let taskId = args.task ? handles.idOf(args.task, 'T') : null;
     if (!topicId) {
@@ -1611,9 +1622,20 @@ const saveDocument = tool({
     if (!topicId) return { text: 'Belgenin bir konusu yok: topic ile hangi konuya kaydedileceğini söyle.', isError: true };
     const saved = await saveArtifact({ service, user, userId }, { messageId, topicId, taskId });
     scope.ctx.invalidate.add('attachments');
+    const fileHandle = handles.of('E', saved.attachmentId);
+    const docHandle = handles.of('Z', messageId);
     return {
-      text: `"${saved.title}" PDF olarak [${handles.of('K', topicId)}]${taskId ? ` ve [${handles.of('T', taskId)}]` : ''} eklerine kaydedildi.`,
+      text: [
+        `"${saved.title}" PDF olarak [${fileHandle}] koduyla [${handles.of('K', topicId)}]${taskId ? ` ve [${handles.of('T', taskId)}]` : ''} eklerine kaydedildi.`,
+        ...warnings.map((w) => `Uyarı: ${w}`),
+      ].join('\n'),
       label: `"${saved.title}" PDF olarak kaydedildi`,
+      structured: {
+        document: docHandle,
+        file: fileHandle,
+        title: saved.title,
+        ...(warnings.length > 0 ? { warnings } : {}),
+      },
     };
   },
 });
@@ -1669,8 +1691,8 @@ const postMessage = tool({
   name: 'post_message',
   description:
     'Show something on the student\'s open Tekrar tab, in this conversation\'s live canvas: an explanation, a summary, the ' +
-    'next steps — Markdown, formulas in LaTeX, rows cited by handle ([K4], [T12]) become links there. Use it when the ' +
-    'student is following along in Tekrar or asks for it there; it does not replace your reply here.',
+    'next steps — Markdown, formulas in LaTeX, rows cited by permanent handle ([Kb3f91a2c], [T3c4d5e6f]) become links ' +
+    'there. Use it when the student is following along in Tekrar or asks for it there; it does not replace your reply here.',
   input: z.object({
     markdown: z.string().min(1).max(40_000),
     title: z.string().max(100).optional().describe('A short line for the message in Tekrar.'),
@@ -1708,6 +1730,8 @@ export const TOOLS: readonly ToolDef[] = [
   feynmanReview,
   publishResearchReport,
   saveDocument,
+  ...DOC_TOOLS,
+  ...AGENT_FILE_TOOLS,
   createNote,
   postMessage,
   ...LIBRARY_TOOLS,

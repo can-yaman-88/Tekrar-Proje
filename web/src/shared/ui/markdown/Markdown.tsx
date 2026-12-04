@@ -16,8 +16,8 @@ import { hasMath } from './math';
 import { CalloutIcon, ClozeBlank, FoldSection } from './NoteParts';
 import { CLOZE_HREF, rehypeSections, remarkCallouts, WIKI_HREF, withClozes, withWikiLinks } from './notePlugins';
 
-/** "[K4]", "[T12]", "[W1]": the handles an assistant answer cites. */
-const CITATION = /\[([TKDSHFEPMQCNZW][1-9][0-9]{0,4})\]/g;
+/** "[K4]", "[T12]", "[Tb3f91a2c]", "[W1]": the handles an assistant answer cites. */
+const CITATION = /\[([TKDSHFEPMQCNZW](?:[0-9a-f]{8}|[1-9][0-9]{0,4}))\]/g;
 const CITATION_HREF = '#cite-';
 /** Punctuation written against a handle — "([D2]", "[T26]," — stays on its line: never a lone comma opening the next one. */
 const LEADING_PUNCTUATION = /[([“"'‘«]+$/;

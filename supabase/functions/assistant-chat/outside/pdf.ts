@@ -40,7 +40,8 @@ export type Block =
   | { type: 'code'; lines: string[] }
   | { type: 'math'; tex: string; text: string }
   | { type: 'table'; header: Run[][]; rows: Run[][][] }
-  | { type: 'rule' };
+  | { type: 'rule' }
+  | { type: 'pagebreak' };
 
 // ---------------------------------------------------------------------------
 // Markdown → blocks
@@ -187,6 +188,11 @@ export function parseMarkdown(markdown: string): Block[] {
     const heading = /^(#{1,6})\s+(.*?)\s*#*$/.exec(trimmed);
     if (heading) {
       blocks.push({ type: 'heading', level: heading[1]!.length, runs: parseInline(heading[2]!) });
+      i++;
+      continue;
+    }
+    if (trimmed === '<!-- pagebreak -->') {
+      blocks.push({ type: 'pagebreak' });
       i++;
       continue;
     }
@@ -767,6 +773,9 @@ export async function renderPdf(input: PdfDocumentInput): Promise<Uint8Array> {
         break;
       case 'rule':
         layout.rule();
+        break;
+      case 'pagebreak':
+        layout.newPage();
         break;
     }
   }

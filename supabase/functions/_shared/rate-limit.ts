@@ -40,6 +40,8 @@ export const RATE_LIMITS = {
   mcp: { limit: 600, windowSeconds: 3600, message: 'Dış yapay zekâ bir saatte en fazla 600 kez Tekrar aracı çağırabilir. Biraz sonra tekrar dene.' },
   // Not otomasyonu's worker: a claim, an upload and a finish a job; its pings and logs go elsewhere.
   automation: { limit: 900, windowSeconds: 3600, message: 'Çalıştırıcı çok sık bağlandı. Biraz sonra tekrar denenecek.' },
+  // Local Notes sync (tekrar-sync): manifest, file reads/writes, PDF downloads and heartbeat.
+  agent_sync: { limit: 600, windowSeconds: 3600, message: 'Yerel eşitleme çok sık bağlandı. Biraz sonra tekrar denenecek.' },
 } as const;
 
 export type RateLimitBucket = keyof typeof RATE_LIMITS;

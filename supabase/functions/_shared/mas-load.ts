@@ -150,3 +150,38 @@ async function unwrittenRoutineTasks(
     status: 'todo',
   }));
 }
+
+/**
+ * Read-only resolution of permanent G<8hex> MAS task handles for MCP sessions.
+ * Lives here so study-side files never touch MAS tables directly (glass wall).
+ */
+export async function resolveMasTaskCodes(
+  client: TypedClient,
+  userId: string,
+  hex8List: readonly string[],
+): Promise<{ id: string; label: string }[]> {
+  const unique = [...new Set(hex8List.map((h) => h.toLowerCase()).filter((h) => /^[0-9a-f]{8}$/.test(h)))];
+  if (unique.length === 0) return [];
+  const out: { id: string; label: string }[] = [];
+  for (let i = 0; i < unique.length; i += 25) {
+    const chunk = unique.slice(i, i + 25);
+    let query = client.from('mas_tasks').select('id, title').eq('user_id', userId);
+    if (chunk.length === 1) {
+      const h = chunk[0]!;
+      query = query.gte('id', `${h}-0000-0000-0000-000000000000`).lte('id', `${h}-ffff-ffff-ffff-ffffffffffff`);
+    } else {
+      query = query.or(
+        chunk
+          .map((h) => `and(id.gte.${h}-0000-0000-0000-000000000000,id.lte.${h}-ffff-ffff-ffff-ffffffffffff)`)
+          .join(','),
+      );
+    }
+    const { data, error } = await query;
+    if (error) {
+      console.warn(JSON.stringify({ event: 'mas_code_resolve_failed', code: error.code, message: error.message }));
+      continue;
+    }
+    for (const row of data ?? []) out.push({ id: row.id, label: row.title });
+  }
+  return out;
+}

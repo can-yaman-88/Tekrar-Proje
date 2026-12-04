@@ -14,7 +14,7 @@
 // text layers, the transcripts already kept), then — on the answer's first
 // worker, when there is time, at most MAX_SCANS_PER_TURN files — the scans,
 // as a trace line of their own the student can watch.
-import { FileTextStore, type FileReading, isImageMime, MAX_OCR_IMAGE_BYTES, readKept, readStoredFile, toBase64 } from '../_shared/files/file-text.ts';
+import { FileTextStore, type FileReading, isImageMime, isTextMime, MAX_OCR_IMAGE_BYTES, readKept, readStoredFile, toBase64 } from '../_shared/files/file-text.ts';
 import type { ImagePart, LlmProvider } from '../_shared/llm/index.ts';
 import type { TypedClient } from '../_shared/supabase.ts';
 import { prepareAttachments } from '../daily-checkin/attachments.ts';
@@ -224,7 +224,7 @@ export async function readQuestionFiles(
       continue;
     }
     const mime = row.mime_type!;
-    if (mime !== 'application/pdf' && !isImageMime(mime)) continue;
+    if (mime !== 'application/pdf' && !isImageMime(mime) && !isTextMime(mime)) continue;
     if (!(await readLibrary(row))) {
       fileSeen.set(row.id, 'unread');
       notes.push(`${row.title}: dosya depoda bulunamadı.`);

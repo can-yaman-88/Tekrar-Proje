@@ -41,6 +41,17 @@ export const IMAGE_MIMES = ['image/jpeg', 'image/png', 'image/webp'] as const;
 export type ImageMime = (typeof IMAGE_MIMES)[number];
 export const isImageMime = (mime: string): mime is ImageMime => (IMAGE_MIMES as readonly string[]).includes(mime);
 
+export const TEXT_MIMES = [
+  'text/markdown',
+  'text/plain',
+  'text/csv',
+  'application/json',
+  'text/x-tex',
+  'application/x-tex',
+] as const;
+export type TextMime = (typeof TEXT_MIMES)[number];
+export const isTextMime = (mime: string): mime is TextMime => (TEXT_MIMES as readonly string[]).includes(mime);
+
 export interface StoredFile {
   bytes: Uint8Array;
   mimeType: string;
@@ -338,6 +349,7 @@ export async function readKept(store: TextKeeper, sha256: string, mimeType: stri
   const kept = await store.get(sha256);
   const base = { sha256, scannedNow: false, wantsScan: false, note: null };
   if (isImageMime(mimeType)) return kept.ocr ? { ...base, text: kept.ocr.body, method: 'ocr', pages: null } : null;
+  if (isTextMime(mimeType)) return kept.text ? { ...base, text: kept.text.body, method: 'text', pages: null } : null;
   if (mimeType !== 'application/pdf') return null;
   const pages = kept.text?.pages ?? kept.ocr?.pages ?? null;
   if (noHandwriting && kept.text && meaningful(kept.text.body)) return { ...base, text: kept.text.body, method: 'text', pages };
@@ -384,6 +396,12 @@ export async function readStoredFile(store: TextKeeper, file: StoredFile, option
     } catch (error) {
       return reading('none', '', null, `görsel taranamadı: ${describe(error)}`);
     }
+  }
+  if (isTextMime(file.mimeType)) {
+    if (kept.text) return reading('text', kept.text.body, null, null);
+    const decoded = tidy(new TextDecoder('utf-8', { fatal: false }).decode(file.bytes)).slice(0, MAX_STORED_CHARS);
+    await store.put(sha256, 'text', decoded, { pages: null });
+    return reading('text', decoded, null, null);
   }
   if (file.mimeType !== 'application/pdf') return reading('none', '', null, 'bu dosya türü okunamıyor');
 

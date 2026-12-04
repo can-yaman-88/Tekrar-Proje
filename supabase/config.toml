@@ -65,6 +65,9 @@ verify_jwt = false
 [functions.mcp-server]
 verify_jwt = false
 
+[functions.agent-sync]
+verify_jwt = false
+
 # Supabase Auth as the OAuth 2.1 server outside AIs sign in with. The student
 # approves each one on the web app's /oauth/consent page; dynamic client
 # registration lets Claude, ChatGPT & co. register themselves. On the hosted

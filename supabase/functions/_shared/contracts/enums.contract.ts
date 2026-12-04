@@ -55,6 +55,20 @@ export type ProcessingStatus = z.infer<typeof ProcessingStatusSchema>;
 export const AttachmentMimeSchema = z.enum(['application/pdf', 'image/jpeg', 'image/png', 'image/webp']);
 export type AttachmentMime = z.infer<typeof AttachmentMimeSchema>;
 
+/** Semantic role of a library file (1.4 / 3.7). */
+export const FILE_ROLES = [
+  'past_exam',
+  'answer_key',
+  'recitation',
+  'homework',
+  'lecture',
+  'study_material',
+  'student_work',
+  'other',
+] as const;
+export const FileRoleSchema = z.enum(FILE_ROLES);
+export type FileRole = z.infer<typeof FileRoleSchema>;
+
 /** Calendar date in the user's local timezone, `YYYY-MM-DD`. */
 export const IsoDateSchema = z.iso.date();
 export type IsoDate = z.infer<typeof IsoDateSchema>;

@@ -51,7 +51,7 @@ function toAttachment(row: MaterialRow): Attachment {
 }
 
 type LibraryRow = Database['public']['Functions']['file_library']['Returns'][number];
-const ORIGINS: readonly FileOrigin[] = ['upload', 'checkin', 'assistant_file', 'assistant_doc', 'automation', 'lms'];
+const ORIGINS: readonly FileOrigin[] = ['upload', 'checkin', 'assistant_file', 'assistant_doc', 'automation', 'lms', 'mcp'];
 
 function toLibraryFile(row: LibraryRow): LibraryFile {
   const nullable = <T>(value: T | null | undefined): T | null => value ?? null;

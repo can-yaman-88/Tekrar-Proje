@@ -4,7 +4,7 @@ import { formatBytes, siteName } from './attachment';
 import { type AttachmentCategory, foldTr } from './category';
 
 /** How a file came to the library. */
-export type FileOrigin = 'upload' | 'checkin' | 'assistant_file' | 'assistant_doc' | 'automation' | 'lms';
+export type FileOrigin = 'upload' | 'checkin' | 'assistant_file' | 'assistant_doc' | 'automation' | 'lms' | 'mcp';
 
 export const ORIGIN_LABEL: Record<FileOrigin, string> = {
   upload: 'Sen yükledin',
@@ -13,6 +13,7 @@ export const ORIGIN_LABEL: Record<FileOrigin, string> = {
   assistant_doc: 'Asistan hazırladı',
   automation: 'Not otomasyonu hazırladı',
   lms: 'Okuldan (Moodle) indirildi',
+  mcp: 'Dış yapay zekâ (MCP) yükledi',
 };
 
 /** One file of the library, with where it sits and whether it has been read. */

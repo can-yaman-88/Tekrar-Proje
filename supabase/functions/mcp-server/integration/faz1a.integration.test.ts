@@ -424,7 +424,7 @@ Deno.test({
         },
       });
       assertEquals(quiz.isError, false);
-      const zMatch = /Z\d+/.exec(quiz.text);
+      const zMatch = /Z(?:[0-9a-f]{8}|\d+)/.exec(quiz.text);
       assert(zMatch, `No Z handle in create_quiz output: ${quiz.text}`);
       const scored = await f.mcp.callTool('submit_quiz_answers', {
         quiz: zMatch[0],

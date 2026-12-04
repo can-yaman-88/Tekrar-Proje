@@ -82,7 +82,7 @@ jobs:
         working-directory: supabase/functions
         run: |
           set -euo pipefail
-          for fn in daily-checkin generate-weekly-plan ingest-syllabus llm-models focus-timer assistant-chat file-text past-exam card-writer note-automation session-coach note-coach mas-gmail-radar mas-manage mcp-server; do
+          for fn in daily-checkin generate-weekly-plan ingest-syllabus llm-models focus-timer assistant-chat file-text past-exam card-writer note-automation session-coach note-coach mas-gmail-radar mas-manage mcp-server agent-sync; do
             echo "::group::$fn"
             (cd "$fn" && deno check index.ts && if ls *.test.ts >/dev/null 2>&1; then deno test --allow-all; fi)
             echo "::endgroup::"
@@ -106,6 +106,8 @@ jobs:
         run: python -m py_compile sync.py main.py examiner_5.py
       - name: unittest
         run: python -m unittest discover -s tests
+      - name: tekrar-sync (Notlar eşitlemesi)
+        run: python -I -m unittest discover -s tekrar-sync
 
   database:
     name: Veritabanı (migration · RLS testleri)

@@ -558,8 +558,127 @@ async function planFor(
     noNewTopicBeforeExam: capacity.noNewTopicBeforeExam,
     studyStepNoPrereqs: ask.studyStepNoPrereqs,
   });
+  await stabilizeNewTaskIds(plan, context.topics, tasks, deps.userId, reportDate, async (ids) => {
+    // The context leaves skipped and rescheduled rows out, and stops at its row cap: ask the table itself.
+    const { data, error } = await deps.service.from('tasks').select('id').in('id', ids);
+    if (error) throw new HttpError('internal', 'Yeni görev kimlikleri denetlenemedi.', { cause: error });
+    return new Set((data ?? []).map((row) => row.id.toLowerCase()));
+  });
   const lines = describePlan({ plan, logDate: reportDate, ...context, tasks });
   return { plan, lines, context, tasks, ask };
+}
+
+/** Derives a valid RFC 4122 v5-shaped UUID from SHA-256 of `seed`. */
+async function deterministicUuid(seed: string): Promise<string> {
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(seed)));
+  digest[6] = (digest[6]! & 0x0f) | 0x50;
+  digest[8] = (digest[8]! & 0x3f) | 0x80;
+  const hex = Array.from(digest.slice(0, 16), (b) => b.toString(16).padStart(2, '0')).join('');
+  return `${hex.slice(0, 8)}-${hex.slice(8, 12)}-${hex.slice(12, 16)}-${hex.slice(16, 20)}-${hex.slice(20, 32)}`;
+}
+
+/**
+ * Replaces random `plan.newTasks[].id` values with deterministic UUIDs derived
+ * from `(userId, reportDate, topicKey, due_date, type, title, parentKey, slot)`
+ * so `dry_run` followed by `apply` yields the exact same permanent `T<8hex>`
+ * handles in `TaskDiff[]` while staying globally unique across users and runs.
+ * `takenIds` names the candidates a row already holds (a skipped or rescheduled
+ * twin from earlier the same day is not in `existingTasks`); those are salted again.
+ */
+export async function stabilizeNewTaskIds(
+  plan: CheckinPlan,
+  topics: readonly CandidateTopic[],
+  existingTasks: readonly CandidateTask[],
+  userId: string,
+  reportDate: IsoDate,
+  takenIds: (ids: string[]) => Promise<Set<string>> = async () => new Set(),
+): Promise<void> {
+  if (plan.newTasks.length === 0) return;
+  const topicById = new Map(topics.map((t) => [t.id, t]));
+  const topicKey = (topicId: string): string => {
+    if (topicId.startsWith('__general__:')) return `general:${topicId.slice('__general__:'.length)}`;
+    const topic = topicById.get(topicId);
+    return topic?.isGeneral ? `general:${topic.courseId}` : topicId;
+  };
+
+  const usedIds = new Set(existingTasks.map((t) => t.id.toLowerCase()));
+  const existingCounts = new Map<string, number>();
+  for (const t of existingTasks) {
+    const slot = `${topicKey(t.topicId)}|${t.dueDate}|${t.type}|${t.title}`;
+    existingCounts.set(slot, (existingCounts.get(slot) ?? 0) + 1);
+  }
+
+  const ordered = [...plan.newTasks].sort(
+    (a, b) =>
+      Number(a.parent_task_id !== null) - Number(b.parent_task_id !== null) ||
+      a.due_date.localeCompare(b.due_date) ||
+      topicKey(a.topic_id).localeCompare(topicKey(b.topic_id)) ||
+      a.type.localeCompare(b.type) ||
+      a.title.localeCompare(b.title),
+  );
+
+  const assign = async (taken: ReadonlySet<string>): Promise<Map<string, string>> => {
+    const used = new Set(taken);
+    const batchCounts = new Map<string, number>();
+    const next = new Map<string, string>();
+    for (const row of ordered) {
+      const tKey = topicKey(row.topic_id);
+      const parentId = row.parent_task_id ? (next.get(row.parent_task_id) ?? row.parent_task_id) : '';
+      const slot = `${tKey}|${row.due_date}|${row.type}|${row.title}`;
+      const ordinal = (existingCounts.get(slot) ?? 0) + (batchCounts.get(slot) ?? 0);
+      batchCounts.set(slot, (batchCounts.get(slot) ?? 0) + 1);
+      let salt = 0;
+      let candidate = await deterministicUuid(`tekrar:new_task:${userId}|${reportDate}|${slot}|${parentId}|${ordinal}|${salt}`);
+      while (used.has(candidate)) {
+        salt++;
+        candidate = await deterministicUuid(`tekrar:new_task:${userId}|${reportDate}|${slot}|${parentId}|${ordinal}|${salt}`);
+      }
+      used.add(candidate);
+      next.set(row.id, candidate);
+    }
+    return next;
+  };
+
+  let remap = await assign(usedIds);
+  for (let round = 0; round < 4; round++) {
+    const clash = await takenIds([...remap.values()]);
+    if (clash.size === 0) break;
+    for (const id of clash) usedIds.add(id);
+    remap = await assign(usedIds);
+  }
+
+  const mapId = (id: string): string => remap.get(id) ?? id;
+  for (const row of plan.newTasks) {
+    row.id = mapId(row.id);
+    if (row.parent_task_id) row.parent_task_id = mapId(row.parent_task_id);
+  }
+  const remappedStepReasons: Record<string, string> = {};
+  for (const [k, v] of Object.entries(plan.stepReasons)) remappedStepReasons[mapId(k)] = v;
+  plan.stepReasons = remappedStepReasons;
+
+  const remapOutcomes = (record: Readonly<Record<number, { status: 'applied' | 'skipped' | 'rejected'; reason?: string; taskId?: string; taskIds?: string[] }>>) => {
+    const next: Record<number, { status: 'applied' | 'skipped' | 'rejected'; reason?: string; taskId?: string; taskIds?: string[] }> = {};
+    for (const [idx, outcome] of Object.entries(record)) {
+      next[Number(idx)] = {
+        ...outcome,
+        ...(outcome.taskId ? { taskId: mapId(outcome.taskId) } : {}),
+        ...(outcome.taskIds ? { taskIds: outcome.taskIds.map(mapId) } : {}),
+      };
+    }
+    return next;
+  };
+  plan.studyStepOutcomes = remapOutcomes(plan.studyStepOutcomes);
+  plan.mixedSetOutcomes = remapOutcomes(plan.mixedSetOutcomes);
+  plan.plannedWorkOutcomes = remapOutcomes(plan.plannedWorkOutcomes);
+  plan.customWorkOutcomes = remapOutcomes(plan.customWorkOutcomes);
+  for (const grp of plan.taskGroups) {
+    grp.parent_task_id = mapId(grp.parent_task_id);
+    grp.child_task_ids = grp.child_task_ids.map(mapId);
+  }
+  for (const link of plan.examLinks) link.task_id = mapId(link.task_id);
+  for (const filing of plan.attachmentFilings) {
+    if (filing.task_id) filing.task_id = mapId(filing.task_id);
+  }
 }
 
 /** What the operations would do, written nowhere: the proposal card's lines. */
