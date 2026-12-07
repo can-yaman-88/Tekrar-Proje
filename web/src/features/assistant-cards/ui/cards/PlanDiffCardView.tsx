@@ -1,10 +1,11 @@
 import type { CardOp, PlanDiffCard } from '@contracts/assistant.contract';
+import { formatProposalAge } from '@domain/card-rebase';
 import { taskPath, topicPath } from '@shared/config';
 import { cn } from '@shared/lib/cn';
 import { formatDayShort, formatMinutes } from '@shared/lib/date';
 import { Badge, type BadgeTone, Button } from '@shared/ui';
 import { ArrowRight, CalendarRange, Check, Layers, Minus, PanelRightOpen, Plus, RotateCcw, X } from 'lucide-react';
-import { useEffect, useMemo, useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { cardOpKey, useChatActions } from '../../model/chatActions';
 import { CardShell } from '../CardShell';
@@ -24,27 +25,24 @@ const STATUS: Record<PlanDiffCard['status'], { label: string; tone: BadgeTone }>
   failed: { label: 'Uygulanamadı', tone: 'danger' },
 };
 
-/** Minutes until the preview expires, ticking while it is on screen. */
-function useMinutesLeft(expiresAt: string, active: boolean): number {
-  const [now, setNow] = useState(() => Date.now());
-  useEffect(() => {
-    if (!active) return;
-    const timer = setInterval(() => setNow(Date.now()), 30_000);
-    return () => clearInterval(timer);
-  }, [active]);
-  return Math.floor((Date.parse(expiresAt) - now) / 60_000);
-}
-
 /**
  * A plan preview: green "+" what it adds and why, yellow "→" what it moves to
  * make room, red "−" untouched old work it replaces. Nothing is written until
  * "Uygula"; an applied plan is taken back with "Geri al".
  */
-export function PlanDiffCardView({ messageId, card, compact = false }: { messageId: string; card: PlanDiffCard; compact?: boolean }) {
+export function PlanDiffCardView({
+  messageId,
+  card,
+  createdAt,
+  compact = false,
+}: {
+  messageId: string;
+  card: PlanDiffCard;
+  createdAt?: string;
+  compact?: boolean;
+}) {
   const actions = useChatActions();
   const [showAll, setShowAll] = useState(false);
-  const minutesLeft = useMinutesLeft(card.expiresAt, card.status === 'preview');
-  const expired = card.status === 'preview' && card.source === 'weekly_run' && minutesLeft < 0;
   const pending = (op: CardOp) => actions.pendingCardOp === cardOpKey(messageId, card.id, op);
   const anyPending = actions.pendingCardOp?.startsWith(`${messageId}:${card.id}:`) ?? false;
 
@@ -67,7 +65,7 @@ export function PlanDiffCardView({ messageId, card, compact = false }: { message
       footer={
         card.status === 'preview' ? (
           <>
-            <Button size="sm" icon={Check} loading={pending('apply')} disabled={anyPending || expired || actions.busy} onClick={() => actions.cardAction(messageId, card.id, 'apply')}>
+            <Button size="sm" icon={Check} loading={pending('apply')} disabled={anyPending || actions.busy} onClick={() => actions.cardAction(messageId, card.id, 'apply')}>
               Uygula
             </Button>
             {card.source === 'weekly_run' && card.mode === 'replace' ? (
@@ -91,12 +89,8 @@ export function PlanDiffCardView({ messageId, card, compact = false }: { message
                 Tuvalde aç
               </Button>
             ) : null}
-            <span className={cn('w-full text-xs sm:w-auto', expired ? 'text-danger' : 'text-fg-subtle', compact ? '' : 'sm:order-last')}>
-              {expired
-                ? 'Önizlemenin süresi doldu; planı yeniden iste.'
-                : card.source === 'weekly_run'
-                  ? `Önizleme ${Math.max(0, minutesLeft)} dk daha geçerli.`
-                  : 'Yalnızca bugün uygulanabilir.'}
+            <span className={cn('w-full text-xs text-fg-subtle sm:w-auto', compact ? '' : 'sm:order-last')}>
+              {formatProposalAge(createdAt)}
             </span>
           </>
         ) : card.status === 'applied' ? (

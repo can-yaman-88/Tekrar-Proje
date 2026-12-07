@@ -6,6 +6,10 @@ export const outsideAiKeys = {
   all: ['outside-ai'] as const,
   connections: () => ['outside-ai', 'connections'] as const,
   grants: () => ['outside-ai', 'grants'] as const,
+  questions: () => ['outside-ai', 'questions'] as const,
+  handoffs: () => ['outside-ai', 'handoffs'] as const,
+  board: () => ['outside-ai', 'board'] as const,
+  boardVersions: () => ['outside-ai', 'board-versions'] as const,
 };
 
 /** The AIs that called Tekrar over MCP, most recently seen first. */
@@ -56,5 +60,55 @@ export function useRemoveConnection() {
     mutationFn: ({ clientId, connectionId }: { clientId: string; connectionId: string | null }) =>
       outsideAiRepository.remove(clientId, connectionId),
     onSettled: () => queryClient.invalidateQueries({ queryKey: outsideAiKeys.all }),
+  });
+}
+
+/** Open and answered questions Claude left for the student. */
+export function useStudentQuestions(enabled = true) {
+  return useQuery({
+    queryKey: outsideAiKeys.questions(),
+    queryFn: () => outsideAiRepository.studentQuestions(),
+    staleTime: 30_000,
+    enabled,
+  });
+}
+
+/** Answers one Claude question from the student's web session. */
+export function useAnswerStudentQuestion() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (input: { questionId: string; answerText?: string | null; answeredOption?: string | null }) =>
+      outsideAiRepository.answerQuestion(input),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: outsideAiKeys.questions() }),
+  });
+}
+
+/** Handoff queue rows (open / claimed / done with Claude's summary). */
+export function useOutsideHandoffs(enabled = true) {
+  return useQuery({
+    queryKey: outsideAiKeys.handoffs(),
+    queryFn: () => outsideAiRepository.handoffs(),
+    staleTime: 30_000,
+    enabled,
+  });
+}
+
+/** The student's single pinned Claude board ("Claude panosu"). */
+export function useClaudeBoard(enabled = true) {
+  return useQuery({
+    queryKey: outsideAiKeys.board(),
+    queryFn: () => outsideAiRepository.claudeBoard(),
+    staleTime: 30_000,
+    enabled,
+  });
+}
+
+/** Archived revisions of the pinned Claude board. */
+export function useClaudeBoardVersions(enabled = true) {
+  return useQuery({
+    queryKey: outsideAiKeys.boardVersions(),
+    queryFn: () => outsideAiRepository.claudeBoardVersions(),
+    staleTime: 60_000,
+    enabled,
   });
 }

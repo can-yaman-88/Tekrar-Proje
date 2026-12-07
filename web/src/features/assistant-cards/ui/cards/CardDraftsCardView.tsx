@@ -1,5 +1,6 @@
 import type { CardDraftsCard } from '@contracts/assistant.contract';
 import { CARD_KIND_LABELS } from '@contracts/cards.contract';
+import { formatProposalAge } from '@domain/card-rebase';
 import { cardsPath } from '@shared/config';
 import { Badge, Button } from '@shared/ui';
 import { Markdown } from '@shared/ui/markdown';
@@ -15,7 +16,7 @@ const STATUS = {
 } as const;
 
 /** Cards the assistant wrote as drafts: a look at the first ones, approve them all here or one by one on Kartlar. */
-export function CardDraftsCardView({ messageId, card }: { messageId: string; card: CardDraftsCard }) {
+export function CardDraftsCardView({ messageId, card, createdAt }: { messageId: string; card: CardDraftsCard; createdAt?: string }) {
   const actions = useChatActions();
   const pending = (op: 'apply' | 'dismiss') => actions.pendingCardOp === cardOpKey(messageId, card.id, op);
   const anyPending = actions.pendingCardOp?.startsWith(`${messageId}:${card.id}:`) ?? false;
@@ -46,6 +47,7 @@ export function CardDraftsCardView({ messageId, card }: { messageId: string; car
             <Button size="sm" variant="ghost" icon={X} loading={pending('dismiss')} disabled={anyPending} onClick={() => actions.cardAction(messageId, card.id, 'dismiss')} className="ml-auto">
               Vazgeç
             </Button>
+            <span className="w-full text-xs text-fg-subtle sm:w-auto">{formatProposalAge(createdAt)}</span>
           </>
         ) : card.status === 'approved' ? (
           <Link to={cardsPath()} className="text-xs font-medium text-primary hover:underline">

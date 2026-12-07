@@ -523,7 +523,7 @@ export type CheckinProposal = z.infer<typeof CheckinProposalSchema>;
 export const EMPTY_CHECKIN_PROPOSAL: CheckinProposal = { ...EMPTY_TASK_CHANGES, examPlans: [] };
 
 const ProposalSchema = z.object({
-  /** The day the proposal's daysAhead count from; it can only be applied on that day. */
+  /** The day the proposal's relative day offsets were counted from; rebased on apply if the day has moved. */
   reportDate: IsoDateSchema,
   changes: CheckinProposalSchema,
 });
@@ -663,7 +663,7 @@ export const PlanDiffCardSchema = z.object({
   mode: WeeklyPlanModeSchema,
   from: IsoDateSchema,
   to: IsoDateSchema,
-  expiresAt: z.iso.datetime({ offset: true }),
+  expiresAt: z.iso.datetime({ offset: true }).nullable().default(null),
   added: z.array(PlanDiffAddedSchema).max(200),
   moved: z.array(PlanDiffMovedSchema).max(200),
   removed: z.array(PlanDiffRemovedSchema).max(200),

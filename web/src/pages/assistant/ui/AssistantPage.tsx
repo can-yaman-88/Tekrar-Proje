@@ -1,4 +1,5 @@
 import { NEW_THREAD_DRAFT } from '@entities/assistant';
+import { seenLabel, useOutsideHandoffs } from '@entities/outside-ai';
 import { ChatActionsContext } from '@features/assistant-cards';
 import { Composer, type ComposerHandle } from '@features/assistant-omnibox';
 import { DocumentPeek } from '@features/document-edit';
@@ -6,11 +7,13 @@ import { AssistantCanvas, QuizPeek } from '@widgets/assistant-canvas';
 import { ConversationView, StarterCards } from '@widgets/assistant-chat';
 import { MemoryDrawer } from '@widgets/assistant-memory';
 import { cn } from '@shared/lib/cn';
-import { ErrorState, IconButton, Spinner } from '@shared/ui';
-import { GitBranch, Paperclip, Plug, X } from 'lucide-react';
+import { Badge, ErrorState, IconButton, Spinner } from '@shared/ui';
+import { CircleCheck, GitBranch, Paperclip, Plug, X } from 'lucide-react';
 import { useRef } from 'react';
+import { useSearchParams } from 'react-router';
 import { useAssistantPage } from '../model/useAssistantPage';
 import { useThreadsPanel } from '../model/useThreadsPanel';
+import { ClaudeBoardPanel } from './ClaudeBoardPanel';
 import { TelemetryBar } from './TelemetryBar';
 import { ThreadList, ThreadRail } from './ThreadList';
 
@@ -22,8 +25,12 @@ import { ThreadList, ThreadRail } from './ThreadList';
  */
 export function AssistantPage() {
   const composerRef = useRef<ComposerHandle>(null);
+  const [searchParams] = useSearchParams();
+  const openBoard = searchParams.get('board') === '1';
   const vm = useAssistantPage(composerRef);
   const panel = useThreadsPanel(vm.canvasOpen, vm.threadId);
+  const handoffs = useOutsideHandoffs(vm.threadId !== null);
+  const activeHandoff = vm.threadId ? (handoffs.data ?? []).find((row) => row.threadId === vm.threadId) ?? null : null;
   const actions = vm.actions ?? vm.newThreadActions;
   const empty = vm.threadId === null || (!vm.messagesLoading && vm.messages.length === 0 && vm.pending === null);
   const startNew = () => {
@@ -93,6 +100,29 @@ export function AssistantPage() {
             onOpenMemory={() => vm.openMemory('rules')}
             onToggleThreads={panel.toggleDrawer}
           />
+          <ClaudeBoardPanel defaultOpen={openBoard} />
+          {activeHandoff?.status === 'done' ? (
+            <div
+              role="status"
+              className="shrink-0 border-b border-success/30 bg-success-muted/40 px-3 py-2.5 sm:px-4"
+            >
+              <div className="mx-auto flex max-w-3xl items-start gap-2.5 text-sm">
+                <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
+                <div className="min-w-0 flex-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-semibold text-fg">Claude yanıtladı</span>
+                    <Badge tone="success">{activeHandoff.code}</Badge>
+                    {activeHandoff.doneAt ? (
+                      <span className="text-xs text-fg-subtle">{seenLabel(activeHandoff.doneAt)}</span>
+                    ) : null}
+                  </div>
+                  {activeHandoff.doneSummary ? (
+                    <p className="mt-1 text-[13px] text-fg-muted whitespace-pre-wrap">{activeHandoff.doneSummary}</p>
+                  ) : null}
+                </div>
+              </div>
+            </div>
+          ) : null}
           <div data-scroll-root className="relative min-h-0 flex-1 overflow-y-auto">
             {vm.messagesError ? (
               <div className="p-6">
@@ -101,6 +131,14 @@ export function AssistantPage() {
             ) : vm.messagesLoading && vm.pending === null ? (
               <div className="flex h-full items-center justify-center text-fg-muted">
                 <Spinner className="size-5" />
+              </div>
+            ) : empty && vm.thread?.outsideClient && activeHandoff?.status === 'done' ? (
+              <div className="flex h-full flex-col items-center justify-center gap-2 px-6 text-center">
+                <CircleCheck className="size-6 text-success" aria-hidden />
+                <p className="text-sm font-semibold text-fg">Claude yanıtladı</p>
+                {activeHandoff.doneSummary ? (
+                  <p className="max-w-md text-sm text-fg-muted whitespace-pre-wrap">{activeHandoff.doneSummary}</p>
+                ) : null}
               </div>
             ) : empty && vm.thread?.outsideClient ? (
               <div className="flex h-full flex-col items-center justify-center gap-3 px-6 text-center">

@@ -73,7 +73,6 @@ function cardBody(card: AssistantCard): string[] {
       }
       if (card.keptCount > 0) lines.push('', `${card.keptCount} mevcut iş olduğu gibi kalıyor.`);
       if (card.notes.length) lines.push('', ...card.notes.map((note) => `> ${note}`));
-      if (card.status === 'preview') lines.push('', `Önizlemenin süresi ${card.expiresAt} tarihinde dolar.`);
       if (card.error) lines.push('', `⚠ ${card.error}`);
       return lines;
     }

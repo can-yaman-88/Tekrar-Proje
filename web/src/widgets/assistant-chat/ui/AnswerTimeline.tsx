@@ -123,12 +123,14 @@ export function AnswerTimeline({
   cards,
   live,
   hasReport,
+  createdAt,
 }: {
   messageId: string;
   trace: ToolTraceEntry[];
   cards: AssistantCard[];
   live: boolean;
   hasReport: boolean;
+  createdAt?: string;
 }) {
   const [open, setOpen] = useState(false);
   const showSteps = live || open;
@@ -170,7 +172,7 @@ export function AnswerTimeline({
 
       {blocks.map((block, index) =>
         block.kind === 'card' ? (
-          <AssistantCardView key={`card:${block.card.id}`} messageId={messageId} card={block.card} hasReport={hasReport} />
+          <AssistantCardView key={`card:${block.card.id}`} messageId={messageId} card={block.card} hasReport={hasReport} createdAt={createdAt} />
         ) : showSteps ? (
           <ol key={`steps:${index}`} className="ml-1.5 space-y-1.5 border-l border-border py-0.5 pl-3.5">
             {block.entries.map((entry, line) => (

@@ -1272,6 +1272,50 @@ export type Database = {
           },
         ]
       }
+      change_events: {
+        Row: {
+          actor: string
+          at: string
+          card_ref: string | null
+          id: number
+          kind: string
+          meta: Json
+          row_refs: Json
+          summary: string
+          user_id: string
+        }
+        Insert: {
+          actor: string
+          at?: string
+          card_ref?: string | null
+          id?: never
+          kind: string
+          meta?: Json
+          row_refs?: Json
+          summary: string
+          user_id: string
+        }
+        Update: {
+          actor?: string
+          at?: string
+          card_ref?: string | null
+          id?: never
+          kind?: string
+          meta?: Json
+          row_refs?: Json
+          summary?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "change_events_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       class_sessions: {
         Row: {
           course_id: string
@@ -1321,6 +1365,82 @@ export type Database = {
             foreignKeyName: "class_sessions_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      claude_board_versions: {
+        Row: {
+          actor: string
+          created_at: string
+          id: string
+          markdown: string
+          sections: Json
+          user_id: string
+          version: number
+        }
+        Insert: {
+          actor: string
+          created_at?: string
+          id?: string
+          markdown: string
+          sections?: Json
+          user_id: string
+          version: number
+        }
+        Update: {
+          actor?: string
+          created_at?: string
+          id?: string
+          markdown?: string
+          sections?: Json
+          user_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "claude_board_versions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      claude_boards: {
+        Row: {
+          actor: string
+          created_at: string
+          markdown: string
+          sections: Json
+          updated_at: string
+          user_id: string
+          version: number
+        }
+        Insert: {
+          actor?: string
+          created_at?: string
+          markdown?: string
+          sections?: Json
+          updated_at?: string
+          user_id: string
+          version?: number
+        }
+        Update: {
+          actor?: string
+          created_at?: string
+          markdown?: string
+          sections?: Json
+          updated_at?: string
+          user_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "claude_boards_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -3136,43 +3256,55 @@ export type Database = {
       mcp_handoffs: {
         Row: {
           claimed_at: string | null
+          claimed_by_label: string | null
           code: string
           connection_id: string | null
           created_at: string
-          expires_at: string
+          done_at: string | null
+          done_summary: string | null
+          expires_at: string | null
           id: string
           needs: string | null
           refs: Json
           request: string
           session_id: string | null
+          status: string
           thread_id: string
           user_id: string
         }
         Insert: {
           claimed_at?: string | null
+          claimed_by_label?: string | null
           code: string
           connection_id?: string | null
           created_at?: string
-          expires_at?: string
+          done_at?: string | null
+          done_summary?: string | null
+          expires_at?: string | null
           id?: string
           needs?: string | null
           refs?: Json
           request: string
           session_id?: string | null
+          status?: string
           thread_id: string
           user_id: string
         }
         Update: {
           claimed_at?: string | null
+          claimed_by_label?: string | null
           code?: string
           connection_id?: string | null
           created_at?: string
-          expires_at?: string
+          done_at?: string | null
+          done_summary?: string | null
+          expires_at?: string | null
           id?: string
           needs?: string | null
           refs?: Json
           request?: string
           session_id?: string | null
+          status?: string
           thread_id?: string
           user_id?: string
         }
@@ -3240,6 +3372,53 @@ export type Database = {
             foreignKeyName: "mcp_idempotency_keys_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mcp_last_sessions: {
+        Row: {
+          last_at: string
+          last_kind: string
+          last_label: string | null
+          last_session_id: string | null
+          prev_at: string | null
+          prev_kind: string | null
+          prev_label: string | null
+          prev_session_id: string | null
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          last_at: string
+          last_kind: string
+          last_label?: string | null
+          last_session_id?: string | null
+          prev_at?: string | null
+          prev_kind?: string | null
+          prev_label?: string | null
+          prev_session_id?: string | null
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          last_at?: string
+          last_kind?: string
+          last_label?: string | null
+          last_session_id?: string | null
+          prev_at?: string | null
+          prev_kind?: string | null
+          prev_label?: string | null
+          prev_session_id?: string | null
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mcp_last_sessions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
             referencedRelation: "profiles"
             referencedColumns: ["id"]
           },
@@ -4215,6 +4394,59 @@ export type Database = {
         }
         Relationships: []
       }
+      student_questions: {
+        Row: {
+          actor: string
+          answer_text: string | null
+          answered_at: string | null
+          answered_option: string | null
+          created_at: string
+          id: string
+          options: Json
+          row_refs: Json
+          text: string
+          updated_at: string
+          urgent: boolean
+          user_id: string
+        }
+        Insert: {
+          actor?: string
+          answer_text?: string | null
+          answered_at?: string | null
+          answered_option?: string | null
+          created_at?: string
+          id?: string
+          options?: Json
+          row_refs?: Json
+          text: string
+          updated_at?: string
+          urgent?: boolean
+          user_id: string
+        }
+        Update: {
+          actor?: string
+          answer_text?: string | null
+          answered_at?: string | null
+          answered_option?: string | null
+          created_at?: string
+          id?: string
+          options?: Json
+          row_refs?: Json
+          text?: string
+          updated_at?: string
+          urgent?: boolean
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "student_questions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       syllabus_uploads: {
         Row: {
           course_id: string | null
@@ -5057,6 +5289,14 @@ export type Database = {
         Returns: Json
       }
       agent_sync_overview: { Args: never; Returns: Json }
+      answer_student_question: {
+        Args: {
+          p_answer_text?: string
+          p_answered_option?: string
+          p_question_id: string
+        }
+        Returns: Json
+      }
       apply_checkin_edits: {
         Args: {
           p_daily_log_id: string
@@ -5531,6 +5771,7 @@ export type Database = {
         Args: { p_current: string; p_request: string }
         Returns: string
       }
+      read_expo_access_token: { Args: never; Returns: string }
       read_gmail_credentials: { Args: { p_user_id: string }; Returns: Json }
       read_llm_api_key: { Args: { p_user_id: string }; Returns: string }
       read_lms_credentials: { Args: { p_user_id: string }; Returns: Json }
@@ -5744,6 +5985,19 @@ export type Database = {
         }[]
       }
       task_untouched: { Args: { p_task_id: string }; Returns: boolean }
+      tekrar_log_change_event: {
+        Args: {
+          p_actor?: string
+          p_card_ref?: string
+          p_kind: string
+          p_meta?: Json
+          p_row_refs?: Json
+          p_summary: string
+          p_user_id: string
+        }
+        Returns: undefined
+      }
+      tekrar_resolve_actor: { Args: never; Returns: string }
       thaw_mas_project: {
         Args: { p_project_id: string; p_restore?: Json }
         Returns: Json

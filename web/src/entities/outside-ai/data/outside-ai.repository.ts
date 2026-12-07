@@ -1,6 +1,21 @@
 import { BaseRepository } from '@shared/api/repository';
 import { AppError } from '@shared/lib/errors';
-import { OUTSIDE_AI_KINDS, type OutsideAiKind, outsideAiName, type OutsideConnection, type PendingGrant, taggedRefs, type HandoffRef } from '../domain/outside-ai';
+import {
+  type ClaudeBoard,
+  type ClaudeBoardVersion,
+  handoffStatusOf,
+  OUTSIDE_AI_KINDS,
+  type OutsideAiKind,
+  outsideAiName,
+  type OutsideConnection,
+  type OutsideHandoff,
+  parseBoardSections,
+  parseStringList,
+  type PendingGrant,
+  type StudentQuestion,
+  taggedRefs,
+  type HandoffRef,
+} from '../domain/outside-ai';
 
 interface ConnectionRecord {
   id: string;
@@ -100,6 +115,108 @@ class OutsideAiRepository extends BaseRepository {
     const row = rows.at(0);
     if (!row) throw new AppError('server', 'Devir başlatılamadı.');
     return { handoffId: row.handoff_id, code: row.code, threadId: row.thread_id };
+  }
+
+  /** Async questions Claude left for the student ("Claude soruyor"). */
+  async studentQuestions(): Promise<StudentQuestion[]> {
+    const { data, error } = await this.db
+      .from('student_questions')
+      .select('id, text, options, row_refs, urgent, actor, answer_text, answered_option, answered_at, created_at')
+      .order('created_at', { ascending: false })
+      .limit(50);
+    if (error?.code === UNDEFINED_TABLE) return [];
+    if (error) throw new AppError('server', 'Claude soruları okunamadı.', { cause: error });
+    return (data ?? []).map((row) => ({
+      id: row.id,
+      text: row.text,
+      options: parseStringList(row.options),
+      rows: parseStringList(row.row_refs),
+      urgent: row.urgent,
+      actor: row.actor,
+      answerText: row.answer_text,
+      answeredOption: row.answered_option,
+      answeredAt: row.answered_at,
+      createdAt: row.created_at,
+    }));
+  }
+
+  /** Student-only answer to a pending Claude question (via answer_student_question RPC). */
+  async answerQuestion(input: {
+    questionId: string;
+    answerText?: string | null;
+    answeredOption?: string | null;
+  }): Promise<void> {
+    const text = input.answerText?.trim() || undefined;
+    const option = input.answeredOption?.trim() || undefined;
+    await this.execute(
+      'student_questions.answer',
+      this.db.rpc('answer_student_question', {
+        p_question_id: input.questionId,
+        ...(text ? { p_answer_text: text } : {}),
+        ...(option ? { p_answered_option: option } : {}),
+      }),
+    );
+  }
+
+  /** Handoff queue rows with status & Claude completion summary. */
+  async handoffs(): Promise<OutsideHandoff[]> {
+    const { data, error } = await this.db
+      .from('mcp_handoffs')
+      .select('id, code, request, status, thread_id, claimed_by_label, claimed_at, done_summary, done_at, created_at')
+      .order('created_at', { ascending: false })
+      .limit(50);
+    if (error?.code === UNDEFINED_TABLE) return [];
+    if (error) throw new AppError('server', 'Devir kuyruğu okunamadı.', { cause: error });
+    return (data ?? []).map((row) => ({
+      id: row.id,
+      code: row.code,
+      request: row.request,
+      status: handoffStatusOf(row.status),
+      threadId: row.thread_id,
+      claimedByLabel: row.claimed_by_label,
+      claimedAt: row.claimed_at,
+      doneSummary: row.done_summary,
+      doneAt: row.done_at,
+      createdAt: row.created_at,
+    }));
+  }
+
+  /** The student's single pinned Claude board ("Claude panosu"), or null if none yet. */
+  async claudeBoard(): Promise<ClaudeBoard | null> {
+    const { data, error } = await this.db
+      .from('claude_boards')
+      .select('markdown, sections, version, actor, created_at, updated_at')
+      .maybeSingle();
+    if (error?.code === UNDEFINED_TABLE) return null;
+    if (error) throw new AppError('server', 'Claude panosu okunamadı.', { cause: error });
+    if (!data) return null;
+    return {
+      markdown: data.markdown,
+      sections: parseBoardSections(data.sections),
+      version: data.version,
+      actor: data.actor,
+      createdAt: data.created_at,
+      updatedAt: data.updated_at,
+    };
+  }
+
+  /** Archived revisions of the pinned Claude board, newest first. */
+  async claudeBoardVersions(): Promise<ClaudeBoardVersion[]> {
+    const { data, error } = await this.db
+      .from('claude_board_versions')
+      .select('id, version, markdown, sections, actor, created_at')
+      .order('version', { ascending: false })
+      .limit(20);
+    if (error?.code === UNDEFINED_TABLE) return [];
+    if (error) throw new AppError('server', 'Pano sürümleri okunamadı.', { cause: error });
+    return (data ?? []).map((row) => ({
+      id: row.id,
+      version: row.version,
+      markdown: row.markdown,
+      sections: parseBoardSections(row.sections),
+      actor: row.actor,
+      createdAt: row.created_at,
+    }));
   }
 }
 

@@ -154,22 +154,22 @@ select ok(
 );
 update public.tasks set completed_count = 0 where id = 'f0000000-0000-4000-8000-0000000000a1';
 
+-- ---------------------------------------------------------------------------
+-- 4. An old preview (2+ hours old) is still applied (6.2: no expiry lock)
+--    and replaces run 1's group while keeping its absolute due_date.
+-- ---------------------------------------------------------------------------
 update public.weekly_plan_runs set created_at = now() - interval '2 hours'
  where id = '10000000-0000-4000-8000-000000000002';
-select throws_like(
-  $$ select public.apply_weekly_plan_run('aaaaaaaa-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000002') $$,
-  '%plan_expired%',
-  'an old preview is refused'
-);
-update public.weekly_plan_runs set created_at = now() where id = '10000000-0000-4000-8000-000000000002';
 
--- ---------------------------------------------------------------------------
--- 4. Run 2 replaces run 1's group.
--- ---------------------------------------------------------------------------
 select is(
   public.apply_weekly_plan_run('aaaaaaaa-0000-4000-8000-000000000001', '10000000-0000-4000-8000-000000000002'),
   '{"deleted": 3, "inserted": 1}'::jsonb,
-  'run 2 replaces run 1''s whole group'
+  'an old preview is still applied and replaces run 1''s whole group'
+);
+select is(
+  (select due_date from public.tasks where id = 'f0000000-0000-4000-8000-0000000000b1'),
+  '2030-01-10'::date,
+  'the applied old preview keeps its absolute due_date'
 );
 
 -- ---------------------------------------------------------------------------

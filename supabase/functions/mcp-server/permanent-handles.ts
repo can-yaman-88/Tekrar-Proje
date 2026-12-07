@@ -96,7 +96,7 @@ export const PERMANENT_CODE_SPECS: Readonly<Record<PermanentCodePrefix, Permanen
   B: { prefix: 'B', table: 'class_sessions', labelColumn: 'start_time' },
   A: { prefix: 'A', table: 'study_attempts', labelColumn: 'id', pendingTable: true },
   O: { prefix: 'O', table: 'topic_patterns', labelColumn: 'id', pendingTable: true },
-  Y: { prefix: 'Y', table: 'student_questions', labelColumn: 'id', pendingTable: true },
+  Y: { prefix: 'Y', table: 'student_questions', labelColumn: 'text' },
 };
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -221,6 +221,7 @@ const LIST_HANDLE_KEYS = new Set([
   'forget',
   'replacesTaskIds',
   'restore',
+  'rows',
 ]);
 
 export interface CollectedHandleArgs {

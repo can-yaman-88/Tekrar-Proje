@@ -37,6 +37,86 @@ export interface PendingGrant {
   grantedAt: string;
 }
 
+/** An async question Claude left for the student ("Claude soruyor"). */
+export interface StudentQuestion {
+  id: string;
+  text: string;
+  options: string[];
+  rows: string[];
+  urgent: boolean;
+  actor: string;
+  answerText: string | null;
+  answeredOption: string | null;
+  answeredAt: string | null;
+  createdAt: string;
+}
+
+export type HandoffStatus = 'open' | 'claimed' | 'done';
+
+/** A question handed from Tekrar to an outside AI, tracked across open/claimed/done. */
+export interface OutsideHandoff {
+  id: string;
+  code: string;
+  request: string;
+  status: HandoffStatus;
+  threadId: string;
+  claimedByLabel: string | null;
+  claimedAt: string | null;
+  doneSummary: string | null;
+  doneAt: string | null;
+  createdAt: string;
+}
+
+export interface ClaudeBoardSection {
+  id: string;
+  title: string | null;
+  markdown: string;
+}
+
+/** The student's single pinned Claude board ("Claude panosu"). */
+export interface ClaudeBoard {
+  markdown: string;
+  sections: ClaudeBoardSection[];
+  version: number;
+  actor: string;
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** A prior archived revision of the pinned Claude board. */
+export interface ClaudeBoardVersion {
+  id: string;
+  version: number;
+  markdown: string;
+  sections: ClaudeBoardSection[];
+  actor: string;
+  createdAt: string;
+}
+
+export function handoffStatusOf(value: string): HandoffStatus {
+  if (value === 'claimed' || value === 'done') return value;
+  return 'open';
+}
+
+export function parseStringList(raw: unknown): string[] {
+  if (!Array.isArray(raw)) return [];
+  return raw.filter((item): item is string => typeof item === 'string' && item.trim().length > 0);
+}
+
+export function parseBoardSections(raw: unknown): ClaudeBoardSection[] {
+  if (!Array.isArray(raw)) return [];
+  const out: ClaudeBoardSection[] = [];
+  for (const item of raw) {
+    if (!item || typeof item !== 'object' || Array.isArray(item)) continue;
+    const rec = item as Record<string, unknown>;
+    const id = typeof rec.id === 'string' ? rec.id.trim() : typeof rec.key === 'string' ? rec.key.trim() : '';
+    const title = typeof rec.title === 'string' && rec.title.trim() ? rec.title.trim() : null;
+    const markdown = typeof rec.markdown === 'string' ? rec.markdown : '';
+    if (id) out.push({ id, title, markdown });
+  }
+  return out;
+}
+
 /** The address outside AIs reach Tekrar at: the mcp-server function of this project. */
 export const MCP_SERVER_URL = `${env.VITE_SUPABASE_URL.replace(/\/+$/, '')}/functions/v1/mcp-server`;
 

@@ -27,8 +27,6 @@ import { resultBlock } from '../prompt.ts';
 import { dryRun, type EngineDeps } from './checkin-engine.ts';
 import { type ToolContext, minutesLabel } from './context.ts';
 
-/** apply_weekly_plan_run refuses a preview older than this. */
-const PREVIEW_LIFETIME_MS = 60 * 60_000;
 /** Reading the request and planning; less than this left, and no preview is started. */
 const MIN_PREVIEW_MS = 20_000;
 const MAX_WEEKS_AHEAD = 2;
@@ -181,7 +179,7 @@ export async function weeklyPreviewCard(
       mode: response.mode,
       from,
       to,
-      expiresAt: new Date(Date.now() + PREVIEW_LIFETIME_MS).toISOString(),
+      expiresAt: null,
       added,
       moved: [],
       removed: response.removed.slice(0, MAX_ROWS).map((task) => ({
@@ -282,7 +280,7 @@ export async function sprintPreviewCard(
       mode: removed.length > 0 ? 'replace' : 'add',
       from: ctx.today,
       to: exam.examDate,
-      expiresAt: new Date(Date.now() + PREVIEW_LIFETIME_MS).toISOString(),
+      expiresAt: null,
       added,
       moved: [],
       removed,

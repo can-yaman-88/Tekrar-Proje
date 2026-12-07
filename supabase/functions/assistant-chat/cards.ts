@@ -15,8 +15,10 @@
 //                dismiss → the drafts still waiting are deleted. Cards the
 //                student already approved or edited on Kartlar stay.
 //
-// A proposal counts its days from the day it was made, so it is applied on
-// that day or asked for again.
+// A proposal counts its days from the day it was made; if applied on a later
+// day, relative offsets are rebased so target dates stay anchored to their
+// original calendar days (Faz 2b · 6.2).
+import { logChangeEvent, type ChangeEventRowRef } from '../_shared/change-events.ts';
 import {
   type AssistantCard,
   type AssistantInvalidation,
@@ -29,6 +31,7 @@ import {
 } from '../_shared/contracts/assistant.contract.ts';
 import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
 import type { Json } from '../_shared/database.types.ts';
+import { rebaseCheckinProposal } from '../_shared/domain/card-rebase.ts';
 import type { Env } from '../_shared/env.ts';
 import { HttpError } from '../_shared/errors.ts';
 import type { Logger } from '../_shared/http.ts';
@@ -188,7 +191,14 @@ async function onChangeSet(
   op: CardOp,
   today: IsoDate,
   messageId: string,
-): Promise<{ card: ChangeSetCard; added: AssistantCard | null; invalidate: AssistantInvalidation[]; diff?: TaskDiff[]; warnings?: string[] }> {
+): Promise<{
+  card: ChangeSetCard;
+  added: AssistantCard | null;
+  invalidate: AssistantInvalidation[];
+  diff?: TaskDiff[];
+  warnings?: string[];
+  rowRefs?: ChangeEventRowRef[];
+}> {
   if (op === 'dismiss') {
     if (card.status !== 'proposed') refuse('Yalnızca bir öneri reddedilebilir.');
     return { card: { ...card, status: 'dismissed' }, added: null, invalidate: ['threads'] };
@@ -220,9 +230,7 @@ async function onChangeSet(
       };
     }
     if (card.proposal === null) refuse('Bu öneri artık uygulanamaz.');
-    if (card.proposal.reportDate !== today) {
-      throw new HttpError('conflict', 'Bu öneri başka bir gün için hazırlanmıştı; günler kaydı. Asistandan yeniden iste.');
-    }
+    const rebased = rebaseCheckinProposal(card.proposal.changes, card.proposal.reportDate, today);
     const run = await applyRun(
       {
         service: deps.service,
@@ -232,17 +240,25 @@ async function onChangeSet(
         actor: deps.actor ?? 'student',
       },
       today,
-      card.proposal.changes,
+      rebased.changes,
       card.label,
     );
     const diff = buildTaskDiff(run.plan, run.tasks, deps.handles);
-    const warnings = [...run.plan.notes, ...(run.logTime?.warnings ?? [])];
+    const warnings = [...rebased.warnings, ...run.plan.notes, ...(run.logTime?.warnings ?? [])];
+    const rowRefs: ChangeEventRowRef[] = [
+      ...run.plan.newTasks.map((t) => ({ prefix: 'T', id: t.id })),
+      ...run.plan.taskMoves.map((m) => ({ prefix: 'T', id: m.task_id })),
+      ...run.plan.taskUpdates.map((u) => ({ prefix: 'T', id: u.task_id })),
+      ...run.plan.taskRemovals.map((r) => ({ prefix: 'T', id: r.task_id })),
+      ...run.plan.examChanges.flatMap((e) => (e.exam_id ? [{ prefix: 'S', id: e.exam_id }] : [])),
+    ];
     return {
       card: { ...card, status: 'applied', dailyLogId: run.dailyLogId, lines: run.lines.slice(0, 100), error: null },
       added: null,
       invalidate: TASK_FAMILIES,
       diff,
       warnings,
+      rowRefs,
     };
   }
   if (op === 'undo') {
@@ -261,6 +277,20 @@ async function onChangeSet(
   return refuse('Bu kartta böyle bir düğme yok.');
 }
 
+const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
+
+function planDiffRowRefs(card: PlanDiffCard): ChangeEventRowRef[] {
+  const refs: ChangeEventRowRef[] = [];
+  if (card.examId) refs.push({ prefix: 'S', id: card.examId });
+  for (const row of card.added) {
+    if (UUID_RE.test(row.key)) refs.push({ prefix: 'T', id: row.key });
+  }
+  for (const row of card.moved) {
+    refs.push({ prefix: 'T', id: row.taskId });
+  }
+  return refs;
+}
+
 async function onPlanDiff(
   deps: CardActionDeps,
   card: PlanDiffCard,
@@ -268,10 +298,17 @@ async function onPlanDiff(
   today: IsoDate,
   messageId: string,
   nextId: string,
-): Promise<{ card: PlanDiffCard; added: AssistantCard | null; invalidate: AssistantInvalidation[]; diff?: TaskDiff[]; warnings?: string[] }> {
+): Promise<{
+  card: PlanDiffCard;
+  added: AssistantCard | null;
+  invalidate: AssistantInvalidation[];
+  diff?: TaskDiff[];
+  warnings?: string[];
+  rowRefs?: ChangeEventRowRef[];
+}> {
   if (op === 'dismiss') {
     if (card.status !== 'preview') refuse('Yalnızca bir önizleme kapatılabilir.');
-    return { card: { ...card, status: 'dismissed' }, added: null, invalidate: ['threads'] };
+    return { card: { ...card, status: 'dismissed' }, added: null, invalidate: ['threads'], rowRefs: planDiffRowRefs(card) };
   }
 
   if (card.source === 'weekly_run') {
@@ -284,6 +321,7 @@ async function onPlanDiff(
         invalidate: ['tasks', 'weekly-plan', 'capacity', 'topics', 'threads', 'directives'],
         diff: diffFromPlanDiffCard(card, deps.handles),
         warnings: [...card.notes],
+        rowRefs: planDiffRowRefs(card),
       };
     }
     if (op === 'undo') {
@@ -295,6 +333,7 @@ async function onPlanDiff(
         added: null,
         invalidate: ['tasks', 'weekly-plan', 'capacity', 'topics', 'threads', 'directives'],
         diff: invertDiffForUndo(diffFromPlanDiffCard(card, deps.handles)),
+        rowRefs: planDiffRowRefs(card),
       };
     }
     // add_on_top: the same span and words, removing nothing.
@@ -331,9 +370,7 @@ async function onPlanDiff(
   // exam_cram: the check-in engine's sprint.
   if (op === 'apply') {
     if (card.status !== 'preview' || card.proposal === null) refuse('Bu sınav planı artık uygulanamaz.');
-    if (card.proposal.reportDate !== today) {
-      throw new HttpError('conflict', 'Bu plan başka bir gün için hazırlanmıştı. Asistandan yeniden iste.');
-    }
+    const rebased = rebaseCheckinProposal(card.proposal.changes, card.proposal.reportDate, today);
     const run = await applyRun(
       {
         service: deps.service,
@@ -343,7 +380,7 @@ async function onPlanDiff(
         actor: deps.actor ?? 'student',
       },
       today,
-      card.proposal.changes,
+      rebased.changes,
       card.title,
     );
     return {
@@ -351,7 +388,11 @@ async function onPlanDiff(
       added: null,
       invalidate: TASK_FAMILIES,
       diff: buildTaskDiff(run.plan, run.tasks, deps.handles),
-      warnings: [...run.plan.notes],
+      warnings: [...rebased.warnings, ...run.plan.notes],
+      rowRefs: [
+        ...(card.examId ? [{ prefix: 'S', id: card.examId }] : []),
+        ...run.plan.newTasks.map((t) => ({ prefix: 'T', id: t.id })),
+      ],
     };
   }
   if (op === 'undo') {
@@ -359,7 +400,7 @@ async function onPlanDiff(
     const diff = await undoDiffForCheckin(deps.service, deps.userId, card.dailyLogId, deps.handles);
     const { error } = await deps.user.rpc('revert_daily_checkin', { p_daily_log_id: card.dailyLogId });
     if (error) throw undoError(error.message);
-    return { card: { ...card, status: 'reverted' }, added: null, invalidate: TASK_FAMILIES, diff };
+    return { card: { ...card, status: 'reverted' }, added: null, invalidate: TASK_FAMILIES, diff, rowRefs: planDiffRowRefs(card) };
   }
   return refuse('Sınav planı zaten yalnızca kendi görevlerini değiştirir; üstüne ekleme gerekmez.');
 }
@@ -368,31 +409,52 @@ async function onScopeSet(
   deps: CardActionDeps,
   card: ExamScopeSetCard,
   op: CardOp,
-): Promise<{ card: ExamScopeSetCard; added: AssistantCard | null; invalidate: AssistantInvalidation[] }> {
+): Promise<{ card: ExamScopeSetCard; added: AssistantCard | null; invalidate: AssistantInvalidation[]; rowRefs?: ChangeEventRowRef[] }> {
   if (op !== 'undo') refuse('Bu kartta yalnızca geri alma var.');
   if (card.status !== 'set') refuse('Bu kapsam zaten geri alınmış.');
   const { error } = await deps.user.rpc('set_exam_topics', { p_exam_id: card.examId, p_topic_ids: card.previousTopicIds });
   if (error) throw new HttpError('conflict', 'Sınav kapsamı geri alınamadı.', { cause: error });
-  return { card: { ...card, status: 'reverted' }, added: null, invalidate: ['exams', 'topics', 'threads'] };
+  return {
+    card: { ...card, status: 'reverted' },
+    added: null,
+    invalidate: ['exams', 'topics', 'threads'],
+    rowRefs: [{ prefix: 'S', id: card.examId }],
+  };
 }
 
 async function onCardDrafts(
   deps: CardActionDeps,
   card: CardDraftsCard,
   op: CardOp,
-): Promise<{ card: CardDraftsCard; added: AssistantCard | null; invalidate: AssistantInvalidation[] }> {
+): Promise<{ card: CardDraftsCard; added: AssistantCard | null; invalidate: AssistantInvalidation[]; rowRefs?: ChangeEventRowRef[] }> {
   if (card.status !== 'draft') refuse(card.status === 'approved' ? 'Bu kartlar zaten onaylandı.' : 'Bu kartlardan vazgeçildi.');
+  const rowRefs = card.cardIds.map((id) => ({ prefix: 'C', id }));
   if (op === 'apply') {
     const { error } = await deps.user.from('cards').update({ status: 'active' }).in('id', card.cardIds).eq('status', 'draft');
     if (error) throw new HttpError('conflict', 'Kartlar onaylanamadı.', { cause: error });
-    return { card: { ...card, status: 'approved' }, added: null, invalidate: ['cards', 'threads'] };
+    return { card: { ...card, status: 'approved' }, added: null, invalidate: ['cards', 'threads'], rowRefs };
   }
   if (op === 'dismiss') {
     const { error } = await deps.user.from('cards').delete().in('id', card.cardIds).eq('status', 'draft');
     if (error) throw new HttpError('conflict', 'Taslak kartlar silinemedi.', { cause: error });
-    return { card: { ...card, status: 'discarded' }, added: null, invalidate: ['cards', 'threads'] };
+    return { card: { ...card, status: 'discarded' }, added: null, invalidate: ['cards', 'threads'], rowRefs };
   }
   return refuse('Bu kartta yalnızca onaylama ve vazgeçme var.');
+}
+
+function cardTitleForLog(card: AssistantCard): string {
+  switch (card.type) {
+    case 'change_set':
+      return card.label;
+    case 'plan_diff':
+      return card.title;
+    case 'exam_scope_set':
+      return card.examTitle;
+    case 'card_drafts':
+      return card.title;
+    default:
+      return card.type;
+  }
 }
 
 export async function cardAction(
@@ -413,6 +475,7 @@ export async function cardAction(
     invalidate: AssistantInvalidation[];
     diff?: TaskDiff[];
     warnings?: string[];
+    rowRefs?: ChangeEventRowRef[];
   };
   try {
     switch (card.type) {
@@ -443,6 +506,27 @@ export async function cardAction(
   cards[index] = outcome.card;
   if (outcome.added) cards.splice(index + 1, 0, outcome.added);
   await deps.conversation.saveCards(message.id, cards);
+  const eventKind =
+    request.op === 'apply'
+      ? 'card_applied'
+      : request.op === 'dismiss'
+        ? 'card_dismissed'
+        : request.op === 'undo'
+          ? 'card_undone'
+          : null;
+  if (eventKind) {
+    const actionWord =
+      eventKind === 'card_applied' ? 'Kart uygulandı' : eventKind === 'card_dismissed' ? 'Kart reddedildi' : 'Kart geri alındı';
+    await logChangeEvent(deps.service, {
+      userId: deps.userId,
+      actor: deps.actor ?? 'student',
+      kind: eventKind,
+      summary: `${actionWord}: ${cardTitleForLog(card)}`,
+      rowRefs: outcome.rowRefs,
+      cardRef: `${message.id}:${card.id}`,
+      meta: { cardType: card.type, op: request.op },
+    });
+  }
   deps.log.info('card_action', { cardType: card.type, op: request.op, messageId: message.id });
   return {
     cards,

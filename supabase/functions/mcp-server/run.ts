@@ -83,6 +83,18 @@ export interface CallOutcome {
   error?: McpToolError;
 }
 
+/** Handoff row loaded by open_handoff.plan and carried on CallPlan so spreads preserve it. */
+export interface PlannedHandoff {
+  code: string;
+  request: string;
+  refs: ContextRef[];
+  needs: 'write' | 'files' | 'web' | null;
+  status: 'open' | 'claimed' | 'done';
+  alreadyClaimedBy: string | null;
+  doneSummary: string | null;
+  threadId: string;
+}
+
 /** How a tool call is shown and what it needs before it runs. */
 export interface CallPlan {
   /** The question line in Tekrar ("Plan önizlemesi: bu hafta"); null writes no row. */
@@ -103,6 +115,8 @@ export interface CallPlan {
   threadId?: string | null;
   /** The question's text in the thread, when it is the student's own (a hand-off). */
   question?: string | null;
+  /** Handoff metadata carried from open_handoff.plan to open_handoff.run. */
+  handoff?: PlannedHandoff;
   /**
    * A MAS tool (mcp-server/mas): it reads and writes MAS rows itself and
    * needs none of the study snapshot, so none is loaded (ctx.snapshot is not

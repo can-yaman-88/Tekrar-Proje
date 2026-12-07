@@ -45,6 +45,8 @@ export interface IdempotencyRecord {
   structuredContent: Record<string, unknown> | null;
 }
 
+export type HandoffStatus = 'open' | 'claimed' | 'done';
+
 export interface HandoffRow {
   id: string;
   code: string;
@@ -52,6 +54,12 @@ export interface HandoffRow {
   refs: ContextRef[];
   needs: 'write' | 'files' | 'web' | null;
   threadId: string;
+  status: HandoffStatus;
+  claimedAt: string | null;
+  claimedByLabel: string | null;
+  alreadyClaimedBy: string | null;
+  doneSummary: string | null;
+  doneAt: string | null;
   createdAt: string;
 }
 
@@ -62,8 +70,6 @@ export interface ClientInfo {
 
 /** A session a client stopped naming (a stateless client) goes on for this long after its last call. */
 const STATELESS_SESSION_MS = 3 * 60 * 60_000;
-/** A hand-off is picked up without its code only this soon after it was made. */
-const LATEST_HANDOFF_MS = 60 * 60_000;
 
 function dbError(operation: string, cause: unknown): HttpError {
   return new HttpError('internal', `Database error during ${operation}.`, { cause });
@@ -207,7 +213,7 @@ export class McpStore {
     return this.createSession(connectionId, protocolVersion);
   }
 
-  /** Declares who is running this session (K9) and returns the student's previous session, if any. */
+  /** Declares who is running this session (K9), persists the durable marker (6.1), and returns the student's previous session, if any. */
   async beginSession(
     sessionId: string,
     kind: 'chat' | 'scheduled',
@@ -217,15 +223,23 @@ export class McpStore {
     const cleanLabel = label ? label.replace(/\s+/g, ' ').trim().slice(0, 120) || null : null;
     const nowIso = new Date().toISOString();
 
-    const { data: prev, error: prevErr } = await this.service
-      .from('mcp_sessions')
-      .select('actor_kind, actor_label, begun_at, last_seen_at')
-      .eq('user_id', this.userId)
-      .neq('id', sessionId)
-      .order('begun_at', { ascending: false, nullsFirst: false })
-      .order('last_seen_at', { ascending: false })
-      .limit(1)
-      .maybeSingle();
+    const [{ data: marker, error: markerErr }, { data: prevSession, error: prevErr }] = await Promise.all([
+      this.service
+        .from('mcp_last_sessions')
+        .select('last_session_id, last_at, last_kind, last_label, prev_session_id, prev_at, prev_kind, prev_label')
+        .eq('user_id', this.userId)
+        .maybeSingle(),
+      this.service
+        .from('mcp_sessions')
+        .select('id, actor_kind, actor_label, begun_at, last_seen_at')
+        .eq('user_id', this.userId)
+        .neq('id', sessionId)
+        .not('begun_at', 'is', null)
+        .order('begun_at', { ascending: false })
+        .limit(1)
+        .maybeSingle(),
+    ]);
+    if (markerErr) throw dbError('load session marker', markerErr);
     if (prevErr) throw dbError('load previous session', prevErr);
 
     const { data, error } = await this.service
@@ -242,15 +256,91 @@ export class McpStore {
       .single();
     if (error) throw dbError('begin session', error);
 
+    // Preserve previous session across calls within the same session and across mcp_sessions pruning.
+    let prev: { id: string | null; at: string; kind: McpActorKind; label: string | null } | null = null;
+    if (marker) {
+      if (marker.last_session_id !== sessionId) {
+        prev = {
+          id: marker.last_session_id,
+          at: marker.last_at,
+          kind: toActorKind(marker.last_kind),
+          label: marker.last_label,
+        };
+      } else if (marker.prev_at) {
+        prev = {
+          id: marker.prev_session_id,
+          at: marker.prev_at,
+          kind: toActorKind(marker.prev_kind),
+          label: marker.prev_label,
+        };
+      }
+    } else if (prevSession) {
+      prev = {
+        id: prevSession.id,
+        at: prevSession.begun_at ?? prevSession.last_seen_at,
+        kind: toActorKind(prevSession.actor_kind),
+        label: prevSession.actor_label,
+      };
+    }
+
+    const { error: upsertErr } = await this.service.from('mcp_last_sessions').upsert(
+      {
+        user_id: this.userId,
+        last_session_id: sessionId,
+        last_at: nowIso,
+        last_kind: actorKind,
+        last_label: cleanLabel,
+        prev_session_id: prev?.id ?? null,
+        prev_at: prev?.at ?? null,
+        prev_kind: prev?.kind ?? null,
+        prev_label: prev?.label ?? null,
+        updated_at: nowIso,
+      },
+      { onConflict: 'user_id' },
+    );
+    if (upsertErr) console.warn(JSON.stringify({ event: 'mcp_last_sessions_upsert_failed', message: upsertErr.message }));
+
     const lastSession: LastSessionSummary | null = prev
-      ? {
-          at: prev.begun_at ?? prev.last_seen_at,
-          kind: toActorKind(prev.actor_kind),
-          label: prev.actor_label,
-        }
+      ? { at: prev.at, kind: prev.kind, label: prev.label }
       : null;
 
     return { session: toSession(data), lastSession };
+  }
+
+  /**
+   * Resolves `"last_claude_session"` for `changes_since` (6.1): returns the start of the
+   * most recent Claude session recorded via `begin_session` BEFORE `currentSessionId`
+   * (or the latest recorded session if `currentSessionId` has not called `begin_session`).
+   * Survives `mcp_sessions` pruning via `mcp_last_sessions`.
+   */
+  async lastClaudeSession(currentSessionId: string): Promise<LastSessionSummary | null> {
+    const { data: marker, error: markerErr } = await this.service
+      .from('mcp_last_sessions')
+      .select('last_session_id, last_at, last_kind, last_label, prev_at, prev_kind, prev_label')
+      .eq('user_id', this.userId)
+      .maybeSingle();
+    if (markerErr) throw dbError('load last claude session', markerErr);
+    if (marker) {
+      if (marker.last_session_id === currentSessionId) {
+        return marker.prev_at
+          ? { at: marker.prev_at, kind: toActorKind(marker.prev_kind), label: marker.prev_label }
+          : null;
+      }
+      return { at: marker.last_at, kind: toActorKind(marker.last_kind), label: marker.last_label };
+    }
+    const { data: fallback, error: fbErr } = await this.service
+      .from('mcp_sessions')
+      .select('actor_kind, actor_label, begun_at')
+      .eq('user_id', this.userId)
+      .neq('id', currentSessionId)
+      .not('begun_at', 'is', null)
+      .order('begun_at', { ascending: false })
+      .limit(1)
+      .maybeSingle();
+    if (fbErr) throw dbError('load fallback claude session', fbErr);
+    return fallback?.begun_at
+      ? { at: fallback.begun_at, kind: toActorKind(fallback.actor_kind), label: fallback.actor_label }
+      : null;
   }
 
   async readIdempotency(toolName: string, requestId: string): Promise<IdempotencyRecord | null> {
@@ -350,32 +440,53 @@ export class McpStore {
   }
 
   /**
-   * A hand-off by its code — or, without one, the newest the student made in
-   * the last hour that no session has opened yet. Opening it ties it to this
-   * session; the same session may open it again.
+   * Opens a hand-off by code (6.4, R16): handoffs never expire and a code ALWAYS
+   * returns its full content even if another session already claimed or finished it
+   * (`alreadyClaimedBy` names that session). Without a code, claims the newest `open`
+   * handoff for this connection (or unassigned).
    */
-  async openHandoff(code: string | null, sessionId: string, connectionId: string): Promise<HandoffRow | null> {
-    let query = this.service
-      .from('mcp_handoffs')
-      .select('id, code, request, refs, needs, thread_id, session_id, connection_id, created_at, expires_at')
-      .eq('user_id', this.userId)
-      .gt('expires_at', new Date().toISOString());
-    query = code
-      ? query.eq('code', code)
-      : query.is('claimed_at', null).gt('created_at', new Date(Date.now() - LATEST_HANDOFF_MS).toISOString());
+  async openHandoff(
+    code: string | null,
+    sessionId: string,
+    connectionId: string,
+    claimLabel: string,
+  ): Promise<HandoffRow | null> {
+    const columns =
+      'id, code, request, refs, needs, thread_id, session_id, connection_id, status, claimed_at, claimed_by_label, done_summary, done_at, created_at';
+    let query = this.service.from('mcp_handoffs').select(columns).eq('user_id', this.userId);
+    query = code ? query.eq('code', code) : query.eq('status', 'open');
     const { data, error } = await query.order('created_at', { ascending: false }).limit(1).maybeSingle();
     if (error) throw dbError('load handoff', error);
     if (!data) return null;
-    if (data.session_id !== null && data.session_id !== sessionId) {
-      throw new HttpError('conflict', 'Bu devir başka bir sohbette açıldı. Tekrar\'daki düğmeden yeni bir devir başlat.');
+    if (!code && data.connection_id !== null && data.connection_id !== connectionId) return null;
+
+    const cleanLabel = claimLabel.replace(/\s+/g, ' ').trim().slice(0, 120) || 'Dış yapay zekâ';
+    let status: HandoffStatus = data.status === 'claimed' || data.status === 'done' ? data.status : 'open';
+    let claimedAt = data.claimed_at;
+    let claimedByLabel = data.claimed_by_label;
+    let alreadyClaimedBy: string | null = null;
+
+    if (status === 'open') {
+      const nowIso = new Date().toISOString();
+      const { error: claimError } = await this.service
+        .from('mcp_handoffs')
+        .update({
+          status: 'claimed',
+          session_id: sessionId,
+          claimed_at: nowIso,
+          claimed_by_label: cleanLabel,
+        })
+        .eq('id', data.id)
+        .eq('user_id', this.userId);
+      if (claimError) throw dbError('claim handoff', claimError);
+      status = 'claimed';
+      claimedAt = nowIso;
+      claimedByLabel = cleanLabel;
+    } else if (data.session_id !== sessionId) {
+      const owner = data.claimed_by_label || 'başka bir oturum';
+      alreadyClaimedBy = status === 'done' ? `${owner} (tamamlandı)` : owner;
     }
-    if (data.connection_id !== null && data.connection_id !== connectionId && !code) return null;
-    const { error: claimError } = await this.service
-      .from('mcp_handoffs')
-      .update({ session_id: sessionId, claimed_at: new Date().toISOString() })
-      .eq('id', data.id)
-      .eq('user_id', this.userId);
-    if (claimError) throw dbError('claim handoff', claimError);
+
     const needs = data.needs === 'write' || data.needs === 'files' || data.needs === 'web' ? data.needs : null;
     return {
       id: data.id,
@@ -384,7 +495,106 @@ export class McpStore {
       refs: parseEach(ContextRefSchema, data.refs),
       needs,
       threadId: data.thread_id,
+      status,
+      claimedAt,
+      claimedByLabel,
+      alreadyClaimedBy,
+      doneSummary: data.done_summary,
+      doneAt: data.done_at,
       createdAt: data.created_at,
+    };
+  }
+
+  /** Lists handoffs in the student's persistent queue, optionally filtered by status (6.4). */
+  async listHandoffs(status?: HandoffStatus | 'all'): Promise<HandoffRow[]> {
+    const columns =
+      'id, code, request, refs, needs, thread_id, status, claimed_at, claimed_by_label, done_summary, done_at, created_at';
+    let query = this.service.from('mcp_handoffs').select(columns).eq('user_id', this.userId);
+    if (status && status !== 'all') query = query.eq('status', status);
+    const { data, error } = await query.order('created_at', { ascending: false }).limit(50);
+    if (error) throw dbError('list handoffs', error);
+    return (data ?? []).map((row) => ({
+      id: row.id,
+      code: row.code,
+      request: row.request,
+      refs: parseEach(ContextRefSchema, row.refs),
+      needs: row.needs === 'write' || row.needs === 'files' || row.needs === 'web' ? row.needs : null,
+      threadId: row.thread_id,
+      status: row.status === 'claimed' || row.status === 'done' ? row.status : 'open',
+      claimedAt: row.claimed_at,
+      claimedByLabel: row.claimed_by_label,
+      alreadyClaimedBy: null,
+      doneSummary: row.done_summary,
+      doneAt: row.done_at,
+      createdAt: row.created_at,
+    }));
+  }
+
+  /** Updates a handoff's queue state (`claimed` or `done` + optional summary) (6.4). */
+  async updateHandoff(
+    code: string,
+    nextStatus: 'claimed' | 'done',
+    summary: string | null,
+    claimLabel: string,
+    sessionId: string,
+  ): Promise<HandoffRow> {
+    const columns =
+      'id, code, request, refs, needs, thread_id, status, claimed_at, claimed_by_label, done_summary, done_at, created_at';
+    const { data: existing, error: loadErr } = await this.service
+      .from('mcp_handoffs')
+      .select(columns)
+      .eq('user_id', this.userId)
+      .eq('code', code)
+      .maybeSingle();
+    if (loadErr) throw dbError('load handoff for update', loadErr);
+    if (!existing) {
+      throw new McpToolError('NOT_FOUND', `${code} kodlu bir devir bulunamadı.`, { details: { code } });
+    }
+
+    const nowIso = new Date().toISOString();
+    const cleanLabel = claimLabel.replace(/\s+/g, ' ').trim().slice(0, 120) || 'Dış yapay zekâ';
+    const cleanSummary = summary ? summary.replace(/\s+/g, ' ').trim().slice(0, 2000) || null : null;
+
+    const patch =
+      nextStatus === 'done'
+        ? {
+            status: 'done',
+            done_summary: cleanSummary ?? existing.done_summary,
+            done_at: nowIso,
+            claimed_at: existing.claimed_at ?? nowIso,
+            claimed_by_label: existing.claimed_by_label ?? cleanLabel,
+          }
+        : {
+            status: 'claimed',
+            session_id: sessionId,
+            claimed_at: nowIso,
+            claimed_by_label: cleanLabel,
+            done_at: null,
+          };
+
+    const { data: updated, error: updateErr } = await this.service
+      .from('mcp_handoffs')
+      .update(patch)
+      .eq('id', existing.id)
+      .eq('user_id', this.userId)
+      .select(columns)
+      .single();
+    if (updateErr) throw dbError('update handoff', updateErr);
+
+    return {
+      id: updated.id,
+      code: updated.code,
+      request: updated.request,
+      refs: parseEach(ContextRefSchema, updated.refs),
+      needs: updated.needs === 'write' || updated.needs === 'files' || updated.needs === 'web' ? updated.needs : null,
+      threadId: updated.thread_id,
+      status: updated.status === 'claimed' || updated.status === 'done' ? updated.status : 'open',
+      claimedAt: updated.claimed_at,
+      claimedByLabel: updated.claimed_by_label,
+      alreadyClaimedBy: null,
+      doneSummary: updated.done_summary,
+      doneAt: updated.done_at,
+      createdAt: updated.created_at,
     };
   }
 

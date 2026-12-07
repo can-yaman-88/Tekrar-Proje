@@ -7,6 +7,7 @@ import {
   useRenameFolder,
   useUpdateThread,
 } from '@entities/assistant';
+import { type OutsideHandoff, useOutsideHandoffs } from '@entities/outside-ai';
 import { assistantThreadPath } from '@shared/config';
 import { cn } from '@shared/lib/cn';
 import { confirmAction } from '@shared/lib/confirm';
@@ -193,6 +194,7 @@ function ThreadRow({
   thread,
   active,
   busy,
+  handoff,
   folders,
   onNewFolder,
 }: {
@@ -200,6 +202,7 @@ function ThreadRow({
   active: boolean;
   /** Its answer is on its way. */
   busy: boolean;
+  handoff?: OutsideHandoff;
   folders: readonly string[];
   onNewFolder: (threadId: string) => void;
 }) {
@@ -254,6 +257,14 @@ function ThreadRow({
         {thread.outsideClient ? <Plug className="mr-1.5 inline size-3.5 align-[-2px] text-primary" aria-label={`${thread.outsideClient} ile`} /> : null}
         {thread.title}
       </NavLink>
+      {handoff?.status === 'done' ? (
+        <span
+          title={handoff.doneSummary ? `Claude yanıtladı: ${handoff.doneSummary}` : 'Claude yanıtladı'}
+          className="mr-1 shrink-0 rounded-full bg-success-muted px-1.5 py-0.5 text-[10px] font-medium text-success"
+        >
+          Yanıtladı
+        </span>
+      ) : null}
       {busy ? <Spinner className="mr-1 size-3.5 text-primary" label="Cevap yazılıyor" /> : null}
       <Menu
         label={`${thread.title} için seçenekler`}
@@ -437,18 +448,23 @@ export function ThreadList({
   const [dialog, setDialog] = useState<FolderDialogState>(null);
   const { folded, toggle, rename } = useFolded();
   const move = useMoveThreads();
+  const handoffs = useOutsideHandoffs();
+  const handoffByThread = useMemo(
+    () => new Map((handoffs.data ?? []).map((row) => [row.threadId, row])),
+    [handoffs.data],
+  );
   const today = todayLocal();
   const term = search.trim().toLocaleLowerCase('tr');
   const folders = useMemo(() => [...new Set(threads.flatMap((thread) => (thread.folder ? [thread.folder] : [])))].sort((a, b) => a.localeCompare(b, 'tr')), [threads]);
   const sections = useMemo(() => {
     const shown = threads.filter(
       (thread) =>
-        // An outside AI's session that only read (nothing to show yet) stays out of the list, unless it is open.
-        !(thread.outsideClient && thread.activeLeafId === null && thread.id !== activeId) &&
+        // An outside AI's session that only read (nothing to show yet) stays out of the list, unless it is open or its handoff is done.
+        !(thread.outsideClient && thread.activeLeafId === null && thread.id !== activeId && handoffByThread.get(thread.id)?.status !== 'done') &&
         (!term || thread.title.toLocaleLowerCase('tr').includes(term) || (thread.folder?.toLocaleLowerCase('tr').includes(term) ?? false)),
     );
     return threadSections(shown, today);
-  }, [threads, term, today, activeId]);
+  }, [threads, term, today, activeId, handoffByThread]);
   const onError = (error: unknown) => showToast(describeError(error).message, 'danger');
   const openCreate = (threadIds: string[]) => {
     if (assistantFoldersReady() === false) {
@@ -515,7 +531,15 @@ export function ThreadList({
                 {rows.length > 0 ? (
                   <div className={cn('space-y-0.5', section.folder && 'ml-3 border-l border-border pl-1.5')}>
                     {rows.map((thread) => (
-                      <ThreadRow key={thread.id} thread={thread} active={thread.id === activeId} busy={busyIds.has(thread.id)} folders={folders} onNewFolder={(id) => openCreate([id])} />
+                      <ThreadRow
+                        key={thread.id}
+                        thread={thread}
+                        active={thread.id === activeId}
+                        busy={busyIds.has(thread.id)}
+                        handoff={handoffByThread.get(thread.id)}
+                        folders={folders}
+                        onNewFolder={(id) => openCreate([id])}
+                      />
                     ))}
                   </div>
                 ) : null}

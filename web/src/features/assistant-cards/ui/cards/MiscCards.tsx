@@ -10,6 +10,7 @@ import type {
   WorkloadGapCard,
 } from '@contracts/assistant.contract';
 import type { CheckinChangeKind } from '@contracts/daily-checkin.contract';
+import { formatProposalAge } from '@domain/card-rebase';
 import { paths, taskPath, topicPath } from '@shared/config';
 import { cn } from '@shared/lib/cn';
 import { formatDayShort, formatMinutes } from '@shared/lib/date';
@@ -65,7 +66,7 @@ const CHANGE_STATUS: Record<ChangeSetCard['status'], { label: string; tone: Badg
 };
 
 /** Task changes: proposed until "Uygula", applied as a "/" report that "Geri al" takes back. */
-export function ChangeSetCardView({ messageId, card }: { messageId: string; card: ChangeSetCard }) {
+export function ChangeSetCardView({ messageId, card, createdAt }: { messageId: string; card: ChangeSetCard; createdAt?: string }) {
   const actions = useChatActions();
   const pending = (op: 'apply' | 'undo' | 'dismiss') => actions.pendingCardOp === cardOpKey(messageId, card.id, op);
   const anyPending = actions.pendingCardOp?.startsWith(`${messageId}:${card.id}:`) ?? false;
@@ -95,6 +96,7 @@ export function ChangeSetCardView({ messageId, card }: { messageId: string; card
             <Button size="sm" variant="ghost" icon={X} loading={pending('dismiss')} disabled={anyPending} onClick={() => actions.cardAction(messageId, card.id, 'dismiss')}>
               Vazgeç
             </Button>
+            <span className="ml-auto text-xs text-fg-subtle">{formatProposalAge(createdAt)}</span>
           </>
         ) : card.status === 'applied' && (card.dailyLogId || card.undoBatchId) ? (
           <>

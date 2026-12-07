@@ -12,6 +12,7 @@
 //   auto save     Settings' "Sınavları otomatik PDF olarak kaydet": an exam the
 //                 assistant wrote, kept by itself when its answer ends — through
 //                 save_artifact, as a request of its own (turn.ts).
+import { logChangeEvent } from '../_shared/change-events.ts';
 import {
   type ArtifactChanges,
   type AssistantInvalidation,
@@ -45,7 +46,7 @@ import { runInBackground } from '../_shared/http.ts';
 import type { LlmProvider } from '../_shared/llm/provider.ts';
 import { renderPdf } from './outside/pdf.ts';
 import { RELAY_FROM_HEADER, type RelayLink, WORKER_ID } from './relay.ts';
-import { applyRun, type TaskOutcome } from './tools/checkin-engine.ts';
+import { applyRun, type DailyLogActor, type TaskOutcome } from './tools/checkin-engine.ts';
 import { SCORABLE_TASK_TYPES } from './tools/materials.ts';
 
 const KEPT_BUCKET = 'attachments';
@@ -539,7 +540,7 @@ export function scaledCorrect(correct: number, total: number, target: number | n
 }
 
 export async function recordQuizResult(
-  deps: ArtifactDeps & { model: string },
+  deps: ArtifactDeps & { model: string; actor?: DailyLogActor },
   body: { messageId: string; answers: readonly QuizAnswer[]; today: IsoDate },
 ): Promise<AssistantQuizResultResponse> {
   const artifact = await loadArtifact(deps.user, body.messageId);
@@ -599,7 +600,7 @@ export async function recordQuizResult(
         weakConcrete: false,
       };
       const run = await applyRun(
-        deps,
+        { ...deps, actor: deps.actor ?? 'student' },
         body.today,
         EMPTY_CHECKIN_PROPOSAL,
         `Tuvaldeki sınav: ${task.title} — ${result.correct}/${result.total} doğru`,
@@ -615,6 +616,17 @@ export async function recordQuizResult(
 
   const finished: QuizArtifact = { ...artifact, result };
   await storeArtifact(deps.service, deps.userId, body.messageId, finished);
+  await logChangeEvent(deps.service, {
+    userId: deps.userId,
+    actor: deps.actor ?? 'student',
+    kind: 'quiz_finished',
+    summary: `Sınav tamamlandı: ${artifact.title} (${result.correct}/${result.total})`,
+    rowRefs: [
+      { prefix: 'Z', id: body.messageId },
+      ...(artifact.taskId ? [{ prefix: 'T', id: artifact.taskId }] : []),
+    ],
+    meta: { correct: result.correct, total: result.total, recorded: result.recorded },
+  });
 
   // What went wrong is worth remembering — when the student wants it so: a
   // twin card per question, written by the student's model after the score

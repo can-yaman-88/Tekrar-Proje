@@ -64,6 +64,7 @@ import { capabilitiesOf, type CallOutcome, type CallPlan, type CallScope, liveUr
 import { basePlan, dayField, handle, joined, requestIdField, tool, type ToolDef } from './tool-def.ts';
 import { MAS_TOOLS } from './mas/index.ts';
 import { AGENT_FILE_TOOLS } from './tools-agent-files.ts';
+import { AUTONOMOUS_TOOLS } from './tools-autonomous.ts';
 import { DOC_TOOLS } from './tools-docs.ts';
 import { EXAM_TOPIC_TOOLS } from './tools-exams-topics.ts';
 import { LIBRARY_TOOLS } from './tools-library.ts';
@@ -335,27 +336,25 @@ const NEEDS_LINE = {
   web: 'Bu istek kaynak araması istiyor: kendi web aramanı kullan, sonucu publish_research_report ile tuvale koy.',
 } as const;
 
-/** Set by openHandoff's plan for its run: the hand-off it found. */
-const handoffs = new WeakMap<CallPlan, { code: string; request: string; refs: ContextRef[]; needs: keyof typeof NEEDS_LINE | null }>();
-
 const openHandoff = tool({
   name: 'open_handoff',
   description:
-    'Open a question the student handed over from a Tekrar screen ("Dış yapay zekâyla çalış"). Their message carries a ' +
-    'six-letter code ("Tekrar devri K7M2QX: …"); without a code, the newest hand-off of the last hour opens. Returns the ' +
-    'whole question, the rows it points at (with their notes and files) and what it needs. Call it before anything else ' +
-    'when the student\'s message names a Tekrar devri.',
+    'Open a question the student handed over from a Tekrar screen ("Dış yapay zekâyla çalış"). Handoffs are persistent ' +
+    'and never expire: given a six-letter code ("Tekrar devri K7M2QX: …"), it ALWAYS returns the full question and rows, ' +
+    'including `alreadyClaimedBy` if another session opened it first. Without a code, it opens the newest unclaimed handoff. ' +
+    'Call it first when the student\'s message names a Tekrar devri, and call update_handoff(status:"done", summary) when finished.',
   input: z.object({ code: z.string().max(12).optional().describe('The six letters after "Tekrar devri".') }),
   annotations: { title: 'Tekrar devrini aç', readOnlyHint: false, idempotentHint: true, openWorldHint: false },
   writes: false,
   async plan(args, deps) {
     const code = args.code ? normaliseHandoffCode(args.code) : null;
     if (args.code && !code) throw new HttpError('bad_request', `"${args.code}" bir Tekrar devir kodu değil (6 harf, ör. K7M2QX).`);
-    const found = await deps.store.openHandoff(code, deps.session.id, deps.connection.id);
+    const claimLabel = deps.session.actorLabel || deps.connection.name;
+    const found = await deps.store.openHandoff(code, deps.session.id, deps.connection.id, claimLabel);
     if (!found) {
       throw new HttpError(
         'not_found',
-        code ? `${code} kodlu bir devir yok ya da süresi doldu.` : 'Son bir saatte açılmamış bir devir yok. Öğrenci Tekrar\'daki "Dış yapay zekâ" düğmesinden başlatabilir.',
+        code ? `${code} kodlu bir devir bulunamadı.` : 'Açık (alınmamış) bir devir yok. Öğrenci Tekrar\'daki "Dış yapay zekâ" düğmesinden başlatabilir.',
       );
     }
     const plan: CallPlan = {
@@ -364,12 +363,21 @@ const openHandoff = tool({
       files: [],
       threadId: found.threadId,
       question: found.request,
+      handoff: {
+        code: found.code,
+        request: found.request,
+        refs: found.refs,
+        needs: found.needs,
+        status: found.status,
+        alreadyClaimedBy: found.alreadyClaimedBy,
+        doneSummary: found.doneSummary,
+        threadId: found.threadId,
+      },
     };
-    handoffs.set(plan, { code: found.code, request: found.request, refs: found.refs, needs: found.needs });
     return plan;
   },
   async run(scope, _args, plan) {
-    const found = handoffs.get(plan);
+    const found = plan.handoff;
     if (!found) throw new HttpError('internal', 'Devir okunamadı.');
     const { ctx } = scope;
     const handleOf = (ref: Pick<ContextRef, 'kind' | 'id'>) =>
@@ -399,7 +407,11 @@ const openHandoff = tool({
     const link = liveUrl(scope.deps.env, scope.threadId);
     return {
       text: [
-        `# Tekrar devri ${found.code}`,
+        `# Tekrar devri ${found.code} (${found.status})`,
+        ...(found.alreadyClaimedBy
+          ? ['', `⚠ Uyarı: Bu devir daha önce "${found.alreadyClaimedBy}" tarafından açıldı; içerik yine de aşağıda.`]
+          : []),
+        ...(found.status === 'done' && found.doneSummary ? ['', `Önceki yanıt özeti: ${found.doneSummary}`] : []),
         '',
         '## Öğrencinin isteği',
         question,
@@ -407,12 +419,20 @@ const openHandoff = tool({
         ...(found.needs ? [NEEDS_LINE[found.needs], ''] : []),
         'Öğrenci bu isteği Tekrar\'dan gönderdi; açık Tekrar sekmesi bu sohbeti canlı gösteriyor' +
           (link ? ` (${link})` : '') +
-          '. Planı, görevleri ya da sınavları gerekiyorsa önce get_state çağır.',
+          '. Planı, görevleri ya da sınavları gerekiyorsa önce get_state çağır. İşin bitince update_handoff(status:"done", summary) ile kapat.',
         '',
         '## İsteğin gösterdiği satırlar',
         state.prompt,
       ].join('\n'),
       summary: `🔌 ${scope.deps.connection.name} isteği açtı ve üzerinde çalışıyor.`,
+      structured: {
+        code: found.code,
+        status: found.status,
+        alreadyClaimedBy: found.alreadyClaimedBy,
+        doneSummary: found.doneSummary,
+        threadId: found.threadId,
+        request: question,
+      },
     };
   },
 });
@@ -1416,6 +1436,7 @@ const submitQuizAnswers = tool({
         user: ctx.user,
         userId: ctx.userId,
         model: `🔌 ${deps.connection.name}`,
+        actor: deps.session.actorKind,
         llm: () => createLlmProvider(deps.env, deps.settings.model, deps.settings.apiKey, deps.settings.effort),
       },
       { messageId, answers, today },
@@ -1732,6 +1753,7 @@ export const TOOLS: readonly ToolDef[] = [
   saveDocument,
   ...DOC_TOOLS,
   ...AGENT_FILE_TOOLS,
+  ...AUTONOMOUS_TOOLS,
   createNote,
   postMessage,
   ...LIBRARY_TOOLS,

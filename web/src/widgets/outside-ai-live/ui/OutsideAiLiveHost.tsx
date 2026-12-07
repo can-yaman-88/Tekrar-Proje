@@ -44,7 +44,7 @@ export function OutsideAiLiveHost() {
     (next: OutsideLiveEvent) => {
       void queryClient.invalidateQueries({ queryKey: assistantKeys.messages(next.threadId) });
       void queryClient.invalidateQueries({ queryKey: ['assistant', 'threads'] });
-      void queryClient.invalidateQueries({ queryKey: outsideAiKeys.connections() });
+      void queryClient.invalidateQueries({ queryKey: outsideAiKeys.all });
       if (next.status !== 'running') void refreshChanged(queryClient, next.invalidate);
       const threadPath = assistantThreadPath(next.threadId);
       // Parked on the assistant: the tab goes to the conversation as soon as there is something to see.

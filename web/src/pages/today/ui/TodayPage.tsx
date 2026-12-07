@@ -13,6 +13,8 @@ import { ChevronDown, ChevronUp, Gauge, History, NotebookPen, Sparkles } from 'l
 import { Link } from 'react-router';
 import { useTodayPage } from '../model/useTodayPage';
 import { BacklogPanel } from './BacklogPanel';
+import { ClaudeBoardLinkCard } from './ClaudeBoardLinkCard';
+import { ClaudeQuestionsCard } from './ClaudeQuestionsCard';
 import { TodayCards } from './TodayCards';
 
 export function TodayPage() {
@@ -116,6 +118,8 @@ export function TodayPage() {
           {/* Okuldan gelenler: suggestions only, applied when the student ticks them. */}
           <LmsInboxStrip />
 
+          <ClaudeQuestionsCard />
+
           <TodayCards />
 
           <TaskGroupFilter value={vm.filter.value} counts={vm.filter.counts} onChange={vm.filter.onChange} />
@@ -183,6 +187,7 @@ export function TodayPage() {
             </Card>
           ) : null}
           <ExamCountdown exams={vm.exams.exams} loading={vm.exams.loading} />
+          <ClaudeBoardLinkCard />
         </aside>
       </div>
 

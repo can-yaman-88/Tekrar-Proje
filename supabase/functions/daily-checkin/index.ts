@@ -12,6 +12,7 @@
 // 5. Persist everything in one transaction via public.apply_daily_checkin.
 // 6. Keep a copy of each attached file on the task or topic it belongs to.
 // 7. Describe the changes and answer the report's questions from the new plan.
+import { logChangeEvent } from '../_shared/change-events.ts';
 import {
   type CheckinChange,
   CheckinCommandSchema,
@@ -277,6 +278,19 @@ Deno.serve(
         unmatchedMentions: plan.unmatchedMentions,
       };
       await repo.saveResult(claimed.id, body, plan.capacityWaiver);
+      await logChangeEvent(service, {
+        userId,
+        actor: 'student',
+        kind: 'checkin_submitted',
+        summary: plan.summary || 'Günlük değerlendirme gönderildi',
+        rowRefs: [
+          ...plan.taskUpdates.map((u) => ({ prefix: 'T', id: u.task_id })),
+          ...applied.createdTaskIds.map((id) => ({ prefix: 'T', id })),
+          ...applied.movedTaskIds.map((id) => ({ prefix: 'T', id })),
+          ...applied.removedTaskIds.map((id) => ({ prefix: 'T', id })),
+        ],
+        meta: { dailyLogId: claimed.id, logDate: claimed.logDate },
+      });
       return jsonResponse(body);
     } catch (error) {
       const publicError =

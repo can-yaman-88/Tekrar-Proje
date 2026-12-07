@@ -37,8 +37,8 @@ function pick<T>(answers: readonly AssistantMessage[], selected: string | null, 
 function PlanTab({ answers, selected }: { answers: AssistantMessage[]; selected: string | null }) {
   const actions = useChatActions();
   const diffs = useMemo(() => {
-    const rows: { messageId: string; card: PlanDiffCard }[] = [];
-    for (const message of answers) for (const card of message.cards) if (card.type === 'plan_diff') rows.push({ messageId: message.id, card });
+    const rows: { messageId: string; card: PlanDiffCard; createdAt: string }[] = [];
+    for (const message of answers) for (const card of message.cards) if (card.type === 'plan_diff') rows.push({ messageId: message.id, card, createdAt: message.createdAt });
     // Newest first, the one opened from an answer before all of them (sort is stable).
     return rows.reverse().sort((a, b) => Number(b.messageId === selected) - Number(a.messageId === selected));
   }, [answers, selected]);
@@ -74,8 +74,8 @@ function PlanTab({ answers, selected }: { answers: AssistantMessage[]; selected:
   return (
     <div className="space-y-4">
       {telemetry ? <TelemetryCardView card={telemetry.value} /> : null}
-      {diffs.map(({ messageId, card }) => (
-        <PlanDiffCardView key={`${messageId}:${card.id}`} messageId={messageId} card={card} compact />
+      {diffs.map(({ messageId, card, createdAt }) => (
+        <PlanDiffCardView key={`${messageId}:${card.id}`} messageId={messageId} card={card} createdAt={createdAt} compact />
       ))}
     </div>
   );

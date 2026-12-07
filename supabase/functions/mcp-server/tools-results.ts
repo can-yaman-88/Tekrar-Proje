@@ -5,6 +5,7 @@
 // Both run through the check-in engine (dryRun / applyRun) so SM-2 scheduling,
 // score_passed, undoable cards, TaskDiff[] and actor attribution stay uniform.
 import { z } from 'zod';
+import { logChangeEvent } from '../_shared/change-events.ts';
 import { type CheckinProposal, EMPTY_CHECKIN_PROPOSAL } from '../_shared/contracts/assistant.contract.ts';
 import {
   CheckinCommandSchema,
@@ -588,6 +589,15 @@ const checkin = tool({
     );
     const diff = buildTaskDiff(applied.plan, applied.tasks, ctx.handles);
     const warnings = [...applied.plan.notes];
+    // changes_since: the report itself, by whoever sent it (the tasks it touched log their own rows).
+    await logChangeEvent(ctx.service, {
+      userId: ctx.userId,
+      actor: deps.session.actorKind,
+      kind: 'checkin_submitted',
+      summary: applied.plan.summary || label,
+      rowRefs: applied.plan.taskUpdates.map((update) => ({ prefix: 'T', id: update.task_id })),
+      meta: { dailyLogId: applied.dailyLogId, logDate: reportDate },
+    });
     const cardId = ctx.answer.nextCardId('changes');
     ctx.answer.addCard({
       type: 'change_set',

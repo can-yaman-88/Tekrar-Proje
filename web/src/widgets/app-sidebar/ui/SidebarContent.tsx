@@ -1,4 +1,5 @@
-import { selectUserEmail, useSessionStore } from '@entities/session';
+import { useStudentQuestions } from '@entities/outside-ai';
+import { selectUserEmail, selectUserId, useSessionStore } from '@entities/session';
 import { paths } from '@shared/config';
 import { cn } from '@shared/lib/cn';
 import { Avatar, IconButton, Logo } from '@shared/ui';
@@ -17,6 +18,10 @@ interface SidebarContentProps {
 
 export function SidebarContent({ collapsed, onToggleCollapsed, onClose }: SidebarContentProps) {
   const email = useSessionStore(selectUserEmail);
+  const userId = useSessionStore(selectUserId);
+  const questions = useStudentQuestions(userId !== null);
+  const openQuestions = (questions.data ?? []).filter((row) => row.answeredAt === null);
+  const hasUrgent = openQuestions.some((row) => row.urgent);
 
   return (
     <div className="flex h-full flex-col">
@@ -40,7 +45,13 @@ export function SidebarContent({ collapsed, onToggleCollapsed, onClose }: Sideba
             <ul className="space-y-0.5">
               {section.items.map((item) => (
                 <li key={item.to}>
-                  <SidebarLink item={item} collapsed={collapsed} onNavigate={onClose} />
+                  <SidebarLink
+                    item={item}
+                    collapsed={collapsed}
+                    onNavigate={onClose}
+                    badge={item.to === paths.home ? openQuestions.length : undefined}
+                    badgeTone={hasUrgent ? 'warning' : 'primary'}
+                  />
                 </li>
               ))}
             </ul>

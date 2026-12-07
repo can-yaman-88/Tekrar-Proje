@@ -559,17 +559,8 @@ export class WeeklyPlanRepository {
     });
   }
 
-  /** Records a plan as a preview: nothing on the board changes until it is applied. */
+  /** Records a plan as a preview: nothing on the board changes until it is applied (Faz 2b · 6.2: previews never expire). */
   async createRun(run: NewRun): Promise<string> {
-    // Previews nobody applied are not history; a day later they are only rows.
-    const { error: sweepError } = await this.service
-      .from('weekly_plan_runs')
-      .delete()
-      .eq('user_id', this.userId)
-      .eq('status', 'preview')
-      .lt('created_at', new Date(Date.now() - 86_400_000).toISOString());
-    if (sweepError) console.warn(JSON.stringify({ event: 'preview_sweep_failed', message: sweepError.message }));
-
     const { data, error } = await this.service
       .from('weekly_plan_runs')
       .insert({
@@ -612,7 +603,7 @@ export class WeeklyPlanRepository {
         );
       }
       if (/plan_expired|plan_not_preview|plan_not_found/.test(error.message)) {
-        throw new HttpError('conflict', 'Bu önizlemenin süresi doldu ya da zaten uygulandı. Planı yeniden önizle.', {
+        throw new HttpError('conflict', 'Bu önizleme artık uygulanabilir değil ya da zaten uygulandı. Planı yeniden önizle.', {
           cause: error,
         });
       }

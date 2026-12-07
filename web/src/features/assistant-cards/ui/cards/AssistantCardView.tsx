@@ -15,14 +15,24 @@ import { PlanDiffCardView } from './PlanDiffCardView';
 import { TelemetryCardView } from './TelemetryCardView';
 
 /** One card of an answer, drawn by its type. */
-export function AssistantCardView({ messageId, card, hasReport }: { messageId: string; card: AssistantCard; hasReport: boolean }) {
+export function AssistantCardView({
+  messageId,
+  card,
+  hasReport,
+  createdAt,
+}: {
+  messageId: string;
+  card: AssistantCard;
+  hasReport: boolean;
+  createdAt?: string;
+}) {
   switch (card.type) {
     case 'exam_scope_picker':
       return <ExamScopePickerCardView messageId={messageId} card={card} />;
     case 'exam_scope_set':
       return <ExamScopeSetCardView messageId={messageId} card={card} />;
     case 'plan_diff':
-      return <PlanDiffCardView messageId={messageId} card={card} />;
+      return <PlanDiffCardView messageId={messageId} card={card} createdAt={createdAt} />;
     case 'telemetry':
       return <TelemetryCardView card={card} />;
     case 'weak_spots':
@@ -30,7 +40,7 @@ export function AssistantCardView({ messageId, card, hasReport }: { messageId: s
     case 'workload_gap':
       return <WorkloadGapCardView card={card} />;
     case 'change_set':
-      return <ChangeSetCardView messageId={messageId} card={card} />;
+      return <ChangeSetCardView messageId={messageId} card={card} createdAt={createdAt} />;
     case 'quick_replies':
       return <QuickRepliesView card={card} />;
     case 'research':
@@ -42,6 +52,6 @@ export function AssistantCardView({ messageId, card, hasReport }: { messageId: s
     case 'memory_updates':
       return <MemoryUpdatesCardView card={card} />;
     case 'card_drafts':
-      return <CardDraftsCardView messageId={messageId} card={card} />;
+      return <CardDraftsCardView messageId={messageId} card={card} createdAt={createdAt} />;
   }
 }

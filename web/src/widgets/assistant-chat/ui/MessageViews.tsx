@@ -203,7 +203,7 @@ export function AnswerBlock({
       </span>
       <div className="min-w-0 flex-1 space-y-3">
         {/* In the order it happened: the steps and what they found, then the answer itself at the bottom. */}
-        <AnswerTimeline messageId={message.id} trace={message.trace} cards={message.cards} live={live} hasReport={message.canvas?.kind === 'research_report'} />
+        <AnswerTimeline messageId={message.id} trace={message.trace} cards={message.cards} live={live} hasReport={message.canvas?.kind === 'research_report'} createdAt={message.createdAt} />
 
         {canvas && message.canvas ? (
           <div className="flex w-full items-stretch overflow-hidden rounded-xl border border-primary/30 bg-linear-to-r from-primary-muted/70 to-surface transition-colors hover:border-primary">
