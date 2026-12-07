@@ -37,4 +37,52 @@ describe('SessionFormSchema', () => {
     expect(SessionFormSchema.safeParse({ ...valid, weekday: 0 }).success).toBe(false);
     expect(SessionFormSchema.safeParse({ ...valid, weekday: 8 }).success).toBe(false);
   });
+
+  it('accepts a course-less training block when title is provided and rejects without title', () => {
+    const ok = SessionFormSchema.safeParse({
+      courseId: '',
+      title: 'Spor salonu',
+      kind: 'training',
+      weekday: 3,
+      startTime: '18:00',
+      endTime: '19:30',
+      attend: true,
+      location: '',
+    });
+    expect(ok.success).toBe(true);
+    if (ok.success) {
+      expect(ok.data.courseId).toBeNull();
+      expect(ok.data.kind).toBe('training');
+      expect(ok.data.attend).toBe(true);
+    }
+
+    const missing = SessionFormSchema.safeParse({
+      courseId: '',
+      title: '',
+      kind: 'work',
+      weekday: 3,
+      startTime: '18:00',
+      endTime: '19:30',
+      location: '',
+    });
+    expect(missing.success).toBe(false);
+  });
+
+  it('accepts attend:false and checks validFrom <= validUntil', () => {
+    const ok = SessionFormSchema.safeParse({
+      ...valid,
+      attend: false,
+      validFrom: '2026-09-14',
+      validUntil: '2026-12-25',
+    });
+    expect(ok.success).toBe(true);
+    if (ok.success) expect(ok.data.attend).toBe(false);
+
+    const bad = SessionFormSchema.safeParse({
+      ...valid,
+      validFrom: '2026-12-25',
+      validUntil: '2026-09-14',
+    });
+    expect(bad.success).toBe(false);
+  });
 });

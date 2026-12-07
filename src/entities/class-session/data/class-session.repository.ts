@@ -6,19 +6,24 @@ const SESSION_SELECT =
   'id, course_id, weekday, start_time, end_time, location, is_lab, course:courses!class_sessions_course_fk(id, name, code, color_hex)';
 
 export class ClassSessionRepository extends BaseRepository {
-  /** The whole timetable, ordered the way it is read: day by day, hour by hour. */
+  /**
+   * The whole timetable, ordered the way it is read: day by day, hour by hour.
+   * Only lessons: blocks with no course (training, work), added on the web or by
+   * an outside AI, stay there.
+   */
   async list(): Promise<ClassSession[]> {
     const rows = await this.execute(
       'class_sessions.list',
       this.db
         .from('class_sessions')
         .select(SESSION_SELECT)
+        .not('course_id', 'is', null)
         .order('weekday', { ascending: true })
         .order('start_time', { ascending: true }),
     );
 
     return rows.flatMap((row) =>
-      isWeekday(row.weekday)
+      isWeekday(row.weekday) && row.course_id !== null && row.course !== null
         ? [
             {
               id: row.id,

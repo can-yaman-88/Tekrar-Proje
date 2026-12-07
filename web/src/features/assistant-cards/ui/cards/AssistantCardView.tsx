@@ -4,6 +4,7 @@ import { ExamScopePickerCardView, ExamScopeSetCardView } from './ExamScopeCards'
 import {
   ChangeSetCardView,
   FilesFiledCardView,
+  MasChangeSetCardView,
   MemoryUpdatesCardView,
   QuickRepliesView,
   ResearchCardView,
@@ -56,5 +57,7 @@ export function AssistantCardView({
       return <CardDraftsCardView messageId={messageId} card={card} createdAt={createdAt} />;
     case 'mistake_proposals':
       return <MistakeProposalsCardView messageId={messageId} card={card} createdAt={createdAt} />;
+    case 'mas_change_set':
+      return <MasChangeSetCardView card={card} />;
   }
 }

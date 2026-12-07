@@ -5,6 +5,7 @@ import { CapacityCard } from '@features/capacity';
 import { SessionForm } from '@features/class-schedule';
 import { ErrorDigestCard } from '@features/error-digest';
 import { FocusTimerCard } from '@features/focus-timer';
+import { GoogleCalendarCard } from '@features/google-calendar';
 import { LlmApiKeyCard } from '@features/llm-key';
 import { LlmModelCard } from '@features/llm-model';
 import { SyllabusUploadCard } from '@features/syllabus-upload';
@@ -22,6 +23,7 @@ import { AutoSaveExamsCard } from './AutoSaveExamsCard';
 import { BooxPageSizeCard } from './BooxPageSizeCard';
 import { ClassScheduleCard } from './ClassScheduleCard';
 import { CoursesCard } from './CoursesCard';
+import { QuizSettingsCard } from './QuizSettingsCard';
 import { SessionCard } from './SessionCard';
 
 export function SettingsPage() {
@@ -64,7 +66,9 @@ export function SettingsPage() {
         <LlmApiKeyCard apiKey={vm.apiKey} />
         <LlmModelCard settings={vm.llmModel} />
         <AutoSaveExamsCard />
+        <QuizSettingsCard />
         <BooxPageSizeCard />
+        <GoogleCalendarCard />
         <OutsideAiConnectionsCard />
         <AgentSyncCard />
         <McpConnectionsCard />

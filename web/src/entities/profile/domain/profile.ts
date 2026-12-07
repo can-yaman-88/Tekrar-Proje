@@ -1,7 +1,7 @@
-import type { BooxPageSize } from '@contracts/assistant.contract';
+import type { BooxPageSize, QuizSettings } from '@contracts/assistant.contract';
 import type { ReasoningEffort } from '@domain/reasoning-effort';
 
-export type { BooxPageSize };
+export type { BooxPageSize, QuizSettings };
 
 export interface Profile {
   id: string;
@@ -54,4 +54,10 @@ export interface Profile {
    * undefined = a database from before the setting.
    */
   booxPageSize?: BooxPageSize | undefined;
+  /** Active day window start HH:MM (default 08:00); undefined = database not migrated yet. */
+  dayWindowStart?: string | undefined;
+  /** Active day window end HH:MM (default 22:00; <= start wraps past midnight); undefined = not migrated yet. */
+  dayWindowEnd?: string | undefined;
+  /** Saved default preferences for quiz & material generation (7.4); undefined = not migrated yet. */
+  quizSettings?: QuizSettings | undefined;
 }

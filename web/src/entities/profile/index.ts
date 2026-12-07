@@ -1,5 +1,5 @@
 export { profileRepository } from './data/profile.repository';
-export type { BooxPageSize, Profile } from './domain/profile';
+export type { BooxPageSize, Profile, QuizSettings } from './domain/profile';
 export {
   profileKeys,
   profileMutationKeys,
@@ -13,8 +13,10 @@ export {
   useSetCapacityOverrides,
   useSetCardNewPerDay,
   useSetCardsFromMistakes,
+  useSetDayWindow,
   useSetLlmApiKey,
   useSetLlmEffort,
   useSetLlmModel,
+  useSetQuizSettings,
   useSetTimezone,
 } from './model/profile.queries';

@@ -72,6 +72,12 @@ const EnvSchema = z
     GMAIL_CLIENT_ID: z.string().min(1).optional(),
     GMAIL_CLIENT_SECRET: z.string().min(1).optional(),
     /**
+     * Optional base URLs for Google APIs and OAuth token endpoint (used in
+     * integration tests against a local mock server; default to real Google).
+     */
+    GOOGLE_API_BASE_URL: z.url().optional(),
+    GOOGLE_OAUTH_BASE_URL: z.url().optional(),
+    /**
      * The web app's public address ("https://tekrar.example.com"): the MCP
      * server's answers link to the live canvas there. Unset, they carry no link.
      */

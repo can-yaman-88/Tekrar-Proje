@@ -45,6 +45,17 @@ import { masCode, type MasKind } from './codes.ts';
 import { code, codes, dataOf, dateField, dayFrom, daysAheadField, IsoDateField, masPlan, Misses, timeField, touched } from './common.ts';
 import { dayWord, minutesWord, words } from './describe.ts';
 import { dbError, type MasData, type MasTaskRow } from './store.ts';
+import {
+  loadMasGoalRowsForUndo,
+  loadMasMilestoneRowsForUndo,
+  loadMasRoutineRowsForUndo,
+  loadMasTaskRowsForUndo,
+  loadMasTasksByMilestonesForUndo,
+  loadMasTasksByRoutinesForUndo,
+  type MasUndoSnapshot,
+  recordMasUndoAndCard,
+  snapshotHasChanges,
+} from './undo.ts';
 
 const PROJECT_COLORS = ['#39ff88', '#2de2e6', '#e8ff5a', '#ff5fd2', '#a78bff', '#ffa94d'] as const;
 const newStepId = (): string => crypto.randomUUID().slice(0, 8);
@@ -143,6 +154,20 @@ const changeTasks = tool({
       return refs.id(kind, value) ?? undefined;
     };
 
+    // Capture before-state for every existing task this call might touch (7.2 undo).
+    const candidateExistingIds = [
+      ...(args.update ?? []).map((item) => refs.id('task', item.task)),
+      ...(args.complete ?? []).map((value) => refs.id('task', value)),
+      ...(args.reopen ?? []).map((value) => refs.id('task', value)),
+      ...(args.skip ?? []).map((value) => refs.id('task', value)),
+      ...(args.delete ?? []).map((value) => refs.id('task', value)),
+    ].filter((id): id is string => id !== null);
+    const beforeTaskById = new Map(
+      (await loadMasTaskRowsForUndo(user, candidateExistingIds)).map((row) => [String(row.id), row]),
+    );
+    const createdTaskIds: string[] = [];
+    const mutatedTaskIds = new Set<string>();
+
     // New tasks, written in one go under ids chosen here.
     if (args.create?.length) {
       const rows = args.create.flatMap((item) => {
@@ -180,6 +205,7 @@ const changeTasks = tool({
         const { error } = await user.from('mas_tasks').insert(rows);
         if (error) throw dbError('create MAS tasks', error);
         for (const row of rows) {
+          createdTaskIds.push(row.id);
           lines.push(`Eklendi [${masCode('task', row.id)}] ${row.title}${row.scheduled_date ? ` · ${dayWord(row.scheduled_date, today)}` : ' · günsüz'}${row.start_time ? ` ${row.start_time}` : ''} · ${minutesWord(row.estimated_minutes)}`);
         }
       }
@@ -235,6 +261,7 @@ const changeTasks = tool({
           continue;
         }
         if (error) throw dbError('update MAS task', error);
+        mutatedTaskIds.add(id);
         lines.push(`Değişti [${item.task}] ${words(task.title, 80)}: ${Object.keys(patch).map((key) => key.replace(/_id$|_date$|_minutes$/, '').replace('_', ' ')).join(', ')}`);
       }
     }
@@ -245,6 +272,7 @@ const changeTasks = tool({
       if (ids.length === 0) return;
       const { data: rows, error } = await user.from('mas_tasks').update({ status }).in('id', ids).select('id, title');
       if (error) throw dbError('set MAS task status', error);
+      for (const row of rows) mutatedTaskIds.add(row.id);
       lines.push(`${word} (${rows.length}): ${rows.map((row) => `[${masCode('task', row.id)}] ${words(row.title, 60)}`).join('; ')}`);
     };
     await statusOf(args.complete, 'done', 'Bitti');
@@ -258,17 +286,42 @@ const changeTasks = tool({
       if (routineDays.length) {
         const { error } = await user.from('mas_tasks').update({ status: 'skipped' }).in('id', routineDays);
         if (error) throw dbError('skip routine tasks', error);
+        for (const id of routineDays) mutatedTaskIds.add(id);
         lines.push(`Rutin günü silinmez, atlandı (${routineDays.length}).`);
       }
       if (plain.length) {
         const { data: gone, error } = await user.from('mas_tasks').delete().in('id', plain).select('id, title');
         if (error) throw dbError('delete MAS tasks', error);
+        for (const row of gone) mutatedTaskIds.add(row.id);
         lines.push(`Silindi (${gone.length}): ${gone.map((row) => words(row.title, 60)).join('; ')}`);
       }
     }
+    const undoSnapshot: MasUndoSnapshot = {
+      tasks: {
+        createdIds: createdTaskIds,
+        before: [...mutatedTaskIds].flatMap((id) => {
+          const row = beforeTaskById.get(id);
+          return row ? [row] : [];
+        }),
+      },
+    };
+    let undo: { batchId: string; cardRef: string | null } | null = null;
+    if (snapshotHasChanges(undoSnapshot)) {
+      undo = await recordMasUndoAndCard(scope, {
+        toolName: 'mas_change_tasks',
+        label: 'MAS görevleri',
+        lines,
+        snapshot: undoSnapshot,
+      });
+    }
     if (lines.length > 0) touched(scope);
     const text = [...lines, ...misses.all, ...unknownBlock(refs.unknown)].join('\n') || 'Hiçbir şey değişmedi.';
-    return { text, summary: lines.join('\n') || 'Değişiklik yok.', ...(lines.length === 0 ? { isError: misses.all.length + refs.unknown.length > 0 } : {}) };
+    return {
+      text,
+      summary: lines.join('\n') || 'Değişiklik yok.',
+      ...(lines.length === 0 ? { isError: misses.all.length + refs.unknown.length > 0 } : {}),
+      ...(undo ? { structured: { ...(undo.cardRef ? { card: undo.cardRef } : {}), batchId: undo.batchId } } : {}),
+    };
   },
 });
 
@@ -626,12 +679,31 @@ const planGoals = tool({
     });
     const lines: string[] = [];
     const misses = new Misses();
+    const createdGoalIds: string[] = [];
+    const createdMilestoneIds: string[] = [];
+    const createdTaskIds: string[] = [];
+    const beforeGoalById = new Map<string, Record<string, unknown>>();
+    const beforeMilestoneById = new Map<string, Record<string, unknown>>();
+    const beforeTaskById = new Map<string, Record<string, unknown>>();
 
     if (args.plan) {
       const projectId = refs.id('project', args.plan.project);
       if (projectId) {
         const monthDate = args.plan.month ? `${args.plan.month}-01` : monthStartOf(today);
         const existing = (await data.goals(monthDate, monthDate, projectId)).find((goal) => goal.status !== 'archived');
+        const prevMilestoneIds = new Set<string>();
+        if (existing) {
+          const [goalRows, milestoneRows] = await Promise.all([
+            loadMasGoalRowsForUndo(user, [existing.id]),
+            loadMasMilestoneRowsForUndo(user, { goalIds: [existing.id] }),
+          ]);
+          for (const row of goalRows) beforeGoalById.set(String(row.id), row);
+          for (const row of milestoneRows) {
+            const mid = String(row.id);
+            beforeMilestoneById.set(mid, row);
+            prevMilestoneIds.add(mid);
+          }
+        }
         const context = await loadBreakdownContext(user, {
           today,
           monthDate,
@@ -671,6 +743,17 @@ const planGoals = tool({
         });
         if (error?.code === '23505') return { text: 'Bu projenin o ay için zaten bir hedefi var.', isError: true };
         if (error) throw dbError('save monthly goal', error);
+        if (!existing) {
+          createdGoalIds.push(goalId);
+        } else {
+          const { data: afterMiles } = await user
+            .from('mas_weekly_milestones')
+            .select('id')
+            .eq('monthly_goal_id', goalId);
+          for (const row of afterMiles ?? []) {
+            if (!prevMilestoneIds.has(row.id)) createdMilestoneIds.push(row.id);
+          }
+        }
         lines.push(`${existing ? 'Hedef yeniden planlandı' : 'Hedef kuruldu'} [${masCode('goal', goalId)}] ${monthDate.slice(0, 7)} · ${clean(args.plan.title, 120)} · ${minutesWord(args.plan.targetMinutes)}`);
         for (const week of named.weeks) {
           lines.push(`  ${week.weekNumber}. hafta ${week.weekStart}…${week.weekEnd}: ${week.title} · %${week.weightPercent} = ${minutesWord(week.allocatedMinutes)}${week.isExamWeek ? ' · sınav haftası' : ''}`);
@@ -712,9 +795,24 @@ const planGoals = tool({
         const { error: writeError } = await user.rpc('distribute_milestone_to_tasks', { p_milestone_id: milestoneId, p_tasks: tasks });
         if (writeError?.code === '22023') return { text: 'Görevler kilometre taşının haftasına sığmadı: günler haftanın içinde, dakikalar 5–480 olmalı.', isError: true };
         if (writeError) throw dbError('distribute milestone', writeError);
+        for (const task of tasks) createdTaskIds.push(task.id);
         lines.push(`Haftaya dağıtıldı [${args.distribute.milestone}]:`, ...tasks.map((task) => `  [${masCode('task', task.id)}] ${dayWord(task.scheduled_date, today)} · ${task.title} · ${minutesWord(task.estimated_minutes)}`));
       }
     }
+
+    const updateGoalIds = (args.update ?? []).map((item) => refs.id('goal', item.goal)).filter((id): id is string => id !== null);
+    const updateMilestoneIds = (args.milestones ?? []).map((item) => refs.id('milestone', item.milestone)).filter((id): id is string => id !== null);
+    const deleteGoalIds = (args.delete ?? []).map((value) => refs.id('goal', value)).filter((id): id is string => id !== null);
+    const [preGoals, preMilestones] = await Promise.all([
+      loadMasGoalRowsForUndo(user, [...updateGoalIds, ...deleteGoalIds]),
+      loadMasMilestoneRowsForUndo(user, { ids: updateMilestoneIds, goalIds: deleteGoalIds }),
+    ]);
+    const preGoalLookup = new Map(preGoals.map((row) => [String(row.id), row]));
+    const preMilestoneLookup = new Map(preMilestones.map((row) => [String(row.id), row]));
+    const deleteMilestoneIds = preMilestones
+      .filter((row) => deleteGoalIds.includes(String(row.monthly_goal_id)))
+      .map((row) => String(row.id));
+    const preDeleteTasks = deleteMilestoneIds.length > 0 ? await loadMasTasksByMilestonesForUndo(user, deleteMilestoneIds) : [];
 
     for (const item of args.update ?? []) {
       const id = refs.id('goal', item.goal);
@@ -731,6 +829,8 @@ const planGoals = tool({
         continue;
       }
       if (error) throw dbError('update monthly goal', error);
+      const prev = preGoalLookup.get(id);
+      if (prev && !beforeGoalById.has(id)) beforeGoalById.set(id, prev);
       lines.push(`Hedef değişti [${item.goal}]: ${Object.keys(patch).join(', ')}`);
     }
     for (const item of args.milestones ?? []) {
@@ -743,18 +843,56 @@ const planGoals = tool({
       if (Object.keys(patch).length === 0) continue;
       const { error } = await user.from('mas_weekly_milestones').update(patch).eq('id', id);
       if (error) throw dbError('update milestone', error);
+      const prev = preMilestoneLookup.get(id);
+      if (prev && !beforeMilestoneById.has(id)) beforeMilestoneById.set(id, prev);
       lines.push(`Kilometre taşı değişti [${item.milestone}]: ${Object.keys(patch).join(', ')}`);
     }
     if (args.delete?.length) {
-      const ids = args.delete.flatMap((value) => (refs.id('goal', value) ? [refs.id('goal', value)!] : []));
-      if (ids.length) {
-        const { data: gone, error } = await user.from('mas_monthly_goals').delete().in('id', ids).select('id, title');
+      if (deleteGoalIds.length) {
+        const { data: gone, error } = await user.from('mas_monthly_goals').delete().in('id', deleteGoalIds).select('id, title');
         if (error) throw dbError('delete monthly goals', error);
+        const goneIds = new Set(gone.map((row) => row.id));
+        for (const gid of goneIds) {
+          const prevGoal = preGoalLookup.get(gid);
+          if (prevGoal && !beforeGoalById.has(gid)) beforeGoalById.set(gid, prevGoal);
+        }
+        const goneMilestoneIds = new Set<string>();
+        for (const row of preMilestones) {
+          if (goneIds.has(String(row.monthly_goal_id))) {
+            const mid = String(row.id);
+            goneMilestoneIds.add(mid);
+            if (!beforeMilestoneById.has(mid)) beforeMilestoneById.set(mid, row);
+          }
+        }
+        for (const taskRow of preDeleteTasks) {
+          if (goneMilestoneIds.has(String(taskRow.milestone_id))) {
+            const tid = String(taskRow.id);
+            if (!beforeTaskById.has(tid)) beforeTaskById.set(tid, taskRow);
+          }
+        }
         lines.push(`Hedef silindi (${gone.length}): ${gone.map((row) => words(row.title, 60)).join('; ')} — görevleri kaldı.`);
       }
     }
+    const undoSnapshot: MasUndoSnapshot = {
+      goals: { createdIds: createdGoalIds, before: [...beforeGoalById.values()] },
+      milestones: { createdIds: createdMilestoneIds, before: [...beforeMilestoneById.values()] },
+      tasks: { createdIds: createdTaskIds, before: [...beforeTaskById.values()] },
+    };
+    let undo: { batchId: string; cardRef: string | null } | null = null;
+    if (snapshotHasChanges(undoSnapshot)) {
+      undo = await recordMasUndoAndCard(scope, {
+        toolName: 'mas_plan_goals',
+        label: 'MAS aylık hedefleri',
+        lines,
+        snapshot: undoSnapshot,
+      });
+    }
     if (lines.length > 0) touched(scope);
-    return { text: [...lines, ...misses.all, ...unknownBlock(refs.unknown)].join('\n') || 'Hiçbir şey değişmedi.', summary: lines.join('\n') || 'Değişiklik yok.' };
+    return {
+      text: [...lines, ...misses.all, ...unknownBlock(refs.unknown)].join('\n') || 'Hiçbir şey değişmedi.',
+      summary: lines.join('\n') || 'Değişiklik yok.',
+      ...(undo ? { structured: { ...(undo.cardRef ? { card: undo.cardRef } : {}), batchId: undo.batchId } } : {}),
+    };
   },
 });
 
@@ -801,6 +939,18 @@ const manageRoutines = tool({
     });
     const lines: string[] = [];
     const misses = new Misses();
+    const targetRoutineIds = [
+      ...(args.update ?? []).map((item) => refs.id('routine', item.routine)),
+      ...(args.delete ?? []).map((value) => refs.id('routine', value)),
+    ].filter((id): id is string => id !== null);
+    const [preRoutines, preRoutineTasks] = await Promise.all([
+      loadMasRoutineRowsForUndo(user, targetRoutineIds),
+      loadMasTasksByRoutinesForUndo(user, targetRoutineIds),
+    ]);
+    const preRoutineTaskIds = new Set(preRoutineTasks.map((row) => String(row.id)));
+    const createdRoutineIds: string[] = [];
+    const mutatedRoutineIds = new Set<string>();
+
     const weekdaysFrom = (item: { days?: string | undefined; weekdays?: number[] | undefined }): number[] | null => {
       if (item.weekdays?.length) return [...new Set(item.weekdays)].sort((a, b) => a - b);
       if (item.days) {
@@ -838,6 +988,7 @@ const manageRoutines = tool({
         continue;
       }
       if (error) throw dbError('create routine', error);
+      createdRoutineIds.push(id);
       lines.push(`Rutin eklendi [${masCode('routine', id)}] ${clean(item.title, 80)}`);
     }
     for (const item of args.update ?? []) {
@@ -872,6 +1023,7 @@ const manageRoutines = tool({
         continue;
       }
       if (error) throw dbError('update routine', error);
+      mutatedRoutineIds.add(id);
       lines.push(`Rutin değişti [${item.routine}]: ${Object.keys(patch).join(', ')}`);
     }
     if (args.delete?.length) {
@@ -879,15 +1031,49 @@ const manageRoutines = tool({
       if (ids.length) {
         const { data: gone, error } = await user.from('mas_routines').delete().in('id', ids).select('id, title');
         if (error) throw dbError('delete routines', error);
+        for (const row of gone) mutatedRoutineIds.add(row.id);
         lines.push(`Rutin silindi (${gone.length}): ${gone.map((row) => words(row.title, 60)).join('; ')} — bugünden sonraki açık günleri de kalktı.`);
       }
     }
+    const createdRoutineTaskIds: string[] = [];
     if (lines.length > 0) {
       const written = await data.ensureRoutineDays();
       if (written > 0) lines.push(`Rutinlerin önümüzdeki günlerine ${written} görev yazıldı.`);
+      if (mutatedRoutineIds.size > 0) {
+        const { data: afterTasks } = await user
+          .from('mas_tasks')
+          .select('id')
+          .in('routine_id', [...mutatedRoutineIds]);
+        for (const row of afterTasks ?? []) {
+          if (!preRoutineTaskIds.has(row.id)) createdRoutineTaskIds.push(row.id);
+        }
+      }
       touched(scope);
     }
-    return { text: [...lines, ...misses.all, ...unknownBlock(refs.unknown)].join('\n') || 'Hiçbir şey değişmedi.', summary: lines.join('\n') || 'Değişiklik yok.' };
+    const undoSnapshot: MasUndoSnapshot = {
+      routines: {
+        createdIds: createdRoutineIds,
+        before: preRoutines.filter((row) => mutatedRoutineIds.has(String(row.id))),
+      },
+      tasks: {
+        createdIds: createdRoutineTaskIds,
+        before: preRoutineTasks.filter((row) => mutatedRoutineIds.has(String(row.routine_id))),
+      },
+    };
+    let undo: { batchId: string; cardRef: string | null } | null = null;
+    if (snapshotHasChanges(undoSnapshot)) {
+      undo = await recordMasUndoAndCard(scope, {
+        toolName: 'mas_manage_routines',
+        label: 'MAS rutinleri',
+        lines,
+        snapshot: undoSnapshot,
+      });
+    }
+    return {
+      text: [...lines, ...misses.all, ...unknownBlock(refs.unknown)].join('\n') || 'Hiçbir şey değişmedi.',
+      summary: lines.join('\n') || 'Değişiklik yok.',
+      ...(undo ? { structured: { ...(undo.cardRef ? { card: undo.cardRef } : {}), batchId: undo.batchId } } : {}),
+    };
   },
 });
 

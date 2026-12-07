@@ -28,6 +28,7 @@ import {
 } from '../_shared/domain/daily-note.ts';
 import { addDays, diffInDays } from '../_shared/domain/dates.ts';
 import { HttpError } from '../_shared/errors.ts';
+import { triggerCalendarSyncInBackground } from '../google-calendar-sync/sync.ts';
 import { executeTaskChanges } from '../assistant-chat/tools/task-changes.ts';
 import { formatTaskDiff, type TaskDiff } from '../assistant-chat/tools/task-diff.ts';
 import type { CandidateTask } from '../daily-checkin/planner.ts';
@@ -593,7 +594,6 @@ const manageExams = tool({
       ...(taskReschedules.length > 0 ? { taskReschedules } : {}),
     };
 
-    // TODO(5.2): mark google_calendar_links.dirty_at once Google Calendar sync is implemented.
     const executed = await executeTaskChanges(ctx, {
       mode: args.mode,
       label,
@@ -601,6 +601,10 @@ const manageExams = tool({
       model: `🔌 ${deps.connection.name}`,
       actor: deps.session.actorKind,
     });
+    if (args.mode === 'apply' && !executed.empty) {
+      // DB trigger already sets google_calendar_links.dirty_at; also sync right away in background.
+      triggerCalendarSyncInBackground({ service: ctx.service, env: deps.env, userId: ctx.userId, log: deps.log });
+    }
 
     if (executed.empty && args.mode !== 'dry_run') {
       const why = executed.warnings[0] ?? 'Sınav değişikliği uygulanamadı.';

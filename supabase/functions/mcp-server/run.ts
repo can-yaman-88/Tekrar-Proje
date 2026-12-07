@@ -19,6 +19,7 @@ import {
   type AssistantInvalidation,
   type AssistantUsage,
   type ContextRef,
+  type StateSection,
 } from '../_shared/contracts/assistant.contract.ts';
 import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
 import type { Env } from '../_shared/env.ts';
@@ -130,6 +131,8 @@ export interface CallPlan {
    * there to read) and its answer cites no study rows.
    */
   light?: boolean;
+  /** Optional selective snapshot sections (7.3): skips DB queries for unselected sections. */
+  sections?: readonly StateSection[];
   /** Tool name, raw parsed arguments (for permanent-code pre-resolution) & optional K8 idempotency key. */
   toolName?: string;
   rawArgs?: unknown;
@@ -330,7 +333,14 @@ export async function runCall(
             ? // Never read by a MAS tool; the study snapshot is the study side's.
               [undefined as never, null]
             : await Promise.all([
-                repo.load({ today, question: plan.about, refs, files: [], earlierFiles: [] }),
+                repo.load({
+                  today,
+                  question: plan.about,
+                  refs,
+                  files: [],
+                  earlierFiles: [],
+                  ...(plan.sections ? { sections: plan.sections } : {}),
+                }),
                 attachmentIds.length > 0
                   ? readQuestionFiles({ service, user, userId, repo }, [], attachmentIds)
                   : Promise.resolve(null),

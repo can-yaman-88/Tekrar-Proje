@@ -11,7 +11,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-FUNCTIONS=(daily-checkin ingest-syllabus generate-weekly-plan llm-models focus-timer assistant-chat file-text past-exam card-writer note-automation session-coach note-coach mas-gmail-radar mas-manage lms-sync mcp-server agent-sync)
+FUNCTIONS=(daily-checkin ingest-syllabus generate-weekly-plan llm-models focus-timer assistant-chat file-text past-exam card-writer note-automation session-coach note-coach mas-gmail-radar mas-manage lms-sync mcp-server agent-sync google-calendar-sync)
 FUNCTION_ENV="supabase/functions/.env"
 
 LINKED_REF="$(cat supabase/.temp/project-ref 2>/dev/null || true)"

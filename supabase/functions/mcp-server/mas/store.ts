@@ -4,8 +4,18 @@
 // files. MAS side of the glass wall: study tables are only ever selected here
 // (the day's study load and exams), never written.
 import type { IsoDate } from '../../_shared/contracts/enums.contract.ts';
+import type { ScheduleBlockKind } from '../../_shared/contracts/assistant.contract.ts';
 import type { MasChecklistItem, MasPriority } from '../../_shared/contracts/mas.contract.ts';
 import { clampPriority, readChecklist, timeOfDay } from '../../_shared/domain/mas-day.ts';
+import {
+  type DayWindow,
+  isScheduleBlockCancelledOn,
+  isScheduleBlockValidOn,
+  normaliseDayWindow,
+  parseScheduleKind,
+  type ScheduleException,
+  shortTime,
+} from '../../_shared/domain/schedule.ts';
 import { HttpError } from '../../_shared/errors.ts';
 import type { TypedClient } from '../../_shared/supabase.ts';
 import { codePrefix, idRange, type MasKind } from './codes.ts';
@@ -94,6 +104,18 @@ export interface MasGoalRow {
   status: 'active' | 'completed' | 'archived';
   strategyNote: string | null;
   milestones: MasMilestoneRow[];
+}
+
+export interface MasScheduleBlockRow {
+  id: string;
+  label: string;
+  kind: ScheduleBlockKind;
+  weekday: number;
+  startTime: string;
+  endTime: string;
+  location: string | null;
+  attend: boolean;
+  cancelled: boolean;
 }
 
 export interface MasDayPlanRow {
@@ -549,5 +571,65 @@ export class MasData {
     const { data, error } = await this.user.from('profiles').select('capacity_overrides, blocked_weekdays').eq('id', this.userId).maybeSingle();
     if (error) throw dbError('load capacity settings', error);
     return { overrides: data?.capacity_overrides ?? {}, blocked: data?.blocked_weekdays ?? [] };
+  }
+
+  /** Read only: active day window from profiles (default 08:00–22:00; overnight end supported). */
+  async dayWindow(): Promise<DayWindow> {
+    const { data, error } = await this.user
+      .from('profiles')
+      .select('day_window_start, day_window_end')
+      .eq('id', this.userId)
+      .maybeSingle();
+    if (error?.code === '42703') return normaliseDayWindow();
+    if (error) throw dbError('load day window', error);
+    return normaliseDayWindow(data?.day_window_start, data?.day_window_end);
+  }
+
+  /** Read only: fixed weekly schedule blocks occurring on `date` (study tables selected only; glass wall). */
+  async scheduleBlocksOn(date: IsoDate): Promise<MasScheduleBlockRow[]> {
+    const [sessionsRes, exceptionsRes] = await Promise.all([
+      this.user
+        .from('class_sessions')
+        .select('id, course_id, title, kind, weekday, start_time, end_time, location, is_lab, attend, valid_from, valid_until, course:courses!class_sessions_course_fk(name, code)')
+        .order('start_time', { ascending: true })
+        .limit(200),
+      this.user
+        .from('class_session_exceptions')
+        .select('session_id, exception_date, cancelled')
+        .eq('exception_date', date)
+        .limit(200),
+    ]);
+    if (sessionsRes.error?.code === '42703') return [];
+    if (sessionsRes.error) throw dbError('load schedule blocks', sessionsRes.error);
+    if (exceptionsRes.error && exceptionsRes.error.code !== '42P01') {
+      throw dbError('load schedule exceptions', exceptionsRes.error);
+    }
+    const exceptions: ScheduleException[] = (exceptionsRes.data ?? []).map((ex) => ({
+      sessionId: ex.session_id,
+      exceptionDate: ex.exception_date,
+      cancelled: ex.cancelled,
+    }));
+    const out: MasScheduleBlockRow[] = [];
+    for (const row of sessionsRes.data ?? []) {
+      if (!isScheduleBlockValidOn({ weekday: row.weekday, validFrom: row.valid_from, validUntil: row.valid_until }, date)) {
+        continue;
+      }
+      const course = row.course as { name: string; code: string | null } | null;
+      const courseLabel = course ? (course.code ?? course.name) : null;
+      const label = row.title?.trim() || courseLabel || 'Program bloğu';
+      const cancelled = isScheduleBlockCancelledOn(row.id, exceptions, date);
+      out.push({
+        id: row.id,
+        label,
+        kind: parseScheduleKind(row.kind, row.is_lab),
+        weekday: row.weekday,
+        startTime: shortTime(row.start_time),
+        endTime: shortTime(row.end_time),
+        location: row.location,
+        attend: row.attend,
+        cancelled,
+      });
+    }
+    return out;
   }
 }

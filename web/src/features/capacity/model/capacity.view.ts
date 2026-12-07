@@ -5,6 +5,7 @@ import {
   type CapacitySource,
   type WeekdayCapacity,
 } from '@domain/capacity';
+import { isScheduleBlockInRange } from '@domain/schedule';
 import { sessionMinutes, useClassSchedule, WEEKDAY_LABEL, WEEKDAY_SHORT, WEEKDAYS, type Weekday } from '@entities/class-session';
 import { useProfile } from '@entities/profile';
 import { useMasTasks } from '@entities/mas';
@@ -107,8 +108,13 @@ export function useCapacityView(): CapacityView & { isLoading: boolean } {
       overrides: profile.data?.capacityOverrides ?? {},
     });
 
+    const weekEnd = addDays(today, 6);
     const classByWeekday = new Map<number, number>();
     for (const session of schedule.data ?? []) {
+      if (!session.attend) continue;
+      if (!isScheduleBlockInRange({ validFrom: session.validFrom, validUntil: session.validUntil }, today, weekEnd)) {
+        continue;
+      }
       classByWeekday.set(session.weekday, (classByWeekday.get(session.weekday) ?? 0) + sessionMinutes(session));
     }
 

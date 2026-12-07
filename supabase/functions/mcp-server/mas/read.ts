@@ -6,7 +6,8 @@ import { z } from 'zod';
 import type { IsoDate } from '../../_shared/contracts/enums.contract.ts';
 import { addDays, isoWeekday } from '../../_shared/domain/dates.ts';
 import { monthStartOf } from '../../_shared/domain/mas-goals.ts';
-import { dayLoad, freeWindows, routineOccurs, sortDayTasks } from '../../_shared/domain/mas-day.ts';
+import { type BusySpan, dayLoad, freeWindows, routineOccurs, sortDayTasks } from '../../_shared/domain/mas-day.ts';
+import { SCHEDULE_KIND_LABELS } from '../../_shared/domain/schedule.ts';
 import { gmailThreadUrl } from '../../_shared/domain/mas.ts';
 import { tool, type ToolDef } from '../tool-def.ts';
 import { masCode } from './codes.ts';
@@ -142,9 +143,11 @@ const getState = tool({
 const getDay = tool({
   name: 'mas_get_day',
   description:
-    'One day of Günüm in detail: its focus, evening note and energy, its MAS tasks by time with their steps and notes, the ' +
-    'free stretches between timed tasks (08:00–22:00), the study side of the day (study work due, exams; read only), late ' +
-    'tasks when it is today, and routines that come that day. Use it before planning a day hour by hour.',
+    'One day of Günüm in detail: its focus, evening note and energy, its MAS tasks by time with their steps and notes, ' +
+    'fixed schedule blocks (classes, labs, training, work — attend:true only deducts), the free stretches across the ' +
+    'student\'s day window (default 08:00–22:00, supports overnight end e.g. 02:30) after timed tasks, timed routines and ' +
+    'attending schedule blocks, the study side of the day (study work due, exams; read only), late tasks when it is today, ' +
+    'and routines that come that day. Use it before planning a day hour by hour.',
   input: z.object({ date: dateField, daysAhead: daysAheadField }),
   annotations: { title: 'Günüm: bir gün', readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   writes: false,
@@ -154,13 +157,15 @@ const getDay = tool({
     const today = scope.today;
     const day = dayFrom(today, args) ?? today;
     await data.ensureRoutineDays();
-    const [names, tasks, late, plans, study, routines] = await Promise.all([
+    const [names, tasks, late, plans, study, routines, dayWindow, scheduleBlocks] = await Promise.all([
       namesOf(data, true),
       data.tasks({ from: day, to: day, limit: 300 }),
       day === today ? data.tasks({ lateBefore: today, limit: 60 }) : Promise.resolve([]),
       data.dayPlans(day, day),
       data.studyLoad(day, day),
       data.routines(),
+      data.dayWindow(),
+      data.scheduleBlocksOn(day),
     ]);
     const plan = plans[0];
     const sorted = sortDayTasks(tasks);
@@ -176,8 +181,32 @@ const getDay = tool({
     for (const task of sorted) lines.push(taskLine(task, today, names, { showDay: false }), ...taskDetail(task));
     lines.push('');
 
-    const windows = freeWindows(tasks);
-    lines.push('## Boş aralıklar (saatli görevler arasında, 08:00–22:00)');
+    const writtenRoutines = new Set(tasks.flatMap((task) => (task.routineId ? [task.routineId] : [])));
+    const coming = routines.filter((routine) => !writtenRoutines.has(routine.id) && routineOccurs(routine, day));
+
+    const activeSchedule = scheduleBlocks.filter((block) => block.attend && !block.cancelled);
+    if (scheduleBlocks.length > 0) {
+      lines.push('## Sabit program (ders / antrenman / iş, salt okunur)');
+      for (const block of scheduleBlocks) {
+        const flags = [
+          SCHEDULE_KIND_LABELS[block.kind],
+          block.location ? words(block.location, 60) : null,
+          !block.attend ? 'katılmıyor (boş aralığı düşmez)' : null,
+          block.cancelled ? 'bu gün iptal' : null,
+        ].filter(Boolean);
+        lines.push(`- ${block.startTime}–${block.endTime} · ${words(block.label, 100)} (${flags.join(' · ')})`);
+      }
+      lines.push('');
+    }
+
+    const extraBusy: BusySpan[] = [
+      ...activeSchedule.map((block) => ({ startTime: block.startTime, endTime: block.endTime })),
+      ...coming
+        .filter((routine) => routine.startTime !== null)
+        .map((routine) => ({ startTime: routine.startTime!, minutes: routine.estimatedMinutes })),
+    ];
+    const windows = freeWindows(tasks, dayWindow.start, dayWindow.end, 15, extraBusy);
+    lines.push(`## Boş aralıklar (${dayWindow.start}–${dayWindow.end})`);
     lines.push(windows.length ? windows.map((one) => `${one.start}–${one.end} (${minutesWord(one.minutes)})`).join(' · ') : 'Yok.', '');
 
     const studyMinutes = study.tasks.reduce((sum, task) => sum + task.minutes, 0);
@@ -186,13 +215,27 @@ const getDay = tool({
     for (const exam of study.exams) lines.push(`Sınav: ${words(exam.label, 120)}`);
     lines.push('');
 
-    const writtenRoutines = new Set(tasks.flatMap((task) => (task.routineId ? [task.routineId] : [])));
-    const coming = routines.filter((routine) => !writtenRoutines.has(routine.id) && routineOccurs(routine, day));
     if (coming.length > 0) {
       lines.push('## Bu güne gelecek rutinler (henüz görev olarak yazılmadı)', ...coming.map((routine) => routineLine(routine, names)), '');
     }
     if (late.length > 0) lines.push(`## Gecikenler (${late.length})`, ...late.map((task) => taskLine(task, today, names)));
-    return { text: lines.join('\n') };
+    return {
+      text: lines.join('\n'),
+      structured: {
+        day,
+        dayWindow,
+        freeWindows: windows,
+        scheduleBlocks: scheduleBlocks.map((block) => ({
+          id: block.id,
+          label: block.label,
+          kind: block.kind,
+          startTime: block.startTime,
+          endTime: block.endTime,
+          attend: block.attend,
+          cancelled: block.cancelled,
+        })),
+      },
+    };
   },
 });
 

@@ -391,7 +391,7 @@ export const INVALIDATION_ROOTS: Record<AssistantInvalidation, readonly string[]
   topics: ['topics', 'topic-reviews', 'exams'],
   exams: ['exams'],
   mistakes: ['topic-mistakes'],
-  capacity: ['profile', 'tasks'],
+  capacity: ['profile', 'tasks', 'class-sessions'],
   'weekly-plan': ['weekly-plan-runs'],
   attachments: ['attachments'],
   checkins: ['daily-logs', 'checkin-history'],

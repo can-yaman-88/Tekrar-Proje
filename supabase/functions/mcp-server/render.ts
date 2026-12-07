@@ -43,6 +43,8 @@ export function buttonsOf(card: AssistantCard): string[] {
       return card.status === 'draft' ? ['apply', 'dismiss'] : [];
     case 'mistake_proposals':
       return card.status === 'proposed' ? ['apply', 'dismiss'] : [];
+    case 'mas_change_set':
+      return card.status === 'applied' ? ['undo'] : [];
     default:
       return [];
   }
@@ -81,6 +83,12 @@ function cardBody(card: AssistantCard): string[] {
     case 'change_set': {
       const lines = [`**${card.label}** · durum: ${card.status}`];
       lines.push(...capped(card.lines, (line) => `- ${line.text}`));
+      if (card.error) lines.push(`⚠ ${card.error}`);
+      return lines;
+    }
+    case 'mas_change_set': {
+      const lines = [`**${card.label}** · durum: ${card.status}`];
+      lines.push(...capped(card.lines, (line) => `- ${line}`));
       if (card.error) lines.push(`⚠ ${card.error}`);
       return lines;
     }

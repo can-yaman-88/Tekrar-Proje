@@ -36,6 +36,7 @@ import {
   QuizArtifactSchema,
   QuizDraftSchema,
   type ResearchReportArtifact,
+  StateSectionSchema,
   TelemetryViewSchema,
   type WebSource,
 } from '../_shared/contracts/assistant.contract.ts';
@@ -65,6 +66,7 @@ import { executeTaskChanges } from '../assistant-chat/tools/task-changes.ts';
 import { diffFromPlanDiffCard, formatTaskDiff } from '../assistant-chat/tools/task-diff.ts';
 import { runTelemetry } from '../assistant-chat/tools/telemetry.ts';
 import { EMPTY_DIRECTIVES } from '../generate-weekly-plan/directives.ts';
+import { triggerCalendarSyncInBackground } from '../google-calendar-sync/sync.ts';
 import { isValidIsoDate, resolveDayParam, resolveDueInDays } from './dates.ts';
 import { formatItemResults, type ItemResult, McpToolError } from './errors.ts';
 import {
@@ -84,6 +86,7 @@ import { parseCardRef, renderCard } from './render.ts';
 import { capabilitiesOf, type CallImageBlock, type CallOutcome, type CallPlan, type CallScope, liveUrl } from './run.ts';
 import { basePlan, dayField, handle, joined, requestIdField, tool, type ToolDef } from './tool-def.ts';
 import { MAS_TOOLS } from './mas/index.ts';
+import { revertMasUndoBatch } from './mas/undo.ts';
 import { AGENT_FILE_TOOLS } from './tools-agent-files.ts';
 import { ASSESSMENT_TOOLS } from './tools-assessment.ts';
 import { AUTONOMOUS_TOOLS } from './tools-autonomous.ts';
@@ -93,6 +96,7 @@ import { LIBRARY_TOOLS } from './tools-library.ts';
 import { LOOP_TOOLS } from './tools-loop.ts';
 import { PATTERNS_BANK_TOOLS } from './tools-patterns-bank.ts';
 import { RESULT_TOOLS } from './tools-results.ts';
+import { SCHEDULE_CALENDAR_TOOLS } from './tools-schedule.ts';
 import { SCHOOL_TOOLS } from './tools-school.ts';
 import { STUDY_TIME_TOOLS } from './tools-study-time.ts';
 
@@ -182,20 +186,30 @@ const getState = tool({
   description:
     "Read the student's study state in Tekrar: courses (D), exams and what they cover (S), the -10…+14 day CALENDAR " +
     '(daysAhead), each day\'s budget and free minutes, tasks near today (T), topics with their review loop (K), open ' +
-    'mistakes (H), standing plan rules (P), notes by title (N), memory (M) and the library files pointed at (E). Every row ' +
+    'mistakes (H), standing plan rules (P), notes by title (N), memory (M) and the library files (E). Every row ' +
     'is named by a permanent handle (e.g. Tb3f91a2c) that stays the same across conversations: copy them into the other ' +
-    'tools. Call this first, and again after a change when you need the new numbers.',
+    'tools. Pass `sections` (e.g. ["exams"] or ["calendar", "tasks"]) to load ONLY those sections and skip all other DB queries.',
   input: z.object({
     full: z
       .boolean()
       .default(true)
-      .describe('true: everything listed above. false: only memory, standing rules and the topics `about` names (much shorter).'),
+      .describe('true: everything listed above. false: only memory, standing rules and the topics `about` names (much shorter). Ignored when `sections` is set.'),
     about: z.string().max(2000).optional().describe('What the conversation is about, in the student\'s words: the topics it names are listed first.'),
+    sections: z
+      .array(StateSectionSchema)
+      .min(1)
+      .max(10)
+      .optional()
+      .describe('Optional subset of sections to read: calendar, courses, exams, tasks, topics, mistakes, rules, notes, memory, files. Unselected sections are neither queried nor printed.'),
   }),
   annotations: { title: 'Öğrencinin durumu', readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   writes: false,
-  plan: (args) => basePlan(null, 'Durumunu okudu', args.about ?? ''),
+  plan: (args) => ({
+    ...basePlan(null, 'Durumunu okudu', args.about ?? ''),
+    ...(args.sections && args.sections.length > 0 ? { sections: [...new Set(args.sections)] } : {}),
+  }),
   async run(scope, args) {
+    const uniqueSections = args.sections && args.sections.length > 0 ? [...new Set(args.sections)] : undefined;
     const built = buildTurnPrompt({
       snapshot: scope.ctx.snapshot,
       handles: scope.ctx.handles,
@@ -211,13 +225,21 @@ const getState = tool({
       mcpTools: [],
       step: 1,
       maxSteps: 1,
-      sendState: args.full,
+      sendState: uniqueSections ? true : args.full,
       frame: 'outside',
+      ...(uniqueSections ? { sections: uniqueSections } : {}),
     });
     const { context } = scope.ctx.snapshot;
     return {
       text: built.prompt,
-      label: `Durumunu okudu: ${context.courses.length} ders, ${context.topics.length} konu, ${context.tasks.length} görev`,
+      label: uniqueSections
+        ? `Durumunu okudu (${uniqueSections.join(', ')})`
+        : `Durumunu okudu: ${context.courses.length} ders, ${context.topics.length} konu, ${context.tasks.length} görev`,
+      structured: {
+        today: scope.today,
+        sections: uniqueSections ?? (args.full ? 'all' : 'partial'),
+        counts: built.counts,
+      },
     };
   },
 });
@@ -1300,6 +1322,14 @@ const changeTasks = tool({
     }
 
     const cardRef = executed.cardId && scope.answerId ? `${scope.answerId}:${executed.cardId}` : executed.cardId ?? undefined;
+    if (mode === 'apply' && resolvedCustomWork.length > 0 && executed.diff.length > 0) {
+      triggerCalendarSyncInBackground({
+        service: ctx.service,
+        env: deps.env,
+        userId: ctx.userId,
+        log: deps.log,
+      });
+    }
     const head =
       mode === 'dry_run'
         ? `Önizleme (dry_run, hiçbir şey yazılmadı · ${executed.diff.length} değişiklik):`
@@ -1927,6 +1957,47 @@ const pressCardButton = tool({
     const ref = parseCardRef(args.card);
     if (!ref) return { text: `"${args.card}" bir kart referansı değil ("<cevap id>:<kart id>").`, isError: true };
     const { deps, ctx, conversation, today } = scope;
+
+    // 7.2 MAS undo cards stay on the MAS side of the glass wall (revert_mas_change_set via mas/undo.ts).
+    const existingCards = (await conversation.cardsOf([ref.messageId])).get(ref.messageId) ?? [];
+    const targetIndex = existingCards.findIndex((card) => card.id === ref.cardId);
+    const targetCard = targetIndex >= 0 ? existingCards[targetIndex] : undefined;
+    if (targetCard?.type === 'mas_change_set') {
+      if (args.button !== 'undo') {
+        throw new McpToolError('INVALID_PARAMS', 'Bu MAS kartında yalnızca "undo" (Geri al) düğmesi vardır.');
+      }
+      if (targetCard.status !== 'applied') {
+        throw new McpToolError('VERSION_CONFLICT', 'Bu MAS değişikliği zaten geri alınmış.');
+      }
+      try {
+        const reverted = await revertMasUndoBatch(ctx.user, targetCard.batchId);
+        const updatedCard = { ...targetCard, status: 'reverted' as const, error: null };
+        const nextCards = [...existingCards];
+        nextCards[targetIndex] = updatedCard;
+        await conversation.saveCards(ref.messageId, nextCards);
+        ctx.invalidate.add('mas');
+        ctx.invalidate.add('threads');
+        return {
+          text: ['Geri al yapıldı.', renderCard(ref.messageId, updatedCard)].join('\n\n'),
+          label: 'Kart: MAS geri alındı',
+          structured: {
+            card: args.card,
+            button: args.button,
+            status: updatedCard.status,
+            batchId: targetCard.batchId,
+            reverted,
+          },
+        };
+      } catch (error) {
+        if (error instanceof HttpError) {
+          const nextCards = [...existingCards];
+          nextCards[targetIndex] = { ...targetCard, error: error.message };
+          await conversation.saveCards(ref.messageId, nextCards);
+        }
+        throw error;
+      }
+    }
+
     const result = await cardAction(
       {
         service: ctx.service,
@@ -2578,6 +2649,7 @@ export const TOOLS: readonly ToolDef[] = [
   postMessage,
   ...LIBRARY_TOOLS,
   ...SCHOOL_TOOLS,
+  ...SCHEDULE_CALENDAR_TOOLS,
   ...STUDY_TIME_TOOLS,
   ...MAS_TOOLS,
 ] as ToolDef[];

@@ -1,19 +1,30 @@
 export { classSessionRepository } from './data/class-session.repository';
 export {
   isWeekday,
+  parseScheduleKind,
+  SCHEDULE_BLOCK_KINDS,
+  SCHEDULE_KIND_LABELS,
   sessionMinutes,
+  sessionTitle,
   toShortTime,
   WEEKDAY_LABEL,
   WEEKDAY_SHORT,
   WEEKDAYS,
   type ClassSession,
+  type ClassSessionException,
+  type ClassSessionPatch,
   type NewClassSession,
+  type ScheduleBlockKind,
   type Weekday,
 } from './domain/class-session';
 export {
   classSessionKeys,
   classSessionMutationKeys,
   useClassSchedule,
+  useClassSessionExceptions,
   useCreateClassSession,
   useRemoveClassSession,
+  useRemoveClassSessionException,
+  useUpdateClassSession,
+  useUpsertClassSessionException,
 } from './model/class-session.queries';

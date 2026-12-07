@@ -195,6 +195,8 @@ const SINGLE_HANDLE_KEYS = new Set([
   'quiz',
   'document',
   'into',
+  'block',
+  'blockId',
 ]);
 
 /** Argument keys known to hold an array of row handles. */
@@ -215,6 +217,7 @@ const LIST_HANDLE_KEYS = new Set([
   'patternIds',
   'notes',
   'noteIds',
+  'blocks',
   'rewriteCards',
   'approve',
   'suspend',
@@ -249,7 +252,7 @@ export function collectHandleArgs(args: unknown): CollectedHandleArgs {
     const clean = stripBrackets(raw);
     if (!clean) return;
     // Special sentinel / compatibility values that are not study handles.
-    if (key === 'topic' && clean.toLowerCase() === 'none') return;
+    if ((key === 'topic' || key === 'course' || key === 'task') && clean.toLowerCase() === 'none') return;
     if (key === 'document' && UUID_RE.test(clean)) return;
     if (key === 'card' && clean.includes(':')) return;
     if (isMasCode(clean) || isSchoolCode(clean)) return;

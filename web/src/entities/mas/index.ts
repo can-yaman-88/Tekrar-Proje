@@ -62,6 +62,7 @@ export {
   useMasDayPlans,
   useMasRoutines,
   useReopenMasDay,
+  useRevertMasChangeSet,
   useSaveDayPlan,
   useUpdateMasRoutine,
   type CloseMasDayVariables,

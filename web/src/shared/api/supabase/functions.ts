@@ -17,7 +17,8 @@ export type EdgeFunctionName =
   | 'note-coach'
   | 'mas-gmail-radar'
   | 'mas-manage'
-  | 'lms-sync';
+  | 'lms-sync'
+  | 'google-calendar-sync';
 
 /**
  * LLM calls are slow, but never this slow: past this the user gets a real error.

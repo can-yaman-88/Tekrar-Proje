@@ -15,6 +15,7 @@ import { isAttendance } from '../_shared/domain/lms.ts';
 import { HttpError } from '../_shared/errors.ts';
 import { sanitiseForPrompt } from '../_shared/llm/guards.ts';
 import { buildTaskDiff, formatTaskDiff } from '../assistant-chat/tools/task-diff.ts';
+import { triggerCalendarSyncInBackground } from '../google-calendar-sync/sync.ts';
 import { LmsStore } from '../lms-sync/store.ts';
 import { type RadarDeps, runApplyWithPlan, runSync } from '../lms-sync/sync.ts';
 import type { CallScope } from './run.ts';
@@ -192,6 +193,14 @@ const applySchoolUpdates = tool({
       });
     }
     for (const family of ['tasks', 'checkins', 'capacity', 'topics', 'exams'] as const) scope.ctx.invalidate.add(family);
+    if (result.applied > 0) {
+      triggerCalendarSyncInBackground({
+        service: scope.ctx.service,
+        env: scope.deps.env,
+        userId: scope.ctx.userId,
+        log: scope.deps.log,
+      });
+    }
     const warnings = unknownCodes(unknown);
     return {
       text: [

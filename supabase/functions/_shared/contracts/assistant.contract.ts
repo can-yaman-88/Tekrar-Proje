@@ -934,6 +934,36 @@ export type CardDraftsCard = z.infer<typeof CardDraftsCardSchema>;
 export const BooxPageSizeSchema = z.enum(['A4', 'A5', 'Letter']);
 export type BooxPageSize = z.infer<typeof BooxPageSizeSchema>;
 
+/** Student defaults for quiz and study material generation (7.4, profiles.quiz_settings). */
+export const QuizSettingsSchema = z.object({
+  noSubParts: z.boolean().optional(),
+  defaultQuestionCount: z.number().int().min(3).max(24).optional(),
+  maxMinutes: z.number().int().min(5).max(300).optional(),
+  language: z.enum(['tr', 'en']).optional(),
+});
+export type QuizSettings = z.infer<typeof QuizSettingsSchema>;
+
+/** Selectable sections for get_state({ sections }) (7.3). */
+export const STATE_SECTIONS = [
+  'calendar',
+  'courses',
+  'exams',
+  'tasks',
+  'topics',
+  'mistakes',
+  'rules',
+  'notes',
+  'memory',
+  'files',
+] as const;
+export const StateSectionSchema = z.enum(STATE_SECTIONS);
+export type StateSection = z.infer<typeof StateSectionSchema>;
+
+/** Fixed schedule block kinds (5.1, class_sessions.kind). */
+export const SCHEDULE_BLOCK_KINDS = ['lecture', 'recitation', 'lab', 'training', 'work', 'other'] as const;
+export const ScheduleBlockKindSchema = z.enum(SCHEDULE_BLOCK_KINDS);
+export type ScheduleBlockKind = z.infer<typeof ScheduleBlockKindSchema>;
+
 export const PdfLayoutSchema = z.enum(['standard', 'boox']);
 export type PdfLayout = z.infer<typeof PdfLayoutSchema>;
 
@@ -980,6 +1010,19 @@ export const MistakeProposalsCardSchema = z.object({
 });
 export type MistakeProposalsCard = z.infer<typeof MistakeProposalsCardSchema>;
 
+/** Applied MAS change batch with glass-wall-safe undo via revert_mas_change_set (7.2). */
+export const MasChangeSetCardSchema = z.object({
+  type: z.literal('mas_change_set'),
+  id: CardIdSchema,
+  status: z.enum(['applied', 'reverted']),
+  toolName: z.enum(['mas_change_tasks', 'mas_plan_goals', 'mas_manage_routines']),
+  label: z.string().max(240),
+  lines: z.array(z.string().max(400)).max(100),
+  batchId: z.uuid(),
+  error: z.string().nullable().default(null),
+});
+export type MasChangeSetCard = z.infer<typeof MasChangeSetCardSchema>;
+
 export const AssistantCardSchema = z.discriminatedUnion('type', [
   ExamScopePickerCardSchema,
   ExamScopeSetCardSchema,
@@ -988,6 +1031,7 @@ export const AssistantCardSchema = z.discriminatedUnion('type', [
   WeakSpotsCardSchema,
   WorkloadGapCardSchema,
   ChangeSetCardSchema,
+  MasChangeSetCardSchema,
   QuickRepliesCardSchema,
   ResearchCardSchema,
   WebSourcesCardSchema,

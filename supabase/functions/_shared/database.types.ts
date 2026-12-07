@@ -1376,41 +1376,101 @@ export type Database = {
           },
         ]
       }
+      class_session_exceptions: {
+        Row: {
+          cancelled: boolean
+          created_at: string
+          exception_date: string
+          id: string
+          note: string | null
+          session_id: string
+          user_id: string
+        }
+        Insert: {
+          cancelled?: boolean
+          created_at?: string
+          exception_date: string
+          id?: string
+          note?: string | null
+          session_id: string
+          user_id: string
+        }
+        Update: {
+          cancelled?: boolean
+          created_at?: string
+          exception_date?: string
+          id?: string
+          note?: string | null
+          session_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "class_session_exceptions_session_fk"
+            columns: ["session_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "class_sessions"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "class_session_exceptions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       class_sessions: {
         Row: {
-          course_id: string
+          attend: boolean
+          course_id: string | null
           created_at: string
           end_time: string
           id: string
           is_lab: boolean
+          kind: string
           location: string | null
           start_time: string
+          title: string | null
           updated_at: string
           user_id: string
+          valid_from: string | null
+          valid_until: string | null
           weekday: number
         }
         Insert: {
-          course_id: string
+          attend?: boolean
+          course_id?: string | null
           created_at?: string
           end_time: string
           id?: string
           is_lab?: boolean
+          kind?: string
           location?: string | null
           start_time: string
+          title?: string | null
           updated_at?: string
           user_id: string
+          valid_from?: string | null
+          valid_until?: string | null
           weekday: number
         }
         Update: {
-          course_id?: string
+          attend?: boolean
+          course_id?: string | null
           created_at?: string
           end_time?: string
           id?: string
           is_lab?: boolean
+          kind?: string
           location?: string | null
           start_time?: string
+          title?: string | null
           updated_at?: string
           user_id?: string
+          valid_from?: string | null
+          valid_until?: string | null
           weekday?: number
         }
         Relationships: [
@@ -2558,6 +2618,94 @@ export type Database = {
           },
         ]
       }
+      google_calendar_events: {
+        Row: {
+          google_event_id: string
+          id: string
+          payload_hash: string
+          tekrar_key: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          google_event_id: string
+          id?: string
+          payload_hash: string
+          tekrar_key: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          google_event_id?: string
+          id?: string
+          payload_hash?: string
+          tekrar_key?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "google_calendar_events_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      google_calendar_links: {
+        Row: {
+          calendar_id: string | null
+          calendar_name: string
+          connected_at: string | null
+          created_at: string
+          dirty_at: string | null
+          last_error: string | null
+          last_sync_at: string | null
+          oauth_state_expires_at: string | null
+          oauth_state_hash: string | null
+          sync_schedule: boolean
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          calendar_id?: string | null
+          calendar_name?: string
+          connected_at?: string | null
+          created_at?: string
+          dirty_at?: string | null
+          last_error?: string | null
+          last_sync_at?: string | null
+          oauth_state_expires_at?: string | null
+          oauth_state_hash?: string | null
+          sync_schedule?: boolean
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          calendar_id?: string | null
+          calendar_name?: string
+          connected_at?: string | null
+          created_at?: string
+          dirty_at?: string | null
+          last_error?: string | null
+          last_sync_at?: string | null
+          oauth_state_expires_at?: string | null
+          oauth_state_hash?: string | null
+          sync_schedule?: boolean
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "google_calendar_links_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: true
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       lms_events: {
         Row: {
           applied_task_ids: string[]
@@ -3269,6 +3417,47 @@ export type Database = {
           },
           {
             foreignKeyName: "mas_tasks_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      mas_undo_batches: {
+        Row: {
+          actor: string
+          created_at: string
+          id: string
+          label: string
+          reverted_at: string | null
+          snapshot: Json
+          tool_name: string
+          user_id: string
+        }
+        Insert: {
+          actor?: string
+          created_at?: string
+          id?: string
+          label: string
+          reverted_at?: string | null
+          snapshot: Json
+          tool_name: string
+          user_id: string
+        }
+        Update: {
+          actor?: string
+          created_at?: string
+          id?: string
+          label?: string
+          reverted_at?: string | null
+          snapshot?: Json
+          tool_name?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mas_undo_batches_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -4403,12 +4592,15 @@ export type Database = {
           card_new_per_day: number
           cards_from_mistakes: boolean
           created_at: string
+          day_window_end: string
+          day_window_start: string
           display_name: string | null
           id: string
           llm_effort: string | null
           llm_key_hint: string | null
           llm_key_set_at: string | null
           llm_model: string | null
+          quiz_settings: Json
           review_push_hour: number | null
           review_push_sent_on: string | null
           timezone: string
@@ -4423,12 +4615,15 @@ export type Database = {
           card_new_per_day?: number
           cards_from_mistakes?: boolean
           created_at?: string
+          day_window_end?: string
+          day_window_start?: string
           display_name?: string | null
           id: string
           llm_effort?: string | null
           llm_key_hint?: string | null
           llm_key_set_at?: string | null
           llm_model?: string | null
+          quiz_settings?: Json
           review_push_hour?: number | null
           review_push_sent_on?: string | null
           timezone?: string
@@ -4443,12 +4638,15 @@ export type Database = {
           card_new_per_day?: number
           cards_from_mistakes?: boolean
           created_at?: string
+          day_window_end?: string
+          day_window_start?: string
           display_name?: string | null
           id?: string
           llm_effort?: string | null
           llm_key_hint?: string | null
           llm_key_set_at?: string | null
           llm_model?: string | null
+          quiz_settings?: Json
           review_push_hour?: number | null
           review_push_sent_on?: string | null
           timezone?: string
@@ -4894,6 +5092,50 @@ export type Database = {
           },
           {
             foreignKeyName: "study_attempts_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      study_session_edits: {
+        Row: {
+          actor: string
+          after_data: Json
+          before_data: Json
+          created_at: string
+          id: string
+          note: string | null
+          session_id: string
+          source: string
+          user_id: string
+        }
+        Insert: {
+          actor?: string
+          after_data: Json
+          before_data: Json
+          created_at?: string
+          id?: string
+          note?: string | null
+          session_id: string
+          source: string
+          user_id: string
+        }
+        Update: {
+          actor?: string
+          after_data?: Json
+          before_data?: Json
+          created_at?: string
+          id?: string
+          note?: string | null
+          session_id?: string
+          source?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_session_edits_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -6065,6 +6307,10 @@ export type Database = {
         }
         Returns: Json
       }
+      clear_gcal_credentials: {
+        Args: { p_user_id: string }
+        Returns: undefined
+      }
       clear_gmail_credentials: {
         Args: { p_forget_client?: boolean }
         Returns: undefined
@@ -6091,6 +6337,10 @@ export type Database = {
       complete_mixed_set: {
         Args: { p_on?: string; p_results: Json; p_task_id: string }
         Returns: Json
+      }
+      configure_calendar_sync_cron: {
+        Args: { p_function_url: string; p_service_key: string }
+        Returns: string
       }
       configure_weekly_plan_cron: {
         Args: { p_function_url: string; p_service_key: string }
@@ -6142,6 +6392,21 @@ export type Database = {
       }
       distribute_milestone_to_tasks: {
         Args: { p_milestone_id: string; p_tasks: Json }
+        Returns: Json
+      }
+      edit_study_session: {
+        Args: {
+          p_actor?: string
+          p_clear_subject?: boolean
+          p_course_id?: string
+          p_minutes?: number
+          p_note?: string
+          p_session_id: string
+          p_source: string
+          p_started_at?: string
+          p_task_id?: string
+          p_topic_id?: string
+        }
         Returns: Json
       }
       ensure_daily_note: {
@@ -6227,6 +6492,7 @@ export type Database = {
         Args: { p_next?: string; p_project_id: string; p_until?: string }
         Returns: Json
       }
+      gcal_secret_name: { Args: { p_user_id: string }; Returns: string }
       gmail_secret_name: {
         Args: { p_kind: string; p_user_id: string }
         Returns: string
@@ -6251,11 +6517,13 @@ export type Database = {
       html_escape: { Args: { p_text: string }; Returns: string }
       is_app_admin: { Args: never; Returns: boolean }
       is_valid_capacity_overrides: { Args: { p_value: Json }; Returns: boolean }
+      is_valid_quiz_settings: { Args: { p_value: Json }; Returns: boolean }
       is_valid_timezone: { Args: { p_name: string }; Returns: boolean }
       issue_agent_sync_token: { Args: { p_label?: string }; Returns: Json }
       issue_automation_worker: { Args: { p_label?: string }; Returns: Json }
       issue_focus_timer_code: { Args: never; Returns: Json }
       issue_focus_timer_link: { Args: never; Returns: Json }
+      kick_off_calendar_sync: { Args: never; Returns: number }
       kick_off_weekly_plans: { Args: never; Returns: number }
       llm_key_secret_name: { Args: { p_user_id: string }; Returns: string }
       lms_secret_name: { Args: { p_user_id: string }; Returns: string }
@@ -6272,6 +6540,10 @@ export type Database = {
       log_topic_review: {
         Args: { p_confidence: number; p_on?: string; p_topic_id: string }
         Returns: Json
+      }
+      mark_gcal_dirty_for_user: {
+        Args: { p_schedule_only?: boolean; p_user_id: string }
+        Returns: undefined
       }
       mas_checklist_valid: { Args: { p_items: Json }; Returns: boolean }
       mcp_session_lock: {
@@ -6340,6 +6612,7 @@ export type Database = {
         Returns: string
       }
       read_expo_access_token: { Args: never; Returns: string }
+      read_gcal_credentials: { Args: { p_user_id: string }; Returns: Json }
       read_gmail_credentials: { Args: { p_user_id: string }; Returns: Json }
       read_llm_api_key: { Args: { p_user_id: string }; Returns: string }
       read_lms_credentials: { Args: { p_user_id: string }; Returns: Json }
@@ -6417,6 +6690,7 @@ export type Database = {
       }
       retry_automation_job: { Args: { p_id: string }; Returns: undefined }
       revert_daily_checkin: { Args: { p_daily_log_id: string }; Returns: Json }
+      revert_mas_change_set: { Args: { p_batch_id: string }; Returns: Json }
       revert_undo_batch: { Args: { p_batch_id: string }; Returns: Json }
       revert_weekly_plan_run: { Args: { p_run_id: string }; Returns: Json }
       revoke_agent_sync_token: { Args: { p_id: string }; Returns: undefined }
@@ -6467,6 +6741,15 @@ export type Database = {
       set_exam_topics: {
         Args: { p_exam_id: string; p_topic_ids: string[] }
         Returns: number
+      }
+      set_gcal_credentials: {
+        Args: {
+          p_calendar_id?: string
+          p_calendar_name?: string
+          p_refresh_token: string
+          p_user_id: string
+        }
+        Returns: undefined
       }
       set_gmail_client: {
         Args: { p_client_id: string; p_client_secret: string }

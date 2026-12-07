@@ -5,13 +5,24 @@ import type { IsoDate, StudyStep } from '../_shared/contracts/enums.contract.ts'
 import type { Json } from '../_shared/database.types.ts';
 import {
   academicBudget,
+  type CapacitySource,
   DEFAULT_DAILY_CAPACITY,
   localDateIn,
   LOOKBACK_WEEKS,
   parseCapacityOverrides,
+  planningBudget,
   resolveCapacity,
   sideWorkReservations,
 } from '../_shared/domain/capacity.ts';
+import {
+  isScheduleBlockInRange,
+  isTeachingSession,
+  parseScheduleKind,
+  type ScheduleBlock,
+  scheduleBusyMinutesOnDate,
+  type ScheduleException,
+  shortTime,
+} from '../_shared/domain/schedule.ts';
 import { readSideLoad, type SideTask } from '../_shared/mas-load.ts';
 import { addDays, isoWeekday } from '../_shared/domain/dates.ts';
 import { CRAM_WINDOW_DAYS } from '../_shared/domain/cram-plan.ts';
@@ -163,10 +174,11 @@ export interface ApplyResult {
 /** What the student's week can actually hold, and which days it cannot. */
 export interface CapacityContext {
   capacityByWeekday: Record<number, number>;
+  capacitySources?: Record<number, CapacitySource>;
   blockedWeekdays: number[];
   /** Days an earlier report let go over capacity ("kapasiteyi aşabilirsin"), still standing. */
   uncappedDates: IsoDate[];
-  /** MAS deep work on the coming days (read-only): it comes off each day's study budget. */
+  /** MAS deep work and timed routines on the coming days (read-only): deducted from study budget. */
   sideReservedByDate: Record<IsoDate, number>;
   /** Standing plan directive: warn when placing a new topic on the eve of its course's exam (2.8). */
   noNewTopicBeforeExam?: boolean;
@@ -532,6 +544,7 @@ export class CheckinRepository {
     // A closed day is worth nothing, whatever the history says about it.
     return {
       capacityByWeekday: { ...capacity.minutesByWeekday },
+      capacitySources: Object.fromEntries(capacity.days.map((day) => [day.weekday, day.source])),
       blockedWeekdays,
       uncappedDates: [...uncappedDates].sort(),
       sideReservedByDate: sideWorkReservations(side.tasks, logDate, sideWindowEnd),
@@ -550,20 +563,28 @@ export class CheckinRepository {
     topics: readonly CandidateTopic[],
     examIds: readonly string[],
   ): Promise<CommandState> {
-    const [tasks, coursesResult, sessionsResult, capacity, examTopics] = await Promise.all([
+    const lastDay = addDays(logDate, COMMAND_DAYS - 1);
+    const [tasks, coursesResult, sessionsResult, exceptionsResult, capacity, examTopics] = await Promise.all([
       this.loadLoopTasks(),
       this.user.from('courses').select('id, term_start_date').is('archived_at', null),
-      this.user.from('class_sessions').select('course_id, weekday, is_lab'),
+      this.user
+        .from('class_sessions')
+        .select('id, course_id, title, kind, weekday, start_time, end_time, location, is_lab, attend, valid_from, valid_until'),
+      this.user
+        .from('class_session_exceptions')
+        .select('session_id, exception_date, cancelled')
+        .gte('exception_date', logDate)
+        .lte('exception_date', lastDay),
       this.loadCapacity(logDate),
       this.loadExamTopics(examIds),
     ]);
     if (coursesResult.error) throw dbError('load term starts', coursesResult.error);
     if (sessionsResult.error) throw dbError('load class sessions', sessionsResult.error);
+    if (exceptionsResult.error) throw dbError('load class session exceptions', exceptionsResult.error);
 
     const done = new Map<string, Set<StudyStep>>();
     const open = new Map<string, TopicLoopState['open'][number][]>();
     const containers = new Set(tasks.flatMap((task) => (task.parent_task_id === null ? [] : [task.parent_task_id])));
-    const lastDay = addDays(logDate, COMMAND_DAYS - 1);
     const planned = new Map<IsoDate, number>();
     for (const task of tasks) {
       if (task.status === 'completed') {
@@ -604,22 +625,50 @@ export class CheckinRepository {
       };
     }
 
+    const activeCourseIds = new Set(coursesResult.data.map((course) => course.id));
+    const scheduleBlocks: ScheduleBlock[] = sessionsResult.data
+      .filter((s) => s.course_id === null || activeCourseIds.has(s.course_id))
+      .map((s) => ({
+        id: s.id,
+        courseId: s.course_id,
+        title: s.title,
+        kind: parseScheduleKind(s.kind, s.is_lab),
+        weekday: s.weekday,
+        startTime: shortTime(s.start_time),
+        endTime: shortTime(s.end_time),
+        location: s.location,
+        isLab: s.is_lab,
+        attend: s.attend,
+        validFrom: s.valid_from,
+        validUntil: s.valid_until,
+      }));
+    const scheduleExceptions: ScheduleException[] = exceptionsResult.data.map((ex) => ({
+      sessionId: ex.session_id,
+      exceptionDate: ex.exception_date,
+      cancelled: ex.cancelled,
+    }));
+
     const teaching = new Map<string, Set<number>>();
-    for (const session of sessionsResult.data) {
-      if (session.is_lab) continue;
-      teaching.set(session.course_id, (teaching.get(session.course_id) ?? new Set<number>()).add(session.weekday));
+    for (const session of scheduleBlocks) {
+      if (!isTeachingSession(session) || session.courseId === null) continue;
+      if (!isScheduleBlockInRange(session, logDate, lastDay)) continue;
+      teaching.set(session.courseId, (teaching.get(session.courseId) ?? new Set<number>()).add(session.weekday));
     }
 
     const closed = new Set(capacity.blockedWeekdays);
     const days: CommandDay[] = Array.from({ length: COMMAND_DAYS }, (_, i) => {
       const date = addDays(logDate, i);
       const weekday = isoWeekday(date);
+      const rawMinutes = capacity.capacityByWeekday[weekday] ?? DEFAULT_DAILY_CAPACITY;
+      const source = capacity.capacitySources?.[weekday] ?? (closed.has(weekday) ? 'blocked' : 'default');
+      const busySchedule = scheduleBusyMinutesOnDate(scheduleBlocks, scheduleExceptions, date);
+      const afterSchedule = planningBudget({ minutes: rawMinutes, source }, busySchedule);
       return {
         date,
-        // What the day's study budget leaves once MAS deep work is taken off.
+        // What the day's study budget leaves once attending schedule blocks and MAS deep work/timed routines are taken off.
         budgetMinutes: closed.has(weekday)
           ? 0
-          : academicBudget(capacity.capacityByWeekday[weekday] ?? DEFAULT_DAILY_CAPACITY, capacity.sideReservedByDate[date] ?? 0),
+          : academicBudget(afterSchedule, capacity.sideReservedByDate[date] ?? 0),
         plannedMinutes: planned.get(date) ?? 0,
         uncapped: capacity.uncappedDates.includes(date),
       };

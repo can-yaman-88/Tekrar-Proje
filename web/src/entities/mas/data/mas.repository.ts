@@ -1204,6 +1204,15 @@ export class MasRepository extends BaseRepository {
   assist(text: string, today: IsoDate): Promise<MasAssistResponse> {
     return invokeEdgeFunction('mas-manage', { action: 'assist', text, today }, MasAssistResponseSchema);
   }
+
+  // --- 7.2 MAS undo batches ------------------------------------------------
+
+  async revertChangeSet(batchId: string): Promise<void> {
+    const { error } = await this.db.rpc('revert_mas_change_set', { p_batch_id: batchId });
+    if (error?.code === '22023') throw new AppError('conflict', 'Bu MAS değişikliği zaten geri alınmış.');
+    if (error?.code === 'P0002') throw new AppError('not_found', 'Geri alınacak MAS kaydı bulunamadı.');
+    this.guard(error, 'mas.revertChangeSet');
+  }
 }
 
 export const masRepository = new MasRepository();

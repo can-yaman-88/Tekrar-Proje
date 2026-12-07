@@ -14,6 +14,7 @@ import {
   type QuizArtifact,
   QuizDraftSchema,
   type QuizQuestion,
+  type QuizSettings,
   STUDY_MATERIAL_LABELS,
   STUDY_MATERIAL_LABELS_EN,
   type StructuredQuestion,
@@ -28,7 +29,7 @@ import { renderQuestionsMarkdown } from '../outside/pdf.ts';
 import { resultBlock } from '../prompt.ts';
 import { describeFailure, type ToolContext } from './context.ts';
 import { topicDossier } from './dossier.ts';
-import { languageLine, materialLanguage } from './language.ts';
+import { languageLine, resolveMaterialLanguage } from './language.ts';
 import { OutOfTimeError, reserveAfter, write } from './writer.ts';
 
 const DEFAULT_QUESTIONS = 10;
@@ -326,6 +327,27 @@ export function findRelevantExamForTopics(
   return upcoming.find((exam) => courseIds.has(exam.courseId)) ?? null;
 }
 
+/** Formats saved student quiz/material preferences (`profiles.quiz_settings`, 7.4) into a brief line. */
+export function formatQuizSettingsBrief(settings?: QuizSettings | null): string | null {
+  if (!settings) return null;
+  const parts: string[] = [];
+  if (settings.noSubParts === true) {
+    parts.push('alt şık yok (a/b/c alt parçalarına bölme; her soruyu tek bütün hâlinde yaz)');
+  } else if (settings.noSubParts === false) {
+    parts.push('alt şık (a/b/c) kullanılabilir');
+  }
+  if (settings.defaultQuestionCount !== undefined) {
+    parts.push(`varsayılan soru sayısı: ${settings.defaultQuestionCount}`);
+  }
+  if (settings.maxMinutes !== undefined) {
+    parts.push(`azami süre: ${settings.maxMinutes} dk`);
+  }
+  if (settings.language !== undefined) {
+    parts.push(`tercih edilen dil: ${settings.language === 'tr' ? 'Türkçe (tr)' : 'İngilizce (en)'}`);
+  }
+  return parts.length > 0 ? parts.join(' · ') : null;
+}
+
 /** What the student sees when a document needs a topic and none was named. */
 export const NO_TOPIC_HINT =
   'Hangi konu için olduğu belli değil. Mesajda @ ile konuyu etiketle (Sınav analizinden geliyorsan sorulara konu ata) ve tekrar iste.';
@@ -364,14 +386,16 @@ export async function runMaterials(ctx: ToolContext, requests: AssistantStep['ma
     kind = 'quiz';
     lines.push('Karışık set için en az iki konu gerekir; tek konulu bir mini sınav yazıldı.');
   }
-  const count = questionCount(kind, request.questionCount);
+  const quizPrefs = ctx.snapshot.quizSettings;
+  const count = questionCount(kind, request.questionCount ?? quizPrefs?.defaultQuestionCount ?? null);
   const taskId = ctx.handles.idOf(request.taskId, 'T');
   const task = taskId === null ? null : (ctx.snapshot.context.tasks.find((row) => row.id === taskId) ?? null);
   const label = STUDY_MATERIAL_LABELS[kind];
   const refs = topicIds.map((id) => ctx.handles.of('K', id));
-  // English unless the student asked for Turkish — in the question, or as the step's brief passed it on.
-  const language: MaterialLanguage = materialLanguage(ctx.question, request.brief);
+  // Saved quiz_settings.language is the default when set; explicit instructions in question/brief still win.
+  const language: MaterialLanguage = resolveMaterialLanguage(quizPrefs?.language, ctx.question, request.brief);
   const ownLabel = language === 'en' ? STUDY_MATERIAL_LABELS_EN[kind] : label;
+  const quizPrefsLine = formatQuizSettingsBrief(quizPrefs);
 
   try {
     return await ctx.answer.run('generate_material', `📄 ${label} yazılıyor`, refs, async () => {
@@ -386,6 +410,9 @@ export async function runMaterials(ctx: ToolContext, requests: AssistantStep['ma
         'STUDENT (topics, place in the syllabus, mistake-book entries, how they learn):',
         ...dossier.lines,
         '',
+        ...(quizPrefsLine
+          ? [`STUDENT QUIZ PREFERENCES (follow strictly): ${sanitiseForPrompt(quizPrefsLine, 400)}`, '']
+          : []),
         ...(examFormatLine
           ? [`EXAM FORMAT (match the student's real exam rules, duration and point distribution): ${sanitiseForPrompt(examFormatLine, 600)}`, '']
           : []),

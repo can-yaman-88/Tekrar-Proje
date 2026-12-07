@@ -20,10 +20,29 @@ const ASKS_TURKISH = new RegExp(
   'u',
 );
 const IN_TURKISH = /(?<!\p{L})(?:in|into)\s+turkish(?!\p{L})/u;
+const ASKS_ENGLISH = new RegExp(
+  `(?<!\\p{L})ingilizce(?:\\s+[^\\s.!?]+){0,3}?\\s+${VERB}`,
+  'u',
+);
+const IN_ENGLISH = /(?<!\p{L})(?:in|into)\s+english(?!\p{L})/u;
 
 export function materialLanguage(...texts: readonly (string | null | undefined)[]): MaterialLanguage {
   const text = texts.filter(Boolean).join('\n').toLocaleLowerCase('tr');
   return ASKS_TURKISH.test(text) || IN_TURKISH.test(text) ? 'tr' : 'en';
+}
+
+/**
+ * Resolves document language with an optional profile default (`quiz_settings.language`, 7.4).
+ * Explicit Turkish or English instructions in the request/brief override the saved default.
+ */
+export function resolveMaterialLanguage(
+  defaultLanguage: MaterialLanguage | undefined,
+  ...texts: readonly (string | null | undefined)[]
+): MaterialLanguage {
+  const text = texts.filter(Boolean).join('\n').toLocaleLowerCase('tr');
+  if (ASKS_TURKISH.test(text) || IN_TURKISH.test(text)) return 'tr';
+  if (ASKS_ENGLISH.test(text) || IN_ENGLISH.test(text)) return 'en';
+  return defaultLanguage ?? 'en';
 }
 
 /** The line every writer gets, so the student's Turkish data does not pull the document into Turkish. */

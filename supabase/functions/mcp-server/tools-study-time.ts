@@ -1,8 +1,12 @@
 // Study time for an outside AI: read stretches from both clocks (task_sessions
-// and focus_sessions) and log finished stretches via public.log_study_time.
+// and focus_sessions), log finished stretches via public.log_study_time, and
+// edit whitelisted fields via the audited SECURITY DEFINER RPC
+// public.edit_study_session (7.1, KARARLAR #2).
 //
-// There is deliberately no delete or edit tool here: an outside AI may read
-// everything and enter time the student reports, never alter or remove history.
+// There is deliberately no delete tool here and no direct UPDATE/DELETE on
+// focus_sessions or task_sessions: table-level RLS stays locked against outside
+// AI tokens, while edit_study_session records every before/after diff in
+// public.study_session_edits.
 import { z } from 'zod';
 import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
 import { addDays } from '../_shared/domain/dates.ts';
@@ -10,8 +14,10 @@ import { HttpError } from '../_shared/errors.ts';
 import { sanitiseForPrompt } from '../_shared/llm/guards.ts';
 import { minutesLabel } from '../assistant-chat/tools/context.ts';
 import { forgetStudyRecord } from '../assistant-chat/tools/telemetry.ts';
+import { resolveDayParam } from './dates.ts';
+import { McpToolError } from './errors.ts';
 import type { CallScope } from './run.ts';
-import { basePlan, handle, tool, type ToolDef } from './tool-def.ts';
+import { basePlan, dayField, handle, requestIdField, tool, type ToolDef } from './tool-def.ts';
 
 const PAGE_SIZE = 1000;
 const MAX_PAGES = 10;
@@ -168,7 +174,28 @@ export function formatSessionSubject(subject: SubjectParts): string {
   return parts.length > 0 ? parts.join(' › ') : 'Konu dışı';
 }
 
+export function sessionCodeOf(source: SessionSource, id: string): string {
+  return `${source === 'stopwatch' ? 'ts' : 'fs'}:${id.slice(0, 8).toLowerCase()}`;
+}
+
+export interface ParsedSessionRef {
+  source: 'focus_sessions' | 'task_sessions';
+  prefixOrUuid: string;
+  isFullUuid: boolean;
+}
+
+/** Parses a study session code (`fs:<8hex|uuid>` or `ts:<8hex|uuid>`). */
+export function parseSessionRef(raw: string): ParsedSessionRef | null {
+  const cleaned = raw.trim().replace(/^\[|\]$/g, '');
+  const match = /^(fs|ts):([0-9a-f]{8}|[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.exec(cleaned);
+  if (!match) return null;
+  const source = match[1]!.toLowerCase() === 'fs' ? 'focus_sessions' : 'task_sessions';
+  const value = match[2]!.toLowerCase();
+  return { source, prefixOrUuid: value, isFullUuid: value.length === 36 };
+}
+
 export function formatSessionLine(input: {
+  sessionCode?: string;
   startedAt: string;
   endedAt: string | null;
   minutes: number;
@@ -179,7 +206,8 @@ export function formatSessionLine(input: {
   const start = localPartsIn(input.startedAt, input.timeZone);
   const endSource = input.endedAt ?? new Date(Date.parse(input.startedAt) + input.minutes * 60_000);
   const end = localPartsIn(endSource, input.timeZone);
-  return `${start.date} ${start.time}–${end.time} | ${input.minutes} dk | ${SOURCE_LABEL[input.source]} | ${formatSessionSubject(input.subject)}`;
+  const codePrefix = input.sessionCode ? `[${input.sessionCode}] ` : '';
+  return `${codePrefix}${start.date} ${start.time}–${end.time} | ${input.minutes} dk | ${SOURCE_LABEL[input.source]} | ${formatSessionSubject(input.subject)}`;
 }
 
 export function formatLogResult(input: {
@@ -218,6 +246,38 @@ export function mapLogStudyTimeError(error: { code?: string | null; message?: st
     if (msg.includes('task is not in that')) return 'Seçilen görev bu konu ya da derse ait değil.';
     if (msg.includes('topic is not in that')) return 'Seçilen konu bu derse ait değil.';
     return 'Geçersiz çalışma kaydı bilgisi.';
+  }
+  return null;
+}
+
+/** Maps known `public.edit_study_session` SQLSTATE errors to short Turkish messages; null for unexpected errors. */
+export function mapEditStudySessionError(error: { code?: string | null; message?: string | null }): string | null {
+  const code = error.code ?? '';
+  const msg = (error.message ?? '').toLowerCase();
+  if (code === '42501') return 'Oturum açık değil.';
+  if (code === 'P0002') {
+    if (msg.includes('study session')) return 'Bu çalışma kaydı bulunamadı.';
+    if (msg.includes('task')) return 'Bu görev bulunamadı.';
+    if (msg.includes('topic')) return 'Bu konu bulunamadı.';
+    if (msg.includes('course')) return 'Bu ders bulunamadı.';
+    return 'İlgili kayıt bulunamadı.';
+  }
+  if (code === '22023') {
+    if (msg.includes('at least one editable field')) return 'En az bir değiştirilecek alan verilmelidir (minutes, course, topic, task, day veya start).';
+    if (msg.includes('cannot clear subject')) return 'Konuyu temizlerken (course:"none") aynı anda ders/konu/görev verilemez.';
+    if (msg.includes('running stopwatch')) return 'Çalışmakta olan kronometre oturumu düzenlenemez; önce kronometreyi durdur.';
+    if (msg.includes('must stay linked to a task')) return 'Kronometre kaydı bir göreve bağlı kalmalıdır; konusu tamamen silinemez.';
+    if (msg.includes('provide a task to relink')) return 'Kronometre kaydının dersini/konusunu değiştirmek için yeni görev (task T…) vermelisin.';
+    if (msg.includes('minutes')) return 'Süre 1 ile 720 dakika arasında olmalı.';
+    if (msg.includes('400 days') || msg.includes('ended by now')) {
+      return 'Çalışma şu ana kadar bitmiş ve son 400 gün içinde başlamış olmalı (geleceğe alınamaz).';
+    }
+    if (msg.includes('group task')) {
+      return 'Grup görevinin kendi süresi olmaz; süreyi adımlarından birine bağla.';
+    }
+    if (msg.includes('task is not in that')) return 'Seçilen görev bu konu ya da derse ait değil.';
+    if (msg.includes('topic is not in that')) return 'Seçilen konu bu derse ait değil.';
+    return 'Geçersiz çalışma kaydı güncellemesi.';
   }
   return null;
 }
@@ -461,11 +521,13 @@ const listStudySessions = tool({
     const lines: string[] = [
       `Son ${args.days} gün (${fromDay} – ${scope.today}): ${totalCount} oturum, toplam ${minutesLabel(totalMinutes)} (${totalMinutes} dk).`,
     ];
+    const structuredSessions: Record<string, unknown>[] = [];
 
     if (page.length === 0) {
       lines.push(`offset=${args.offset} aralığın dışında (toplam ${totalCount} oturum var).`);
     } else {
       for (const item of page) {
+        const sessionCode = sessionCodeOf(item.source, item.id);
         const subject: SubjectParts = {
           courseHandle: item.courseId ? known.of('D', item.courseId) : null,
           courseLabel: item.courseId ? (courseById.get(item.courseId) ?? '?') : null,
@@ -476,6 +538,7 @@ const listStudySessions = tool({
         };
         lines.push(
           formatSessionLine({
+            sessionCode,
             startedAt: item.startedAt,
             endedAt: item.endedAt,
             minutes: item.minutes,
@@ -484,6 +547,17 @@ const listStudySessions = tool({
             subject,
           }),
         );
+        structuredSessions.push({
+          session: sessionCode,
+          id: item.id,
+          source: item.source,
+          minutes: item.minutes,
+          startedAt: item.startedAt,
+          endedAt: item.endedAt,
+          course: subject.courseHandle,
+          topic: subject.topicHandle,
+          task: subject.taskHandle,
+        });
       }
       const nextOffset = args.offset + page.length;
       if (nextOffset < totalCount) {
@@ -494,6 +568,13 @@ const listStudySessions = tool({
     return {
       text: lines.join('\n'),
       label: `Çalışma kayıtları listelendi (${totalCount} oturum)`,
+      structured: {
+        totalCount,
+        totalMinutes,
+        fromDay,
+        toDay: scope.today,
+        sessions: structuredSessions,
+      },
     };
   },
 });
@@ -620,8 +701,241 @@ const logStudyTime = tool({
       timeZone,
       subject,
     });
-    return { text, summary: text };
+    const sessionCode = `fs:${row.id.slice(0, 8).toLowerCase()}`;
+    return {
+      text,
+      summary: text,
+      structured: {
+        session: sessionCode,
+        id: row.id,
+        duplicate: row.duplicate,
+        minutes: row.minutes,
+        startedAt: row.started_at,
+        course: subject.courseHandle,
+        topic: subject.topicHandle,
+        task: subject.taskHandle,
+      },
+    };
   },
 });
 
-export const STUDY_TIME_TOOLS: readonly ToolDef[] = [listStudySessions, logStudyTime] as ToolDef[];
+const EditStudySessionResultSchema = z.object({
+  edit_id: z.string(),
+  source: z.enum(['focus_sessions', 'task_sessions']),
+  id: z.string(),
+  course_id: z.string().nullable(),
+  topic_id: z.string().nullable(),
+  task_id: z.string().nullable(),
+  minutes: z.number(),
+  started_at: z.string(),
+  ended_at: z.string(),
+});
+
+const editStudySession = tool({
+  name: 'edit_study_session',
+  description:
+    'Edit an existing finished study stretch (`fs:<8hex>` from focus_sessions or `ts:<8hex>` from task_sessions, listed by ' +
+    'list_study_sessions) through an audited SECURITY DEFINER RPC (public.edit_study_session): change minutes (1–720), ' +
+    'start time/day, or course/topic/task (pass course:"none" to mark a focus session "Konu dışı"). Every edit is recorded ' +
+    'with before/after values in study_session_edits; sessions can never be deleted.',
+  input: z.object({
+    session: z
+      .string()
+      .trim()
+      .min(10)
+      .max(50)
+      .describe('Session code from list_study_sessions: "fs:<8hex>" (Focus Timer / manual) or "ts:<8hex>" (Tekrar stopwatch).'),
+    minutes: z.number().int().min(1).max(720).optional().describe('Corrected duration in minutes (1–720).'),
+    day: dayField('Corrected local calendar date YYYY-MM-DD or day offset (0 = today, -1 = yesterday, down to -400).').optional(),
+    start: z
+      .string()
+      .regex(/^([01]?\d|2[0-3]):[0-5]\d$/, 'Saat 24 saatlik "HH:MM" biçiminde olmalı.')
+      .optional()
+      .describe('Corrected local start time "HH:MM" (24h).'),
+    course: z
+      .string()
+      .trim()
+      .min(2)
+      .max(20)
+      .optional()
+      .describe('Course handle (D…), or "none" to clear subject ("Konu dışı", focus sessions only).'),
+    topic: handle('Topic handle (K…).').optional(),
+    task: handle('Task handle (T…). Cannot be a group container.').optional(),
+    note: z.string().trim().max(400).optional().describe('Short reason saved in the edit audit log (study_session_edits).'),
+    requestId: requestIdField(),
+  }),
+  annotations: { title: 'Çalışma kaydını düzelt', readOnlyHint: false, destructiveHint: false, idempotentHint: false, openWorldHint: false },
+  writes: true,
+  plan: (args) => ({
+    ...basePlan(`⏱️ Çalışma kaydı düzeltme: ${args.session}`, `Çalışma kaydı düzeltildi (${args.session})`),
+    requestId: args.requestId,
+  }),
+  async run(scope, args) {
+    const { user, userId, handles: known } = scope.ctx;
+    const parsedRef = parseSessionRef(args.session);
+    if (!parsedRef) {
+      throw new McpToolError(
+        'INVALID_PARAMS',
+        `"${args.session}" geçerli bir çalışma kaydı kodu değil: list_study_sessions çıktısındaki fs:<8hex> veya ts:<8hex> kodunu kullan.`,
+      );
+    }
+
+    const hasChange =
+      args.minutes !== undefined ||
+      args.day !== undefined ||
+      args.start !== undefined ||
+      args.course !== undefined ||
+      args.topic !== undefined ||
+      args.task !== undefined;
+    if (!hasChange) {
+      throw new McpToolError(
+        'INVALID_PARAMS',
+        'En az bir değiştirilecek alan verilmelidir (minutes, day, start, course, topic veya task).',
+      );
+    }
+
+    const clearSubject = args.course?.toLowerCase() === 'none';
+    if (clearSubject && (args.topic !== undefined || args.task !== undefined)) {
+      throw new McpToolError(
+        'INVALID_PARAMS',
+        'course:"none" ile birlikte topic veya task verilemez.',
+      );
+    }
+
+    const courseId = !clearSubject && args.course ? known.idOf(args.course, 'D') : null;
+    if (!clearSubject && args.course && !courseId) {
+      throw new McpToolError('NOT_FOUND', `${args.course} bilinmiyor: get_state ya da search ile dersin tutamacını al.`);
+    }
+    const topicId = args.topic ? known.idOf(args.topic, 'K') : null;
+    if (args.topic && !topicId) {
+      throw new McpToolError('NOT_FOUND', `${args.topic} bilinmiyor: get_state ya da search ile konunun tutamacını al.`);
+    }
+    const taskId = args.task ? known.idOf(args.task, 'T') : null;
+    if (args.task && !taskId) {
+      throw new McpToolError('NOT_FOUND', `${args.task} bilinmiyor: get_state ya da search ile görevin tutamacını al.`);
+    }
+
+    // Read-only lookup (direct UPDATE/DELETE on study session tables is never performed).
+    let matched: { id: string; started_at: string; minutes: number | null } | null = null;
+    if (parsedRef.isFullUuid) {
+      const { data, error } = await user
+        .from(parsedRef.source)
+        .select('id, started_at, minutes')
+        .eq('user_id', userId)
+        .eq('id', parsedRef.prefixOrUuid)
+        .maybeSingle();
+      if (error) throw dbError('lookup study session', error);
+      matched = data;
+    } else {
+      const low = `${parsedRef.prefixOrUuid}-0000-0000-0000-000000000000`;
+      const high = `${parsedRef.prefixOrUuid}-ffff-ffff-ffff-ffffffffffff`;
+      const { data, error } = await user
+        .from(parsedRef.source)
+        .select('id, started_at, minutes')
+        .eq('user_id', userId)
+        .gte('id', low)
+        .lte('id', high)
+        .limit(2);
+      if (error) throw dbError('lookup study session by prefix', error);
+      if ((data ?? []).length > 1) {
+        throw new McpToolError(
+          'AMBIGUOUS_CODE',
+          `${args.session} birden fazla kayda uyuyor; list_study_sessions çıktısındaki tam UUID ile çağır.`,
+        );
+      }
+      matched = data?.[0] ?? null;
+    }
+    if (!matched) {
+      throw new McpToolError('NOT_FOUND', `${args.session} çalışma kaydı bulunamadı.`);
+    }
+
+    const timeZone = await loadTimeZone(scope);
+    let startedAtIso: string | undefined;
+    if (args.day !== undefined || args.start !== undefined) {
+      const prev = localPartsIn(matched.started_at, timeZone);
+      const nextDay =
+        args.day !== undefined
+          ? resolveDayParam(args.day, scope.today, { minDays: -400, maxDays: 0, field: 'day' })
+          : prev.date;
+      const nextTime = args.start ?? prev.time;
+      const utc = localDateTimeToUtc(nextDay, nextTime, timeZone);
+      if (Number.isNaN(utc.getTime())) {
+        throw new McpToolError('INVALID_PARAMS', 'Başlangıç tarihi/saati okunamadı.');
+      }
+      startedAtIso = utc.toISOString();
+    }
+
+    const { data, error } = await user.rpc('edit_study_session', {
+      p_source: parsedRef.source,
+      p_session_id: matched.id,
+      ...(courseId ? { p_course_id: courseId } : {}),
+      ...(topicId ? { p_topic_id: topicId } : {}),
+      ...(taskId ? { p_task_id: taskId } : {}),
+      ...(clearSubject ? { p_clear_subject: true } : {}),
+      ...(args.minutes !== undefined ? { p_minutes: args.minutes } : {}),
+      ...(startedAtIso ? { p_started_at: startedAtIso } : {}),
+      p_actor: scope.deps.session.actorKind,
+      ...(args.note ? { p_note: args.note } : {}),
+    });
+    if (error) {
+      const mapped = mapEditStudySessionError(error);
+      if (mapped) {
+        const code = error.code === 'P0002' ? 'NOT_FOUND' : 'INVALID_PARAMS';
+        throw new McpToolError(code, mapped);
+      }
+      throw dbError('edit study session', error);
+    }
+
+    const parsed = EditStudySessionResultSchema.safeParse(data);
+    if (!parsed.success) throw dbError('parse edit_study_session result', parsed.error);
+    const row = parsed.data;
+
+    const [courseRes, topicRes, taskRes] = await Promise.all([
+      row.course_id
+        ? user.from('courses').select('name, code').eq('user_id', userId).eq('id', row.course_id).maybeSingle()
+        : Promise.resolve({ data: null }),
+      row.topic_id
+        ? user.from('topics').select('title').eq('user_id', userId).eq('id', row.topic_id).maybeSingle()
+        : Promise.resolve({ data: null }),
+      row.task_id
+        ? user.from('tasks').select('title').eq('user_id', userId).eq('id', row.task_id).maybeSingle()
+        : Promise.resolve({ data: null }),
+    ]);
+
+    const subject: SubjectParts = {
+      courseHandle: row.course_id ? known.of('D', row.course_id) : null,
+      courseLabel: courseRes.data ? (courseRes.data.code ?? courseRes.data.name) : null,
+      topicHandle: row.topic_id ? known.of('K', row.topic_id) : null,
+      topicTitle: topicRes.data?.title ?? null,
+      taskHandle: row.task_id ? known.of('T', row.task_id) : null,
+      taskTitle: taskRes.data?.title ?? null,
+    };
+
+    forgetStudyRecord(scope.ctx);
+    scope.ctx.invalidate.add('capacity');
+    if (row.task_id) scope.ctx.invalidate.add('tasks');
+
+    const start = localPartsIn(row.started_at, timeZone);
+    const end = localPartsIn(row.ended_at, timeZone);
+    const sessionCode = `${row.source === 'task_sessions' ? 'ts' : 'fs'}:${row.id.slice(0, 8).toLowerCase()}`;
+    const text = `Düzeltildi [${sessionCode}]: ${start.date} ${start.time}–${end.time} · ${row.minutes} dk · ${formatSessionSubject(subject)} (düzeltme kaydı tutuldu).`;
+    return {
+      text,
+      summary: text,
+      structured: {
+        editId: row.edit_id,
+        session: sessionCode,
+        source: row.source,
+        id: row.id,
+        minutes: row.minutes,
+        startedAt: row.started_at,
+        endedAt: row.ended_at,
+        course: subject.courseHandle,
+        topic: subject.topicHandle,
+        task: subject.taskHandle,
+      },
+    };
+  },
+});
+
+export const STUDY_TIME_TOOLS: readonly ToolDef[] = [listStudySessions, logStudyTime, editStudySession] as ToolDef[];

@@ -591,6 +591,8 @@ function cardTitleForLog(card: AssistantCard): string {
       return card.title;
     case 'mistake_proposals':
       return card.title;
+    case 'mas_change_set':
+      return card.label;
     default:
       return card.type;
   }
@@ -633,6 +635,8 @@ export async function cardAction(
       case 'mistake_proposals':
         outcome = await onMistakeProposals(deps, card, request.op, request.today, request.selectedIds);
         break;
+      case 'mas_change_set':
+        return refuse('MAS geri alma kartları MAS geri alma yoluyla işlenir.');
       default:
         return refuse('Bu kartta düğme yok.');
     }

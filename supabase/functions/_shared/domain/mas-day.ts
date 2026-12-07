@@ -215,25 +215,75 @@ export function nextFreeStart(
   return at + minutes <= Math.max(last, at) && at < last ? clockOf(at) : null;
 }
 
-/** The free stretches of a day between its timed tasks, from `from` to `until`, at least `minimum` minutes each. */
+export interface BusySpan {
+  startTime: string;
+  endTime?: string | null;
+  minutes?: number | null;
+}
+
+/**
+ * The free stretches of a day between its timed tasks (and any extra busy
+ * blocks such as attending class schedule blocks or unwritten timed routines),
+ * from `from` to `until`, at least `minimum` minutes each.
+ *
+ * Supports overnight windows when `until <= from` (e.g. `08:00`–`02:30`): the
+ * window wraps past midnight and post-midnight busy spans inside `[00:00, until)`
+ * are mapped onto the overnight tail.
+ */
 export function freeWindows(
   tasks: readonly { startTime: string | null; estimatedMinutes: number; status: string }[],
   from = '08:00',
   until = '22:00',
   minimum = 15,
+  extraBusy: readonly BusySpan[] = [],
 ): { start: string; end: string; minutes: number }[] {
-  const busy = tasks
-    .filter((task) => task.startTime !== null && task.status !== 'skipped')
-    .map((task) => ({ start: minutesOfDay(task.startTime!), end: minutesOfDay(task.startTime!) + task.estimatedMinutes }))
-    .sort((a, b) => a.start - b.start);
+  const windowStart = minutesOfDay(from);
+  const rawEnd = minutesOfDay(until);
+  const last = rawEnd <= windowStart ? rawEnd + 1440 : rawEnd;
+  const overnight = last > 1440;
+
+  const toSlot = (startStr: string, endStr?: string | null, durationMinutes?: number | null): { start: number; end: number } | null => {
+    const cleanStart = timeOfDay(startStr);
+    if (!cleanStart) return null;
+    let start = minutesOfDay(cleanStart);
+    let end: number;
+    if (endStr) {
+      const cleanEnd = timeOfDay(endStr);
+      if (!cleanEnd) return null;
+      end = minutesOfDay(cleanEnd);
+      if (end <= start) end += 1440;
+    } else {
+      const mins = Math.max(0, Math.round(durationMinutes ?? 0));
+      if (mins <= 0) return null;
+      end = start + mins;
+    }
+    if (overnight && start < windowStart && start < last - 1440) {
+      start += 1440;
+      end += 1440;
+    }
+    return end > start ? { start, end } : null;
+  };
+
+  const busy: { start: number; end: number }[] = [];
+  for (const task of tasks) {
+    if (task.startTime === null || task.status === 'skipped') continue;
+    const slot = toSlot(task.startTime, null, task.estimatedMinutes);
+    if (slot) busy.push(slot);
+  }
+  for (const span of extraBusy) {
+    const slot = toSlot(span.startTime, span.endTime, span.minutes);
+    if (slot) busy.push(slot);
+  }
+  busy.sort((a, b) => a.start - b.start || a.end - b.end);
+
   const out: { start: string; end: string; minutes: number }[] = [];
-  let at = minutesOfDay(from);
-  const last = minutesOfDay(until);
+  let at = windowStart;
   const push = (end: number) => {
     const stop = Math.min(end, last);
     if (stop - at >= minimum) out.push({ start: clockOf(at), end: clockOf(stop), minutes: stop - at });
   };
   for (const slot of busy) {
+    if (slot.end <= at) continue;
     if (slot.start > at) push(slot.start);
     at = Math.max(at, slot.end);
     if (at >= last) break;

@@ -21,7 +21,7 @@
 import { assertEquals } from 'jsr:@std/assert@1';
 
 const FUNCTIONS = new URL('../', import.meta.url);
-const STUDY_FUNCTIONS = ['daily-checkin', 'generate-weekly-plan', 'assistant-chat', 'lms-sync', 'note-coach', 'mcp-server', 'agent-sync'];
+const STUDY_FUNCTIONS = ['daily-checkin', 'generate-weekly-plan', 'assistant-chat', 'lms-sync', 'note-coach', 'mcp-server', 'agent-sync', 'google-calendar-sync'];
 const MAS_FUNCTIONS = ['mas-gmail-radar', 'mas-manage', 'mcp-server/mas'];
 /** Folders inside a study function that belong to the MAS side. */
 const MAS_INSIDE_STUDY = ['mcp-server/mas/'];
@@ -40,6 +40,7 @@ const MAS_RPCS = [
   'ensure_mas_routine_tasks',
   'close_mas_day',
   'reopen_mas_day',
+  'revert_mas_change_set',
 ];
 /** A library file's or a note's place in a MAS project: the study side never looks for it. */
 const MAS_FILE_COLUMNS = /\bmas_(project|page)_id\b/;

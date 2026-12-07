@@ -7,12 +7,48 @@
 // read the student the same way. What is the assistant's own sits beside
 // them: what it remembers, the standing plan rules, what the question points
 // at, and the files dropped into the chat.
-import { type ContextRef, type QuizArtifact, QuizArtifactSchema } from '../_shared/contracts/assistant.contract.ts';
-import { ExamFormatSchema, ExamPointTableEntrySchema } from '../_shared/contracts/daily-checkin.contract.ts';
-import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
+import {
+  type ContextRef,
+  type QuizArtifact,
+  QuizArtifactSchema,
+  type QuizSettings,
+  QuizSettingsSchema,
+  type StateSection,
+} from '../_shared/contracts/assistant.contract.ts';
+import {
+  type ExamFormat,
+  ExamFormatSchema,
+  type ExamPointTableEntry,
+  ExamPointTableEntrySchema,
+} from '../_shared/contracts/daily-checkin.contract.ts';
+import type { IsoDate, StudyStep } from '../_shared/contracts/enums.contract.ts';
+import { academicBudget, DEFAULT_DAILY_CAPACITY, planningBudget } from '../_shared/domain/capacity.ts';
+import { addDays, isoWeekday } from '../_shared/domain/dates.ts';
+import {
+  isScheduleBlockInRange,
+  isTeachingSession,
+  parseScheduleKind,
+  type ScheduleBlock,
+  scheduleBusyMinutesOnDate,
+  type ScheduleException,
+  shortTime,
+} from '../_shared/domain/schedule.ts';
+import { effectiveLoopSteps, REVIEW_TASK, stepsDoneBy } from '../_shared/domain/study-loop.ts';
+import { isTaughtBy, resolveTermStarts, teachingWeekOf } from '../_shared/domain/term.ts';
 import { HttpError } from '../_shared/errors.ts';
+import { readSideLoad } from '../_shared/mas-load.ts';
 import type { TypedClient } from '../_shared/supabase.ts';
-import type { CandidateMistake, CandidateTask, CandidateTopic, CommandState } from '../daily-checkin/planner.ts';
+import { selectCandidateTasks } from '../daily-checkin/candidates.ts';
+import type {
+  CandidateCourse,
+  CandidateExam,
+  CandidateMistake,
+  CandidateTask,
+  CandidateTopic,
+  CommandDay,
+  CommandState,
+  TopicLoopState,
+} from '../daily-checkin/planner.ts';
 import { type CheckinContext, CheckinRepository } from '../daily-checkin/repository.ts';
 
 /** The private bucket the app uploads dropped files to. */
@@ -139,6 +175,8 @@ export interface StudentSnapshot {
   courseCodes: ReadonlyMap<string, string | null>;
   /** Course-level instructor rubric Markdown (3.8), keyed by courseId (only courses with non-empty rubric). */
   courseRubrics?: ReadonlyMap<string, { markdown: string; updatedAt: string | null }>;
+  /** Saved quiz & study material defaults from profiles.quiz_settings (7.4). */
+  quizSettings?: QuizSettings;
   memories: MemoryRow[];
   directives: DirectiveRow[];
   /** Mistakes the question points at that are no longer open. */
@@ -228,16 +266,22 @@ export class SnapshotRepository {
     refs: readonly ContextRef[];
     files: readonly ChatFile[];
     earlierFiles: readonly ChatFile[];
+    /** Optional section filter (7.3): skips DB queries for unselected sections. */
+    sections?: readonly StateSection[];
   }): Promise<StudentSnapshot> {
+    if (input.sections && input.sections.length > 0) {
+      return await this.loadSelective(input, input.sections);
+    }
     const { today } = input;
     const context = await this.checkin.loadContext(today, input.question);
-    const [state, codes, memories, directives, noteIndex] = await Promise.all([
+    const [state, codes, quizSettings, memories, directives, noteIndex] = await Promise.all([
       this.checkin.loadCommandState(
         today,
         context.topics,
         context.exams.map((exam) => exam.id),
       ),
       this.loadCourseMeta(),
+      this.loadQuizSettings(),
       this.user
         .from('assistant_memories')
         .select('id, kind, body')
@@ -259,6 +303,7 @@ export class SnapshotRepository {
       state,
       courseCodes: codes.courseCodes,
       courseRubrics: codes.courseRubrics,
+      quizSettings,
       memories: memories.data,
       directives: directives.data,
       closedMistakes: [],
@@ -272,8 +317,486 @@ export class SnapshotRepository {
       files: [...input.files],
       earlierFiles: [...input.earlierFiles],
     };
-    await this.addPointed(snapshot, input.refs);
+    if (input.refs.length > 0) {
+      await this.addPointed(snapshot, input.refs);
+    }
     return snapshot;
+  }
+
+  /**
+   * Selective snapshot loader for `get_state({ sections })` (7.3): executes ONLY
+   * the queries needed by the requested sections and skips all others completely.
+   */
+  private async loadSelective(
+    input: {
+      today: IsoDate;
+      question: string;
+      refs: readonly ContextRef[];
+      files: readonly ChatFile[];
+      earlierFiles: readonly ChatFile[];
+    },
+    sections: readonly StateSection[],
+  ): Promise<StudentSnapshot> {
+    const { today } = input;
+    const want = new Set<StateSection>(sections);
+    const needCourses =
+      want.has('courses') ||
+      want.has('exams') ||
+      want.has('tasks') ||
+      want.has('topics') ||
+      want.has('mistakes') ||
+      want.has('calendar');
+    const needTopics = want.has('tasks') || want.has('topics') || want.has('mistakes');
+    const needClassSessions = want.has('calendar') || want.has('courses');
+    const lastDay = addDays(today, 13);
+
+    const [
+      courseRows,
+      topicsRes,
+      tasksRes,
+      examsRes,
+      mistakesRes,
+      reviewsRes,
+      loopRpcRes,
+      loopTasksRes,
+      classRes,
+      excRes,
+      capacityRes,
+      sideRes,
+      calendarTasksRes,
+      memoriesRes,
+      directivesRes,
+      noteIndex,
+      attachmentsRes,
+    ] = await Promise.all([
+      needCourses ? this.loadSelectiveCourses(want.has('courses')) : Promise.resolve(null),
+      needTopics
+        ? this.user
+            .from('topics')
+            .select(
+              'id, course_id, title, week_number, position, ease_factor, interval_days, repetitions, next_review_on, last_reviewed_at, in_study_cycle, is_general, not_covered, chapter, loop_preserved_steps, loop_skipped_steps, review_suppressed_until, course:courses!topics_course_fk(name, archived_at)',
+            )
+            .order('course_id')
+            .order('week_number', { ascending: true, nullsFirst: false })
+            .order('position', { ascending: true })
+            .limit(300)
+        : Promise.resolve(null),
+      want.has('tasks')
+        ? this.user
+            .from('tasks')
+            .select(TASK_COLUMNS)
+            .in('status', ['pending', 'in_progress', 'completed', 'failed'])
+            .gte('due_date', addDays(today, -14))
+            .lte('due_date', addDays(today, 14))
+            .order('due_date', { ascending: true })
+            .limit(400)
+        : Promise.resolve(null),
+      want.has('exams')
+        ? this.user
+            .from('exams')
+            .select('id, course_id, kind, title, exam_date, start_time, weight_percent, duration_minutes, location, format, point_table')
+            .gte('exam_date', addDays(today, -30))
+            .order('exam_date', { ascending: true })
+            .limit(30)
+        : Promise.resolve(null),
+      want.has('mistakes')
+        ? this.user
+            .from('topic_mistakes')
+            .select('id, topic_id, body')
+            .is('resolved_at', null)
+            .order('created_at', { ascending: false })
+            .limit(40)
+        : Promise.resolve(null),
+      want.has('topics')
+        ? this.user
+            .from('topic_review_events')
+            .select('topic_id, reviewed_on')
+            .gte('reviewed_on', addDays(today, -30))
+            .order('reviewed_on', { ascending: false })
+            .limit(1000)
+        : Promise.resolve(null),
+      want.has('topics') ? this.user.rpc('topic_loop_steps') : Promise.resolve(null),
+      want.has('topics') ? this.loadAllLoopTasks() : Promise.resolve(null),
+      needClassSessions
+        ? this.user
+            .from('class_sessions')
+            .select('id, course_id, title, kind, weekday, start_time, end_time, location, is_lab, attend, valid_from, valid_until')
+        : Promise.resolve(null),
+      want.has('calendar')
+        ? this.user
+            .from('class_session_exceptions')
+            .select('session_id, exception_date, cancelled')
+            .gte('exception_date', today)
+            .lte('exception_date', lastDay)
+        : Promise.resolve(null),
+      want.has('calendar') ? this.checkin.loadCapacity(today) : Promise.resolve(null),
+      want.has('calendar')
+        ? readSideLoad(this.user, this.userId, { historyFrom: today, from: today, to: addDays(today, 6), timeZone: 'UTC' })
+        : Promise.resolve(null),
+      want.has('calendar')
+        ? this.user
+            .from('tasks')
+            .select('id, due_date, estimated_minutes, parent_task_id')
+            .in('status', ['pending', 'in_progress'])
+            .gte('due_date', today)
+            .lte('due_date', lastDay)
+            .limit(1000)
+        : Promise.resolve(null),
+      want.has('memory')
+        ? this.user
+            .from('assistant_memories')
+            .select('id, kind, body')
+            .order('created_at', { ascending: true })
+            .limit(MAX_MEMORIES)
+        : Promise.resolve(null),
+      want.has('rules')
+        ? this.user
+            .from('plan_standing_directives')
+            .select('id, label')
+            .order('created_at', { ascending: true })
+            .limit(MAX_DIRECTIVES)
+        : Promise.resolve(null),
+      want.has('notes') ? this.loadNoteIndex() : Promise.resolve<NoteIndexRow[]>([]),
+      want.has('files')
+        ? this.user
+            .from('attachments')
+            .select('id, title, kind, topic_id, course_id, task_id, mime_type, url, category')
+            .is('mas_project_id', null)
+            .order('created_at', { ascending: false })
+            .limit(100)
+        : Promise.resolve(null),
+    ]);
+
+    if (topicsRes?.error) throw dbError('load topics', topicsRes.error);
+    if (tasksRes?.error) throw dbError('load tasks', tasksRes.error);
+    if (examsRes?.error) throw dbError('load exams', examsRes.error);
+    if (mistakesRes?.error) throw dbError('load open mistakes', mistakesRes.error);
+    if (reviewsRes?.error) throw dbError('load review history', reviewsRes.error);
+    if (loopRpcRes?.error) throw dbError('load loop steps', loopRpcRes.error);
+    if (classRes?.error) throw dbError('load class sessions', classRes.error);
+    if (excRes?.error) throw dbError('load class session exceptions', excRes.error);
+    if (calendarTasksRes?.error) throw dbError('load calendar tasks', calendarTasksRes.error);
+    if (memoriesRes?.error) throw dbError('load memories', memoriesRes.error);
+    if (directivesRes?.error) throw dbError('load standing directives', directivesRes.error);
+    if (attachmentsRes?.error) throw dbError('load attachments', attachmentsRes.error);
+
+    const courses: CandidateCourse[] = (courseRows?.courses ?? []).map((c) => ({ id: c.id, name: c.name }));
+    const courseNameById = new Map(courses.map((c) => [c.id, c.name]));
+    const activeCourseIds = new Set(courses.map((c) => c.id));
+    const courseCodes = courseRows?.courseCodes ?? new Map<string, string | null>();
+    const courseRubrics = courseRows?.courseRubrics ?? new Map<string, { markdown: string; updatedAt: string | null }>();
+
+    const rawTopics = (topicsRes?.data ?? []).filter((t) => activeCourseIds.has(t.course_id));
+    const activeTopicIds = new Set(rawTopics.map((t) => t.id));
+
+    const activeTasks = (tasksRes?.data ?? []).filter((t) => activeTopicIds.has(t.topic_id)).map(toCandidateTask);
+    const tasks = want.has('tasks')
+      ? selectCandidateTasks({ rows: activeTasks, logDate: today, report: input.question, limit: 100 })
+      : [];
+
+    const loopSteps = new Map<string, StudyStep[]>(
+      (loopRpcRes?.data ?? []).map((row): [string, StudyStep[]] => [
+        row.topic_id,
+        [...(row.feynman_done ? (['feynman'] as const) : []), ...(row.quiz_done ? (['quiz'] as const) : [])],
+      ]),
+    );
+    const lastReviewedOn = new Map<string, IsoDate>();
+    for (const row of reviewsRes?.data ?? []) {
+      if (!lastReviewedOn.has(row.topic_id)) lastReviewedOn.set(row.topic_id, row.reviewed_on);
+    }
+
+    const keepTopicIds = new Set(tasks.map((task) => task.topicId));
+    const topics: CandidateTopic[] = rawTopics
+      .filter((t) => (!t.is_general && t.in_study_cycle) || keepTopicIds.has(t.id))
+      .map((t) => ({
+        id: t.id,
+        courseId: t.course_id,
+        title: t.title,
+        courseName: (t.course as { name: string } | null)?.name ?? courseNameById.get(t.course_id) ?? 'Ders',
+        weekNumber: t.week_number,
+        position: t.position,
+        srs: { easeFactor: Number(t.ease_factor), intervalDays: t.interval_days, repetitions: t.repetitions },
+        nextReviewOn: t.next_review_on,
+        lastReviewedOn: lastReviewedOn.get(t.id) ?? t.last_reviewed_at?.slice(0, 10) ?? null,
+        loopSteps: [...effectiveLoopSteps(loopSteps.get(t.id) ?? [], t.loop_preserved_steps, t.loop_skipped_steps)],
+        isGeneral: t.is_general,
+        notCovered: t.not_covered,
+        chapter: t.chapter,
+        loopPreservedSteps: t.loop_preserved_steps,
+        loopSkippedSteps: t.loop_skipped_steps,
+        reviewSuppressedUntil: t.review_suppressed_until,
+      }));
+
+    const exams: CandidateExam[] = (examsRes?.data ?? [])
+      .filter((e) => activeCourseIds.has(e.course_id))
+      .map((e) => {
+        const parsedFormat = e.format ? ExamFormatSchema.safeParse(e.format) : null;
+        const parsedTable = Array.isArray(e.point_table)
+          ? e.point_table
+              .map((entry) => ExamPointTableEntrySchema.safeParse(entry))
+              .filter((res) => res.success)
+              .map((res) => res.data)
+          : null;
+        return {
+          id: e.id,
+          courseId: e.course_id,
+          kind: e.kind,
+          title: e.title,
+          examDate: e.exam_date,
+          startTime: e.start_time,
+          weightPercent: e.weight_percent === null ? null : Number(e.weight_percent),
+          durationMinutes: e.duration_minutes,
+          location: e.location,
+          format: parsedFormat?.success ? parsedFormat.data : null,
+          pointTable: parsedTable && parsedTable.length > 0 ? parsedTable : null,
+        };
+      });
+
+    let examTopics: Record<string, string[]> = {};
+    if (want.has('exams') && exams.length > 0) {
+      examTopics = await this.checkin.loadExamTopics(exams.map((e) => e.id));
+      const allExamTopicIds = [...new Set(Object.values(examTopics).flat())];
+      if (!needTopics && allExamTopicIds.length > 0) {
+        const { data: etRows, error: etErr } = await this.user
+          .from('topics')
+          .select('id, is_general')
+          .in('id', allExamTopicIds);
+        if (etErr) throw dbError('load exam topic flags', etErr);
+        const validIds = new Set((etRows ?? []).filter((t) => !t.is_general).map((t) => t.id));
+        examTopics = Object.fromEntries(
+          Object.entries(examTopics).map(([examId, ids]) => [examId, ids.filter((id) => validIds.has(id))]),
+        );
+      }
+    }
+
+    const openMistakes: CandidateMistake[] = (mistakesRes?.data ?? [])
+      .filter((m) => activeTopicIds.has(m.topic_id))
+      .map((m) => ({ id: m.id, topicId: m.topic_id, body: m.body }));
+
+    const termStarts = courseRows
+      ? resolveTermStarts(courseRows.courses.map((c) => ({ id: c.id, termStartDate: c.termStartDate })))
+      : {};
+
+    const loops: Record<string, TopicLoopState> = {};
+    if (want.has('topics') && loopTasksRes) {
+      const done = new Map<string, Set<StudyStep>>();
+      const open = new Map<string, TopicLoopState['open'][number][]>();
+      for (const task of loopTasksRes) {
+        if (task.status === 'completed') {
+          if (!task.is_extra) {
+            const steps = done.get(task.topic_id) ?? new Set<StudyStep>();
+            for (const step of stepsDoneBy(task.type)) steps.add(step);
+            done.set(task.topic_id, steps);
+          }
+          continue;
+        }
+        if (!task.is_extra) {
+          const entries = open.get(task.topic_id) ?? [];
+          if (task.type === REVIEW_TASK.type) entries.push({ taskId: task.id, step: 'review', dueDate: task.due_date });
+          for (const step of stepsDoneBy(task.type)) entries.push({ taskId: task.id, step, dueDate: task.due_date });
+          open.set(task.topic_id, entries);
+        }
+      }
+      const weekEnd = addDays(today, 7 - isoWeekday(today));
+      for (const topic of topics) {
+        const termStart = termStarts[topic.courseId] ?? null;
+        loops[topic.id] = {
+          done: [...effectiveLoopSteps(done.get(topic.id) ?? [], topic.loopPreservedSteps, topic.loopSkippedSteps)],
+          open: open.get(topic.id) ?? [],
+          taught: isTaughtBy(topic.weekNumber, termStart, today)
+            ? 'taught'
+            : isTaughtBy(topic.weekNumber, termStart, weekEnd)
+              ? 'this_week'
+              : 'not_yet',
+        };
+      }
+    }
+
+    const scheduleBlocks: ScheduleBlock[] = (classRes?.data ?? [])
+      .filter((s) => s.course_id === null || activeCourseIds.has(s.course_id))
+      .map((s) => ({
+        id: s.id,
+        courseId: s.course_id,
+        title: s.title,
+        kind: parseScheduleKind(s.kind, s.is_lab),
+        weekday: s.weekday,
+        startTime: shortTime(s.start_time),
+        endTime: shortTime(s.end_time),
+        location: s.location,
+        isLab: s.is_lab,
+        attend: s.attend,
+        validFrom: s.valid_from,
+        validUntil: s.valid_until,
+      }));
+    const scheduleExceptions: ScheduleException[] = (excRes?.data ?? []).map((ex) => ({
+      sessionId: ex.session_id,
+      exceptionDate: ex.exception_date,
+      cancelled: ex.cancelled,
+    }));
+
+    const teaching = new Map<string, Set<number>>();
+    for (const session of scheduleBlocks) {
+      if (!isTeachingSession(session) || session.courseId === null) continue;
+      if (!isScheduleBlockInRange(session, today, lastDay)) continue;
+      teaching.set(session.courseId, (teaching.get(session.courseId) ?? new Set<number>()).add(session.weekday));
+    }
+
+    let days: CommandDay[] = [];
+    if (want.has('calendar') && capacityRes) {
+      const calRows = calendarTasksRes?.data ?? [];
+      const containers = new Set(calRows.flatMap((t) => (t.parent_task_id === null ? [] : [t.parent_task_id])));
+      const planned = new Map<IsoDate, number>();
+      for (const task of calRows) {
+        if (!containers.has(task.id)) {
+          planned.set(task.due_date, (planned.get(task.due_date) ?? 0) + (task.estimated_minutes ?? 0));
+        }
+      }
+      const closed = new Set(capacityRes.blockedWeekdays);
+      days = Array.from({ length: 14 }, (_, i) => {
+        const date = addDays(today, i);
+        const weekday = isoWeekday(date);
+        const rawMinutes = capacityRes.capacityByWeekday[weekday] ?? DEFAULT_DAILY_CAPACITY;
+        const source = capacityRes.capacitySources?.[weekday] ?? (closed.has(weekday) ? 'blocked' : 'default');
+        const busySchedule = scheduleBusyMinutesOnDate(scheduleBlocks, scheduleExceptions, date);
+        const afterSchedule = planningBudget({ minutes: rawMinutes, source }, busySchedule);
+        return {
+          date,
+          budgetMinutes: closed.has(weekday)
+            ? 0
+            : academicBudget(afterSchedule, capacityRes.sideReservedByDate[date] ?? 0),
+          plannedMinutes: planned.get(date) ?? 0,
+          uncapped: capacityRes.uncappedDates.includes(date),
+        };
+      });
+    }
+
+    const attachments: AttachmentRow[] = (attachmentsRes?.data ?? []).map((row) => ({
+      id: row.id,
+      title: row.title,
+      kind: row.kind,
+      topicId: row.topic_id,
+      courseId: row.course_id,
+      taskId: row.task_id,
+      mimeType: row.mime_type,
+      url: row.url,
+      category: row.category,
+    }));
+
+    const snapshot: StudentSnapshot = {
+      today,
+      context: {
+        tasks,
+        topics,
+        courses,
+        exams,
+        openMistakes,
+        sessionNotes: [],
+        sideTasks: sideRes?.tasks ?? [],
+      },
+      state: {
+        loops,
+        days,
+        teachingDays: Object.fromEntries([...teaching].map(([course, set]) => [course, [...set].sort((a, b) => a - b)])),
+        termWeek: Object.fromEntries(
+          Object.entries(termStarts).map(([course, start]) => [course, start === null ? null : teachingWeekOf(start, today)]),
+        ),
+        examTopics,
+      },
+      courseCodes,
+      courseRubrics,
+      memories: memoriesRes?.data ?? [],
+      directives: directivesRes?.data ?? [],
+      closedMistakes: [],
+      attachments,
+      pastQuestions: [],
+      pointedCards: [],
+      notes: [],
+      noteIndex,
+      quizzes: [],
+      pointed: [],
+      files: [...input.files],
+      earlierFiles: [...input.earlierFiles],
+    };
+    if (input.refs.length > 0) {
+      await this.addPointed(snapshot, input.refs);
+    }
+    return snapshot;
+  }
+
+  private async loadSelectiveCourses(includeRubrics: boolean): Promise<{
+    courses: { id: string; name: string; termStartDate: string | null }[];
+    courseCodes: Map<string, string | null>;
+    courseRubrics: Map<string, { markdown: string; updatedAt: string | null }>;
+  }> {
+    if (includeRubrics) {
+      const full = await this.user
+        .from('courses')
+        .select('id, name, code, term_start_date, rubric_md, rubric_updated_at')
+        .is('archived_at', null)
+        .order('name')
+        .limit(40);
+      if (!full.error) {
+        const courseCodes = new Map<string, string | null>();
+        const courseRubrics = new Map<string, { markdown: string; updatedAt: string | null }>();
+        const courses = full.data.map((row) => {
+          courseCodes.set(row.id, row.code);
+          if (row.rubric_md && row.rubric_md.trim()) {
+            courseRubrics.set(row.id, { markdown: row.rubric_md, updatedAt: row.rubric_updated_at });
+          }
+          return { id: row.id, name: row.name, termStartDate: row.term_start_date };
+        });
+        return { courses, courseCodes, courseRubrics };
+      }
+      if (full.error.code !== '42703') throw dbError('load courses', full.error);
+    }
+    const plain = await this.user
+      .from('courses')
+      .select('id, name, code, term_start_date')
+      .is('archived_at', null)
+      .order('name')
+      .limit(40);
+    if (plain.error) throw dbError('load courses', plain.error);
+    return {
+      courses: plain.data.map((row) => ({ id: row.id, name: row.name, termStartDate: row.term_start_date })),
+      courseCodes: new Map(plain.data.map((row) => [row.id, row.code])),
+      courseRubrics: new Map(),
+    };
+  }
+
+  private async loadAllLoopTasks() {
+    const rows: {
+      id: string;
+      topic_id: string;
+      type: CandidateTask['type'];
+      status: CandidateTask['status'];
+      due_date: string;
+      estimated_minutes: number | null;
+      parent_task_id: string | null;
+      is_extra: boolean;
+    }[] = [];
+    for (let page = 0; page < 20; page++) {
+      const { data, error } = await this.user
+        .from('tasks')
+        .select('id, topic_id, type, status, due_date, estimated_minutes, parent_task_id, is_extra')
+        .in('status', ['pending', 'in_progress', 'completed'])
+        .order('id', { ascending: true })
+        .range(page * 1000, (page + 1) * 1000 - 1);
+      if (error) throw dbError('load loop tasks', error);
+      rows.push(...data);
+      if (data.length < 1000) break;
+    }
+    return rows;
+  }
+
+  private async loadQuizSettings(): Promise<QuizSettings> {
+    const { data, error } = await this.user
+      .from('profiles')
+      .select('quiz_settings')
+      .eq('id', this.userId)
+      .maybeSingle();
+    if (error?.code === '42703') return {};
+    if (error) throw dbError('load quiz settings', error);
+    return QuizSettingsSchema.safeParse(data?.quiz_settings ?? {}).data ?? {};
   }
 
   private async loadCourseMeta(): Promise<{

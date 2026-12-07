@@ -1004,3 +1004,12 @@ export const useReopenMasDay = () => {
       ]),
   });
 };
+
+export const useRevertMasChangeSet = () => {
+  const queryClient = useQueryClient();
+  return useMutation<unknown, Error, string>({
+    scope: MAS_SCOPE,
+    mutationFn: (batchId) => masRepository.revertChangeSet(batchId),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: masKeys.all }),
+  });
+};

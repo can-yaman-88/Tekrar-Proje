@@ -53,7 +53,7 @@ export async function readSideLoad(
   historyStart.setUTCDate(historyStart.getUTCDate() - 1);
   const { data, error } = await client
     .from('mas_tasks')
-    .select('id, title, scheduled_date, estimated_minutes, consumes_capacity, status, completed_at, project:mas_projects!mas_tasks_project_fk(title)')
+    .select('id, title, scheduled_date, start_time, routine_id, estimated_minutes, consumes_capacity, status, completed_at, project:mas_projects!mas_tasks_project_fk(title)')
     .eq('user_id', userId)
     .or(
       `and(status.eq.done,consumes_capacity.is.true,completed_at.gte.${historyStart.toISOString()}),` +
@@ -82,6 +82,8 @@ export async function readSideLoad(
         title: row.title,
         projectTitle: row.project?.title ?? null,
         scheduledDate: row.scheduled_date,
+        startTime: row.start_time,
+        isRoutine: row.routine_id !== null,
         estimatedMinutes: row.estimated_minutes,
         consumesCapacity: row.consumes_capacity,
         status,
@@ -105,10 +107,9 @@ async function unwrittenRoutineTasks(
   const [routines, written] = await Promise.all([
     client
       .from('mas_routines')
-      .select('id, title, weekdays, starts_on, ends_on, active, estimated_minutes, consumes_capacity, project:mas_projects!mas_routines_project_fk(title, status)')
+      .select('id, title, weekdays, starts_on, ends_on, active, start_time, estimated_minutes, consumes_capacity, project:mas_projects!mas_routines_project_fk(title, status)')
       .eq('user_id', userId)
       .eq('active', true)
-      .eq('consumes_capacity', true)
       .limit(100),
     client
       .from('mas_tasks')
@@ -124,31 +125,39 @@ async function unwrittenRoutineTasks(
     console.warn(JSON.stringify({ event: 'mas_routines_unavailable', code: error?.code, message: error?.message }));
     return [];
   }
-  const rules: (RoutineLoadRule & { projectTitle: string | null })[] = (routines.data ?? []).map((row) => ({
-    id: row.id,
-    title: row.title,
-    weekdays: row.weekdays,
-    startsOn: row.starts_on,
-    endsOn: row.ends_on,
-    active: row.active,
-    estimatedMinutes: row.estimated_minutes,
-    consumesCapacity: row.consumes_capacity,
-    projectStatus: row.project?.status ?? null,
-    projectTitle: row.project?.title ?? null,
-  }));
+  const rules: (RoutineLoadRule & { projectTitle: string | null; startTime: string | null })[] = (routines.data ?? [])
+    .filter((row) => row.consumes_capacity || row.start_time !== null)
+    .map((row) => ({
+      id: row.id,
+      title: row.title,
+      weekdays: row.weekdays,
+      startsOn: row.starts_on,
+      endsOn: row.ends_on,
+      active: row.active,
+      startTime: row.start_time,
+      estimatedMinutes: row.estimated_minutes,
+      consumesCapacity: row.consumes_capacity,
+      projectStatus: row.project?.status ?? null,
+      projectTitle: row.project?.title ?? null,
+    }));
   if (rules.length === 0) return [];
   const writtenDays = new Set((written.data ?? []).map((row) => `${row.routine_id}:${row.routine_date}`));
   const today = localDateIn(new Date().toISOString(), window.timeZone);
-  const titleOf = new Map(rules.map((rule) => [rule.id, rule.projectTitle]));
-  return unwrittenRoutineDays(rules, writtenDays, window.from, window.to, today).map((day) => ({
-    id: `routine:${day.routineId}:${day.date}`,
-    title: day.title,
-    projectTitle: titleOf.get(day.routineId) ?? null,
-    scheduledDate: day.date,
-    estimatedMinutes: day.estimatedMinutes,
-    consumesCapacity: day.consumesCapacity,
-    status: 'todo',
-  }));
+  const metaOf = new Map(rules.map((rule) => [rule.id, { projectTitle: rule.projectTitle, startTime: rule.startTime }]));
+  return unwrittenRoutineDays(rules, writtenDays, window.from, window.to, today).map((day) => {
+    const meta = metaOf.get(day.routineId);
+    return {
+      id: `routine:${day.routineId}:${day.date}`,
+      title: day.title,
+      projectTitle: meta?.projectTitle ?? null,
+      scheduledDate: day.date,
+      startTime: meta?.startTime ?? null,
+      isRoutine: true,
+      estimatedMinutes: day.estimatedMinutes,
+      consumesCapacity: day.consumesCapacity,
+      status: 'todo',
+    };
+  });
 }
 
 /**

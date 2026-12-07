@@ -9,13 +9,15 @@ export interface ScheduleDay {
   totalLabel: string | null;
 }
 
-/** The timetable grouped day by day, with per-day totals. */
+/** The timetable grouped day by day, with per-day attending totals. */
 export function useScheduleDays(sessions: readonly ClassSession[] | undefined) {
   return useMemo<ScheduleDay[]>(
     () =>
       WEEKDAYS.map((weekday) => {
         const daySessions = (sessions ?? []).filter((session) => session.weekday === weekday);
-        const total = daySessions.reduce((sum, session) => sum + sessionMinutes(session), 0);
+        const total = daySessions
+          .filter((session) => session.attend)
+          .reduce((sum, session) => sum + sessionMinutes(session), 0);
         return {
           weekday,
           label: WEEKDAY_LABEL[weekday],

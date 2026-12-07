@@ -1,6 +1,8 @@
-import { type BooxPageSize, BooxPageSizeSchema } from '@contracts/assistant.contract';
+import { type BooxPageSize, BooxPageSizeSchema, type QuizSettings, QuizSettingsSchema } from '@contracts/assistant.contract';
+import type { Json } from '@db';
 import { parseCapacityOverrides } from '@domain/capacity';
 import { isReasoningEffort, type ReasoningEffort } from '@domain/reasoning-effort';
+import { normaliseDayWindow } from '@domain/schedule';
 import { BaseRepository } from '@shared/api/repository';
 import { AppError, fromPostgrestError } from '@shared/lib/errors';
 import type { Profile } from '../domain/profile';
@@ -13,12 +15,14 @@ const UNDEFINED_COLUMN = '42703';
 export class ProfileRepository extends BaseRepository {
   async get(): Promise<Profile> {
     const userId = await this.requireUserId();
-    const [row, cardsFromMistakes, llmEffort, autoSaveExams, booxPageSize] = await Promise.all([
+    const [row, cardsFromMistakes, llmEffort, autoSaveExams, booxPageSize, dayWindow, quizSettings] = await Promise.all([
       this.execute('profiles.get', this.db.from('profiles').select(PROFILE_SELECT).eq('id', userId).single()),
       this.readMistakeSwitch(userId),
       this.readEffort(userId),
       this.readAutoSaveExams(userId),
       this.readBooxPageSize(userId),
+      this.readDayWindow(userId),
+      this.readQuizSettings(userId),
     ]);
     return {
       id: row.id,
@@ -36,6 +40,9 @@ export class ProfileRepository extends BaseRepository {
       llmEffort,
       autoSaveExams,
       booxPageSize,
+      dayWindowStart: dayWindow?.start,
+      dayWindowEnd: dayWindow?.end,
+      quizSettings,
     };
   }
 
@@ -74,6 +81,56 @@ export class ProfileRepository extends BaseRepository {
       throw new AppError('validation', 'BOOX sayfa boyutu için veritabanı güncellemesi gerekiyor (supabase db push). Güncellemeden sonra sayfayı yenile.');
     }
     if (error) throw fromPostgrestError(error, 'profiles.setBooxPageSize');
+  }
+
+  /** 20261205000700: Active day window (default 08:00–22:00; overnight end supported). */
+  private async readDayWindow(userId: string): Promise<{ start: string; end: string } | undefined> {
+    const { data, error } = await this.db
+      .from('profiles')
+      .select('day_window_start, day_window_end')
+      .eq('id', userId)
+      .maybeSingle();
+    if (error?.code === UNDEFINED_COLUMN) return undefined;
+    if (error) throw fromPostgrestError(error, 'profiles.dayWindow');
+    return normaliseDayWindow(data?.day_window_start, data?.day_window_end);
+  }
+
+  /** Updates the student's active day window (`HH:MM`, overnight end e.g. `02:30` supported). */
+  async setDayWindow(start: string, end: string): Promise<void> {
+    const userId = await this.requireUserId();
+    const { error } = await this.db
+      .from('profiles')
+      .update({ day_window_start: start, day_window_end: end })
+      .eq('id', userId)
+      .select('id')
+      .single();
+    if (error?.code === UNDEFINED_COLUMN) {
+      throw new AppError('validation', 'Gün penceresi ayarı için veritabanı güncellemesi gerekiyor (supabase db push).');
+    }
+    if (error) throw fromPostgrestError(error, 'profiles.setDayWindow');
+  }
+
+  /** 20261205000800: Quiz & material generation defaults (`profiles.quiz_settings`, 7.4). */
+  private async readQuizSettings(userId: string): Promise<QuizSettings | undefined> {
+    const { data, error } = await this.db.from('profiles').select('quiz_settings').eq('id', userId).maybeSingle();
+    if (error?.code === UNDEFINED_COLUMN) return undefined;
+    if (error) throw fromPostgrestError(error, 'profiles.quizSettings');
+    return QuizSettingsSchema.safeParse(data?.quiz_settings ?? {}).data ?? {};
+  }
+
+  /** Updates `profiles.quiz_settings` (7.4). */
+  async setQuizSettings(settings: QuizSettings): Promise<void> {
+    const userId = await this.requireUserId();
+    const { error } = await this.db
+      .from('profiles')
+      .update({ quiz_settings: settings as unknown as Json })
+      .eq('id', userId)
+      .select('id')
+      .single();
+    if (error?.code === UNDEFINED_COLUMN) {
+      throw new AppError('validation', 'Sınav tercihleri için veritabanı güncellemesi gerekiyor (supabase db push).');
+    }
+    if (error) throw fromPostgrestError(error, 'profiles.setQuizSettings');
   }
 
   /** 20261019000300: Kartlar' switch. Read separately so a database without it still loads the profile. */

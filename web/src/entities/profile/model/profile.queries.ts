@@ -1,4 +1,4 @@
-import type { BooxPageSize } from '@contracts/assistant.contract';
+import type { BooxPageSize, QuizSettings } from '@contracts/assistant.contract';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ReasoningEffort } from '@domain/reasoning-effort';
 import { profileRepository } from '../data/profile.repository';
@@ -21,6 +21,8 @@ export const profileMutationKeys = {
   cardsFromMistakes: [...profileKeys.all, 'cards-from-mistakes'] as const,
   autoSaveExams: [...profileKeys.all, 'auto-save-exams'] as const,
   booxPageSize: [...profileKeys.all, 'boox-page-size'] as const,
+  dayWindow: [...profileKeys.all, 'day-window'] as const,
+  quizSettings: [...profileKeys.all, 'quiz-settings'] as const,
 };
 
 /** Settings writes reach the server in the order they were made. */
@@ -134,6 +136,25 @@ export function useSetBooxPageSize() {
     profileMutationKeys.booxPageSize,
     (size) => profileRepository.setBooxPageSize(size),
     (profile, size) => ({ ...profile, booxPageSize: size }),
+  );
+}
+
+/** Aktif gün penceresi (varsayılan 08:00–22:00, gece yarısını aşan bitiş desteklenir). */
+export function useSetDayWindow() {
+  return useProfileSetting<{ start: string; end: string }>(
+    profileMutationKeys.dayWindow,
+    ({ start, end }) => profileRepository.setDayWindow(start, end),
+    (profile, { start, end }) => ({ ...profile, dayWindowStart: start, dayWindowEnd: end }),
+    true,
+  );
+}
+
+/** Sınav ve materyal üretim tercihleri (`profiles.quiz_settings`, 7.4). */
+export function useSetQuizSettings() {
+  return useProfileSetting<QuizSettings>(
+    profileMutationKeys.quizSettings,
+    (settings) => profileRepository.setQuizSettings(settings),
+    (profile, settings) => ({ ...profile, quizSettings: settings }),
   );
 }
 

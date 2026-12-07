@@ -49,11 +49,16 @@ export function MasLayout() {
   );
 
   // Google still sends the student back to /mas (the address registered with
-  // the OAuth client); the Gmail radar lives on the Radar page now.
+  // the OAuth client); state prefixed with "gcal:" belongs to Google Calendar
+  // on Settings, while Gmail radar callbacks go to the Radar page.
   const location = useLocation();
   const search = new URLSearchParams(location.search);
   if (search.has('state') && (search.has('code') || search.has('error'))) {
-    return <Navigate to={`${paths.radar}${location.search}`} replace />;
+    const state = search.get('state') ?? '';
+    const target = state.startsWith('gcal:')
+      ? `${paths.settings}${location.search}#google-takvim`
+      : `${paths.radar}${location.search}`;
+    return <Navigate to={target} replace />;
   }
 
   return (

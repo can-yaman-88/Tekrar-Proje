@@ -1,6 +1,7 @@
 import type {
   ChangeSetCard,
   FilesFiledCard,
+  MasChangeSetCard,
   MemoryUpdatesCard,
   QuickRepliesCard,
   ResearchCard,
@@ -11,9 +12,12 @@ import type {
 } from '@contracts/assistant.contract';
 import type { CheckinChangeKind } from '@contracts/daily-checkin.contract';
 import { formatProposalAge } from '@domain/card-rebase';
+import { useRevertMasChangeSet } from '@entities/mas';
 import { paths, taskPath, topicPath } from '@shared/config';
 import { cn } from '@shared/lib/cn';
 import { formatDayShort, formatMinutes } from '@shared/lib/date';
+import { describeError } from '@shared/lib/errors';
+import { showToast } from '@shared/lib/toast';
 import { Badge, type BadgeTone, Button, Spinner } from '@shared/ui';
 import { MathText } from '@shared/ui/markdown';
 import {
@@ -42,6 +46,7 @@ import {
   X,
 } from 'lucide-react';
 import { Link } from 'react-router';
+import { useState } from 'react';
 import { cardOpKey, useChatActions } from '../../model/chatActions';
 import { CardShell } from '../CardShell';
 
@@ -123,6 +128,54 @@ export function ChangeSetCardView({ messageId, card, createdAt }: { messageId: s
           );
         })}
         {card.lines.length === 0 ? <li className="text-sm text-fg-muted">Planlayıcı bu istekte değiştirecek bir şey bulmadı.</li> : null}
+      </ul>
+    </CardShell>
+  );
+}
+
+/** 7.2 MAS undo card: reverts mas_change_tasks / mas_plan_goals / mas_manage_routines via MAS RPC. */
+export function MasChangeSetCardView({ card }: { card: MasChangeSetCard }) {
+  const revert = useRevertMasChangeSet();
+  const [localReverted, setLocalReverted] = useState(false);
+  const status = localReverted ? 'reverted' : card.status;
+
+  return (
+    <CardShell
+      icon={Scale}
+      accent={status === 'applied' ? 'success' : 'primary'}
+      title={card.label}
+      subtitle={status === 'applied' ? 'MAS değişikliği uygulandı; tek dokunuşla geri alınabilir.' : 'MAS değişikliği geri alındı.'}
+      badge={<Badge tone={status === 'applied' ? 'success' : 'neutral'}>{status === 'applied' ? 'Uygulandı' : 'Geri alındı'}</Badge>}
+      footer={
+        status === 'applied' ? (
+          <Button
+            size="sm"
+            variant="secondary"
+            icon={RotateCcw}
+            loading={revert.isPending}
+            onClick={() =>
+              revert.mutate(card.batchId, {
+                onSuccess: () => {
+                  setLocalReverted(true);
+                  showToast('MAS değişikliği geri alındı.', 'success');
+                },
+                onError: (error) => showToast(describeError(error).message, 'danger'),
+              })
+            }
+          >
+            Geri al
+          </Button>
+        ) : card.error ? (
+          <span className="text-xs text-danger">{card.error}</span>
+        ) : undefined
+      }
+    >
+      <ul className="space-y-1">
+        {card.lines.map((line, index) => (
+          <li key={index} className={cn('text-sm text-fg', status === 'reverted' && 'opacity-60')}>
+            • {line}
+          </li>
+        ))}
       </ul>
     </CardShell>
   );

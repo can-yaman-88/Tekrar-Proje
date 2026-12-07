@@ -16,6 +16,15 @@ import {
   sideWorkReservations,
 } from '../_shared/domain/capacity.ts';
 import type { PlanCourseMinutes, PlanDirectives, PlanInterpretation, PlanRemovedTask } from '../_shared/contracts/weekly-plan.contract.ts';
+import {
+  isScheduleBlockInRange,
+  isTeachingSession,
+  parseScheduleKind,
+  type ScheduleBlock,
+  scheduleBusyMinutesByWeekday,
+  type ScheduleException,
+  shortTime,
+} from '../_shared/domain/schedule.ts';
 import { readSideLoad } from '../_shared/mas-load.ts';
 import { readDirectives } from './directives.ts';
 import type { ClassLoad, CourseClassDays, PlanCommitment, PlanExam, PlanSlot, PlanTopic } from './planner.ts';
@@ -89,14 +98,6 @@ export interface NewRun {
     notes: string[];
   };
 }
-
-const minutesBetween = (start: string, end: string): number => {
-  const toMinutes = (time: string) => {
-    const [hours, minutes] = time.split(':');
-    return Number(hours) * 60 + Number(minutes);
-  };
-  return Math.max(0, toMinutes(end) - toMinutes(start));
-};
 
 /**
  * One row of the plan, in the column names `apply_weekly_plan` expects.
@@ -222,6 +223,7 @@ export class WeeklyPlanRepository {
       linksResult,
       tasksResult,
       classResult,
+      classExceptionsResult,
       sessionsResult,
       timerResult,
       looseTimerResult,
@@ -251,8 +253,14 @@ export class WeeklyPlanRepository {
         this.loadAllTasks(),
         this.service
           .from('class_sessions')
-          .select('course_id, weekday, start_time, end_time, is_lab')
+          .select('id, course_id, title, kind, weekday, start_time, end_time, location, is_lab, attend, valid_from, valid_until')
           .eq('user_id', this.userId),
+        this.service
+          .from('class_session_exceptions')
+          .select('session_id, exception_date, cancelled')
+          .eq('user_id', this.userId)
+          .gte('exception_date', weekStart)
+          .lte('exception_date', weekEnd),
         this.service
           .from('task_sessions')
           .select('task_id, started_at, minutes')
@@ -300,6 +308,7 @@ export class WeeklyPlanRepository {
     if (linksResult.error) throw dbError('load exam topics', linksResult.error);
     if (tasksResult.error) throw dbError('load tasks', tasksResult.error);
     if (classResult.error) throw dbError('load class schedule', classResult.error);
+    if (classExceptionsResult.error) throw dbError('load class schedule exceptions', classExceptionsResult.error);
     if (sessionsResult.error) throw dbError('load study sessions', sessionsResult.error);
     if (timerResult.error) throw dbError('load focus timer sessions', timerResult.error);
     if (looseTimerResult.error) throw dbError('load loose focus timer sessions', looseTimerResult.error);
@@ -310,7 +319,27 @@ export class WeeklyPlanRepository {
     const activeCourseIds = new Set(coursesResult.data.map((course) => course.id));
     const activeTopics = topicsResult.data.filter((t) => activeCourseIds.has(t.course_id));
     const activeExams = examsResult.data.filter((e) => activeCourseIds.has(e.course_id));
-    const activeClassSessions = classResult.data.filter((s) => activeCourseIds.has(s.course_id));
+    const activeClassSessions: ScheduleBlock[] = classResult.data
+      .filter((s) => s.course_id === null || activeCourseIds.has(s.course_id))
+      .map((s) => ({
+        id: s.id,
+        courseId: s.course_id,
+        title: s.title,
+        kind: parseScheduleKind(s.kind, s.is_lab),
+        weekday: s.weekday,
+        startTime: shortTime(s.start_time),
+        endTime: shortTime(s.end_time),
+        location: s.location,
+        isLab: s.is_lab,
+        attend: s.attend,
+        validFrom: s.valid_from,
+        validUntil: s.valid_until,
+      }));
+    const classExceptions: ScheduleException[] = classExceptionsResult.data.map((ex) => ({
+      sessionId: ex.session_id,
+      exceptionDate: ex.exception_date,
+      cancelled: ex.cancelled,
+    }));
 
     const removableIds = RemovableIdsSchema.parse(removableResult.data ?? []);
     const removable = new Set(removableIds);
@@ -411,18 +440,21 @@ export class WeeklyPlanRepository {
       overrides: parseCapacityOverrides(profileResult.data?.capacity_overrides),
     });
 
-    // The timetable: how busy each weekday is, and which days teach which course.
-    // Lab hours count as busy time but never as a teaching day — the student
-    // handles labs alone, so the planner keeps out of them.
-    const classLoad: Record<number, number> = {};
+    // The timetable: how busy each weekday is (attend=true blocks active this week,
+    // including labs, training, work, other, minus cancelled exceptions), and which
+    // days teach which course (course-linked lecture/recitation only).
+    const classLoad: Record<number, number> = scheduleBusyMinutesByWeekday(
+      activeClassSessions,
+      classExceptions,
+      weekStart,
+    );
     const teachingDays = new Map<string, Set<number>>();
     for (const session of activeClassSessions) {
-      classLoad[session.weekday] =
-        (classLoad[session.weekday] ?? 0) + minutesBetween(session.start_time, session.end_time);
-      if (session.is_lab) continue;
-      const days = teachingDays.get(session.course_id) ?? new Set<number>();
+      if (!isTeachingSession(session) || session.courseId === null) continue;
+      if (!isScheduleBlockInRange(session, weekStart, weekEnd)) continue;
+      const days = teachingDays.get(session.courseId) ?? new Set<number>();
       days.add(session.weekday);
-      teachingDays.set(session.course_id, days);
+      teachingDays.set(session.courseId, days);
     }
     const courseClassDays: Record<string, number[]> = {};
     for (const [courseId, days] of teachingDays) courseClassDays[courseId] = [...days].sort((a, b) => a - b);

@@ -38,8 +38,10 @@ function studySessionMutations(text: string): string[] {
 Deno.test('study time tools are registered with the right read/write flags and schemas', () => {
   const listDef = toolByName('list_study_sessions');
   const logDef = toolByName('log_study_time');
+  const editDef = toolByName('edit_study_session');
   assert(listDef && TOOLS.includes(listDef));
   assert(logDef && TOOLS.includes(logDef));
+  assert(editDef && TOOLS.includes(editDef));
 
   assertEquals(listDef.writes, false);
   assertEquals(listDef.annotations.readOnlyHint, true);
@@ -50,8 +52,13 @@ Deno.test('study time tools are registered with the right read/write flags and s
   assertEquals(logDef.annotations.destructiveHint, false);
   assertEquals(logDef.annotations.idempotentHint, true);
 
+  assertEquals(editDef.writes, true);
+  assertEquals(editDef.annotations.readOnlyHint, false);
+  assertEquals(editDef.annotations.destructiveHint, false);
+
   assertEquals(listedTool(listDef).inputSchema.type, 'object');
   assertEquals(listedTool(logDef).inputSchema.type, 'object');
+  assertEquals(listedTool(editDef).inputSchema.type, 'object');
 
   assert(listDef.input.safeParse({}).success);
   assert(listDef.input.safeParse({ days: 400, source: 'entry', limit: 200, offset: 50, course: 'D1' }).success);
@@ -65,9 +72,14 @@ Deno.test('study time tools are registered with the right read/write flags and s
   assertEquals(logDef.input.safeParse({ minutes: 30, daysAhead: 1 }).success, false);
   assertEquals(logDef.input.safeParse({ minutes: 30, daysAhead: -401 }).success, false);
   assertEquals(logDef.input.safeParse({ minutes: 30, daysAhead: 0, start: '25:00' }).success, false);
+
+  assert(editDef.input.safeParse({ session: 'fs:1a2b3c4d', minutes: 60, note: 'Gerçek süre' }).success);
+  assert(editDef.input.safeParse({ session: 'ts:1a2b3c4d', task: 'T1a2b3c4d', start: '11:15' }).success);
+  assertEquals(editDef.input.safeParse({ session: 'fs:1a2b3c4d', minutes: 0 }).success, false);
+  assertEquals(editDef.input.safeParse({ session: 'fs:1a2b3c4d', minutes: 721 }).success, false);
 });
 
-Deno.test('no non-test file in mcp-server deletes, updates or upserts focus_sessions or task_sessions', async () => {
+Deno.test('no non-test file in mcp-server directly deletes, updates or upserts focus_sessions or task_sessions (edits go via audited RPC)', async () => {
   const files = await mcpSources(new URL('./', import.meta.url));
   assert(files.some((file) => file.path === 'tools-study-time.ts'));
   const offences = files.flatMap((file) => studySessionMutations(file.text).map((hit) => `${file.path}: ${hit}`));

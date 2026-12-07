@@ -414,14 +414,19 @@ export interface SideTaskLoad {
   estimatedMinutes: number;
   consumesCapacity: boolean;
   status: 'todo' | 'done' | 'skipped';
+  /** Optional clock time ("HH:MM") when the task/routine is pinned to an hour. */
+  startTime?: string | null;
+  /** True when the row came from mas_routines (timed routines reserve capacity, 5.1). */
+  isRoutine?: boolean;
 }
 
 /**
- * Minutes MAS deep work holds on each day from `from` to `to` (inclusive).
+ * Minutes MAS deep work and timed MAS routines hold on each day from `from` to
+ * `to` (inclusive).
  *
  * Open or already done that day, it was the student's time; skipped, it gave
- * the time back. A routine job (consumes_capacity = false) and a task with no
- * day hold nothing.
+ * the time back. An untimed routine job (consumes_capacity = false, no startTime)
+ * and a task with no day hold nothing.
  */
 export function sideWorkReservations(
   tasks: readonly SideTaskLoad[],
@@ -430,7 +435,8 @@ export function sideWorkReservations(
 ): Record<IsoDate, number> {
   const reserved: Record<IsoDate, number> = {};
   for (const task of tasks) {
-    if (!task.consumesCapacity || task.status === 'skipped' || task.scheduledDate === null) continue;
+    const timedRoutine = task.isRoutine === true && Boolean(task.startTime);
+    if ((!task.consumesCapacity && !timedRoutine) || task.status === 'skipped' || task.scheduledDate === null) continue;
     if (task.scheduledDate < from || task.scheduledDate > to) continue;
     reserved[task.scheduledDate] = (reserved[task.scheduledDate] ?? 0) + clampSideMinutes(task.estimatedMinutes);
   }

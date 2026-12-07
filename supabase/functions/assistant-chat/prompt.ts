@@ -13,6 +13,7 @@ import {
   type AssistantIntent,
   type CanvasArtifact,
   type ContextRef,
+  type StateSection,
   STUDY_MATERIAL_LABELS,
 } from '../_shared/contracts/assistant.contract.ts';
 import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
@@ -270,6 +271,8 @@ export function describeCard(card: AssistantCard): string {
       return `kart taslakları (${card.status === 'draft' ? 'onay bekliyor' : card.status === 'approved' ? 'onaylandı' : 'vazgeçildi'}): ${card.cardIds.length} kart — ${card.title}`;
     case 'mistake_proposals':
       return `hata defteri önerileri (${card.status === 'proposed' ? 'onay bekliyor' : card.status === 'applied' ? 'uygulandı' : 'vazgeçildi'}): ${card.items.length} madde — ${card.title}`;
+    case 'mas_change_set':
+      return `MAS değişikliği (${card.status}): ${card.label}`;
   }
 }
 
@@ -319,6 +322,8 @@ export interface TurnPromptInput {
    * frame — no step counter, no toggles, no question.
    */
   frame?: 'assistant' | 'outside';
+  /** Optional section subset for selective MCP `get_state({ sections })` (7.3). */
+  sections?: readonly StateSection[];
 }
 
 export interface BuiltTurnPrompt {
@@ -505,14 +510,18 @@ export function buildTurnPrompt(input: TurnPromptInput): BuiltTurnPrompt {
   for (const mistake of context.openMistakes) handles.of('H', mistake.id);
 
   const outside = input.frame === 'outside';
+  const sectionSet = input.sections && input.sections.length > 0 ? new Set<StateSection>(input.sections) : null;
+  const full = input.sendState;
+  const want = (section: StateSection): boolean => (sectionSet ? sectionSet.has(section) : full);
   const head = outside
     ? [
         `REPORT DATE: ${today} (${weekdayName(isoWeekday(today))}) — bugün`,
-        '',
-        ...calendarBlock(today),
-        ...(input.sendState
-          ? []
-          : ['', 'state: partial — only the rows asked about, the topics named, memory and files. get_state with full=true lists everything.']),
+        ...(sectionSet === null || sectionSet.has('calendar') ? ['', ...calendarBlock(today)] : []),
+        ...(sectionSet !== null
+          ? ['', `sections: ${input.sections!.join(', ')}`]
+          : input.sendState
+            ? []
+            : ['', 'state: partial — only the rows asked about, the topics named, memory and files. get_state with full=true lists everything.']),
       ]
     : [
         `REPORT DATE: ${today} (${weekdayName(isoWeekday(today))}) — bugün`,
@@ -540,68 +549,80 @@ export function buildTurnPrompt(input: TurnPromptInput): BuiltTurnPrompt {
             'pointed at, the topics their question names, memory and files. Telemetry reads still fetch their data. If the ' +
             'answer needs their plan, tasks or exams and no read gives it, say that turning on "📋 Durumu gönder" lets you see them.',
       ];
-  const full = input.sendState;
 
-  const courses = context.courses.map((course) => {
-    const week = state.termWeek[course.id];
-    return line(
-      handles.of('D', course.id),
-      courseLabel(course.id),
-      (state.teachingDays[course.id] ?? []).map((day) => weekdayName(day)).join(', ') || null,
-      week == null ? 'dönem haftası bilinmiyor' : `dönem haftası ${week}`,
-    );
-  });
-  const exams = [...context.exams]
-    .sort((a, b) => a.examDate.localeCompare(b.examDate))
-    .map((exam) => {
-      const covered = (state.examTopics[exam.id] ?? []).filter((id) => {
-        const t = topicById.get(id);
-        return t !== undefined && !t.isGeneral;
-      });
-      const details: string[] = [];
-      if (exam.startTime) details.push(exam.startTime.slice(0, 5));
-      if (exam.location) details.push(exam.location);
-      if (exam.durationMinutes != null) details.push(`${exam.durationMinutes} dk`);
-      if (exam.format?.openBook) details.push('açık kitap');
-      if (exam.format?.allowedMaterials) details.push(exam.format.allowedMaterials);
-      if (exam.pointTable && exam.pointTable.length > 0) {
-        const total = exam.pointTable.reduce((sum, entry) => sum + entry.points, 0);
-        details.push(`${total} puan`);
-      }
-      return line(
-        handles.of('S', exam.id),
-        `${handles.of('D', exam.courseId)} ${courseLabel(exam.courseId)}`,
-        exam.title,
-        dayRef(exam.examDate, today),
-        details.length > 0 ? details.join(' · ') : null,
-        exam.examDate < today
-          ? 'geçti'
-          : covered.length === 0
-            ? 'konu bağlanmamış'
-            : covered.map((id) => handles.of('K', id)).join(', '),
-      );
-    });
-  const days = state.days.map((day) =>
-    line(
-      dayRef(day.date, today),
-      day.budgetMinutes === 0 ? 'kapalı gün' : day.budgetMinutes,
-      day.plannedMinutes,
-      day.uncapped ? 'sınır kaldırıldı' : Math.max(0, day.budgetMinutes - day.plannedMinutes),
-    ),
-  );
-  const rules = snapshot.directives.map((rule) => line(handles.of('P', rule.id), rule.label));
+  const courses = want('courses')
+    ? context.courses.map((course) => {
+        const week = state.termWeek[course.id];
+        return line(
+          handles.of('D', course.id),
+          courseLabel(course.id),
+          (state.teachingDays[course.id] ?? []).map((day) => weekdayName(day)).join(', ') || null,
+          week == null ? 'dönem haftası bilinmiyor' : `dönem haftası ${week}`,
+        );
+      })
+    : [];
+  const exams = want('exams')
+    ? [...context.exams]
+        .sort((a, b) => a.examDate.localeCompare(b.examDate))
+        .map((exam) => {
+          const covered = (state.examTopics[exam.id] ?? []).filter((id) => {
+            if (sectionSet && !sectionSet.has('topics')) return true;
+            const t = topicById.get(id);
+            return t !== undefined && !t.isGeneral;
+          });
+          const details: string[] = [];
+          if (exam.startTime) details.push(exam.startTime.slice(0, 5));
+          if (exam.location) details.push(exam.location);
+          if (exam.durationMinutes != null) details.push(`${exam.durationMinutes} dk`);
+          if (exam.format?.openBook) details.push('açık kitap');
+          if (exam.format?.allowedMaterials) details.push(exam.format.allowedMaterials);
+          if (exam.pointTable && exam.pointTable.length > 0) {
+            const total = exam.pointTable.reduce((sum, entry) => sum + entry.points, 0);
+            details.push(`${total} puan`);
+          }
+          return line(
+            handles.of('S', exam.id),
+            `${handles.of('D', exam.courseId)} ${courseLabel(exam.courseId)}`,
+            exam.title,
+            dayRef(exam.examDate, today),
+            details.length > 0 ? details.join(' · ') : null,
+            exam.examDate < today
+              ? 'geçti'
+              : covered.length === 0
+                ? 'konu bağlanmamış'
+                : covered.map((id) => handles.of('K', id)).join(', '),
+          );
+        })
+    : [];
+  const days = want('calendar')
+    ? state.days.map((day) =>
+        line(
+          dayRef(day.date, today),
+          day.budgetMinutes === 0 ? 'kapalı gün' : day.budgetMinutes,
+          day.plannedMinutes,
+          day.uncapped ? 'sınır kaldırıldı' : Math.max(0, day.budgetMinutes - day.plannedMinutes),
+        ),
+      )
+    : [];
+  const rules = want('rules') ? snapshot.directives.map((rule) => line(handles.of('P', rule.id), rule.label)) : [];
   // NOTES: every note by title, where it sits and when it changed — never its text (noteReads fetches it).
-  const noteIndex = full
+  const noteIndex = want('notes')
     ? fit(
         snapshot.noteIndex.map((note) =>
           line(
             handles.of('N', note.id),
             ...noteIndexCells(note),
-            note.topicId && topicById.has(note.topicId)
-              ? handles.of('K', note.topicId)
-              : note.courseId && context.courses.some((course) => course.id === note.courseId)
-                ? handles.of('D', note.courseId)
-                : 'genel',
+            sectionSet && !sectionSet.has('topics') && !sectionSet.has('courses')
+              ? note.topicId
+                ? handles.of('K', note.topicId)
+                : note.courseId
+                  ? handles.of('D', note.courseId)
+                  : 'genel'
+              : note.topicId && topicById.has(note.topicId)
+                ? handles.of('K', note.topicId)
+                : note.courseId && context.courses.some((course) => course.id === note.courseId)
+                  ? handles.of('D', note.courseId)
+                  : 'genel',
             dayRef(note.updatedAt.slice(0, 10), today),
           ),
         ),
@@ -609,9 +630,13 @@ export function buildTurnPrompt(input: TurnPromptInput): BuiltTurnPrompt {
         'not',
       ).lines
     : [];
-  const memory = snapshot.memories.map((note) =>
-    line(handles.of('M', note.id), KIND_LABEL[note.kind] ?? note.kind, note.body),
-  );
+  const showMemory = sectionSet === null ? true : sectionSet.has('memory');
+  const showFiles = sectionSet === null ? true : sectionSet.has('files');
+  const memory = showMemory
+    ? snapshot.memories.map((note) =>
+        line(handles.of('M', note.id), KIND_LABEL[note.kind] ?? note.kind, note.body),
+      )
+    : [];
   const pointed = snapshot.pointed.map((row) =>
     line(handles.of(POINTED_PREFIX[row.ref.kind], row.ref.id), row.ref.kind, row.label, row.detail),
   );
@@ -722,7 +747,7 @@ export function buildTurnPrompt(input: TurnPromptInput): BuiltTurnPrompt {
   }
 
   // MAS, read-only: the week's side projects and everyday jobs (G…).
-  const sideWork = full
+  const sideWork = want('calendar')
     ? snapshot.context.sideTasks.slice(0, MAX_SIDE_TASKS).map((task) =>
         line(
           handles.of('G', task.id),
@@ -735,59 +760,73 @@ export function buildTurnPrompt(input: TurnPromptInput): BuiltTurnPrompt {
         ),
       )
     : [];
-  const fixedTop = full
-    ? [
-        ...head,
-        '',
-        'COURSES (handle | course | teaching days | term week):',
-        ...(courses.length ? courses : ['(none)']),
-        '',
-        'EXAMS (handle | course | title | day | details | covers):',
-        ...(exams.length ? exams : ['(none)']),
-        '',
-        'DAYS (day | budget dk | planned dk | free dk):',
-        ...days,
-        ...(sideWork.length
-          ? [
-              '',
-              'SIDE WORK — MAS side projects and everyday jobs, READ-ONLY (handle | day | minutes | project | budget | status | title):',
-              'Context only: you cannot change, move or report on these, and no operation takes a G… handle. Deep work marked "çalışma süresinden düşer" is already taken off the DAYS budgets; weigh it when you plan or comment on a day.',
-              ...sideWork,
-            ]
-          : []),
-      ]
-    : head;
+  const fixedTop = [
+    ...head,
+    ...(want('courses')
+      ? ['', 'COURSES (handle | course | teaching days | term week):', ...(courses.length ? courses : ['(none)'])]
+      : []),
+    ...(want('exams')
+      ? ['', 'EXAMS (handle | course | title | day | details | covers):', ...(exams.length ? exams : ['(none)'])]
+      : []),
+    ...(want('calendar')
+      ? [
+          '',
+          'DAYS (day | budget dk | planned dk | free dk):',
+          ...days,
+          ...(sideWork.length
+            ? [
+                '',
+                'SIDE WORK — MAS side projects and everyday jobs, READ-ONLY (handle | day | minutes | project | budget | status | title):',
+                'Context only: you cannot change, move or report on these, and no operation takes a G… handle. Deep work marked "çalışma süresinden düşer" is already taken off the DAYS budgets; weigh it when you plan or comment on a day.',
+                ...sideWork,
+              ]
+            : []),
+        ]
+      : []),
+  ];
   const rubricBlocks: string[] = [];
-  for (const courseId of matchingCourseRubrics(input)) {
-    const entry = snapshot.courseRubrics?.get(courseId);
-    if (!entry) continue;
-    rubricBlocks.push(
-      `<course_rubric handle="${handles.of('D', courseId)}" course="${sanitiseForPrompt(courseLabel(courseId), 120)}"${
-        entry.updatedAt ? ` updated="${entry.updatedAt.slice(0, 10)}"` : ''
-      }>`,
-      sanitiseForPrompt(entry.markdown, 6_000),
-      '</course_rubric>',
-    );
+  if (sectionSet === null || sectionSet.has('courses')) {
+    for (const courseId of matchingCourseRubrics(input)) {
+      const entry = snapshot.courseRubrics?.get(courseId);
+      if (!entry) continue;
+      rubricBlocks.push(
+        `<course_rubric handle="${handles.of('D', courseId)}" course="${sanitiseForPrompt(courseLabel(courseId), 120)}"${
+          entry.updatedAt ? ` updated="${entry.updatedAt.slice(0, 10)}"` : ''
+        }>`,
+        sanitiseForPrompt(entry.markdown, 6_000),
+        '</course_rubric>',
+      );
+    }
   }
 
   const fixedBottom = [
     ...(rubricBlocks.length ? ['', 'COURSE RUBRICS — hoca kriterleri (rubric):', ...rubricBlocks] : []),
-    ...(full
+    ...(want('rules')
       ? ['', 'STANDING RULES the weekly planner follows every week (handle | rule):', ...(rules.length ? rules : ['(none)'])]
       : []),
-    ...(noteIndex.length
-      ? ['', 'NOTES — the student\'s own notes, newest first, text not included (handle | title | kind | tags | place | last change):', ...noteIndex]
+    ...(want('notes') && (noteIndex.length > 0 || sectionSet !== null)
+      ? [
+          '',
+          'NOTES — the student\'s own notes, newest first, text not included (handle | title | kind | tags | place | last change):',
+          ...(noteIndex.length ? noteIndex : ['(none)']),
+        ]
       : []),
-    '',
-    'MEMORY — what you know about how this student studies (handle | kind | note):',
-    ...(memory.length ? memory : ['(none)']),
-    ...(pointed.length ? ['', 'POINTED AT — what the student marked with @ or # (handle | kind | row | detail):', ...pointed] : []),
-    ...(pastQuestions.length ? ['', 'PAST EXAM QUESTIONS the student picked (their own old exams):', ...pastQuestions] : []),
-    ...(pointedCards.length ? ['', 'CARDS the student pointed at (handle | topic | kind | front | back | history):', ...pointedCards] : []),
-    ...(attachments.length ? ['', 'ATTACHMENTS — files of the library (handle | title | type or link | kept on | how you see it):', ...attachments] : []),
-    ...(files.length ? ['', 'FILES dropped into the chat (handle | file | how you see it):', ...files] : []),
-    ...documents,
-    ...(input.mcpTools.length ? ['', 'MCP TOOLS (server.tool | what it does | arguments, * = required):', ...input.mcpTools] : []),
+    ...(showMemory
+      ? ['', 'MEMORY — what you know about how this student studies (handle | kind | note):', ...(memory.length ? memory : ['(none)'])]
+      : []),
+    ...(sectionSet === null && pointed.length ? ['', 'POINTED AT — what the student marked with @ or # (handle | kind | row | detail):', ...pointed] : []),
+    ...(sectionSet === null && pastQuestions.length ? ['', 'PAST EXAM QUESTIONS the student picked (their own old exams):', ...pastQuestions] : []),
+    ...(sectionSet === null && pointedCards.length ? ['', 'CARDS the student pointed at (handle | topic | kind | front | back | history):', ...pointedCards] : []),
+    ...(showFiles && (attachments.length > 0 || sectionSet !== null)
+      ? [
+          '',
+          'ATTACHMENTS — files of the library (handle | title | type or link | kept on | how you see it):',
+          ...(attachments.length ? attachments : ['(none)']),
+        ]
+      : []),
+    ...(showFiles && files.length ? ['', 'FILES dropped into the chat (handle | file | how you see it):', ...files] : []),
+    ...(showFiles ? documents : []),
+    ...(sectionSet === null && input.mcpTools.length ? ['', 'MCP TOOLS (server.tool | what it does | arguments, * = required):', ...input.mcpTools] : []),
   ];
   const fixedEnd = outside
     ? []
@@ -801,11 +840,14 @@ export function buildTurnPrompt(input: TurnPromptInput): BuiltTurnPrompt {
 
   // The long lists share what is left. Each gets a first share; what one
   // leaves unused goes to the others, topics first.
-  const tasks = full ? taskLines(input, topicById) : [];
+  const tasks = want('tasks') ? taskLines(input, topicById) : [];
   // Without the state, only what the question is about: pointed at, or named in it.
-  const rankedTopics = rankTopics(input)
-    .filter((row) => full || row.tier < ASKED_TIER)
-    .map((row) => row.topic);
+  const showTopics = sectionSet === null ? true : sectionSet.has('topics');
+  const rankedTopics = showTopics
+    ? rankTopics(input)
+        .filter((row) => (sectionSet ? true : full || row.tier < ASKED_TIER))
+        .map((row) => row.topic)
+    : [];
   const topicLine = (topic: CandidateTopic): string => {
     const loop = state.loops[topic.id];
     return line(
@@ -821,7 +863,7 @@ export function buildTurnPrompt(input: TurnPromptInput): BuiltTurnPrompt {
     );
   };
   const topicRows = rankedTopics.map(topicLine);
-  const mistakes = (full ? context.openMistakes : []).map((mistake) => {
+  const mistakes = (want('mistakes') ? context.openMistakes : []).map((mistake) => {
     const topic = topicById.get(mistake.topicId);
     return line(
       handles.of('H', mistake.id),
@@ -858,22 +900,28 @@ export function buildTurnPrompt(input: TurnPromptInput): BuiltTurnPrompt {
 
   const prompt = [
     ...fixedTop,
-    ...(full
+    ...(want('tasks')
       ? [
           '',
           'TASKS near today (handle | course › topic | type | title | day | progress | status | ~minutes | marks):',
           ...(taskFit.lines.length ? taskFit.lines : ['(none)']),
+        ]
+      : []),
+    ...(want('topics')
+      ? [
           '',
           'TOPICS (handle | course | topic | week | lecture | loop | ease):',
           ...(shownTopics.length ? shownTopics : ['(none)']),
         ]
-      : shownTopics.length
-        ? ['', 'TOPICS the question is about (handle | course | topic | week | lecture | loop | ease):', ...shownTopics]
-        : ['', 'TOPICS: none named or pointed at — ask which topic if the answer needs one (@ picks it).']),
+      : sectionSet === null
+        ? shownTopics.length
+          ? ['', 'TOPICS the question is about (handle | course | topic | week | lecture | loop | ease):', ...shownTopics]
+          : ['', 'TOPICS: none named or pointed at — ask which topic if the answer needs one (@ picks it).']
+        : []),
     ...(topicFit.kept < topicRows.length
       ? [`(… ${topicRows.length - topicFit.kept} konu daha var; listeye sığmadı)`]
       : []),
-    ...(full
+    ...(want('mistakes')
       ? ['', 'OPEN MISTAKES in the mistake book (handle | topic | what went wrong):', ...(mistakeFit.lines.length ? mistakeFit.lines : ['(none)'])]
       : []),
     ...fixedBottom,
@@ -886,12 +934,16 @@ export function buildTurnPrompt(input: TurnPromptInput): BuiltTurnPrompt {
   return {
     prompt,
     counts: {
-      D: full ? context.courses.length : new Set(rankedTopics.slice(0, topicFit.kept).map((topic) => topic.courseId)).size,
+      D: want('courses')
+        ? context.courses.length
+        : sectionSet !== null
+          ? 0
+          : new Set(rankedTopics.slice(0, topicFit.kept).map((topic) => topic.courseId)).size,
       K: topicFit.kept,
       T: taskFit.kept,
-      S: full ? context.exams.length : 0,
+      S: want('exams') ? context.exams.length : 0,
       H: mistakeFit.kept,
-      F: snapshot.files.length + snapshot.earlierFiles.length,
+      F: showFiles ? snapshot.files.length + snapshot.earlierFiles.length : 0,
     },
   };
 }

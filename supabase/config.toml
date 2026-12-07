@@ -42,6 +42,10 @@ verify_jwt = true
 [functions.lms-sync]
 verify_jwt = true
 
+# Google Takvim: syncs exams, homework deadlines and optional schedule to a separate "Tekrar" calendar.
+[functions.google-calendar-sync]
+verify_jwt = true
+
 # MAS: the Gmail radar (read-only) and the MAS page's command box.
 [functions.mas-gmail-radar]
 verify_jwt = true
