@@ -1,5 +1,6 @@
 // What every tool works with: the student's clients, the answer being
 // written, the handles, the snapshot the model was shown.
+import type { ChangeEventActor } from '../../_shared/change-events.ts';
 import type { AssistantInvalidation } from '../../_shared/contracts/assistant.contract.ts';
 import type { IsoDate } from '../../_shared/contracts/enums.contract.ts';
 import type { Env } from '../../_shared/env.ts';
@@ -62,6 +63,12 @@ export interface ToolContext {
    * own assistant.
    */
   outside?: OutsideWriter;
+  /** Optional permanent pattern-handle resolver (O<8hex> → UUID), supplied by MCP sessions. */
+  patternOf?: (handle: string) => { code: string; id: string } | null;
+  /** Actor writing rows from this tool call (defaults to 'tekrar_assistant'). */
+  actor?: ChangeEventActor;
+  /** Assistant message id owning this tool call, when persisted (used by feynman_reviews). */
+  answerId?: string | null;
 }
 
 /** "~2 sa 10 dk", "45 dk": durations as the student reads them. */

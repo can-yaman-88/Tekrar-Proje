@@ -639,6 +639,7 @@ export type Database = {
           course_id: string | null
           created_at: string
           exam_id: string | null
+          exam_kind: string | null
           file_role: string
           id: string
           kind: Database["public"]["Enums"]["attachment_kind"]
@@ -655,6 +656,7 @@ export type Database = {
           storage_path: string | null
           structured_doc: Json | null
           task_id: string | null
+          term: string | null
           title: string
           topic_id: string | null
           updated_at: string
@@ -668,6 +670,7 @@ export type Database = {
           course_id?: string | null
           created_at?: string
           exam_id?: string | null
+          exam_kind?: string | null
           file_role?: string
           id?: string
           kind: Database["public"]["Enums"]["attachment_kind"]
@@ -684,6 +687,7 @@ export type Database = {
           storage_path?: string | null
           structured_doc?: Json | null
           task_id?: string | null
+          term?: string | null
           title: string
           topic_id?: string | null
           updated_at?: string
@@ -697,6 +701,7 @@ export type Database = {
           course_id?: string | null
           created_at?: string
           exam_id?: string | null
+          exam_kind?: string | null
           file_role?: string
           id?: string
           kind?: Database["public"]["Enums"]["attachment_kind"]
@@ -713,6 +718,7 @@ export type Database = {
           storage_path?: string | null
           structured_doc?: Json | null
           task_id?: string | null
+          term?: string | null
           title?: string
           topic_id?: string | null
           updated_at?: string
@@ -1124,6 +1130,57 @@ export type Database = {
           },
         ]
       }
+      card_versions: {
+        Row: {
+          actor: string
+          back: string
+          card_id: string
+          card_type: string | null
+          created_at: string
+          extra: string | null
+          front: string
+          id: string
+          user_id: string
+        }
+        Insert: {
+          actor?: string
+          back: string
+          card_id: string
+          card_type?: string | null
+          created_at?: string
+          extra?: string | null
+          front: string
+          id?: string
+          user_id: string
+        }
+        Update: {
+          actor?: string
+          back?: string
+          card_id?: string
+          card_type?: string | null
+          created_at?: string
+          extra?: string | null
+          front?: string
+          id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "card_versions_card_fk"
+            columns: ["card_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "cards"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "card_versions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       cards: {
         Row: {
           attachment_id: string | null
@@ -1449,6 +1506,51 @@ export type Database = {
           },
         ]
       }
+      course_rubric_versions: {
+        Row: {
+          actor: string
+          course_id: string
+          created_at: string
+          id: string
+          markdown: string
+          user_id: string
+          version: number
+        }
+        Insert: {
+          actor?: string
+          course_id: string
+          created_at?: string
+          id?: string
+          markdown: string
+          user_id: string
+          version: number
+        }
+        Update: {
+          actor?: string
+          course_id?: string
+          created_at?: string
+          id?: string
+          markdown?: string
+          user_id?: string
+          version?: number
+        }
+        Relationships: [
+          {
+            foreignKeyName: "course_rubric_versions_course_fk"
+            columns: ["course_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "courses"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "course_rubric_versions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       courses: {
         Row: {
           archived_at: string | null
@@ -1458,6 +1560,8 @@ export type Database = {
           id: string
           lms_course_id: number | null
           name: string
+          rubric_md: string | null
+          rubric_updated_at: string | null
           term_start_date: string | null
           updated_at: string
           user_id: string
@@ -1470,6 +1574,8 @@ export type Database = {
           id?: string
           lms_course_id?: number | null
           name: string
+          rubric_md?: string | null
+          rubric_updated_at?: string | null
           term_start_date?: string | null
           updated_at?: string
           user_id: string
@@ -1482,6 +1588,8 @@ export type Database = {
           id?: string
           lms_course_id?: number | null
           name?: string
+          rubric_md?: string | null
+          rubric_updated_at?: string | null
           term_start_date?: string | null
           updated_at?: string
           user_id?: string
@@ -2136,6 +2244,92 @@ export type Database = {
           },
           {
             foreignKeyName: "exams_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      feynman_reviews: {
+        Row: {
+          actor: string
+          attachment_ids: string[]
+          closed_since_last: string[]
+          coverage: number
+          covered: Json
+          created_at: string
+          id: string
+          message_id: string | null
+          misconceptions: Json
+          missing: Json
+          next_step: string
+          pre_question_check: Json | null
+          still_missing: string[]
+          task_id: string | null
+          topic_id: string
+          user_id: string
+        }
+        Insert: {
+          actor?: string
+          attachment_ids?: string[]
+          closed_since_last?: string[]
+          coverage: number
+          covered?: Json
+          created_at?: string
+          id?: string
+          message_id?: string | null
+          misconceptions?: Json
+          missing?: Json
+          next_step?: string
+          pre_question_check?: Json | null
+          still_missing?: string[]
+          task_id?: string | null
+          topic_id: string
+          user_id: string
+        }
+        Update: {
+          actor?: string
+          attachment_ids?: string[]
+          closed_since_last?: string[]
+          coverage?: number
+          covered?: Json
+          created_at?: string
+          id?: string
+          message_id?: string | null
+          misconceptions?: Json
+          missing?: Json
+          next_step?: string
+          pre_question_check?: Json | null
+          still_missing?: string[]
+          task_id?: string | null
+          topic_id?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "feynman_reviews_message_fk"
+            columns: ["message_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_messages"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "feynman_reviews_task_fk"
+            columns: ["task_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "feynman_reviews_topic_fk"
+            columns: ["topic_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "feynman_reviews_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -4007,6 +4201,7 @@ export type Database = {
           question_count: number
           started_at: string | null
           status: string
+          term: string | null
           updated_at: string
           user_id: string
         }
@@ -4024,6 +4219,7 @@ export type Database = {
           question_count?: number
           started_at?: string | null
           status?: string
+          term?: string | null
           updated_at?: string
           user_id: string
         }
@@ -4041,6 +4237,7 @@ export type Database = {
           question_count?: number
           started_at?: string | null
           status?: string
+          term?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -4071,8 +4268,10 @@ export type Database = {
           kind: string
           number: string
           page: number | null
+          pattern_id: string | null
           points: number | null
           position: number
+          summary: string | null
           topic_id: string | null
           updated_at: string
           user_id: string
@@ -4086,8 +4285,10 @@ export type Database = {
           kind?: string
           number: string
           page?: number | null
+          pattern_id?: string | null
           points?: number | null
           position: number
+          summary?: string | null
           topic_id?: string | null
           updated_at?: string
           user_id: string
@@ -4101,8 +4302,10 @@ export type Database = {
           kind?: string
           number?: string
           page?: number | null
+          pattern_id?: string | null
           points?: number | null
           position?: number
+          summary?: string | null
           topic_id?: string | null
           updated_at?: string
           user_id?: string
@@ -4114,6 +4317,13 @@ export type Database = {
             isOneToOne: false
             referencedRelation: "past_exam_papers"
             referencedColumns: ["attachment_id", "user_id"]
+          },
+          {
+            foreignKeyName: "past_exam_questions_pattern_fk"
+            columns: ["pattern_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "topic_patterns"
+            referencedColumns: ["id", "user_id"]
           },
           {
             foreignKeyName: "past_exam_questions_topic_fk"
@@ -4525,6 +4735,7 @@ export type Database = {
           note: string | null
           part: string | null
           pattern_code: string | null
+          pattern_id: string | null
           points: number
           position: number
           question: string
@@ -4542,6 +4753,7 @@ export type Database = {
           note?: string | null
           part?: string | null
           pattern_code?: string | null
+          pattern_id?: string | null
           points: number
           position?: number
           question: string
@@ -4559,6 +4771,7 @@ export type Database = {
           note?: string | null
           part?: string | null
           pattern_code?: string | null
+          pattern_id?: string | null
           points?: number
           position?: number
           question?: string
@@ -4573,6 +4786,13 @@ export type Database = {
             columns: ["attempt_id", "user_id"]
             isOneToOne: false
             referencedRelation: "study_attempts"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "study_attempt_items_pattern_fk"
+            columns: ["pattern_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "topic_patterns"
             referencedColumns: ["id", "user_id"]
           },
           {
@@ -5044,6 +5264,51 @@ export type Database = {
           },
         ]
       }
+      topic_briefings: {
+        Row: {
+          answers: string[]
+          created_at: string
+          markdown: string
+          pre_questions: string[]
+          topic_id: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          answers?: string[]
+          created_at?: string
+          markdown: string
+          pre_questions: string[]
+          topic_id: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          answers?: string[]
+          created_at?: string
+          markdown?: string
+          pre_questions?: string[]
+          topic_id?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "topic_briefings_topic_fk"
+            columns: ["topic_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "topic_briefings_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       topic_mistakes: {
         Row: {
           body: string
@@ -5133,6 +5398,63 @@ export type Database = {
           },
           {
             foreignKeyName: "topic_mistakes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      topic_patterns: {
+        Row: {
+          archived_at: string | null
+          created_at: string
+          formulas: string[]
+          id: string
+          position: number
+          steps: string[]
+          title: string
+          topic_id: string
+          traps: string[]
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          archived_at?: string | null
+          created_at?: string
+          formulas?: string[]
+          id?: string
+          position?: number
+          steps?: string[]
+          title: string
+          topic_id: string
+          traps?: string[]
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          archived_at?: string | null
+          created_at?: string
+          formulas?: string[]
+          id?: string
+          position?: number
+          steps?: string[]
+          title?: string
+          topic_id?: string
+          traps?: string[]
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "topic_patterns_topic_fk"
+            columns: ["topic_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "topic_patterns_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"

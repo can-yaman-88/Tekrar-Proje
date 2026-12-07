@@ -43,7 +43,7 @@ import { readQuestionFiles } from '../assistant-chat/reading.ts';
 import { applyRun, type TaskOutcome } from '../assistant-chat/tools/checkin-engine.ts';
 import { resolveDayParam } from './dates.ts';
 import { McpToolError } from './errors.ts';
-import { codeOf, parsePermanentCode, PermanentHandles } from './permanent-handles.ts';
+import { codeOf, parsePermanentCode, PermanentHandles, resolvePermanentId } from './permanent-handles.ts';
 import { basePlan, dayField, handle, requestIdField, tool, type ToolDef } from './tool-def.ts';
 import { findGroupTaskIds } from './tools-results.ts';
 
@@ -161,6 +161,7 @@ const readDocument = tool({
         const questions = artifact.questions.map((q, index) => ({
           id: q.id || `q${index + 1}`,
           topic: handles.of('K', q.topicId),
+          ...(q.pattern ? { pattern: q.pattern } : {}),
           points: 1,
           prompt: q.prompt,
           answer: q.answer,
@@ -298,7 +299,7 @@ const AttemptSourceSchema = z
 const AttemptItemInputSchema = z.object({
   questionId: z.string().trim().min(1).max(40).describe('Question id (e.g. "Q1", "S1", "1").'),
   topic: handle('Optional topic handle (K…); defaults from structured document when omitted.').optional(),
-  pattern: z.string().trim().min(1).max(40).optional().describe('Optional pattern code (O…); stored without validation until Faz 3b.'),
+  pattern: z.string().trim().min(1).max(40).optional().describe('Optional pattern handle (O…); validated against topic_patterns.'),
   points: z.number().min(0).max(1000).describe('Points earned on this question (0 for blank or out_of_scope).'),
   maxPoints: z.number().positive().max(1000).optional().describe('Max points; defaults from structured document or exam.pointTable.'),
   status: z
@@ -382,7 +383,7 @@ const recordAttempt = tool({
             id: q.id || `q${idx + 1}`,
             points: 1,
             topicId: q.topicId,
-            pattern: null,
+            pattern: q.pattern ?? null,
           }));
         }
       } else if (parsedDoc?.prefix === 'E') {
@@ -478,6 +479,7 @@ const recordAttempt = tool({
     }
 
     const calcItems: AttemptCalcItem[] = [];
+    const itemPatternIds: (string | null)[] = [];
     for (let i = 0; i < args.items.length; i++) {
       const raw = args.items[i]!;
       const defaults = matchDefaultQuestion(raw.questionId, i, docQuestions, pointTable);
@@ -493,6 +495,12 @@ const recordAttempt = tool({
       if (raw.topic && !topicId) {
         throw new McpToolError('NOT_FOUND', `items[${i}].topic (${raw.topic}) bulunamadı.`);
       }
+      const rawPattern = raw.pattern ?? defaults.pattern ?? null;
+      const patternId = rawPattern ? resolvePermanentId(handles, rawPattern, 'O') : null;
+      if (raw.pattern && !patternId) {
+        throw new McpToolError('NOT_FOUND', `items[${i}].pattern (${raw.pattern}) bulunamadı.`);
+      }
+      const normalizedPattern = patternId ? codeOf('O', patternId) : rawPattern;
       if (raw.status !== 'out_of_scope' && raw.status !== 'blank' && raw.points > maxPoints) {
         throw new McpToolError(
           'INVALID_PARAMS',
@@ -504,10 +512,11 @@ const recordAttempt = tool({
       const effectiveTags: MistakeTag[] =
         raw.status === 'blank' || raw.status === 'out_of_scope' ? [] : [...new Set(raw.tags ?? [])];
 
+      itemPatternIds.push(patternId);
       calcItems.push({
         questionId: raw.questionId,
         topicId,
-        patternCode: raw.pattern ?? defaults.pattern ?? null,
+        patternCode: normalizedPattern,
         points: effectivePoints,
         maxPoints: roundPoints(maxPoints),
         status: raw.status,
@@ -580,6 +589,7 @@ const recordAttempt = tool({
       question: item.questionId,
       part: null,
       topic_id: item.topicId ?? null,
+      pattern_id: itemPatternIds[idx] ?? null,
       pattern_code: item.patternCode ?? null,
       points: item.points,
       max_points: item.maxPoints,
@@ -652,8 +662,45 @@ const recordAttempt = tool({
       },
     });
 
+    const uniquePatternIds = [...new Set(itemPatternIds.filter((id): id is string => id !== null))];
+    const patternTitleByCode = new Map<string, string>();
+    if (uniquePatternIds.length > 0) {
+      const { data: patRows } = await user
+        .from('topic_patterns')
+        .select('id, title')
+        .in('id', uniquePatternIds);
+      for (const row of patRows ?? []) {
+        patternTitleByCode.set(codeOf('O', row.id), row.title);
+      }
+    }
+
+    const patternCorrectByCode = new Map<string, { correct: number; total: number }>();
+    for (const item of calcItems) {
+      if (!item.patternCode) continue;
+      if (item.status === 'out_of_scope' || item.status === 'blank') continue;
+      const cur = patternCorrectByCode.get(item.patternCode) ?? { correct: 0, total: 0 };
+      cur.total += 1;
+      if (item.status === 'correct') cur.correct += 1;
+      patternCorrectByCode.set(item.patternCode, cur);
+    }
+
+    const byPatternStructured = totals.byPattern.map((entry) => {
+      const counts = patternCorrectByCode.get(entry.patternCode) ?? { correct: 0, total: 0 };
+      const pTitle = patternTitleByCode.get(entry.patternCode);
+      return {
+        ...entry,
+        pattern: entry.patternCode,
+        ...(pTitle ? { title: pTitle } : {}),
+        correct: counts.correct,
+        total: counts.total,
+      };
+    });
+
     const tagParts = MISTAKE_TAGS.filter((t) => totals.byTag[t] > 0).map(
       (t) => `${t} (${MISTAKE_TAG_LABELS[t]}): ${totals.byTag[t]}`,
+    );
+    const patternParts = byPatternStructured.map(
+      (p) => `[${p.pattern}]${p.title ? ` ${p.title}` : ''}: ${p.correct}/${p.total} (${p.got}/${p.inScopeMax}p)`,
     );
     const lines = [
       `[${attemptHandle}] "${title}" (${attemptedOn}) kaydedildi: **${scoreLabel}**` +
@@ -661,6 +708,7 @@ const recordAttempt = tool({
         (totals.blankCount > 0 ? ` · ${totals.blankCount} boş (hata sayılmaz)` : '') +
         '.',
       ...(tagParts.length > 0 ? [`Hata etiketleri: ${tagParts.join(', ')}`] : []),
+      ...(patternParts.length > 0 ? [`Örüntü bazında: ${patternParts.join('; ')}`] : []),
       ...(taskId && args.task ? [`Görev [${args.task}] sonucu da işlendi.`] : []),
       ...taskWarnings.map((w) => `Uyarı: ${w}`),
     ];
@@ -693,7 +741,7 @@ const recordAttempt = tool({
         },
         byTag: totals.byTag,
         byTopic: byTopicStructured,
-        byPattern: totals.byPattern,
+        byPattern: byPatternStructured,
         mistakeCandidates: totals.mistakeCandidates.map((m) => ({
           questionId: m.questionId,
           ...(m.topicId ? { topic: handles.of('K', m.topicId) } : {}),

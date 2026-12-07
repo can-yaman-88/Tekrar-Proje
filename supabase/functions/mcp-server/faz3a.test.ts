@@ -146,7 +146,7 @@ Deno.test('3.1 prepareMarkdownForPdf always moves inline answers and misplaced a
   assert(moved.lastIndexOf('## Cevap anahtarı') > moved.indexOf('2. İkinci soru'));
 });
 
-Deno.test('3.1 McpStudyMaterialDraftSchema accepts structured questions[] with optional unvalidated O… pattern', () => {
+Deno.test('3.1 McpStudyMaterialDraftSchema accepts structured questions[] with optional O… pattern', () => {
   const parsed = McpStudyMaterialDraftSchema.safeParse({
     title: 'ME 202 Chapter 5 Practice',
     questions: [
@@ -163,7 +163,7 @@ Deno.test('3.1 McpStudyMaterialDraftSchema accepts structured questions[] with o
   });
   assert(parsed.success, parsed.success ? '' : parsed.error.message);
   assertEquals(PERMANENT_CODE_SPECS.A.pendingTable, undefined);
-  assertEquals(PERMANENT_CODE_SPECS.O.pendingTable, true);
+  assertEquals(PERMANENT_CODE_SPECS.O.pendingTable, undefined);
 });
 
 // ---------------------------------------------------------------------------

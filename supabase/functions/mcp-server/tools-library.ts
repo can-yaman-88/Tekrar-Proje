@@ -6,10 +6,13 @@
 // A MAS project's notes are the project's: the study side neither lists nor
 // changes them (the glass wall).
 import { z } from 'zod';
+import { CARD_TYPE_LABELS, CardTypeSchema } from '../_shared/contracts/cards.contract.ts';
+import type { TablesUpdate } from '../_shared/database.types.ts';
 import { HttpError } from '../_shared/errors.ts';
 import { sanitiseForPrompt } from '../_shared/llm/guards.ts';
+import { formatItemResults, type ItemResult } from './errors.ts';
 import { editedBody } from './text-edit.ts';
-import { basePlan, handle, handles, tool, type ToolDef } from './tool-def.ts';
+import { basePlan, handle, handles, requestIdField, tool, type ToolDef } from './tool-def.ts';
 import type { CallScope } from './run.ts';
 
 const dbError = (operation: string, cause: unknown) => new HttpError('internal', `Database error during ${operation}.`, { cause });
@@ -72,7 +75,7 @@ const listCards = tool({
   plan: () => basePlan(null, 'Kartlar listelendi'),
   async run(scope, args) {
     const { user, handles: known } = scope.ctx;
-    let query = user.from('cards').select('id, topic_id, kind, front, back, status, lapses, due');
+    let query = user.from('cards').select('id, topic_id, kind, card_type, front, back, status, lapses, due');
     if (args.topic) {
       const id = known.idOf(args.topic, 'K');
       if (!id) return { text: `${args.topic} bilinmiyor: get_state ya da search ile konunun tutamacını al.`, isError: true };
@@ -92,52 +95,254 @@ const listCards = tool({
     const lines = data.map((row) => {
       const front = row.kind === 'image' && !row.front.trim() ? '(resimli kart)' : oneLine(row.front, 160);
       const topic = row.topic_id ? ` · ${known.of('K', row.topic_id)}` : '';
-      return `- [${known.of('C', row.id)}] ${CARD_STATUS_WORD[row.status] ?? row.status}${topic} · ${row.lapses} kez unutuldu · ${front} → ${oneLine(row.back, 160)}`;
+      const typeTag = row.card_type && row.card_type in CARD_TYPE_LABELS
+        ? ` · ${CARD_TYPE_LABELS[row.card_type as keyof typeof CARD_TYPE_LABELS]}`
+        : '';
+      return `- [${known.of('C', row.id)}] ${CARD_STATUS_WORD[row.status] ?? row.status}${typeTag}${topic} · ${row.lapses} kez unutuldu · ${front} → ${oneLine(row.back, 160)}`;
     });
     return { text: [`${data.length} kart:`, ...lines].join('\n') };
   },
 });
 
+const CardEditItemSchema = z.object({
+  card: handle('Card handle (C…) to edit.'),
+  front: z.string().trim().min(1).max(4000).optional().describe('Updated front prompt (for situation_action: "Durum: …").'),
+  back: z.string().trim().max(8000).optional().describe('Updated back answer (for situation_action: "Ne yapılır / nasıl yapılır: … · Olası hata: …").'),
+  extra: z.string().trim().max(4000).nullable().optional().describe('Optional extra note (null clears it).'),
+  cardType: CardTypeSchema.nullable().optional().describe('Optional card type (first_step | cloze_boundary | sanity_check | trap_correction | quiz_variant | situation_action | null).'),
+});
+
 const manageCards = tool({
   name: 'manage_cards',
   description:
-    'Keep the student\'s flashcards in order: suspend cards (they leave the review queue and keep their history), bring ' +
-    'suspended ones back (activate), or delete cards. Deleting is final — the card\'s review history goes with it — so ' +
-    'suspend unless the student asked for deletion. Drafts are approved by the student on the card, not here.',
+    'Keep the student\'s flashcards in order: approve draft cards into the active review queue (`approve`, available to all MCP ' +
+    'actors including claude_scheduled), edit wording or `cardType` (`edit` — preserves FSRS schedule & review history while ' +
+    'archiving prior text in `card_versions`; supports `situation_action` with front "Durum: …" and back "Ne yapılır / nasıl ' +
+    'yapılır: … · Olası hata: …"), suspend cards, bring suspended ones back (`activate`), or delete cards. Deleting is final — ' +
+    'suspend unless the student asked for deletion. Returns per-item K7 results.',
   input: z.object({
+    approve: handles('Draft card (C…) to approve into the active review queue.', 100),
+    edit: z.array(CardEditItemSchema).max(50).optional().describe('Edit card text/type without resetting FSRS history.'),
     suspend: handles('Card (C…) to suspend.', 100),
     activate: handles('Suspended card (C…) to bring back.', 100),
     delete: handles('Card (C…) to delete for good.', 100),
+    requestId: requestIdField(),
   }),
   annotations: { title: 'Kartları düzenle', readOnlyHint: false, destructiveHint: true, openWorldHint: false },
   writes: true,
-  plan: (args) => basePlan('Kartlar', `Kartlar: ${args.suspend?.length ?? 0} askıya, ${args.activate?.length ?? 0} geri, ${args.delete?.length ?? 0} silindi`),
+  plan: (args) => ({
+    ...basePlan(
+      'Kartlar',
+      `Kartlar: ${args.approve?.length ?? 0} onay, ${args.edit?.length ?? 0} düzenleme, ${args.suspend?.length ?? 0} askıya, ${args.activate?.length ?? 0} geri, ${args.delete?.length ?? 0} silindi`,
+    ),
+    requestId: args.requestId,
+  }),
   async run(scope, args) {
-    const { user } = scope.ctx;
+    const { user, service, userId, handles: known } = scope.ctx;
+    const approve = idsOf(scope, args.approve, 'C');
     const suspend = idsOf(scope, args.suspend, 'C');
     const activate = idsOf(scope, args.activate, 'C');
     const remove = idsOf(scope, args.delete, 'C');
-    if (suspend.ids.length + activate.ids.length + remove.ids.length === 0) {
-      return { text: ['Yapılacak bir şey verilmedi.', ...unknownLine([...suspend.unknown, ...activate.unknown, ...remove.unknown], 'list_cards')].join('\n'), isError: true };
+    const edits = args.edit ?? [];
+
+    const editResolvedIds: string[] = [];
+    for (const item of edits) {
+      const id = known.idOf(item.card, 'C');
+      if (id) editResolvedIds.push(id);
     }
-    if (overlapOf(suspend.ids, activate.ids, remove.ids).length > 0) {
-      return { text: 'Aynı kart birden fazla listede: her kart için tek bir işlem seç. Hiçbir şey değişmedi.', isError: true };
+
+    if (approve.ids.length + edits.length + suspend.ids.length + activate.ids.length + remove.ids.length === 0) {
+      return {
+        text: [
+          'Yapılacak bir şey verilmedi.',
+          ...unknownLine([...approve.unknown, ...suspend.unknown, ...activate.unknown, ...remove.unknown], 'list_cards'),
+        ].join('\n'),
+        isError: true,
+      };
     }
-    const label = (row: { id: string; front: string }) => `[${scope.ctx.handles.of('C', row.id)}] ${oneLine(row.front, 80) || '(resimli kart)'}`;
+    if (
+      overlapOf(approve.ids, suspend.ids, activate.ids, remove.ids).length > 0 ||
+      overlapOf(editResolvedIds, remove.ids).length > 0
+    ) {
+      return { text: 'Aynı kart birden fazla listede: her kart için çelişmeyen işlem seç. Hiçbir şey değişmedi.', isError: true };
+    }
+
+    const label = (row: { id: string; front: string }) => `[${known.of('C', row.id)}] ${oneLine(row.front, 80) || '(resimli kart)'}`;
     const lines: string[] = [];
-    if (suspend.ids.length > 0) {
-      const { data, error } = await user.from('cards').update({ status: 'suspended' }).in('id', suspend.ids).eq('status', 'active').select('id, front');
+    const results: ItemResult[] = [];
+    let idx = 0;
+
+    const approvedHandles: string[] = [];
+    const editedHandles: string[] = [];
+    const suspendedHandles: string[] = [];
+    const activatedHandles: string[] = [];
+    const deletedHandles: string[] = [];
+
+    // 1. Edit (preserves FSRS schedule & review history; old wording saved in card_versions).
+    if (edits.length > 0) {
+      const editedLabels: string[] = [];
+      for (const item of edits) {
+        const currentIdx = idx++;
+        const cardId = known.idOf(item.card, 'C');
+        if (!cardId) {
+          results.push({ index: currentIdx, input: item.card, status: 'rejected', reason: `${item.card} kartı bulunamadı.` });
+          continue;
+        }
+        const { data: existing, error: loadErr } = await user
+          .from('cards')
+          .select('id, kind, front, back, extra, card_type')
+          .eq('id', cardId)
+          .maybeSingle();
+        if (loadErr) throw dbError('load card for edit', loadErr);
+        if (!existing) {
+          results.push({ index: currentIdx, input: item.card, status: 'rejected', reason: 'Kart bulunamadı.' });
+          continue;
+        }
+
+        const nextFront = item.front !== undefined ? item.front : existing.front;
+        const nextBack = item.back !== undefined ? item.back : existing.back;
+        const nextExtra = item.extra !== undefined ? (item.extra && item.extra.trim() ? item.extra.trim() : null) : existing.extra;
+        const nextType = item.cardType !== undefined ? item.cardType : existing.card_type;
+
+        if (nextType === 'cloze_boundary' && existing.kind !== 'cloze') {
+          results.push({
+            index: currentIdx,
+            input: item.card,
+            status: 'rejected',
+            reason: 'cloze_boundary türü yalnızca boşluk doldurma (cloze) kartlarında kullanılabilir.',
+          });
+          continue;
+        }
+        if (nextType !== null && nextType !== 'cloze_boundary' && existing.kind === 'cloze') {
+          results.push({
+            index: currentIdx,
+            input: item.card,
+            status: 'rejected',
+            reason: 'Boşluk doldurma (cloze) kartına yalnızca cloze_boundary veya null tür verilebilir.',
+          });
+          continue;
+        }
+        if (existing.kind === 'basic' && nextBack.trim().length === 0) {
+          results.push({ index: currentIdx, input: item.card, status: 'rejected', reason: 'Temel kartın arka yüzü boş olamaz.' });
+          continue;
+        }
+        if (existing.kind === 'cloze' && !nextFront.includes('{{c')) {
+          results.push({ index: currentIdx, input: item.card, status: 'rejected', reason: 'Boşluk doldurma kartında {{c1::…}} boşluğu olmalı.' });
+          continue;
+        }
+
+        const changed =
+          nextFront !== existing.front ||
+          nextBack !== existing.back ||
+          nextExtra !== existing.extra ||
+          nextType !== existing.card_type;
+        const cHandle = known.of('C', existing.id);
+        if (!changed) {
+          results.push({ index: currentIdx, input: item.card, status: 'skipped', reason: 'Değişiklik yok.', handle: cHandle });
+          continue;
+        }
+
+        const { error: verErr } = await service.from('card_versions').insert({
+          user_id: userId,
+          card_id: existing.id,
+          front: existing.front,
+          back: existing.back,
+          extra: existing.extra,
+          card_type: existing.card_type,
+          actor: scope.deps.session.actorKind,
+        });
+        if (verErr) throw dbError('insert card version', verErr);
+
+        const patch: TablesUpdate<'cards'> = {
+          ...(item.front !== undefined ? { front: nextFront } : {}),
+          ...(item.back !== undefined ? { back: nextBack } : {}),
+          ...(item.extra !== undefined ? { extra: nextExtra } : {}),
+          ...(item.cardType !== undefined ? { card_type: nextType } : {}),
+        };
+        const { error: updErr } = await user.from('cards').update(patch).eq('id', existing.id);
+        if (updErr) {
+          if (updErr.code === '23514' || updErr.code === 'P0001') {
+            results.push({ index: currentIdx, input: item.card, status: 'rejected', reason: updErr.message });
+            continue;
+          }
+          throw dbError('edit card', updErr);
+        }
+        editedHandles.push(cHandle);
+        editedLabels.push(label({ id: existing.id, front: nextFront }));
+        results.push({ index: currentIdx, input: item.card, status: 'applied', handle: cHandle });
+      }
+      lines.push(`Düzenlendi (${editedHandles.length}): ${editedLabels.join('; ') || '—'}`);
+    }
+
+    // 2. Approve (draft → active; allowed for every MCP actor including claude_scheduled, R15).
+    if ((args.approve?.length ?? 0) > 0) {
+      const { data, error } = approve.ids.length > 0
+        ? await user.from('cards').update({ status: 'active' }).in('id', approve.ids).eq('status', 'draft').select('id, front')
+        : { data: [] as { id: string; front: string }[], error: null };
+      if (error) throw dbError('approve cards', error);
+      const appliedIds = new Set(data.map((row) => row.id));
+      for (const row of data) approvedHandles.push(known.of('C', row.id));
+      for (const raw of args.approve ?? []) {
+        const currentIdx = idx++;
+        const id = known.idOf(raw, 'C');
+        if (!id) results.push({ index: currentIdx, input: raw, status: 'rejected', reason: 'Kart bulunamadı.' });
+        else if (appliedIds.has(id)) results.push({ index: currentIdx, input: raw, status: 'applied', handle: known.of('C', id) });
+        else results.push({ index: currentIdx, input: raw, status: 'skipped', reason: 'Taslak durumda değil.', handle: known.of('C', id) });
+      }
+      lines.push(`Onaylandı (${data.length}): ${data.map(label).join('; ') || '—'}`);
+    }
+
+    // 3. Suspend
+    if ((args.suspend?.length ?? 0) > 0) {
+      const { data, error } = suspend.ids.length > 0
+        ? await user.from('cards').update({ status: 'suspended' }).in('id', suspend.ids).eq('status', 'active').select('id, front')
+        : { data: [] as { id: string; front: string }[], error: null };
       if (error) throw dbError('suspend cards', error);
+      const appliedIds = new Set(data.map((row) => row.id));
+      for (const row of data) suspendedHandles.push(known.of('C', row.id));
+      for (const raw of args.suspend ?? []) {
+        const currentIdx = idx++;
+        const id = known.idOf(raw, 'C');
+        if (!id) results.push({ index: currentIdx, input: raw, status: 'rejected', reason: 'Kart bulunamadı.' });
+        else if (appliedIds.has(id)) results.push({ index: currentIdx, input: raw, status: 'applied', handle: known.of('C', id) });
+        else results.push({ index: currentIdx, input: raw, status: 'skipped', reason: 'Etkin durumda değil.', handle: known.of('C', id) });
+      }
       lines.push(`Askıya alındı (${data.length}): ${data.map(label).join('; ') || '—'}`);
     }
-    if (activate.ids.length > 0) {
-      const { data, error } = await user.from('cards').update({ status: 'active' }).in('id', activate.ids).eq('status', 'suspended').select('id, front');
+
+    // 4. Activate
+    if ((args.activate?.length ?? 0) > 0) {
+      const { data, error } = activate.ids.length > 0
+        ? await user.from('cards').update({ status: 'active' }).in('id', activate.ids).eq('status', 'suspended').select('id, front')
+        : { data: [] as { id: string; front: string }[], error: null };
       if (error) throw dbError('activate cards', error);
+      const appliedIds = new Set(data.map((row) => row.id));
+      for (const row of data) activatedHandles.push(known.of('C', row.id));
+      for (const raw of args.activate ?? []) {
+        const currentIdx = idx++;
+        const id = known.idOf(raw, 'C');
+        if (!id) results.push({ index: currentIdx, input: raw, status: 'rejected', reason: 'Kart bulunamadı.' });
+        else if (appliedIds.has(id)) results.push({ index: currentIdx, input: raw, status: 'applied', handle: known.of('C', id) });
+        else results.push({ index: currentIdx, input: raw, status: 'skipped', reason: 'Askıda değil.', handle: known.of('C', id) });
+      }
       lines.push(`Yeniden etkin (${data.length}): ${data.map(label).join('; ') || '—'}`);
     }
-    if (remove.ids.length > 0) {
-      const { data, error } = await user.from('cards').delete().in('id', remove.ids).select('id, front, image_path');
+
+    // 5. Delete
+    if ((args.delete?.length ?? 0) > 0) {
+      const { data, error } = remove.ids.length > 0
+        ? await user.from('cards').delete().in('id', remove.ids).select('id, front, image_path')
+        : { data: [] as { id: string; front: string; image_path: string | null }[], error: null };
       if (error) throw dbError('delete cards', error);
+      const deletedIds = new Set(data.map((row) => row.id));
+      for (const row of data) deletedHandles.push(known.of('C', row.id));
+      for (const raw of args.delete ?? []) {
+        const currentIdx = idx++;
+        const id = known.idOf(raw, 'C');
+        if (!id) results.push({ index: currentIdx, input: raw, status: 'rejected', reason: 'Kart bulunamadı.' });
+        else if (deletedIds.has(id)) results.push({ index: currentIdx, input: raw, status: 'applied', handle: known.of('C', id) });
+        else results.push({ index: currentIdx, input: raw, status: 'skipped', reason: 'Zaten silinmiş.', handle: known.of('C', id) });
+      }
       lines.push(`Silindi (${data.length}): ${data.map(label).join('; ') || '—'}`);
       // A photo no card shows any more goes from storage with them, as on the Kartlar screen.
       const paths = [...new Set(data.flatMap((row) => (row.image_path ? [row.image_path] : [])))];
@@ -147,9 +352,26 @@ const manageCards = tool({
         if (orphans.length > 0) await user.storage.from('attachments').remove(orphans);
       }
     }
+
     scope.ctx.invalidate.add('cards');
-    const text = [...lines, ...unknownLine([...suspend.unknown, ...activate.unknown, ...remove.unknown], 'list_cards')].join('\n');
-    return { text, summary: lines.join('\n') };
+    const detail = formatItemResults(results);
+    const text = [
+      ...lines,
+      ...(detail ? [detail] : []),
+      ...unknownLine([...approve.unknown, ...suspend.unknown, ...activate.unknown, ...remove.unknown], 'list_cards'),
+    ].join('\n');
+    return {
+      text,
+      summary: lines.join('\n'),
+      structured: {
+        approved: approvedHandles,
+        edited: editedHandles,
+        suspended: suspendedHandles,
+        activated: activatedHandles,
+        deleted: deletedHandles,
+        results,
+      },
+    };
   },
 });
 

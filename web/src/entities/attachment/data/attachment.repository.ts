@@ -118,6 +118,15 @@ export interface KeptFileText {
   model: string | null;
 }
 
+/** Lightweight attachment preview entry (e.g. Feynman review photos, 4.2). */
+export interface AttachmentThumb {
+  id: string;
+  title: string;
+  storagePath: string;
+  mimeType: string;
+  signedUrl: string | null;
+}
+
 /** A scan may take a while: a long handwritten PDF is read in parts. */
 const SCAN_TIMEOUT_MS = 150_000;
 const ScanResultSchema = z.union([FileScanResponseSchema, ApiErrorResponseSchema]);
@@ -207,6 +216,39 @@ export class AttachmentRepository extends BaseRepository {
         starredAt: row.starred_at,
       }),
     );
+  }
+
+  /** Short-lived previews for a specific list of attachment IDs (e.g. Feynman page photos). */
+  async listPreviewsByIds(ids: readonly string[]): Promise<AttachmentThumb[]> {
+    const clean = [...new Set(ids.filter(Boolean))];
+    if (clean.length === 0) return [];
+    const rows = await this.execute(
+      'attachments.listPreviewsByIds',
+      this.db
+        .from('attachments')
+        .select('id, title, storage_path, mime_type')
+        .in('id', clean),
+    );
+    const paths = rows.flatMap((r) => (r.storage_path ? [r.storage_path] : []));
+    const urls = paths.length > 0 ? await this.signedUrls(ATTACHMENT_BUCKET, paths).catch(() => ({} as Record<string, string>)) : {};
+    const byId = new Map(
+      rows
+        .filter((r) => Boolean(r.storage_path))
+        .map((r) => [
+          r.id,
+          {
+            id: r.id,
+            title: r.title,
+            storagePath: r.storage_path as string,
+            mimeType: r.mime_type ?? 'application/octet-stream',
+            signedUrl: urls[r.storage_path as string] ?? null,
+          } satisfies AttachmentThumb,
+        ]),
+    );
+    return clean.flatMap((id) => {
+      const item = byId.get(id);
+      return item ? [item] : [];
+    });
   }
 
   /**

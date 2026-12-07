@@ -7,6 +7,7 @@ const HINTS: Record<CardType, string> = {
   sanity_check: 'uç durumda sistem ne yapar, birim ne?',
   trap_correction: 'bir tuzak; arkada doğru kural ve nedeni',
   quiz_variant: 'yanlış yapılan sorunun şıksız, sayıları değişmiş ikizi',
+  situation_action: 'durum → ne yapılır / nasıl yapılır · olası hata',
 };
 
 export interface CardTypeSelectProps {

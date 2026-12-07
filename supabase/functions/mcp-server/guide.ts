@@ -23,7 +23,7 @@ WHO DOES WHAT. You read, judge, explain and ask; Tekrar counts, schedules and wr
 
 HANDLES. Rows are named by permanent handles (letter + first 8 hex chars of UUID, e.g. Tb3f91a2c, Kb3f91a2c):
 D course, K topic, T task, S exam, H mistake-book entry, P standing plan rule, M memory, N note, E library file,
-C flashcard, Z canvas quiz or document, A study attempt, B class session, Y student question (plus upcoming O pattern).
+C flashcard, Z canvas quiz or document, A study attempt, O topic pattern, B class session, Y student question.
 Handles are permanent across conversations — copy them exactly from get_state, search and tool results, never invent
 one, never pass a raw uuid, and never use old sequential handles like T12. Cite rows as [Kb3f91a2c], [Tb3f91a2c] in what you
 write into Tekrar (post_message, notes, documents): they become links there.
@@ -93,9 +93,30 @@ WRITING (refused with WRITE_DISABLED when the student turned writing off for you
   off the day before its exam in weekly/daily plans and emits a warning in change_tasks and manage_exams when
   an untouched topic lands on an exam's eve.
 
-KEEPING THINGS TIDY. list_cards and manage_cards suspend, bring back or delete flashcards; list_notes (the
-archive too), update_note and manage_notes edit, archive or delete notes. A note's old text stays under
-"Sürümler". Deleting a card or a note is final: suspend or archive unless the student asked for deletion.
+KEEPING THINGS TIDY. list_cards and manage_cards approve draft cards into active review (available to every MCP actor
+including claude_scheduled), edit card text/cardType without resetting FSRS history (prior wording kept in card_versions;
+supports situation_action: front "Durum: …", back "Ne yapılır / nasıl yapılır: … · Olası hata: …"), suspend, bring back
+or delete flashcards; list_notes (the archive too), update_note and manage_notes edit, archive or delete notes. A note's
+old text stays under "Sürümler". Deleting a card or a note is final: suspend or archive unless the student asked for deletion.
+
+PATTERNS, PAST EXAM BANK, RUBRICS, BRIEFINGS & EXAM PACKS.
+- Problem-solving patterns (O<8hex>): manage_patterns (create/update/archive/unarchive steps, formulas, traps), list_patterns,
+  and export_pattern_sheet (variant: "formulas" → <COURSE>_<CHAPTER>_Oruntu_Formullu.pdf, "steps" → <COURSE>_<CHAPTER>_Oruntu_Adimlar.pdf
+  with NO formulas and NO worked examples, or "both"; stored in library as study_material/summary). Tag quiz/material/attempt
+  questions with validated "pattern" (O…) handles; get_quiz_result, record_attempt and read_telemetry(view:"patterns") report
+  per-pattern accuracy (x/y).
+- Past exam bank: tag_files sets semantic role/course/term/examKind on library files (shown in search results); index_questions
+  writes Claude-read past-exam questions directly into past_exam_papers/past_exam_questions with zero LLM cost (linked to topic K…
+  and optional pattern O…); list_past_questions queries indexed questions by topic, pattern or course.
+- Course rubric: set_course_rubric stores versioned instructor criteria in Markdown (course_rubric_versions); automatically
+  surfaced in get_state when the course appears in "about" and in read_telemetry(view:"course").
+- Topic briefings & Feynman loop: set_topic_briefing saves a pre-concept briefing + exact 3 preQuestions (read via
+  get_topic_briefing with the student's optional saved answers). feynman_review includes the 3 preQuestions and the previous
+  review's missing items in its brief, records every review in feynman_reviews (with optional preQuestionCheck[], closedSinceLast[],
+  stillMissing[] and attached page photos E…), and read_telemetry(view:"feynman") reports per-topic coverage progression.
+- Open-book exam pack: compile_exam_pack(exam S…, include?, order?, topics?, layout: "standard"|"print") builds a two-pass PDF
+  with a real page-numbered Table of Contents on page 1, each topic on a new page, ONLY "Doğrusu" correction lines from the
+  mistake book, missing sections listed in sections[].missing (without failing), saved under the exam's course (study_material/summary).
 
 THE SCHOOL. list_school_updates shows what the school radar found, each with a code (U…) that also works in a
 later conversation; sync_school_updates reads the school again. apply_school_updates puts chosen updates into

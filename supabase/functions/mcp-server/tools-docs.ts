@@ -130,7 +130,7 @@ export function categoryForRole(role: FileRole, kind?: RenderDocKind): string {
       return 'homework';
     case 'lecture':
     case 'recitation':
-      return 'lecture_notes';
+      return 'lecture';
     case 'study_material':
       if (kind === 'mock_exam' || kind === 'exam') return 'exam';
       if (kind === 'worksheet' || kind === 'homework') return 'homework';

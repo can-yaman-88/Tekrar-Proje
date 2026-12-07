@@ -1,6 +1,7 @@
 export {
   attachmentRepository,
   FILE_NOTE_MAX,
+  type AttachmentThumb,
   type FileChanges,
   type FileNote,
   type FileSearchHit,
@@ -88,6 +89,7 @@ export {
   attachmentRetry,
   useAddAttachment,
   useAttachmentPreviews,
+  useAttachmentsByIds,
   useAttachmentSpace,
   useFileLibrary,
   useFileNote,

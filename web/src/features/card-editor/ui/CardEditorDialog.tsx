@@ -38,7 +38,13 @@ export interface CardEditorDialogProps {
   defaultKind?: NewKind;
 }
 
-const BASIC_TYPES: readonly CardType[] = ['first_step', 'sanity_check', 'trap_correction', 'quiz_variant'];
+const BASIC_TYPES: readonly CardType[] = [
+  'first_step',
+  'sanity_check',
+  'trap_correction',
+  'quiz_variant',
+  'situation_action',
+];
 const CLOZE_TYPES: readonly CardType[] = ['cloze_boundary'];
 
 const KIND_OPTIONS: readonly { value: NewKind; label: string }[] = [
@@ -335,19 +341,35 @@ function EditorBody({ onClose, card, defaultTopicId, defaultKind }: { onClose: (
         ) : (
           <div className="space-y-3">
             <TextArea
-              label={kind === 'mistake' ? 'Hata (ön yüz)' : 'Soru'}
+              label={kind === 'mistake' ? 'Hata (ön yüz)' : typeFor(cardType) === 'situation_action' ? 'Durum (ön yüz)' : 'Soru'}
               rows={3}
               value={front}
               onChange={(event) => setFront(event.target.value)}
-              placeholder="Gauss yasası hangi yüzey için yazılır?"
+              placeholder={
+                typeFor(cardType) === 'situation_action'
+                  ? 'Durum: Sabit katsayılı olmayan, x²y″ + axy′ + by = 0 biçiminde denklem verildi.'
+                  : 'Gauss yasası hangi yüzey için yazılır?'
+              }
               hint="Markdown ve $…$ arasında formül yazabilirsin."
             />
             <TextArea
-              label={kind === 'mistake' ? 'Doğrusu (arka yüz)' : 'Cevap'}
+              label={
+                kind === 'mistake'
+                  ? 'Doğrusu (arka yüz)'
+                  : typeFor(cardType) === 'situation_action'
+                    ? 'Ne yapılır / nasıl yapılır · Olası hata'
+                    : 'Cevap'
+              }
               rows={3}
               value={back}
               onChange={(event) => setBack(event.target.value)}
-              placeholder={kind === 'mistake' ? 'Simetriye uyan bir yüzey seçmeliydim: küre, silindir ya da kutu.' : 'Kapalı bir yüzey için.'}
+              placeholder={
+                kind === 'mistake'
+                  ? 'Simetriye uyan bir yüzey seçmeliydim: küre, silindir ya da kutu.'
+                  : typeFor(cardType) === 'situation_action'
+                    ? 'Ne yapılır / nasıl yapılır: y = x^r dene, karakteristik denklemi çöz. · Olası hata: r(r−1) yerine r² yazmak.'
+                    : 'Kapalı bir yüzey için.'
+              }
             />
           </div>
         )}

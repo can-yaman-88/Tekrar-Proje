@@ -10,6 +10,7 @@ import {
   type AssistantStep,
   MISTAKE_TAGS,
   type MistakeTag,
+  QuizArtifactSchema,
   type TelemetryExamPace,
   type TelemetryView,
 } from '../../_shared/contracts/assistant.contract.ts';
@@ -18,6 +19,7 @@ import { formatWeakSpotTagLines, roundPoints } from '../../_shared/domain/attemp
 import { localDateIn, LOOKBACK_WEEKS, parseCapacityOverrides, resolveCapacity } from '../../_shared/domain/capacity.ts';
 import { readSideLoad } from '../../_shared/mas-load.ts';
 import { addDays, diffInDays } from '../../_shared/domain/dates.ts';
+import { aggregatePatternAccuracy, type PatternOutcomeSample, type PatternStatSource } from '../../_shared/domain/patterns.ts';
 import { bySyllabusOrder } from '../../_shared/domain/syllabus-order.ts';
 import { HttpError } from '../../_shared/errors.ts';
 import { dayName } from '../../daily-checkin/format.ts';
@@ -76,6 +78,8 @@ const VIEW_LABEL: Record<TelemetryView, string> = {
   focus: 'Çalışma süreleri',
   cards: 'Kartlar',
   attempts: 'Denemeler',
+  patterns: 'Örüntü isabeti',
+  feynman: 'Feynman geçmişi',
 };
 
 function dbError(operation: string, cause: unknown): HttpError {
@@ -130,7 +134,7 @@ export async function loadStudyRecord(ctx: Pick<ToolContext, 'user' | 'userId' |
       .from('topics')
       .select('id, course_id, title, week_number, position, ease_factor, repetitions, next_review_on, in_study_cycle, is_general, not_covered')
       .limit(1000),
-    user.from('courses').select('id, name, code, archived_at').order('name'),
+    user.from('courses').select('id, name, code, archived_at, rubric_md, rubric_updated_at').order('name'),
     user.from('exams').select('id, course_id, title, exam_date').gte('exam_date', addDays(today, -30)).order('exam_date'),
     user.from('exam_topics').select('exam_id, topic_id'),
     user.from('topic_mistakes').select('id, topic_id, body').is('resolved_at', null).limit(400),
@@ -265,7 +269,12 @@ export async function loadStudyRecord(ctx: Pick<ToolContext, 'user' | 'userId' |
         repetitions: row.repetitions,
         nextReviewOn: row.next_review_on,
       })),
-    courses: activeCourses.map((row) => ({ id: row.id, label: row.code ?? row.name })),
+    courses: activeCourses.map((row) => ({
+      id: row.id,
+      label: row.code ?? row.name,
+      rubricMd: row.rubric_md ?? null,
+      rubricUpdatedAt: row.rubric_updated_at ?? null,
+    })),
     exams: exams.data
       .filter((row) => activeCourseIds.has(row.course_id))
       .map((row) => ({
@@ -382,6 +391,10 @@ async function runView(ctx: ToolContext, record: StudyRecord, request: Telemetry
       return await cardsView(ctx, courseId, topicId, days);
     case 'attempts':
       return await attemptsView(ctx, record, courseId, topicId, days);
+    case 'patterns':
+      return await patternsView(ctx, record, courseId, topicId, days);
+    case 'feynman':
+      return await feynmanView(ctx, record, courseId, topicId, days);
   }
 }
 
@@ -1004,8 +1017,223 @@ function courseView(ctx: ToolContext, record: StudyRecord, courseId: string | nu
       const loop = state.loops[topic.id];
       return `[${ctx.handles.of('K', topic.id)}] ${topic.title} | ${topic.weekNumber ?? '-'} | ${loop ? loopCell(loop, topic.nextReviewOn, record.today) : '-'}`;
     }),
+    ...(course.rubricMd && course.rubricMd.trim()
+      ? [
+          '',
+          `Hoca kriterleri (rubric${course.rubricUpdatedAt ? `, ${course.rubricUpdatedAt.slice(0, 10)}` : ''}):`,
+          course.rubricMd.trim(),
+        ]
+      : []),
   ];
   return { card: null, lines, refs: [ctx.handles.of('D', course.id)], detail: `${topics.length} konu` };
+}
+
+async function patternsView(
+  ctx: ToolContext,
+  record: StudyRecord,
+  courseId: string | null,
+  topicId: string | null,
+  days: number,
+): Promise<ViewResult> {
+  const topicTitleMap = new Map<string, string>();
+  for (const t of record.topics) topicTitleMap.set(t.id, t.title);
+  for (const t of ctx.snapshot.context.topics) topicTitleMap.set(t.id, t.title);
+
+  let filterTopicIds: string[] | null = null;
+  if (topicId) {
+    filterTopicIds = [topicId];
+  } else if (courseId) {
+    const { data: courseTopics, error: topicErr } = await ctx.user
+      .from('topics')
+      .select('id, title')
+      .eq('course_id', courseId);
+    if (topicErr) throw dbError('load course topics for patterns', topicErr);
+    filterTopicIds = (courseTopics ?? []).map((t) => {
+      topicTitleMap.set(t.id, t.title);
+      return t.id;
+    });
+    if (filterTopicIds.length === 0) {
+      return { card: null, lines: ['Bu derste kayıtlı örüntü yok.'], refs: [], detail: 'örüntü yok' };
+    }
+  }
+
+  let patQuery = ctx.user
+    .from('topic_patterns')
+    .select('id, topic_id, title, position')
+    .is('archived_at', null)
+    .order('position', { ascending: true })
+    .order('created_at', { ascending: true })
+    .limit(200);
+  if (filterTopicIds) patQuery = patQuery.in('topic_id', filterTopicIds);
+
+  const { data: patRows, error: patErr } = await patQuery;
+  if (patErr) throw dbError('load patterns for telemetry', patErr);
+  if (!patRows || patRows.length === 0) {
+    return { card: null, lines: ['Bu kapsamda kayıtlı örüntü yok.'], refs: [], detail: 'örüntü yok' };
+  }
+
+  const missingTopicIds = [...new Set(patRows.map((p) => p.topic_id).filter((id) => !topicTitleMap.has(id)))];
+  if (missingTopicIds.length > 0) {
+    const { data: extraTopics } = await ctx.user.from('topics').select('id, title').in('id', missingTopicIds);
+    for (const t of extraTopics ?? []) topicTitleMap.set(t.id, t.title);
+  }
+
+  const sources: PatternStatSource[] = patRows.map((p) => ({
+    patternId: p.id,
+    patternHandle: `O${p.id.replace(/-/g, '').slice(0, 8).toLowerCase()}`,
+    title: p.title,
+    topicId: p.topic_id,
+    topicTitle: topicTitleMap.get(p.topic_id) ?? '',
+  }));
+
+  const from = addDays(ctx.today, -days);
+  const [attemptsRes, quizMsgsRes] = await Promise.all([
+    ctx.user.from('study_attempts').select('id').gte('attempted_on', from).limit(100),
+    ctx.user
+      .from('assistant_messages')
+      .select('canvas_artifact')
+      .eq('role', 'assistant')
+      .not('canvas_artifact', 'is', null)
+      .gte('created_at', `${from}T00:00:00Z`)
+      .order('created_at', { ascending: false })
+      .limit(200),
+  ]);
+  if (attemptsRes.error) throw dbError('load attempts for patterns telemetry', attemptsRes.error);
+  if (quizMsgsRes.error) throw dbError('load quizzes for patterns telemetry', quizMsgsRes.error);
+
+  const samples: PatternOutcomeSample[] = [];
+  const attemptIds = (attemptsRes.data ?? []).map((a) => a.id);
+  if (attemptIds.length > 0) {
+    const { data: items, error: itemsErr } = await ctx.user
+      .from('study_attempt_items')
+      .select('pattern_id, pattern_code, status, points, max_points')
+      .in('attempt_id', attemptIds)
+      .not('status', 'in', '("blank","out_of_scope")')
+      .limit(2000);
+    if (itemsErr) throw dbError('load attempt items for patterns telemetry', itemsErr);
+    for (const item of items ?? []) {
+      if (!item.pattern_id && !item.pattern_code) continue;
+      samples.push({
+        patternId: item.pattern_id,
+        patternHandle: item.pattern_code,
+        correct: item.status === 'correct',
+        points: Number(item.points),
+        maxPoints: Number(item.max_points),
+      });
+    }
+  }
+
+  for (const row of quizMsgsRes.data ?? []) {
+    const parsed = QuizArtifactSchema.safeParse(row.canvas_artifact);
+    if (!parsed.success || !parsed.data.result) continue;
+    const answerByQ = new Map(parsed.data.result.answers.map((a) => [a.questionId, a]));
+    for (const q of parsed.data.questions) {
+      if (!q.pattern && !q.patternId) continue;
+      const ans = answerByQ.get(q.id);
+      if (!ans) continue;
+      samples.push({
+        patternId: q.patternId ?? null,
+        patternHandle: q.pattern ?? null,
+        correct: ans.correct,
+      });
+    }
+  }
+
+  const aggregated = aggregatePatternAccuracy(sources, samples);
+  const testedCount = aggregated.filter((r) => r.total > 0).length;
+  const lines = [
+    `Son ${days} günde örüntü isabeti (${aggregated.length} örüntü, ${testedCount} tanesinde soru çözümü var):`,
+    ...aggregated.map((row) => {
+      const score = row.total > 0 ? `${row.correct}/${row.total} (%${row.percent})` : '0/0 (henüz ölçülmedi)';
+      const pts = row.pointsMax !== null ? ` · ${row.pointsGot}/${row.pointsMax} puan` : '';
+      return `- [${row.pattern}] ${row.title} ([${ctx.handles.of('K', row.topicId)}] ${row.topicTitle}): ${score}${pts}`;
+    }),
+  ];
+  return {
+    card: null,
+    lines,
+    refs: aggregated.map((r) => r.pattern),
+    detail: `${aggregated.length} örüntü`,
+  };
+}
+
+async function feynmanView(
+  ctx: ToolContext,
+  record: StudyRecord,
+  courseId: string | null,
+  topicId: string | null,
+  days: number,
+): Promise<ViewResult> {
+  const topicTitleMap = new Map<string, string>();
+  for (const t of record.topics) topicTitleMap.set(t.id, t.title);
+  for (const t of ctx.snapshot.context.topics) topicTitleMap.set(t.id, t.title);
+
+  let filterTopicIds: string[] | null = null;
+  if (topicId) {
+    filterTopicIds = [topicId];
+  } else if (courseId) {
+    const { data: courseTopics, error: topicErr } = await ctx.user
+      .from('topics')
+      .select('id, title')
+      .eq('course_id', courseId);
+    if (topicErr) throw dbError('load course topics for feynman telemetry', topicErr);
+    filterTopicIds = (courseTopics ?? []).map((t) => {
+      topicTitleMap.set(t.id, t.title);
+      return t.id;
+    });
+    if (filterTopicIds.length === 0) {
+      return { card: null, lines: ['Bu derste kayıtlı Feynman incelemesi yok.'], refs: [], detail: 'inceleme yok' };
+    }
+  }
+
+  const from = addDays(ctx.today, -days);
+  let query = ctx.user
+    .from('feynman_reviews')
+    .select('id, topic_id, coverage, closed_since_last, still_missing, created_at')
+    .gte('created_at', `${from}T00:00:00Z`)
+    .order('created_at', { ascending: true })
+    .limit(200);
+  if (filterTopicIds) query = query.in('topic_id', filterTopicIds);
+
+  const { data: rows, error } = await query;
+  if (error) throw dbError('load feynman reviews', error);
+  if (!rows || rows.length === 0) {
+    return { card: null, lines: [`Son ${days} günde kayıtlı Feynman incelemesi yok.`], refs: [], detail: 'inceleme yok' };
+  }
+
+  const missingTopicIds = [...new Set(rows.map((r) => r.topic_id).filter((id) => !topicTitleMap.has(id)))];
+  if (missingTopicIds.length > 0) {
+    const { data: extraTopics } = await ctx.user.from('topics').select('id, title').in('id', missingTopicIds);
+    for (const t of extraTopics ?? []) topicTitleMap.set(t.id, t.title);
+  }
+
+  const byTopic = new Map<string, typeof rows>();
+  for (const row of rows) {
+    const list = byTopic.get(row.topic_id) ?? [];
+    list.push(row);
+    byTopic.set(row.topic_id, list);
+  }
+
+  const lines: string[] = [`Son ${days} günde Feynman kapsam geçmişi (${rows.length} inceleme, ${byTopic.size} konu):`];
+  for (const [tid, list] of byTopic) {
+    const title = topicTitleMap.get(tid) ?? 'Konu';
+    const progression = list
+      .map((r) => `%${r.coverage} (${dayName(r.created_at.slice(0, 10) as IsoDate)})`)
+      .join(' → ');
+    const latest = list[list.length - 1]!;
+    const diffBits: string[] = [];
+    if (latest.closed_since_last.length > 0) diffBits.push(`kapanan ${latest.closed_since_last.length}`);
+    if (latest.still_missing.length > 0) diffBits.push(`hâlâ eksik ${latest.still_missing.length}`);
+    const suffix = diffBits.length > 0 ? ` · ${diffBits.join(', ')}` : '';
+    lines.push(`- [${ctx.handles.of('K', tid)}] ${title}: ${progression}${suffix}`);
+  }
+
+  return {
+    card: null,
+    lines,
+    refs: [...byTopic.keys()].map((id) => ctx.handles.of('K', id)),
+    detail: `${rows.length} inceleme, ${byTopic.size} konu`,
+  };
 }
 
 async function materialsView(ctx: ToolContext, topicId: string | null, taskId: string | null): Promise<ViewResult> {

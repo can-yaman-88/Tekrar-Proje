@@ -152,6 +152,19 @@ export function artifactMarkdown(artifact: CanvasArtifact, topicTitle: (id: stri
           '',
           '## Yanlışlar',
           ...(artifact.misconceptions.length ? artifact.misconceptions.map((item) => `- "${item.claim}" → ${item.correction}`) : ['- —']),
+          ...(artifact.closedSinceLast?.length
+            ? ['', '## Öncekinden kapanan eksikler', ...artifact.closedSinceLast.map((item) => `- ${item}`)]
+            : []),
+          ...(artifact.stillMissing?.length
+            ? ['', '## Hâlâ eksik kalanlar', ...artifact.stillMissing.map((item) => `- ${item}`)]
+            : []),
+          ...(artifact.preQuestionCheck?.length
+            ? [
+                '',
+                '## Ön soru kontrolü',
+                ...artifact.preQuestionCheck.map((item) => `- **${item.question}** (${item.verdict}): ${item.note}`),
+              ]
+            : []),
           '',
           '## Sonraki adım',
           artifact.nextStep,
@@ -284,6 +297,8 @@ export function buildStructuredDocPayload(
     const questions: StructuredQuestion[] = artifact.questions.map((q, index) => ({
       id: q.id || `q${index + 1}`,
       topicId: q.topicId,
+      ...(q.pattern ? { pattern: q.pattern } : {}),
+      ...(q.patternId ? { patternId: q.patternId } : {}),
       points: 1,
       prompt: q.choices.length
         ? `${q.prompt}\n${q.choices.map((c, ci) => `- ${LETTER[ci] ?? ci + 1}) ${c}`).join('\n')}`
@@ -545,16 +560,34 @@ export function scoreQuiz(artifact: QuizArtifact, answers: readonly QuizAnswer[]
     return { question, answer: { ...answer, correct } };
   });
   const byTopic = new Map<string, { correct: number; total: number }>();
+  const byPatternMap = new Map<string, { patternId: string | null; correct: number; total: number }>();
   for (const { question, answer } of marked) {
     const entry = byTopic.get(question.topicId) ?? { correct: 0, total: 0 };
     entry.total++;
     if (answer.correct) entry.correct++;
     byTopic.set(question.topicId, entry);
+    if (question.pattern) {
+      const pEntry = byPatternMap.get(question.pattern) ?? {
+        patternId: question.patternId ?? null,
+        correct: 0,
+        total: 0,
+      };
+      pEntry.total++;
+      if (answer.correct) pEntry.correct++;
+      byPatternMap.set(question.pattern, pEntry);
+    }
   }
+  const byPattern = [...byPatternMap.entries()].map(([pattern, entry]) => ({
+    pattern,
+    ...(entry.patternId ? { patternId: entry.patternId } : {}),
+    correct: entry.correct,
+    total: entry.total,
+  }));
   return {
     correct: marked.filter((item) => item.answer.correct).length,
     total: marked.length,
     byTopic: [...byTopic.entries()].map(([topicId, entry]) => ({ topicId, ...entry })),
+    ...(byPattern.length > 0 ? { byPattern } : {}),
     finishedAt: new Date().toISOString(),
     answers: marked.map((item) => item.answer),
     recorded: 'none',

@@ -137,6 +137,8 @@ export interface StudentSnapshot {
   /** Loop state of every topic, the coming days' room, teaching days, term weeks and exam scopes. */
   state: CommandState;
   courseCodes: ReadonlyMap<string, string | null>;
+  /** Course-level instructor rubric Markdown (3.8), keyed by courseId (only courses with non-empty rubric). */
+  courseRubrics?: ReadonlyMap<string, { markdown: string; updatedAt: string | null }>;
   memories: MemoryRow[];
   directives: DirectiveRow[];
   /** Mistakes the question points at that are no longer open. */
@@ -235,7 +237,7 @@ export class SnapshotRepository {
         context.topics,
         context.exams.map((exam) => exam.id),
       ),
-      this.user.from('courses').select('id, code').is('archived_at', null),
+      this.loadCourseMeta(),
       this.user
         .from('assistant_memories')
         .select('id, kind, body')
@@ -248,7 +250,6 @@ export class SnapshotRepository {
         .limit(MAX_DIRECTIVES),
       this.loadNoteIndex(),
     ]);
-    if (codes.error) throw dbError('load course codes', codes.error);
     if (memories.error) throw dbError('load memories', memories.error);
     if (directives.error) throw dbError('load standing directives', directives.error);
 
@@ -256,7 +257,8 @@ export class SnapshotRepository {
       today,
       context,
       state,
-      courseCodes: new Map(codes.data.map((row) => [row.id, row.code])),
+      courseCodes: codes.courseCodes,
+      courseRubrics: codes.courseRubrics,
       memories: memories.data,
       directives: directives.data,
       closedMistakes: [],
@@ -272,6 +274,36 @@ export class SnapshotRepository {
     };
     await this.addPointed(snapshot, input.refs);
     return snapshot;
+  }
+
+  private async loadCourseMeta(): Promise<{
+    courseCodes: Map<string, string | null>;
+    courseRubrics: Map<string, { markdown: string; updatedAt: string | null }>;
+  }> {
+    const full = await this.user
+      .from('courses')
+      .select('id, code, rubric_md, rubric_updated_at')
+      .is('archived_at', null);
+    if (!full.error) {
+      const courseCodes = new Map<string, string | null>();
+      const courseRubrics = new Map<string, { markdown: string; updatedAt: string | null }>();
+      for (const row of full.data) {
+        courseCodes.set(row.id, row.code);
+        if (row.rubric_md && row.rubric_md.trim()) {
+          courseRubrics.set(row.id, { markdown: row.rubric_md, updatedAt: row.rubric_updated_at });
+        }
+      }
+      return { courseCodes, courseRubrics };
+    }
+    if (full.error.code === '42703') {
+      const plain = await this.user.from('courses').select('id, code').is('archived_at', null);
+      if (plain.error) throw dbError('load course codes', plain.error);
+      return {
+        courseCodes: new Map(plain.data.map((row) => [row.id, row.code])),
+        courseRubrics: new Map(),
+      };
+    }
+    throw dbError('load course codes', full.error);
   }
 
   /**

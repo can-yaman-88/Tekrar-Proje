@@ -7,6 +7,7 @@ const TONE: Record<CardType, BadgeTone> = {
   sanity_check: 'success',
   trap_correction: 'danger',
   quiz_variant: 'primary',
+  situation_action: 'primary',
 };
 
 /** "İlk Adım", "Tuzak"…: what an engineering card asks. Nothing for a plain card. */

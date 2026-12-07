@@ -1,5 +1,6 @@
 import type { FeynmanReviewArtifact } from '@contracts/assistant.contract';
 import type { Mentionables } from '@entities/assistant';
+import { useAttachmentsByIds } from '@entities/attachment';
 import { useAddMistake } from '@entities/topic-mistake';
 import { useChatActions } from '@features/assistant-cards';
 import { type NoteDraft, SaveNoteDialog, useNoteActions } from '@features/file-library';
@@ -7,8 +8,8 @@ import { topicPath } from '@shared/config';
 import { cn } from '@shared/lib/cn';
 import { describeError } from '@shared/lib/errors';
 import { showToast } from '@shared/lib/toast';
-import { Badge, Button } from '@shared/ui';
-import { BookMarked, Brain, CircleCheck, CircleHelp, CircleX, NotebookPen, Send, TriangleAlert } from 'lucide-react';
+import { Badge, type BadgeTone, Button } from '@shared/ui';
+import { BookMarked, Brain, CheckCheck, CircleCheck, CircleHelp, CircleX, Compass, ExternalLink, ImageIcon, NotebookPen, Send, TriangleAlert } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { Link } from 'react-router';
 import { feynmanNoteDraft } from '../model/toNote';
@@ -31,10 +32,18 @@ function CoverageRing({ value }: { value: number }) {
   );
 }
 
+const PRE_Q_VERDICT: Record<'correct' | 'partial' | 'wrong' | 'missing', { label: string; tone: BadgeTone }> = {
+  correct: { label: 'Doğru', tone: 'success' },
+  partial: { label: 'Kısmi', tone: 'warning' },
+  wrong: { label: 'Yanlış', tone: 'danger' },
+  missing: { label: 'Eksik', tone: 'neutral' },
+};
+
 /** The verdict on one explanation: what it carried, what it left out, what it got wrong. */
 function Review({ artifact, topicTitle, messageId }: { artifact: FeynmanReviewArtifact; topicTitle: string; messageId: string | null }) {
   const addMistake = useAddMistake();
   const noteActions = useNoteActions();
+  const photos = useAttachmentsByIds(artifact.attachmentIds);
   const [noteDraft, setNoteDraft] = useState<NoteDraft | null>(null);
   const [picked, setPicked] = useState<Set<number>>(() => new Set(artifact.suggestedMistakes.map((_, index) => index)));
   const [written, setWritten] = useState<Set<number>>(new Set());
@@ -66,6 +75,102 @@ function Review({ artifact, topicTitle, messageId }: { artifact: FeynmanReviewAr
           <p className="mt-1 text-sm text-fg-muted">{artifact.nextStep}</p>
         </div>
       </div>
+
+      {(photos.data?.length ?? 0) > 0 ? (
+        <section>
+          <h3 className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-fg">
+            <ImageIcon className="size-4 text-primary" aria-hidden /> İncelenen kâğıt / dosyalar
+          </h3>
+          <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
+            {(photos.data ?? []).map((file) => {
+              const isImg = file.mimeType.startsWith('image/');
+              return file.signedUrl ? (
+                <a
+                  key={file.id}
+                  href={file.signedUrl}
+                  target="_blank"
+                  rel="noreferrer"
+                  className="group overflow-hidden rounded-lg border border-border bg-surface hover:border-primary"
+                >
+                  {isImg ? (
+                    <img
+                      src={file.signedUrl}
+                      alt={file.title}
+                      className="h-32 w-full object-cover transition-transform group-hover:scale-[1.02]"
+                    />
+                  ) : (
+                    <div className="flex h-20 items-center justify-center bg-surface-muted/40 text-xs text-fg-muted">
+                      <ExternalLink className="mr-1.5 size-3.5" aria-hidden /> PDF / Belge
+                    </div>
+                  )}
+                  <p className="truncate px-2 py-1.5 text-xs text-fg-muted">{file.title}</p>
+                </a>
+              ) : (
+                <div key={file.id} className="rounded-lg border border-border px-2.5 py-2 text-xs text-fg-muted">
+                  {file.title}
+                </div>
+              );
+            })}
+          </div>
+        </section>
+      ) : null}
+
+      {(artifact.preQuestionCheck?.length ?? 0) > 0 ? (
+        <section>
+          <h3 className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-primary">
+            <Compass className="size-4" aria-hidden /> Brifing ön soru kontrolü
+          </h3>
+          <ul className="space-y-1.5">
+            {(artifact.preQuestionCheck ?? []).map((item, idx) => {
+              const meta = PRE_Q_VERDICT[item.verdict];
+              return (
+                <li key={idx} className="rounded-lg border border-border bg-surface px-3 py-2 text-sm">
+                  <div className="flex items-start justify-between gap-2">
+                    <p className="font-medium text-fg">{item.question}</p>
+                    <Badge tone={meta.tone} className="shrink-0">
+                      {meta.label}
+                    </Badge>
+                  </div>
+                  {item.studentAnswer ? (
+                    <p className="mt-1 text-xs text-fg-muted italic">Ön cevabın: “{item.studentAnswer}”</p>
+                  ) : null}
+                  {item.note ? <p className="mt-1 text-xs text-fg-muted">{item.note}</p> : null}
+                </li>
+              );
+            })}
+          </ul>
+        </section>
+      ) : null}
+
+      {(artifact.closedSinceLast?.length ?? 0) > 0 ? (
+        <section>
+          <h3 className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-success">
+            <CheckCheck className="size-4" aria-hidden /> Önceki incelemeden kapanan eksikler
+          </h3>
+          <ul className="space-y-1">
+            {(artifact.closedSinceLast ?? []).map((item) => (
+              <li key={item} className="rounded-lg bg-success-muted/50 px-3 py-1.5 text-sm text-fg">
+                {item}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
+
+      {(artifact.stillMissing?.length ?? 0) > 0 ? (
+        <section>
+          <h3 className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-danger">
+            <TriangleAlert className="size-4" aria-hidden /> Hâlâ eksik kalanlar
+          </h3>
+          <ul className="space-y-1">
+            {(artifact.stillMissing ?? []).map((item) => (
+              <li key={item} className="rounded-lg border-l-[3px] border-danger bg-danger-muted/35 px-3 py-1.5 text-sm text-fg">
+                {item}
+              </li>
+            ))}
+          </ul>
+        </section>
+      ) : null}
 
       {artifact.covered.length > 0 ? (
         <section>

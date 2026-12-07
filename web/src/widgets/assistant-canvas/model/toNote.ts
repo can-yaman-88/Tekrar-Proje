@@ -50,6 +50,20 @@ export function feynmanNoteDraft(messageId: string, artifact: FeynmanReviewArtif
   if (artifact.misconceptions.length > 0) {
     parts.push('', '## Yanlış anladıklarım', '', ...artifact.misconceptions.map((item) => `- ~~${item.claim}~~ → ${item.correction}`));
   }
+  if (artifact.closedSinceLast && artifact.closedSinceLast.length > 0) {
+    parts.push('', '## Öncekinden kapanan eksikler', '', ...artifact.closedSinceLast.map((item) => `- ${item}`));
+  }
+  if (artifact.stillMissing && artifact.stillMissing.length > 0) {
+    parts.push('', '## Hâlâ eksik kalanlar', '', ...artifact.stillMissing.map((item) => `- ${item}`));
+  }
+  if (artifact.preQuestionCheck && artifact.preQuestionCheck.length > 0) {
+    parts.push(
+      '',
+      '## Ön soru kontrolü',
+      '',
+      ...artifact.preQuestionCheck.map((item) => `- **${item.question}** (${item.verdict}): ${item.note}`),
+    );
+  }
   if (artifact.nextStep.trim()) parts.push('', '> [!tip] Sıradaki adım', `> ${artifact.nextStep.trim().replace(/\n+/g, '\n> ')}`);
   return {
     title: `${topicTitle} — Feynman kontrolü`,

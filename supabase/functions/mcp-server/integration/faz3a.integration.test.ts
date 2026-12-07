@@ -85,11 +85,22 @@ Deno.test({
       assert(briefRes.text.includes('Yazım talimatı'), briefRes.text);
       assert(briefRes.text.toLowerCase().includes('alt şık') || briefRes.text.toLowerCase().includes('sub-part'), briefRes.text);
 
-      // 2. Create structured 6-question mock_exam (with unvalidated O… pattern code)
+      // 2. Seed 6 real topic_patterns (validated since Faz 3b) and create structured 6-question mock_exam
+      const patSeed = await f.mcp.callTool('manage_patterns', {
+        create: Array.from({ length: 6 }, (_, i) => ({
+          topic: topicHandle,
+          title: `Ch5 Örüntü ${i + 1}`,
+          steps: [`Kontrol hacmi sınırını çiz (${i + 1})`, 'Sürekli akış enerji dengesini yaz'],
+        })),
+      });
+      assertEquals(patSeed.isError, false, patSeed.text);
+      const patternHandles = (patSeed.structured.created as { pattern: string }[]).map((p) => p.pattern);
+      assertEquals(patternHandles.length, 6);
+
       const questions = Array.from({ length: 6 }, (_, i) => ({
         id: `Q${i + 1}`,
         topic: topicHandle,
-        pattern: `O1000000${i + 1}`,
+        pattern: patternHandles[i]!,
         points: i < 4 ? 15 : 20,
         prompt: `Problem ${i + 1}: Steam enters a steady-flow nozzle at $P_1 = ${300 + i * 50}\\,\\text{kPa}$. Find exit velocity.`,
         answer: `Exit velocity for Q${i + 1} is $V_2 = ${120 + i * 10}\\,\\text{m/s}$.`,
@@ -114,7 +125,7 @@ Deno.test({
       assertEquals(created.structured.questionsCount, 6);
       assertEquals(created.structured.pointTotal, 100);
 
-      // 3. read_document(Z…) returns structured questions, pointTotal & unvalidated O… pattern
+      // 3. read_document(Z…) returns structured questions, pointTotal & validated O… pattern
       const readZ = await f.mcp.callTool('read_document', { document: zHandle });
       assertEquals(readZ.isError, false, readZ.text);
       assertEquals(readZ.structured.title, 'ME 202 Ch5 Deneme Sınavı');
@@ -123,7 +134,7 @@ Deno.test({
       const zQuestions = readZ.structured.questions as { id: string; topic: string; pattern?: string; points: number }[];
       assertEquals(zQuestions.length, 6);
       assertEquals(zQuestions[0]?.topic, topicHandle);
-      assertEquals(zQuestions[0]?.pattern, 'O10000001');
+      assertEquals(zQuestions[0]?.pattern, patternHandles[0]);
 
       // 4. Student sets BOOX page size to A5 in profiles (via authenticated user client)
       const { error: prefErr } = await f.user
@@ -277,13 +288,24 @@ Deno.test({
       assertEquals(groupErr.isError, true);
       assertEquals((groupErr.structured.error as { code?: string })?.code, 'TASK_IS_GROUP');
 
+      // Seed two real topic_patterns (validated since Faz 3b)
+      const patRes = await f.mcp.callTool('manage_patterns', {
+        create: [
+          { topic: topicHandle, title: 'Lületaşı akışı', steps: ['Kütle dengesi yaz'] },
+          { topic: topicHandle, title: 'Türbin enerji dengesi', steps: ['Entalpi farkını al'] },
+        ],
+      });
+      assertEquals(patRes.isError, false, patRes.text);
+      const [pat1, pat2] = (patRes.structured.created as { pattern: string }[]).map((p) => p.pattern);
+      assert(pat1 && pat2);
+
       // Attempt 1: ME 202 Ch5 using exam.pointTable defaults (23/34 + 25/66 = 48/100) + linked task
       const att1 = await f.mcp.callTool('record_attempt', {
         source: { exam: examHandle, title: 'ME 202 Ch5 Deneme 1' },
         task: taskHandle,
         items: [
-          { questionId: 'Q1', topic: topicHandle, pattern: 'O11111111', points: 23, status: 'partial', tags: ['S'] },
-          { questionId: 'Q2', topic: topicHandle, pattern: 'O22222222', points: 25, status: 'partial', tags: ['S', 'M'] },
+          { questionId: 'Q1', topic: topicHandle, pattern: pat1, points: 23, status: 'partial', tags: ['S'] },
+          { questionId: 'Q2', topic: topicHandle, pattern: pat2, points: 25, status: 'partial', tags: ['S', 'M'] },
         ],
       });
       assertEquals(att1.isError, false, att1.text);
@@ -336,7 +358,7 @@ Deno.test({
       assertEquals(telAttempts.isError, false, telAttempts.text);
       assert(telAttempts.text.includes('ME 202 Ch5 Deneme 1'), telAttempts.text);
       assert(telAttempts.text.includes('48/100'), telAttempts.text);
-      assert(telAttempts.text.includes('O11111111'), telAttempts.text);
+      assert(telAttempts.text.includes(pat1), telAttempts.text);
 
       const telWeak = await f.mcp.callTool('read_telemetry', { view: 'weak_spots', course: courseHandle, days: 14 });
       assertEquals(telWeak.isError, false, telWeak.text);

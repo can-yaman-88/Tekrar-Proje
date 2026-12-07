@@ -46,8 +46,18 @@ export const CARD_RATING_LABELS: Record<CardRating, string> = { 1: 'Tekrar', 2: 
  *   quiz_variant     a quiz question answered wrong, open-ended, with other
  *                    numbers or direction. Behind: the short solution and the
  *                    new result; the distractor to beware.
+ *   situation_action concept/procedure principle: front "Durum: …", back
+ *                    "Ne yapılır / nasıl yapılır: … · Olası hata: …" (1–3 lines,
+ *                    no long calculation).
  */
-export const CardTypeSchema = z.enum(['first_step', 'cloze_boundary', 'sanity_check', 'trap_correction', 'quiz_variant']);
+export const CardTypeSchema = z.enum([
+  'first_step',
+  'cloze_boundary',
+  'sanity_check',
+  'trap_correction',
+  'quiz_variant',
+  'situation_action',
+]);
 export type CardType = z.infer<typeof CardTypeSchema>;
 
 /** The badge a card's front wears. */
@@ -57,6 +67,7 @@ export const CARD_TYPE_LABELS: Record<CardType, string> = {
   sanity_check: 'Birim & Uç Durum',
   trap_correction: 'Tuzak',
   quiz_variant: 'Quiz İkizi',
+  situation_action: 'Durum → Eylem',
 };
 
 /** The kind of card a type is stored as: a boundary card is a cloze, the rest question and answer. */
@@ -133,8 +144,9 @@ export const FlashcardDraftSchema = z.object({
           .enum(['basic', 'cloze'])
           .describe('basic: a question and its answer. cloze: one sentence with the key words as {{c1::…}}, {{c2::…}}.'),
         cardType: CardTypeSchema.nullable().describe(
-          'first_step, cloze_boundary (kind cloze), sanity_check, trap_correction or quiz_variant when the card is one of ' +
-            'those engineering types; null for a plain fact or definition card.',
+          'first_step, cloze_boundary (kind cloze), sanity_check, trap_correction, quiz_variant or situation_action ' +
+            '(front "Durum: …", back "Ne yapılır / nasıl yapılır: … · Olası hata: …") when the card is one of those ' +
+            'engineering types; null for a plain fact or definition card.',
         ),
         front: z
           .string()
@@ -168,7 +180,7 @@ export const EngineeringCardsDraftSchema = z.object({
         eligible: z
           .boolean()
           .describe('false when the source says nothing concrete to ask (a feeling, a topic name): then front and back are empty.'),
-        cardType: CardTypeSchema.describe('One of the five types, as the instructions describe them.'),
+        cardType: CardTypeSchema.describe('One of the six engineering types, as the instructions describe them.'),
         front: z
           .string()
           .describe('The question side, short. Formulas in LaTeX between $…$. cloze_boundary: exactly one blank, {{c1::…}}.'),

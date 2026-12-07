@@ -18,7 +18,7 @@ import {
 import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
 import { diffInDays, isoWeekday } from '../_shared/domain/dates.ts';
 import { canvasText, isCanvasBody } from '../_shared/domain/note-canvas.ts';
-import { readableNoteText } from '../_shared/domain/note-links.ts';
+import { foldTr, readableNoteText } from '../_shared/domain/note-links.ts';
 import { MAX_PROMPT_CHARS, sanitiseForPrompt } from '../_shared/llm/guards.ts';
 import { dayName, weekdayName } from '../daily-checkin/format.ts';
 import type { CandidateTask, CandidateTopic } from '../daily-checkin/planner.ts';
@@ -423,6 +423,68 @@ function rankTopics(input: TurnPromptInput): { topic: CandidateTopic; tier: numb
     .sort((a, b) => a.tier - b.tier || bySyllabus(a.topic, b.topic));
 }
 
+/**
+ * Courses whose instructor rubric (3.8) should be surfaced for this turn/get_state:
+ * courses explicitly pointed at (directly or via their topic/exam/task/file) or
+ * mentioned by code or name/prefix (e.g. "termo" → "Termodinamik", "ME 202" → "ME202")
+ * in `input.question` (`about`).
+ */
+export function matchingCourseRubrics(input: Pick<TurnPromptInput, 'snapshot' | 'question'>): string[] {
+  const rubrics = input.snapshot.courseRubrics;
+  if (!rubrics || rubrics.size === 0) return [];
+  const { context, pointed, courseCodes } = input.snapshot;
+  const matched = new Set<string>();
+
+  const topicCourse = new Map(context.topics.map((t) => [t.id, t.courseId]));
+  const taskCourse = new Map(context.tasks.map((t) => [t.id, topicCourse.get(t.topicId) ?? null]));
+  const examCourse = new Map(context.exams.map((e) => [e.id, e.courseId]));
+  for (const row of pointed) {
+    if (row.ref.kind === 'course') matched.add(row.ref.id);
+    else if (row.ref.kind === 'topic') {
+      const cid = topicCourse.get(row.ref.id);
+      if (cid) matched.add(cid);
+    } else if (row.ref.kind === 'task') {
+      const cid = taskCourse.get(row.ref.id);
+      if (cid) matched.add(cid);
+    } else if (row.ref.kind === 'exam') {
+      const cid = examCourse.get(row.ref.id);
+      if (cid) matched.add(cid);
+    }
+  }
+
+  const qFold = foldTr(input.question ?? '');
+  if (qFold) {
+    const qNoSpace = qFold.replace(/[^a-z0-9]/g, '');
+    const qWords = qFold.split(/[^a-z0-9]+/).filter((w) => w.length >= 4);
+    for (const course of context.courses) {
+      if (!rubrics.has(course.id)) continue;
+      const code = courseCodes.get(course.id);
+      if (code) {
+        const codeNoSpace = foldTr(code).replace(/[^a-z0-9]/g, '');
+        if (codeNoSpace.length >= 3 && qNoSpace.includes(codeNoSpace)) {
+          matched.add(course.id);
+          continue;
+        }
+      }
+      const nameWords = foldTr(course.name).split(/[^a-z0-9]+/).filter((w) => w.length >= 4);
+      if (
+        qWords.some((qw) =>
+          nameWords.some(
+            (nw) =>
+              nw.startsWith(qw) ||
+              qw.startsWith(nw) ||
+              (qw.length >= 5 && nw.length >= 5 && qw.slice(0, 5) === nw.slice(0, 5)),
+          ),
+        )
+      ) {
+        matched.add(course.id);
+      }
+    }
+  }
+
+  return context.courses.filter((c) => matched.has(c.id) && rubrics.has(c.id)).map((c) => c.id);
+}
+
 export function buildTurnPrompt(input: TurnPromptInput): BuiltTurnPrompt {
   const { snapshot, handles } = input;
   const { context, state, today } = snapshot;
@@ -695,7 +757,21 @@ export function buildTurnPrompt(input: TurnPromptInput): BuiltTurnPrompt {
           : []),
       ]
     : head;
+  const rubricBlocks: string[] = [];
+  for (const courseId of matchingCourseRubrics(input)) {
+    const entry = snapshot.courseRubrics?.get(courseId);
+    if (!entry) continue;
+    rubricBlocks.push(
+      `<course_rubric handle="${handles.of('D', courseId)}" course="${sanitiseForPrompt(courseLabel(courseId), 120)}"${
+        entry.updatedAt ? ` updated="${entry.updatedAt.slice(0, 10)}"` : ''
+      }>`,
+      sanitiseForPrompt(entry.markdown, 6_000),
+      '</course_rubric>',
+    );
+  }
+
   const fixedBottom = [
+    ...(rubricBlocks.length ? ['', 'COURSE RUBRICS — hoca kriterleri (rubric):', ...rubricBlocks] : []),
     ...(full
       ? ['', 'STANDING RULES the weekly planner follows every week (handle | rule):', ...(rules.length ? rules : ['(none)'])]
       : []),

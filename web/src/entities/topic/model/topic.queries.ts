@@ -9,6 +9,7 @@ export const topicKeys = {
   forCourse: (courseId: string) => [...topicKeys.all, 'course', courseId] as const,
   radar: () => [...topicKeys.all, 'radar'] as const,
   detail: (topicId: string) => [...topicKeys.all, 'detail', topicId] as const,
+  briefing: (topicId: string) => [...topicKeys.all, 'briefing', topicId] as const,
 };
 
 /** The review history lives apart from topics so a review can refresh both at once. */
@@ -59,7 +60,29 @@ export function useRecentReviews(since: IsoDate) {
 export const topicMutationKeys = {
   setAdvancedMaterial: [...topicKeys.all, 'advanced-material'] as const,
   setInStudyCycle: [...topicKeys.all, 'study-cycle'] as const,
+  saveBriefingAnswers: [...topicKeys.all, 'briefing-answers'] as const,
 };
+
+/** Pre-concept briefing + 3 pre-questions for one topic; null when none exists. */
+export function useTopicBriefing(topicId: string | null) {
+  return useQuery({
+    queryKey: topicKeys.briefing(topicId ?? 'none'),
+    queryFn: () => topicRepository.getBriefing(topicId ?? ''),
+    enabled: topicId !== null && topicId.length > 0,
+  });
+}
+
+/** Saves the student's optional answers to the 3 pre-questions on a Feynman task. */
+export function useSaveBriefingAnswers() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: topicMutationKeys.saveBriefingAnswers,
+    mutationFn: ({ topicId, answers }: { topicId: string; answers: readonly string[] }) =>
+      topicRepository.saveBriefingAnswers(topicId, answers),
+    onSettled: (_data, _err, variables) =>
+      queryClient.invalidateQueries({ queryKey: topicKeys.briefing(variables.topicId) }),
+  });
+}
 
 /** "Elimde zor sorular var": the topic's own page, its course's list and the radar all show it. */
 export function useSetAdvancedMaterial() {

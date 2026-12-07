@@ -17,6 +17,7 @@ export const attachmentKeys = {
   task: (taskId: string) => ['attachments', 'task', taskId] as const,
   topic: (topicId: string) => ['attachments', 'topic', topicId] as const,
   mistake: (mistakeId: string) => ['attachments', 'mistake', mistakeId] as const,
+  byIds: (ids: readonly string[]) => ['attachments', 'byIds', [...ids].sort().join(',')] as const,
   previews: (paths: readonly string[]) => ['attachments', 'previews', [...paths].sort().join(',')] as const,
   library: ['attachments', 'library'] as const,
   places: (today: IsoDate) => ['attachments', 'places', today] as const,
@@ -73,6 +74,18 @@ export function useMistakeMaterials(mistakeId: string | null) {
     queryKey: attachmentKeys.mistake(mistakeId ?? 'none'),
     queryFn: () => attachmentRepository.listForMistake(mistakeId ?? ''),
     enabled: mistakeId !== null,
+  });
+}
+
+/** Short-lived signed URLs for explicit library attachment IDs (e.g. Feynman page photos). */
+export function useAttachmentsByIds(ids: readonly string[] | undefined) {
+  const list = ids ?? [];
+  return useQuery({
+    queryKey: attachmentKeys.byIds(list),
+    queryFn: () => attachmentRepository.listPreviewsByIds(list),
+    enabled: list.length > 0,
+    staleTime: 45 * 60_000,
+    gcTime: 50 * 60_000,
   });
 }
 

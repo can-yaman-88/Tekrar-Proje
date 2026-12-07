@@ -1,4 +1,5 @@
 import { BaseRepository } from '@shared/api/repository';
+import { fromPostgrestError } from '@shared/lib/errors';
 import { z } from 'zod';
 import type { Topic } from '../domain/topic';
 
@@ -27,6 +28,15 @@ export interface RadarTopic extends Topic {
 /** One topic with what its screen needs to say which course it belongs to. */
 export interface TopicDetail extends RadarTopic {
   courseName: string;
+}
+
+/** Pre-concept briefing + exact 3 pre-questions + optional student answers (4.1). */
+export interface TopicBriefing {
+  topicId: string;
+  markdown: string;
+  preQuestions: string[];
+  answers: string[];
+  updatedAt: string;
 }
 
 type TopicRecord = {
@@ -198,6 +208,39 @@ export class TopicRepository extends BaseRepository {
       tasksRemoved: parsed.data.tasks_removed,
       tasksKept: parsed.data.tasks_kept,
     };
+  }
+
+  /** Pre-concept study briefing for one topic, or null when none has been written yet. */
+  async getBriefing(topicId: string): Promise<TopicBriefing | null> {
+    const { data, error } = await this.db
+      .from('topic_briefings')
+      .select('topic_id, markdown, pre_questions, answers, updated_at')
+      .eq('topic_id', topicId)
+      .maybeSingle();
+    if (error?.code === '42P01') return null;
+    if (error) throw fromPostgrestError(error, 'topic_briefings.get');
+    if (!data) return null;
+    return {
+      topicId: data.topic_id,
+      markdown: data.markdown,
+      preQuestions: data.pre_questions,
+      answers: data.answers.length === 3 ? data.answers : [0, 1, 2].map((i) => data.answers[i] ?? ''),
+      updatedAt: data.updated_at,
+    };
+  }
+
+  /** Saves the student's optional answers to the 3 pre-questions on the Feynman task. */
+  async saveBriefingAnswers(topicId: string, answers: readonly string[]): Promise<void> {
+    const normalized = [0, 1, 2].map((i) => (answers[i] ?? '').trim().slice(0, 1000));
+    await this.execute(
+      'topic_briefings.saveAnswers',
+      this.db
+        .from('topic_briefings')
+        .update({ answers: normalized })
+        .eq('topic_id', topicId)
+        .select('topic_id')
+        .single(),
+    );
   }
 }
 

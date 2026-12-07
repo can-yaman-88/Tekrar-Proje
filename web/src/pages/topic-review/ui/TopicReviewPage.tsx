@@ -1,4 +1,4 @@
-import { ConfidenceDialog, type ReviewTone } from '@entities/topic';
+import { ConfidenceDialog, type ReviewTone, useTopicBriefing } from '@entities/topic';
 import { AttachmentSection, MistakeFiles } from '@features/attachments';
 import { NotesSection } from '@features/file-library';
 import { OutsideAiButton } from '@entities/outside-ai';
@@ -20,10 +20,12 @@ import {
   Skeleton,
   type BadgeTone,
 } from '@shared/ui';
+import { Markdown } from '@shared/ui/markdown';
 import {
   ArrowLeft,
   CheckCircle2,
   ChevronRight,
+  Compass,
   FolderOpen,
   History,
   ListChecks,
@@ -168,6 +170,7 @@ export function TopicReviewPage() {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
         <div className="min-w-0 space-y-5">
+          <TopicBriefingCard topicId={topicId} />
           {vm.cycle.inStudyCycle ? <ReviewStatusCard vm={vm} /> : null}
           <ReviewHistoryCard vm={vm} />
           <MistakesCard topicId={topicId} vm={vm} />
@@ -204,6 +207,35 @@ export function TopicReviewPage() {
 
       <ConfidenceDialog {...vm.review.dialog} />
     </div>
+  );
+}
+
+function TopicBriefingCard({ topicId }: { topicId: string }) {
+  const briefing = useTopicBriefing(topicId);
+  if (!briefing.data) return null;
+  const { markdown, preQuestions } = briefing.data;
+  return (
+    <Card>
+      <CardHeader
+        icon={Compass}
+        title="Brifing"
+        description="Konsept çalışmasından önce kapsam, temel sorular ve dikkat edilecek noktalar."
+        actions={<Badge tone="primary">Konsept öncesi</Badge>}
+      />
+      <CardBody className="space-y-4 border-t border-border pt-4">
+        <Markdown>{markdown}</Markdown>
+        {preQuestions.length > 0 ? (
+          <div className="rounded-xl border border-primary/20 bg-primary-muted/25 p-3.5">
+            <p className="mb-2 text-xs font-semibold tracking-wide text-primary uppercase">3 ön soru</p>
+            <ol className="list-decimal space-y-1.5 pl-4 text-sm text-fg">
+              {preQuestions.map((question, idx) => (
+                <li key={idx}>{question}</li>
+              ))}
+            </ol>
+          </div>
+        ) : null}
+      </CardBody>
+    </Card>
   );
 }
 

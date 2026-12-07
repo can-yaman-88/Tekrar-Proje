@@ -1039,12 +1039,14 @@ export const StructuredQuestionRubricStepSchema = z.object({
 });
 export type StructuredQuestionRubricStep = z.infer<typeof StructuredQuestionRubricStepSchema>;
 
-/** Stored structured question inside a mock exam or worksheet (3.1). */
+/** Stored structured question inside a mock exam or worksheet (3.1, 3.5). */
 export const StructuredQuestionSchema = z.object({
   id: z.string().trim().min(1).max(40),
   topicId: z.uuid().nullable().default(null),
-  /** Optional pattern code (O…); stored unvalidated until Faz 3b. */
+  /** Optional validated pattern handle (O…) from topic_patterns (3.5). */
   pattern: z.string().trim().min(1).max(40).nullable().optional(),
+  /** Resolved topic_patterns UUID when pattern was validated. */
+  patternId: z.uuid().nullable().optional(),
   points: z.number().min(0).max(1000),
   prompt: z.string().min(1).max(8000),
   answer: z.string().min(1).max(8000),
@@ -1075,6 +1077,10 @@ export type MaterialArtifact = z.infer<typeof MaterialArtifactSchema>;
 export const QuizQuestionSchema = z.object({
   id: z.string().max(20),
   topicId: z.uuid(),
+  /** Optional validated pattern handle (O…) from topic_patterns (3.5). */
+  pattern: z.string().trim().min(1).max(40).nullable().optional(),
+  /** Resolved topic_patterns UUID when pattern was tagged (3.5). */
+  patternId: z.uuid().nullable().optional(),
   /** A mixed set's letter for the topic ("A"); null in a single-topic quiz. */
   letter: z.string().max(1).nullable(),
   prompt: z.string().max(4000),
@@ -1125,6 +1131,17 @@ export const QuizArtifactSchema = z.object({
       correct: z.number().int(),
       total: z.number().int(),
       byTopic: z.array(z.object({ topicId: z.uuid(), correct: z.number().int(), total: z.number().int() })),
+      /** Pattern-level accuracy breakdown when questions carry a pattern handle (3.5). */
+      byPattern: z
+        .array(
+          z.object({
+            pattern: z.string().max(40),
+            patternId: z.uuid().nullable().optional(),
+            correct: z.number().int(),
+            total: z.number().int(),
+          }),
+        )
+        .optional(),
       finishedAt: z.iso.datetime({ offset: true }),
       answers: z.array(QuizAnswerSchema.extend({ correct: z.boolean() })).max(40).default([]),
       /** Where the score went. */
@@ -1136,6 +1153,14 @@ export const QuizArtifactSchema = z.object({
     .default(null),
 });
 export type QuizArtifact = z.infer<typeof QuizArtifactSchema>;
+
+export const FeynmanPreQuestionCheckSchema = z.object({
+  question: z.string().trim().min(1).max(400),
+  studentAnswer: z.string().trim().max(1000).nullable().optional(),
+  verdict: z.enum(['correct', 'partial', 'wrong', 'missing']),
+  note: z.string().trim().max(600).default(''),
+});
+export type FeynmanPreQuestionCheck = z.infer<typeof FeynmanPreQuestionCheckSchema>;
 
 /** The Feynman check: what the explanation covered, what it missed, what it got wrong. */
 export const FeynmanReviewArtifactSchema = z.object({
@@ -1153,6 +1178,14 @@ export const FeynmanReviewArtifactSchema = z.object({
   /** Ready for "Hata defterine yaz": one tap writes them into topic_mistakes. */
   suggestedMistakes: z.array(z.object({ body: z.string().min(2).max(300) })).max(10),
   nextStep: z.string().max(600),
+  /** Check against the topic briefing's 3 pre-questions (4.1, optional for backward compatibility). */
+  preQuestionCheck: z.array(FeynmanPreQuestionCheckSchema).max(6).optional(),
+  /** Previous review's missing items closed in this review (4.2). */
+  closedSinceLast: z.array(z.string().max(300)).max(30).optional(),
+  /** Previous review's missing items still missing in this review (4.2). */
+  stillMissing: z.array(z.string().max(300)).max(30).optional(),
+  /** Library attachment UUIDs (E…) attached to this Feynman review (photos of handwritten pages, 4.2). */
+  attachmentIds: z.array(z.uuid()).max(10).optional(),
 });
 export type FeynmanReviewArtifact = z.infer<typeof FeynmanReviewArtifactSchema>;
 
@@ -1692,6 +1725,8 @@ export const TelemetryViewSchema = z.enum([
   'focus',
   'cards',
   'attempts',
+  'patterns',
+  'feynman',
 ]);
 export type TelemetryView = z.infer<typeof TelemetryViewSchema>;
 
@@ -1720,7 +1755,9 @@ export const AssistantStepSchema = z.object({
             'a topic\'s or a task\'s attachments. checkins: recent check-ins and days without one. ' +
             'focus: study time from every clock (Tekrar stopwatch, Focus Timer, entries): totals, averages, courses, patterns. ' +
             'cards: the flashcards (Kartlar) — how many, recall per topic, the ones forgotten most (C…). ' +
-            'attempts: recent scored mock exams/worksheets with totals and tag/topic/pattern breakdowns.',
+            'attempts: recent scored mock exams/worksheets with totals and tag/topic/pattern breakdowns. ' +
+            'patterns: accuracy (x/y) per topic problem-solving pattern (O…) across quizzes and attempts. ' +
+            'feynman: Feynman review coverage progression and closed/open gaps per topic.',
         ),
         courseId: z.string().nullable().describe('Course handle (D…) to narrow to; null for every course.'),
         examId: z.string().nullable().describe('Exam handle (S…) for exam_pace or course; else null.'),
@@ -2068,7 +2105,7 @@ export type StudyMaterialDraft = z.infer<typeof StudyMaterialDraftSchema>;
 export const StructuredQuestionDraftSchema = z.object({
   id: z.string().trim().min(1).max(40).describe('Question id, e.g. "Q1", "S1".'),
   topic: z.string().trim().min(1).max(40).optional().describe('Topic handle (K…) the question tests.'),
-  pattern: z.string().trim().min(1).max(40).nullable().optional().describe('Optional pattern code (O…), stored unvalidated until Faz 3b.'),
+  pattern: z.string().trim().min(1).max(40).nullable().optional().describe('Optional validated pattern handle (O…) from topic_patterns.'),
   points: z.number().min(0).max(1000).describe('Maximum points for this question.'),
   prompt: z.string().trim().min(1).max(8000).describe('Question prompt in Markdown/LaTeX (no a/b/c sub-parts; put breakdown in rubric).'),
   answer: z.string().trim().min(1).max(8000).describe('Worked solution / answer key entry in Markdown/LaTeX.'),
@@ -2103,6 +2140,7 @@ export const QuizDraftSchema = z.object({
     .array(
       z.object({
         topicId: z.string().describe('Topic handle (K…) the question tests.'),
+        pattern: z.string().trim().min(1).max(40).nullable().optional().describe('Optional pattern handle (O…) from topic_patterns.'),
         prompt: z.string().describe('The question in Markdown, in the language LANGUAGE names; formulas in LaTeX.'),
         choices: z.array(z.string()).describe('Four or five options for multiple choice; empty for an open question.'),
         answerIndex: z.number().int().nullable().describe('Index of the right option; null for an open question.'),
@@ -2144,6 +2182,28 @@ export const FeynmanReviewDraftSchema = z.object({
     .array(z.object({ body: z.string().describe('A mistake-book entry, one Turkish sentence, in the student\'s voice.') }))
     .describe('Entries worth writing into the mistake book: the major gaps and the misconceptions. At most five.'),
   nextStep: z.string().describe('The one thing to do next, one Turkish sentence.'),
+  preQuestionCheck: z
+    .array(
+      z.object({
+        question: z.string().trim().min(1).max(400),
+        studentAnswer: z.string().trim().max(1000).nullable().optional(),
+        verdict: z.enum(['correct', 'partial', 'wrong', 'missing']),
+        note: z.string().trim().max(600).optional(),
+      }),
+    )
+    .max(6)
+    .optional()
+    .describe('Optional check of the topic briefing\'s 3 pre-questions (when a briefing exists).'),
+  closedSinceLast: z
+    .array(z.string().trim().min(1).max(300))
+    .max(30)
+    .optional()
+    .describe('Optional items from the previous Feynman review\'s missing list that are now covered.'),
+  stillMissing: z
+    .array(z.string().trim().min(1).max(300))
+    .max(30)
+    .optional()
+    .describe('Optional items from the previous Feynman review\'s missing list that remain missing.'),
 });
 export type FeynmanReviewDraft = z.infer<typeof FeynmanReviewDraftSchema>;
 

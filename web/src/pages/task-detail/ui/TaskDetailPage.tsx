@@ -1,4 +1,4 @@
-import { ConfidenceDialog } from '@entities/topic';
+import { ConfidenceDialog, type TopicBriefing, useSaveBriefingAnswers, useTopicBriefing } from '@entities/topic';
 import { AttachmentSection, MistakeFiles } from '@features/attachments';
 import { NotesSection } from '@features/file-library';
 import { MentioningNotes, StudyNoteCard } from '@widgets/study-notes';
@@ -7,8 +7,11 @@ import { MixedSetCard, MixedSetDialog } from '@features/mixed-set';
 import { TaskAssistantButton, TaskChatList, useTaskChats } from '@features/task-assistant';
 import { paths, topicPath } from '@shared/config';
 import { cn } from '@shared/lib/cn';
-import { Badge, Button, Card, CardHeader, ErrorState, Skeleton } from '@shared/ui';
-import { ArrowLeft, Check, Flag, Lightbulb, MessageSquareWarning, Pin, RefreshCcw } from 'lucide-react';
+import { describeError } from '@shared/lib/errors';
+import { showToast } from '@shared/lib/toast';
+import { Badge, Button, Card, CardBody, CardHeader, ErrorState, Skeleton } from '@shared/ui';
+import { ArrowLeft, Check, Compass, Flag, Lightbulb, MessageSquareWarning, Pin, RefreshCcw } from 'lucide-react';
+import { useState } from 'react';
 import { Link, useLocation, useNavigate, useParams } from 'react-router';
 
 import { useTaskDetailPage } from '../model/useTaskDetailPage';
@@ -149,6 +152,9 @@ export function TaskDetailPage() {
               </div>
             </Card>
           ) : null}
+          {task.type === 'feynman' || task.type === 'derivation' || task.type === 'learning' ? (
+            <FeynmanPreQuestionsCard topicId={task.topic.id} />
+          ) : null}
           <StudyNoteCard task={task} />
           {vm.isMixedSet ? <MixedSetCard task={task} controller={vm.mixedSet} /> : null}
           <TaskSubtaskSection task={task} toggleStatus={vm.toggleStatus} />
@@ -187,5 +193,65 @@ export function TaskDetailPage() {
       <ConfidenceDialog {...vm.toggleStatus.rating} />
       <MixedSetDialog controller={vm.mixedSet} />
     </div>
+  );
+}
+
+function FeynmanPreQuestionsCard({ topicId }: { topicId: string }) {
+  const briefing = useTopicBriefing(topicId);
+  if (!briefing.data || briefing.data.preQuestions.length === 0) return null;
+  return <FeynmanPreQuestionsForm key={briefing.data.updatedAt} briefing={briefing.data} />;
+}
+
+function FeynmanPreQuestionsForm({ briefing }: { briefing: TopicBriefing }) {
+  const save = useSaveBriefingAnswers();
+  const [answers, setAnswers] = useState<string[]>(() =>
+    [0, 1, 2].map((idx) => briefing.answers[idx] ?? ''),
+  );
+  const dirty = [0, 1, 2].some((idx) => (answers[idx] ?? '').trim() !== (briefing.answers[idx] ?? '').trim());
+
+  const handleSave = () => {
+    save.mutate(
+      { topicId: briefing.topicId, answers },
+      {
+        onSuccess: () => showToast('Ön soru cevapların kaydedildi.', 'success'),
+        onError: (error) => showToast(describeError(error).message, 'danger'),
+      },
+    );
+  };
+
+  return (
+    <Card>
+      <CardHeader
+        icon={Compass}
+        title="Brifing · 3 ön soru"
+        description="İsteğe bağlı: anlatımından önce kendi cevabını kısaca yazabilirsin; Feynman kontrolünde birlikte değerlendirilir."
+      />
+      <CardBody className="space-y-3 border-t border-border pt-4">
+        {briefing.preQuestions.map((question, idx) => (
+          <div key={idx} className="space-y-1.5">
+            <label htmlFor={`pre-q-${idx}`} className="block text-sm font-medium text-fg">
+              {idx + 1}. {question}
+            </label>
+            <textarea
+              id={`pre-q-${idx}`}
+              rows={2}
+              value={answers[idx] ?? ''}
+              onChange={(event) => {
+                const next = [...answers];
+                next[idx] = event.target.value;
+                setAnswers(next);
+              }}
+              placeholder="İsteğe bağlı kısa cevabın…"
+              className="block w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg outline-none focus:border-primary"
+            />
+          </div>
+        ))}
+        <div className="flex items-center justify-end gap-2 pt-1">
+          <Button size="sm" variant="secondary" loading={save.isPending} disabled={!dirty} onClick={handleSave}>
+            Cevapları kaydet
+          </Button>
+        </div>
+      </CardBody>
+    </Card>
   );
 }

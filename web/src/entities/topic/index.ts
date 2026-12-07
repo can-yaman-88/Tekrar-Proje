@@ -1,6 +1,12 @@
 export { progressRepository, type ProgressCourseWithExam } from './data/progress.repository';
 export { reviewRepository, type EnsuredReviews, type LoggedReview } from './data/review.repository';
-export { topicRepository, type RadarTopic, type StudyCycleChange, type TopicDetail } from './data/topic.repository';
+export {
+  topicRepository,
+  type RadarTopic,
+  type StudyCycleChange,
+  type TopicBriefing,
+  type TopicDetail,
+} from './data/topic.repository';
 export { isReviewDue, isWeak, MASTERY_LABEL, masteryOf, type MasteryLevel, type Topic } from './domain/topic';
 export {
   accuracyLabel,
@@ -24,8 +30,10 @@ export {
   useCourseTopics,
   useRecentReviews,
   useReviewRadar,
+  useSaveBriefingAnswers,
   useSetAdvancedMaterial,
   useTopic,
+  useTopicBriefing,
   useTopicReviews,
 } from './model/topic.queries';
 export { ConfidenceDialog, type ConfidenceDialogProps } from './ui/ConfidenceDialog';

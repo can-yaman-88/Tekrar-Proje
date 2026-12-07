@@ -32,6 +32,27 @@ export async function topicDossier(ctx: ToolContext, topicIds: readonly string[]
   const topics = topicIds
     .map((id) => context.topics.find((topic) => topic.id === id))
     .filter((topic): topic is CandidateTopic => topic !== undefined);
+  const patternsByTopic = new Map<string, { id: string; title: string }[]>();
+  if (topics.length > 0) {
+    const { data: patRows, error: patErr } = await ctx.user
+      .from('topic_patterns')
+      .select('id, topic_id, title')
+      .in('topic_id', topics.map((t) => t.id))
+      .is('archived_at', null)
+      .order('position', { ascending: true })
+      .order('created_at', { ascending: true })
+      .limit(120);
+    if (patErr) {
+      ctx.log.info('dossier_patterns_failed', { message: patErr.message });
+    } else {
+      for (const row of patRows ?? []) {
+        const list = patternsByTopic.get(row.topic_id) ?? [];
+        list.push({ id: row.id, title: row.title });
+        patternsByTopic.set(row.topic_id, list);
+      }
+    }
+  }
+
   const lines: string[] = [];
   for (const topic of topics) {
     const course = context.topics.filter((row) => row.courseId === topic.courseId).sort(bySyllabus);
@@ -45,6 +66,9 @@ export async function topicDossier(ctx: ToolContext, topicIds: readonly string[]
     );
     for (const mistake of context.openMistakes.filter((row) => row.topicId === topic.id)) {
       lines.push(`  ${ctx.handles.of('H', mistake.id)} hata defteri: ${sanitiseForPrompt(mistake.body, 300)}`);
+    }
+    for (const pattern of patternsByTopic.get(topic.id) ?? []) {
+      lines.push(`  O${pattern.id.slice(0, 8).toLowerCase()} örüntü: ${sanitiseForPrompt(pattern.title, 160)}`);
     }
   }
   for (const note of ctx.snapshot.memories.filter((row) => row.kind === 'pedagogy' || row.kind === 'preference')) {

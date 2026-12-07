@@ -90,6 +90,8 @@ import { AUTONOMOUS_TOOLS } from './tools-autonomous.ts';
 import { DOC_TOOLS } from './tools-docs.ts';
 import { EXAM_TOPIC_TOOLS } from './tools-exams-topics.ts';
 import { LIBRARY_TOOLS } from './tools-library.ts';
+import { LOOP_TOOLS } from './tools-loop.ts';
+import { PATTERNS_BANK_TOOLS } from './tools-patterns-bank.ts';
 import { RESULT_TOOLS } from './tools-results.ts';
 import { SCHOOL_TOOLS } from './tools-school.ts';
 import { STUDY_TIME_TOOLS } from './tools-study-time.ts';
@@ -246,17 +248,40 @@ const search = tool({
     const ofKind = (kind: string) => found.filter((row) => row.kind === kind).map((row) => row.id);
     const [studyNotes, studyFiles] = await Promise.all([
       ofKind('note').length ? scope.ctx.user.from('notes').select('id').in('id', ofKind('note')).is('mas_project_id', null) : Promise.resolve({ data: [] as { id: string }[] }),
-      ofKind('file').length ? scope.ctx.user.from('attachments').select('id').in('id', ofKind('file')).is('mas_project_id', null) : Promise.resolve({ data: [] as { id: string }[] }),
+      ofKind('file').length
+        ? scope.ctx.user
+            .from('attachments')
+            .select('id, file_role, term, exam_kind')
+            .in('id', ofKind('file'))
+            .is('mas_project_id', null)
+        : Promise.resolve({ data: [] as { id: string; file_role: string; term: string | null; exam_kind: string | null }[] }),
     ]);
-    const kept = new Set([...(studyNotes.data ?? []), ...(studyFiles.data ?? [])].map((row) => row.id));
+    const fileMeta = new Map((studyFiles.data ?? []).map((row) => [row.id, row]));
+    const kept = new Set([...(studyNotes.data ?? []).map((row) => row.id), ...fileMeta.keys()]);
     const rows = found.filter((row) => (row.kind !== 'note' && row.kind !== 'file') || kept.has(row.id)).slice(0, 40);
-    if (rows.length === 0) return { text: `"${args.query}" için bir şey bulunamadı.` };
+    if (rows.length === 0) return { text: `"${args.query}" için bir şey bulunamadı.`, structured: { results: [] } };
+    const structuredResults: Record<string, unknown>[] = [];
     const lines = rows.map((row) => {
       const prefix = SEARCH_PREFIX[row.kind];
-      const name = prefix ? `[${scope.ctx.handles.of(prefix, row.id)}]` : `(${row.kind})`;
-      return `- ${name} ${row.title}${row.detail ? ` — ${row.detail}` : ''}${row.snippet ? ` · "${row.snippet.replace(/\s+/g, ' ').slice(0, 200)}"` : ''}`;
+      const handleStr = prefix ? scope.ctx.handles.of(prefix, row.id) : null;
+      const name = handleStr ? `[${handleStr}]` : `(${row.kind})`;
+      const meta = row.kind === 'file' ? fileMeta.get(row.id) : undefined;
+      const roleTag = meta
+        ? ` [${meta.file_role}${meta.term ? ` · ${meta.term}` : ''}${meta.exam_kind ? ` · ${meta.exam_kind}` : ''}]`
+        : '';
+      structuredResults.push({
+        ...(handleStr ? { handle: handleStr } : {}),
+        kind: row.kind,
+        title: row.title,
+        ...(row.detail ? { detail: row.detail } : {}),
+        ...(meta ? { role: meta.file_role, ...(meta.term ? { term: meta.term } : {}), ...(meta.exam_kind ? { examKind: meta.exam_kind } : {}) } : {}),
+      });
+      return `- ${name}${roleTag} ${row.title}${row.detail ? ` — ${row.detail}` : ''}${row.snippet ? ` · "${row.snippet.replace(/\s+/g, ' ').slice(0, 200)}"` : ''}`;
     });
-    return { text: [`"${args.query}" için ${rows.length} sonuç:`, ...lines].join('\n') };
+    return {
+      text: [`"${args.query}" için ${rows.length} sonuç:`, ...lines].join('\n'),
+      structured: { results: structuredResults },
+    };
   },
 });
 
@@ -504,6 +529,8 @@ const VIEW_LABEL: Record<z.infer<typeof TelemetryViewSchema>, string> = {
   focus: 'Çalışma süreleri',
   cards: 'Kartlar',
   attempts: 'Denemeler',
+  patterns: 'Örüntü isabeti',
+  feynman: 'Feynman geçmişi',
 };
 
 const telemetryItem = step.telemetry.element;
@@ -1978,6 +2005,11 @@ const createStudyMaterial = tool({
     pointAt: (handles) => refsOf(handles, [['task', args.task]]),
   }),
   async run(scope, args) {
+    for (const q of args.content?.questions ?? []) {
+      if (q.pattern && !resolvePermanentId(scope.ctx.handles, q.pattern, 'O')) {
+        throw new McpToolError('NOT_FOUND', `${q.pattern} örüntüsü bulunamadı.`);
+      }
+    }
     const blocks = await runMaterials(
       scope.ctx,
       [{ kind: args.kind, topicIds: args.topics, taskId: args.task ?? null, questionCount: args.questionCount ?? null, brief: args.brief }],
@@ -2034,6 +2066,11 @@ const createQuiz = tool({
     pointAt: (handles) => refsOf(handles, [['task', args.task]]),
   }),
   async run(scope, args) {
+    for (const q of args.content?.questions ?? []) {
+      if (q.pattern && !resolvePermanentId(scope.ctx.handles, q.pattern, 'O')) {
+        throw new McpToolError('NOT_FOUND', `${q.pattern} örüntüsü bulunamadı.`);
+      }
+    }
     const blocks = await runMaterials(
       scope.ctx,
       [{ kind: args.kind, topicIds: args.topics, taskId: args.task ?? null, questionCount: args.questionCount ?? null, brief: args.brief }],
@@ -2048,6 +2085,7 @@ const createQuiz = tool({
       text: [joined(blocks), `Sınavın tutamacı: ${handle} (get_quiz_result / submit_quiz_answers / quiz_to_mistake_book için).`].join('\n\n'),
       summary: `${quiz.mode === 'mixed_set' ? 'Karışık set' : 'Mini sınav'} [${handle}] tuvalde: "${quiz.title}", ${quiz.questions.length} soru. Çözmeye başlayabilirsin.`,
       label: `📝 "${quiz.title}" tuvalde — çözmeye hazır`,
+      structured: { quiz: handle, questionCount: quiz.questions.length },
     };
   },
 });
@@ -2082,14 +2120,48 @@ const getQuizResult = tool({
     );
     if (!quiz.result) {
       const answeredNote = (notes ?? []).length > 0 ? `\n\nÖğrencinin şimdiye kadarki notları:\n${noted}` : '';
-      return { text: `"${quiz.title}" henüz bitirilmedi (${quiz.questions.length} soru). Öğrenci Tekrar'da çözüyor.${answeredNote}` };
+      return {
+        text: `"${quiz.title}" henüz bitirilmedi (${quiz.questions.length} soru). Öğrenci Tekrar'da çözüyor.${answeredNote}`,
+        structured: { quiz: args.quiz, finished: false, total: quiz.questions.length },
+      };
     }
     const result = quiz.result;
     const wrong = result.answers.filter((answer) => !answer.correct);
+    const patternIds = [
+      ...new Set(
+        (result.byPattern ?? [])
+          .map((p) => p.patternId)
+          .filter((id): id is string => typeof id === 'string' && id.length > 0),
+      ),
+    ];
+    const patternTitles = new Map<string, string>();
+    if (patternIds.length > 0) {
+      const { data: patRows } = await scope.ctx.user
+        .from('topic_patterns')
+        .select('id, title')
+        .in('id', patternIds);
+      for (const row of patRows ?? []) patternTitles.set(row.id, row.title);
+    }
+    const byPatternOut = (result.byPattern ?? []).map((entry) => {
+      const title = entry.patternId ? patternTitles.get(entry.patternId) : undefined;
+      return {
+        pattern: entry.pattern,
+        ...(title ? { title } : {}),
+        correct: entry.correct,
+        total: entry.total,
+      };
+    });
     const lines = [
       `"${quiz.title}": ${result.correct}/${result.total} doğru · ${result.recorded === 'none' ? 'bir göreve işlenmedi' : result.recorded === 'mixed_set' ? 'karışık sete işlendi' : 'sınav görevine işlendi'}`,
       ...result.byTopic.map((topic) => `- [${handles.of('K', topic.topicId)}] ${topic.correct}/${topic.total}`),
     ];
+    if (byPatternOut.length > 0) {
+      lines.push(
+        '',
+        'Örüntü bazında:',
+        ...byPatternOut.map((p) => `- [${p.pattern}]${p.title ? ` ${p.title}` : ''}: ${p.correct}/${p.total}`),
+      );
+    }
     if (wrong.length > 0) {
       lines.push('', 'Yanlışlar:');
       for (const answer of wrong) {
@@ -2097,13 +2169,23 @@ const getQuizResult = tool({
         if (!question) continue;
         const chosen = answer.choiceIndex === null ? 'açık uçlu, kendi değerlendirmesi: yanlış' : question.choices[answer.choiceIndex] ?? '—';
         lines.push(
-          `- ${question.id} [${handles.of('K', question.topicId)}]: ${question.prompt.replace(/\s+/g, ' ').slice(0, 300)}`,
+          `- ${question.id} [${handles.of('K', question.topicId)}]${question.pattern ? ` [${question.pattern}]` : ''}: ${question.prompt.replace(/\s+/g, ' ').slice(0, 300)}`,
           `  seçtiği: ${chosen} · doğrusu: ${question.answer.replace(/\s+/g, ' ').slice(0, 300)}`,
         );
       }
     }
     if ((notes ?? []).length > 0) lines.push('', 'Öğrencinin soru notları:', noted);
-    return { text: lines.join('\n') };
+    return {
+      text: lines.join('\n'),
+      structured: {
+        quiz: args.quiz,
+        finished: true,
+        correct: result.correct,
+        total: result.total,
+        byTopic: result.byTopic.map((t) => ({ topic: handles.of('K', t.topicId), correct: t.correct, total: t.total })),
+        ...(byPatternOut.length > 0 ? { byPattern: byPatternOut } : {}),
+      },
+    };
   },
 });
 
@@ -2165,6 +2247,7 @@ const submitQuizAnswers = tool({
         passed,
         recorded: result?.recorded ?? null,
         dailyLogId: result?.dailyLogId ?? null,
+        ...(result?.byPattern && result.byPattern.length > 0 ? { byPattern: result.byPattern } : {}),
         ...(response.note ? { note: response.note } : {}),
       },
     };
@@ -2230,18 +2313,21 @@ const createFlashcards = tool({
 const feynmanReview = tool({
   name: 'feynman_review',
   description:
-    'The Feynman check: the student\'s own explanation of a topic, judged against its place in the syllabus and the ' +
-    'lecturer\'s material. Opens on the canvas\'s Feynman tab — what it carried, what is missing, what is wrong — with ' +
-    'mistake-book entries one tap away. Call it first WITHOUT content for the brief, then with content (Turkish).',
+    'The Feynman check: evaluate the student\'s explanation of a topic against its syllabus place, lecturer material, ' +
+    'topic briefing pre-questions (4.1), and any previous Feynman review\'s missing items (4.2). Opens on the canvas\'s ' +
+    'Feynman tab (showing any attached `files` E… page photos) and saves the review into `feynman_reviews` history for ' +
+    '`read_telemetry(view:"feynman")`. Call first WITHOUT content (read-only) for the brief, then with content (Turkish; ' +
+    'optionally include `preQuestionCheck[]`, `closedSinceLast[]`, `stillMissing[]`).',
   input: z.object({
     topic: handle('Topic handle (K…) the explanation is about.'),
     task: handle('A Feynman task (T…) it was written for.').optional(),
     explanation: z.string().min(20).max(12_000).describe('The student\'s explanation, as they wrote it.'),
     files: filesField,
-    content: FeynmanReviewDraftSchema.optional().describe('Your review, written from the brief.'),
+    content: FeynmanReviewDraftSchema.optional().describe('Your review, written from the brief (optional preQuestionCheck, closedSinceLast, stillMissing).'),
   }),
   annotations: { title: 'Feynman kontrolü', readOnlyHint: false, destructiveHint: false, openWorldHint: false },
-  writes: false,
+  writes: true,
+  readOnlyArgs: (args) => !drafted(args.content),
   plan(args) {
     return {
       ...basePlan(drafted(args.content) ? `🧠 Feynman kontrolü: ${args.topic}` : null, '🧠 Feynman kontrolü', args.explanation),
@@ -2258,11 +2344,25 @@ const feynmanReview = tool({
     const blocks = await runFeynmanReview(scope.ctx, scope.ctx.documents);
     const brief = briefOf(scope, 'feynman_review');
     if (brief) return brief;
-    const opened = scope.ctx.answer.canvas?.kind === 'feynman_review';
+    const canvas = scope.ctx.answer.canvas;
+    const opened = canvas?.kind === 'feynman_review';
     return {
       text: joined(blocks),
       summary: opened ? 'Feynman kontrolü tuvalde: eksikleri tek dokunuşla hata defterine yazabilirsin.' : 'Feynman kontrolü yazılamadı; nedeni yukarıda.',
       isError: !opened,
+      ...(opened
+        ? {
+            structured: {
+              topic: args.topic,
+              coverage: canvas.coverage,
+              missingCount: canvas.missing.length,
+              ...(canvas.preQuestionCheck ? { preQuestionCheck: canvas.preQuestionCheck } : {}),
+              ...(canvas.closedSinceLast ? { closedSinceLast: canvas.closedSinceLast } : {}),
+              ...(canvas.stillMissing ? { stillMissing: canvas.stillMissing } : {}),
+              ...(canvas.attachmentIds ? { files: canvas.attachmentIds.map((id) => scope.ctx.handles.of('E', id)) } : {}),
+            },
+          }
+        : {}),
     };
   },
 });
@@ -2469,6 +2569,8 @@ export const TOOLS: readonly ToolDef[] = [
   publishResearchReport,
   saveDocument,
   ...ASSESSMENT_TOOLS,
+  ...PATTERNS_BANK_TOOLS,
+  ...LOOP_TOOLS,
   ...DOC_TOOLS,
   ...AGENT_FILE_TOOLS,
   ...AUTONOMOUS_TOOLS,

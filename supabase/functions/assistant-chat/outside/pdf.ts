@@ -578,7 +578,17 @@ export function prepareMarkdownForPdf(
 // ---------------------------------------------------------------------------
 // Layout
 // ---------------------------------------------------------------------------
-const COLOR = {
+interface PdfPalette {
+  text: RGB;
+  heading: RGB;
+  accent: RGB;
+  muted: RGB;
+  rule: RGB;
+  codeBackground?: RGB;
+  tableHeader?: RGB;
+}
+
+const COLOR: PdfPalette = {
   text: rgb(0.13, 0.15, 0.19),
   heading: rgb(0.07, 0.09, 0.15),
   accent: rgb(0.29, 0.27, 0.78),
@@ -586,6 +596,15 @@ const COLOR = {
   rule: rgb(0.85, 0.86, 0.89),
   codeBackground: rgb(0.96, 0.96, 0.97),
   tableHeader: rgb(0.94, 0.94, 0.98),
+};
+
+/** Monochrome, ink-saving palette for `compile_exam_pack` (`layout: "print"`). */
+const PRINT_COLOR: PdfPalette = {
+  text: rgb(0, 0, 0),
+  heading: rgb(0, 0, 0),
+  accent: rgb(0.1, 0.1, 0.1),
+  muted: rgb(0.35, 0.35, 0.35),
+  rule: rgb(0.65, 0.65, 0.65),
 };
 const BODY_SIZE = 10.5;
 const HEADING_SIZE = [18, 14, 12, 11, 11, 11];
@@ -664,6 +683,7 @@ class Layout {
     private readonly fonts: Fonts,
     private readonly math: MathSetter | null = null,
     pageSize: PdfPageSize = 'A4',
+    private readonly palette: PdfPalette = COLOR,
   ) {
     const dims = PDF_PAGE_DIMENSIONS[pageSize];
     this.pageWidth = dims.width;
@@ -785,14 +805,14 @@ class Layout {
     let cursor = x;
     for (const atom of line) {
       if (atom.math) {
-        atom.math.draw(this.page, cursor, baseline, atom.muted ? COLOR.muted : color, atom.scale ?? 1);
+        atom.math.draw(this.page, cursor, baseline, atom.muted ? this.palette.muted : color, atom.scale ?? 1);
       } else if (!atom.space) {
         this.page.drawText(atom.text, {
           x: cursor,
           y: baseline,
           size,
           font: this.fonts.font[atom.style],
-          color: atom.muted ? COLOR.muted : color,
+          color: atom.muted ? this.palette.muted : color,
         });
       }
       cursor += atom.width;
@@ -814,7 +834,7 @@ class Layout {
       const lineWidth = line.reduce((sum, atom) => sum + atom.width, 0);
       const start = options.align === 'center' ? x + Math.max(0, (width - lineWidth) / 2) : x;
       options.before?.(this.y, lineHeight);
-      this.drawLine(line, start, this.y - ascent, size, options.color ?? COLOR.text);
+      this.drawLine(line, start, this.y - ascent, size, options.color ?? this.palette.text);
       this.y -= lineHeight;
     }
   }
@@ -830,7 +850,7 @@ class Layout {
     const height = (box.height + box.depth) * scale + 8;
     this.ensure(height);
     const baseline = this.y - 4 - box.height * scale;
-    box.draw(this.page, this.margin.side + (this.contentWidth - box.width * scale) / 2, baseline, COLOR.text, scale);
+    box.draw(this.page, this.margin.side + (this.contentWidth - box.width * scale) / 2, baseline, this.palette.text, scale);
     this.y -= height;
     return true;
   }
@@ -840,13 +860,16 @@ class Layout {
     // A heading never ends a page alone.
     this.ensure(size * 1.45 + BODY_SIZE * 3);
     this.gap(level <= 2 ? 10 : 6);
-    this.text(runs.map((run) => ({ ...run, style: run.style === 'mono' ? 'mono' : 'bold' })), { size, color: level === 1 ? COLOR.accent : COLOR.heading });
+    this.text(runs.map((run) => ({ ...run, style: run.style === 'mono' ? 'mono' : 'bold' })), {
+      size,
+      color: level === 1 ? this.palette.accent : this.palette.heading,
+    });
     if (level <= 2) {
       this.page.drawLine({
         start: { x: this.margin.side, y: this.y + 2 },
         end: { x: this.pageWidth - this.margin.side, y: this.y + 2 },
         thickness: level === 1 ? 1.2 : 0.6,
-        color: level === 1 ? COLOR.accent : COLOR.rule,
+        color: level === 1 ? this.palette.accent : this.palette.rule,
       });
     }
     this.gap(6);
@@ -855,7 +878,12 @@ class Layout {
   rule(): void {
     this.ensure(14);
     this.gap(6);
-    this.page.drawLine({ start: { x: this.margin.side, y: this.y }, end: { x: this.pageWidth - this.margin.side, y: this.y }, thickness: 0.6, color: COLOR.rule });
+    this.page.drawLine({
+      start: { x: this.margin.side, y: this.y },
+      end: { x: this.pageWidth - this.margin.side, y: this.y },
+      thickness: 0.6,
+      color: this.palette.rule,
+    });
     this.gap(8);
   }
 
@@ -863,12 +891,31 @@ class Layout {
     const size = 9;
     this.gap(2);
     const indentUnit = this.fonts.font.mono.widthOfTextAtSize(' ', size);
+    const paintBg = (top: number, height: number) => {
+      if (this.palette.codeBackground) {
+        this.page.drawRectangle({
+          x: this.margin.side,
+          y: top - height,
+          width: this.contentWidth,
+          height,
+          color: this.palette.codeBackground,
+        });
+      } else {
+        this.page.drawRectangle({
+          x: this.margin.side,
+          y: top - height,
+          width: 1.5,
+          height,
+          color: this.palette.rule,
+        });
+      }
+    };
     for (const raw of lines.length ? lines : ['']) {
       // Leading spaces are the code's own structure: kept as an offset, since wrapping folds spaces.
       if (raw.trim() === '') {
         const height = size * 1.45;
         this.ensure(height);
-        this.page.drawRectangle({ x: this.margin.side, y: this.y - height, width: this.contentWidth, height, color: COLOR.codeBackground });
+        paintBg(this.y, height);
         this.y -= height;
         continue;
       }
@@ -878,8 +925,7 @@ class Layout {
         size,
         x: this.margin.side + 8 + leading * indentUnit,
         width: this.contentWidth - 16 - leading * indentUnit,
-        before: (top, height) =>
-          this.page.drawRectangle({ x: this.margin.side, y: top - height, width: this.contentWidth, height, color: COLOR.codeBackground }),
+        before: paintBg,
       });
     }
     this.gap(8);
@@ -890,9 +936,9 @@ class Layout {
       runs.map((run) => ({ ...run, style: run.style === 'regular' ? 'italic' : run.style })),
       {
         x: this.margin.side + 14,
-        color: COLOR.muted,
+        color: this.palette.muted,
         before: (top, height) =>
-          this.page.drawRectangle({ x: this.margin.side + 2, y: top - height, width: 2.5, height, color: COLOR.accent }),
+          this.page.drawRectangle({ x: this.margin.side + 2, y: top - height, width: 2.5, height, color: this.palette.accent }),
       },
     );
     this.gap(6);
@@ -954,14 +1000,14 @@ class Layout {
           y: top - height,
           width,
           height,
-          borderColor: COLOR.rule,
+          borderColor: this.palette.rule,
           borderWidth: 0.6,
-          color: isHeader ? COLOR.tableHeader : undefined,
+          color: isHeader ? this.palette.tableHeader : undefined,
         });
         let lineTop = top - pad;
         lines.forEach((line, index) => {
           const metric = metrics[column]![index]!;
-          this.drawLine(line, x + pad, lineTop - metric.ascent, size, COLOR.text);
+          this.drawLine(line, x + pad, lineTop - metric.ascent, size, this.palette.text);
           lineTop -= metric.height;
         });
         x += width;
@@ -988,10 +1034,10 @@ class Layout {
             y: this.y - ascent,
             size: BODY_SIZE,
             font: this.fonts.font[item.marker === '•' ? 'regular' : 'bold'],
-            color: COLOR.accent,
+            color: this.palette.accent,
           });
         }
-        this.drawLine(line, indent + markerWidth, this.y - ascent, BODY_SIZE, COLOR.text);
+        this.drawLine(line, indent + markerWidth, this.y - ascent, BODY_SIZE, this.palette.text);
         this.y -= ascent + descent;
       });
       this.gap(1.5);
@@ -1001,42 +1047,23 @@ class Layout {
 
   /** The title block on the first page. */
   title(title: string, subtitle: string, compact = false): void {
-    this.text([{ text: title, style: 'bold' }], { size: compact ? 15 : 20, color: COLOR.heading });
+    this.text([{ text: title, style: 'bold' }], { size: compact ? 15 : 20, color: this.palette.heading });
     this.gap(2);
-    this.text([{ text: subtitle, style: 'regular' }], { size: compact ? 8.5 : 9.5, color: COLOR.muted });
+    this.text([{ text: subtitle, style: 'regular' }], { size: compact ? 8.5 : 9.5, color: this.palette.muted });
     this.page.drawLine({
       start: { x: this.margin.side, y: this.y - 4 },
       end: { x: this.pageWidth - this.margin.side, y: this.y - 4 },
       thickness: 1.5,
-      color: COLOR.accent,
+      color: this.palette.accent,
     });
     this.gap(compact ? 12 : 18);
   }
 }
 
-export interface PdfDocumentInput {
-  title: string;
-  /** "Tekrar · Çalışma kâğıdı · 16 Eki 2026" */
-  subtitle: string;
-  markdown: string;
-  /** What the document is written in, for readers and screen readers; Turkish when not said. */
-  language?: 'en' | 'tr';
-  /** "standard" (compact flow) or "boox" (one question per page with blank solving space, answer key at end). */
-  layout?: PdfLayoutMode;
-  /** Target page dimensions; defaults to A4. */
-  pageSize?: PdfPageSize;
-  /** Optional structured questions (3.1); guarantees prompts first and answer key at the very end. */
-  questions?: readonly PdfStructuredQuestion[];
-}
-
-const sameText = (a: string, b: string): boolean =>
-  a.toLocaleLowerCase('tr').replace(/\W+/g, '') === b.toLocaleLowerCase('tr').replace(/\W+/g, '');
-
-export async function renderPdf(input: PdfDocumentInput): Promise<Uint8Array> {
-  const pageSize: PdfPageSize = input.pageSize ?? 'A4';
-  const layoutMode: PdfLayoutMode = input.layout ?? 'standard';
-  const language: 'en' | 'tr' = input.language ?? 'tr';
-
+async function createStyledDoc(
+  rawTitle: string,
+  language: 'en' | 'tr',
+): Promise<{ doc: PDFDocument; fonts: Fonts; math: MathSetter; title: string }> {
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
   const sources: Record<InlineStyle, string> = {
@@ -1053,7 +1080,7 @@ export async function renderPdf(input: PdfDocumentInput): Promise<Uint8Array> {
     font[style] = await doc.embedFont(bytes, { subset: true });
   }
   const fonts: Fonts = { font, covers };
-  const title = drawable(input.title, covers.bold).trim() || 'Tekrar';
+  const title = drawable(rawTitle, covers.bold).trim() || 'Tekrar';
   const math = new MathSetter({
     regular: font.regular,
     bold: font.bold,
@@ -1067,19 +1094,10 @@ export async function renderPdf(input: PdfDocumentInput): Promise<Uint8Array> {
   doc.setProducer('Tekrar');
   doc.setLanguage(language === 'en' ? 'en-US' : 'tr-TR');
   doc.setCreationDate(new Date());
+  return { doc, fonts, math, title };
+}
 
-  const layout = new Layout(doc, fonts, math, pageSize);
-  layout.title(title, input.subtitle, layoutMode === 'boox');
-
-  const sourceMarkdown =
-    input.questions && input.questions.length > 0
-      ? renderQuestionsMarkdown(input.questions, language, { boox: layoutMode === 'boox' })
-      : prepareMarkdownForPdf(input.markdown, { layout: layoutMode, language });
-
-  const blocks = parseMarkdown(prepareMathText(sourceMarkdown));
-  // The writer usually opens with the title as a heading; the title block already says it.
-  if (blocks[0]?.type === 'heading' && sameText(blocks[0].runs.map((run) => run.text).join(''), title)) blocks.shift();
-
+function renderBlocks(layout: Layout, blocks: readonly Block[]): void {
   for (const block of blocks) {
     switch (block.type) {
       case 'heading':
@@ -1118,15 +1136,188 @@ export async function renderPdf(input: PdfDocumentInput): Promise<Uint8Array> {
         break;
     }
   }
+}
 
+function stampHeadersAndFooters(layout: Layout, fonts: Fonts, title: string, palette: PdfPalette): void {
   const pages = layout.pageList;
   pages.forEach((page, index) => {
     const footer = `${title.length > 70 ? `${title.slice(0, 69)}…` : title}  ·  ${index + 1} / ${pages.length}`;
-    const width = font.regular.widthOfTextAtSize(footer, 8);
-    page.drawText(footer, { x: (layout.pageWidth - width) / 2, y: 26, size: 8, font: font.regular, color: COLOR.muted });
+    const width = fonts.font.regular.widthOfTextAtSize(footer, 8);
+    page.drawText(footer, {
+      x: (layout.pageWidth - width) / 2,
+      y: 26,
+      size: 8,
+      font: fonts.font.regular,
+      color: palette.muted,
+    });
     if (index > 0) {
-      page.drawText('Tekrar', { x: layout.margin.side, y: layout.pageHeight - 30, size: 8, font: font.bold, color: COLOR.accent });
+      page.drawText('Tekrar', {
+        x: layout.margin.side,
+        y: layout.pageHeight - 30,
+        size: 8,
+        font: fonts.font.bold,
+        color: palette.accent,
+      });
     }
   });
+}
+
+export interface PdfDocumentInput {
+  title: string;
+  /** "Tekrar · Çalışma kâğıdı · 16 Eki 2026" */
+  subtitle: string;
+  markdown: string;
+  /** What the document is written in, for readers and screen readers; Turkish when not said. */
+  language?: 'en' | 'tr';
+  /** "standard" (compact flow) or "boox" (one question per page with blank solving space, answer key at end). */
+  layout?: PdfLayoutMode;
+  /** Target page dimensions; defaults to A4. */
+  pageSize?: PdfPageSize;
+  /** Optional structured questions (3.1); guarantees prompts first and answer key at the very end. */
+  questions?: readonly PdfStructuredQuestion[];
+}
+
+const sameText = (a: string, b: string): boolean =>
+  a.toLocaleLowerCase('tr').replace(/\W+/g, '') === b.toLocaleLowerCase('tr').replace(/\W+/g, '');
+
+export async function renderPdf(input: PdfDocumentInput): Promise<Uint8Array> {
+  const pageSize: PdfPageSize = input.pageSize ?? 'A4';
+  const layoutMode: PdfLayoutMode = input.layout ?? 'standard';
+  const language: 'en' | 'tr' = input.language ?? 'tr';
+
+  const { doc, fonts, math, title } = await createStyledDoc(input.title, language);
+  const layout = new Layout(doc, fonts, math, pageSize, COLOR);
+  layout.title(title, input.subtitle, layoutMode === 'boox');
+
+  const sourceMarkdown =
+    input.questions && input.questions.length > 0
+      ? renderQuestionsMarkdown(input.questions, language, { boox: layoutMode === 'boox' })
+      : prepareMarkdownForPdf(input.markdown, { layout: layoutMode, language });
+
+  const blocks = parseMarkdown(prepareMathText(sourceMarkdown));
+  // The writer usually opens with the title as a heading; the title block already says it.
+  if (blocks[0]?.type === 'heading' && sameText(blocks[0].runs.map((run) => run.text).join(''), title)) blocks.shift();
+
+  renderBlocks(layout, blocks);
+  stampHeadersAndFooters(layout, fonts, title, COLOR);
   return await doc.save();
+}
+
+export interface ExamPackPdfSection {
+  title: string;
+  subtitle?: string | null;
+  markdown: string;
+}
+
+export interface ExamPackPdfInput {
+  title: string;
+  subtitle: string;
+  language?: 'en' | 'tr';
+  layout?: 'standard' | 'print';
+  pageSize?: PdfPageSize;
+  sections: readonly ExamPackPdfSection[];
+}
+
+export interface ExamPackTocEntry {
+  title: string;
+  page: number;
+}
+
+export interface ExamPackPdfResult {
+  bytes: Uint8Array;
+  pages: number;
+  toc: ExamPackTocEntry[];
+}
+
+/**
+ * Two-pass open-book exam pack PDF renderer (Faz 3b · 4.4):
+ * - Page 1..k: Title + Table of Contents with verified 1-based start pages.
+ * - Every topic section starts on a fresh page.
+ * - `layout: "print"` switches to a monochrome, ink-saving palette.
+ */
+export async function renderExamPackPdf(input: ExamPackPdfInput): Promise<ExamPackPdfResult> {
+  const pageSize: PdfPageSize = input.pageSize ?? 'A4';
+  const language: 'en' | 'tr' = input.language ?? 'tr';
+  const palette: PdfPalette = input.layout === 'print' ? PRINT_COLOR : COLOR;
+
+  const parsedSections = input.sections.map((section) => ({
+    section,
+    blocks: parseMarkdown(prepareMathText(section.markdown)),
+  }));
+
+  const drawSection = (layout: Layout, item: { section: ExamPackPdfSection; blocks: Block[] }, index: number) => {
+    layout.heading(1, parseInline(`${index + 1}. ${item.section.title}`));
+    if (item.section.subtitle) {
+      layout.text(parseInline(item.section.subtitle), { size: 9, color: palette.muted });
+      layout.gap(6);
+    }
+    renderBlocks(layout, item.blocks);
+  };
+
+  const drawCoverAndToc = (layout: Layout, title: string, entries: readonly ExamPackTocEntry[]) => {
+    layout.title(title, input.subtitle, false);
+    layout.heading(2, [{ text: language === 'en' ? 'Table of Contents' : 'İçindekiler', style: 'bold' }]);
+    if (entries.length === 0) {
+      layout.text([{ text: language === 'en' ? 'No topics in exam scope.' : 'Sınav kapsamında konu yok.', style: 'italic' }], {
+        color: palette.muted,
+      });
+      return;
+    }
+    const header: Run[][] = [
+      [{ text: '#', style: 'bold' }],
+      [{ text: language === 'en' ? 'Topic' : 'Konu', style: 'bold' }],
+      [{ text: language === 'en' ? 'Page' : 'Sayfa', style: 'bold' }],
+    ];
+    const rows: Run[][][] = entries.map((entry, idx) => [
+      [{ text: String(idx + 1), style: 'regular' }],
+      parseInline(entry.title),
+      [{ text: String(entry.page), style: 'bold' }],
+    ]);
+    layout.table(header, rows);
+  };
+
+  // Pass 1: measure every section's exact page span and fixed-point TOC page count.
+  const probe = await createStyledDoc(input.title, language);
+  const probeLayout = new Layout(probe.doc, probe.fonts, probe.math, pageSize, palette);
+  const sectionPageCounts: number[] = [];
+  for (let i = 0; i < parsedSections.length; i++) {
+    probeLayout.newPage();
+    const startPageIdx = probeLayout.pageList.length - 1;
+    drawSection(probeLayout, parsedSections[i]!, i);
+    sectionPageCounts.push(probeLayout.pageList.length - startPageIdx);
+  }
+
+  let tocPages = 1;
+  let toc: ExamPackTocEntry[] = [];
+  for (let attempt = 0; attempt < 3; attempt++) {
+    let cursor = tocPages + 1;
+    toc = parsedSections.map((item, idx) => {
+      const page = cursor;
+      cursor += sectionPageCounts[idx]!;
+      return { title: item.section.title, page };
+    });
+    probeLayout.newPage();
+    const tocStartIdx = probeLayout.pageList.length - 1;
+    drawCoverAndToc(probeLayout, probe.title, toc);
+    const measuredTocPages = probeLayout.pageList.length - tocStartIdx;
+    if (measuredTocPages === tocPages) break;
+    tocPages = measuredTocPages;
+  }
+
+  // Pass 2: render final document with exact verified page numbers in the TOC.
+  const finalDoc = await createStyledDoc(input.title, language);
+  const layout = new Layout(finalDoc.doc, finalDoc.fonts, finalDoc.math, pageSize, palette);
+  drawCoverAndToc(layout, finalDoc.title, toc);
+
+  const verifiedToc: ExamPackTocEntry[] = [];
+  for (let i = 0; i < parsedSections.length; i++) {
+    layout.newPage();
+    const actualStartPage = layout.pageList.length;
+    verifiedToc.push({ title: parsedSections[i]!.section.title, page: actualStartPage });
+    drawSection(layout, parsedSections[i]!, i);
+  }
+
+  stampHeadersAndFooters(layout, finalDoc.fonts, finalDoc.title, palette);
+  const bytes = await finalDoc.doc.save();
+  return { bytes, pages: layout.pageList.length, toc: verifiedToc };
 }

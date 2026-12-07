@@ -69,7 +69,7 @@ export interface StudyRecord {
   tasks: readonly RecordTask[];
   sessions: readonly RecordSession[];
   topics: readonly RecordTopic[];
-  courses: readonly { id: string; label: string }[];
+  courses: readonly { id: string; label: string; rubricMd?: string | null; rubricUpdatedAt?: string | null }[];
   exams: readonly RecordExam[];
   openMistakes: readonly { id: string; topicId: string; body: string }[];
 }

@@ -143,10 +143,19 @@ export function mixedOrder<T extends { topicId: string }>(questions: readonly T[
 
 /** The writer's questions, checked: a known topic, options that make sense, an answer that points at one. */
 export function cleanQuestions(
-  drafts: readonly { topicId: string; prompt: string; choices: string[]; answerIndex: number | null; answer: string; explanation: string }[],
+  drafts: readonly {
+    topicId: string;
+    pattern?: string | null;
+    prompt: string;
+    choices: string[];
+    answerIndex: number | null;
+    answer: string;
+    explanation: string;
+  }[],
   topicOf: (handle: string) => string | null,
   topicIds: readonly string[],
   limit: number,
+  patternOf?: (handle: string) => { code: string; id: string } | null,
 ): Omit<QuizQuestion, 'id' | 'letter'>[] {
   const seen = new Set<string>();
   const out: Omit<QuizQuestion, 'id' | 'letter'>[] = [];
@@ -159,9 +168,16 @@ export function cleanQuestions(
     const choices = draft.choices.map((choice) => choice.trim()).filter(Boolean).slice(0, 6);
     const multiple =
       choices.length >= 2 && draft.answerIndex !== null && draft.answerIndex >= 0 && draft.answerIndex < choices.length;
+    const rawPattern = draft.pattern?.trim() || null;
+    const resolvedPattern = rawPattern && patternOf ? patternOf(rawPattern) : null;
     seen.add(prompt);
     out.push({
       topicId,
+      ...(resolvedPattern
+        ? { pattern: resolvedPattern.code, patternId: resolvedPattern.id }
+        : rawPattern && !patternOf
+          ? { pattern: rawPattern.slice(0, 40) }
+          : {}),
       prompt: prompt.slice(0, 4000),
       choices: multiple ? choices.map((choice) => choice.slice(0, 1000)) : [],
       answerIndex: multiple ? draft.answerIndex : null,
@@ -173,11 +189,12 @@ export function cleanQuestions(
   return out;
 }
 
-/** Cleans structured material questions (3.1): resolves topic K… handles and preserves optional pattern O… unvalidated. */
+/** Cleans structured material questions (3.1, 3.5): resolves topic K… and pattern O… handles. */
 export function cleanStructuredQuestions(
   drafts: readonly StructuredQuestionDraft[] | undefined,
   topicOf: (handle: string) => string | null,
   fallbackTopicId: string | null,
+  patternOf?: (handle: string) => { code: string; id: string } | null,
 ): StructuredQuestion[] {
   if (!drafts || drafts.length === 0) return [];
   const out: StructuredQuestion[] = [];
@@ -189,7 +206,8 @@ export function cleanStructuredQuestions(
     seenIds.add(id);
     const resolvedTopic = q.topic ? topicOf(q.topic) : null;
     const topicId = resolvedTopic ?? fallbackTopicId;
-    const pattern = q.pattern ? q.pattern.trim().slice(0, 40) : null;
+    const rawPattern = q.pattern ? q.pattern.trim().slice(0, 40) : null;
+    const resolvedPattern = rawPattern && patternOf ? patternOf(rawPattern) : null;
     const rubric = q.rubric
       ?.map((r) => ({ step: r.step.trim().slice(0, 300), points: Math.max(0, Math.round(r.points * 100) / 100) }))
       .filter((r) => r.step.length > 0)
@@ -197,7 +215,11 @@ export function cleanStructuredQuestions(
     out.push({
       id,
       topicId,
-      ...(pattern ? { pattern } : {}),
+      ...(resolvedPattern
+        ? { pattern: resolvedPattern.code, patternId: resolvedPattern.id }
+        : rawPattern
+          ? { pattern: rawPattern }
+          : {}),
       points: Math.max(0, Math.round(q.points * 100) / 100),
       prompt: q.prompt.trim().slice(0, 8000),
       answer: q.answer.trim().slice(0, 8000),
@@ -396,7 +418,13 @@ export async function runMaterials(ctx: ToolContext, requests: AssistantStep['ma
           maxOutputTokens: 7_000,
           reserveMs: reserveAfter(ctx, MATERIAL_RESERVE_MS),
         });
-        const cleaned = cleanQuestions(draft.data.questions, (handle) => ctx.handles.idOf(handle, 'K'), topicIds, count);
+        const cleaned = cleanQuestions(
+          draft.data.questions,
+          (handle) => ctx.handles.idOf(handle, 'K'),
+          topicIds,
+          count,
+          ctx.patternOf,
+        );
         if (cleaned.length === 0) throw new Error('Yazılan sorular kullanılamadı.');
         const used = topicIds.filter((id) => cleaned.some((question) => question.topicId === id));
         const mixed = kind === 'mixed_set' && used.length >= 2;
@@ -459,6 +487,7 @@ export async function runMaterials(ctx: ToolContext, requests: AssistantStep['ma
           draft.data.questions,
           (handle) => ctx.handles.idOf(handle, 'K'),
           topicIds.length === 1 ? topicIds[0]! : null,
+          ctx.patternOf,
         );
         if (cleaned.length > 0) {
           structuredQuestions = cleaned;

@@ -37,7 +37,7 @@ import type { ToolContext } from '../assistant-chat/tools/context.ts';
 import { WebSourceBook } from '../assistant-chat/tools/web.ts';
 import type { OutsideWriter } from '../assistant-chat/tools/writer.ts';
 import { errorStructured, McpToolError, normalizeToolError, okStructured } from './errors.ts';
-import { createDbCodeResolver, PermanentHandles } from './permanent-handles.ts';
+import { codeOf, createDbCodeResolver, PermanentHandles } from './permanent-handles.ts';
 import { renderCanvas, renderCard } from './render.ts';
 import type { ConnectionRow, IdempotencyRecord, McpStore, SessionRow } from './store.ts';
 
@@ -359,6 +359,12 @@ export async function runCall(
             web: WebSourceBook.from([]),
             meter: { calls: 0, outputTokens: 0, ms: 0 },
             outside,
+            patternOf: (raw) => {
+              const id = handles.permanentIdOf(raw, 'O');
+              return id ? { code: codeOf('O', id), id } : null;
+            },
+            actor: deps.session.actorKind,
+            answerId,
           };
           const outcome = await work({ deps, ctx, conversation, threadId, answerId, today });
 
