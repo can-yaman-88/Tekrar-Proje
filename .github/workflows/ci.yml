@@ -45,7 +45,14 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: web/package-lock.json
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+      # Vitest reads the shared contracts in supabase/functions/_shared; their
+      # nearest tsconfig is the root one, which extends expo/tsconfig.base.
+      - name: Kök paketler (paylaşılan dosyaların tsconfig'i)
+        working-directory: .
+        run: npm ci --no-audit --no-fund --ignore-scripts
       - run: npm ci --no-audit --no-fund
       - name: Tip kontrolü
         run: npx tsc --noEmit
