@@ -28,6 +28,7 @@ export const EXAM_KIND_LABEL: Record<ExamKind, string> = {
   final: 'Final',
   quiz: 'Quiz',
   lab: 'Lab',
+  lab_exam: 'Lab sınavı',
   other: 'Diğer',
 };
 
