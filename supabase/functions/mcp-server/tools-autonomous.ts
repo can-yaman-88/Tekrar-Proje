@@ -353,6 +353,14 @@ const listPendingCards = tool({
             createdAt: row.created_at,
             actor,
           });
+        } else if (card.type === 'mistake_proposals' && card.status === 'proposed') {
+          candidates.push({
+            card: `${row.id}:${card.id}`,
+            kind: 'mistakes',
+            label: `${card.title} (${card.items.length} öneri)`,
+            createdAt: row.created_at,
+            actor,
+          });
         }
       }
     }

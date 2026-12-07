@@ -94,7 +94,7 @@ export const PERMANENT_CODE_SPECS: Readonly<Record<PermanentCodePrefix, Permanen
   Z: { prefix: 'Z', table: 'assistant_messages', labelColumn: 'content' },
   G: { prefix: 'G', labelColumn: 'title', viaMasLoad: true },
   B: { prefix: 'B', table: 'class_sessions', labelColumn: 'start_time' },
-  A: { prefix: 'A', table: 'study_attempts', labelColumn: 'id', pendingTable: true },
+  A: { prefix: 'A', table: 'study_attempts', labelColumn: 'title' },
   O: { prefix: 'O', table: 'topic_patterns', labelColumn: 'id', pendingTable: true },
   Y: { prefix: 'Y', table: 'student_questions', labelColumn: 'text' },
 };
@@ -188,6 +188,8 @@ const SINGLE_HANDLE_KEYS = new Set([
   'cardId',
   'note',
   'noteId',
+  'attempt',
+  'attemptId',
   'quiz',
   'document',
   'into',
@@ -408,6 +410,15 @@ export class PermanentHandles extends ThreadHandles {
     return this.permanentByCode.get(parsed.normalized) ?? null;
   }
 
+  /** Resolves any permanent prefix (including MCP-only prefixes like A, B, Y) to its row UUID. */
+  permanentIdOf(value: string | null | undefined, ...kinds: PermanentCodePrefix[]): string | null {
+    if (typeof value !== 'string') return null;
+    const parsed = parsePermanentCode(value);
+    if (!parsed) return null;
+    if (kinds.length > 0 && !kinds.includes(parsed.prefix)) return null;
+    return this.permanentByCode.get(parsed.normalized) ?? null;
+  }
+
   override kindOf(value: string): { prefix: AssistantHandlePrefix; id: string } | null {
     const parsed = parsePermanentCode(value);
     if (!parsed || !ASSISTANT_PREFIX_SET.has(parsed.prefix)) return null;
@@ -578,4 +589,18 @@ export class PermanentHandles extends ThreadHandles {
       }),
     );
   }
+}
+
+/** Resolves a permanent handle from either PermanentHandles or ThreadHandles (for A/B/Y + study prefixes). */
+export function resolvePermanentId(
+  handles: ThreadHandles,
+  value: string | null | undefined,
+  ...kinds: PermanentCodePrefix[]
+): string | null {
+  if (handles instanceof PermanentHandles) {
+    return handles.permanentIdOf(value, ...kinds);
+  }
+  const assistantKinds = kinds.filter((k): k is AssistantHandlePrefix => ASSISTANT_PREFIX_SET.has(k));
+  if (kinds.length > 0 && assistantKinds.length === 0) return null;
+  return handles.idOf(value, ...assistantKinds);
 }

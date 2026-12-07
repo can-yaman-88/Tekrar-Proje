@@ -27,6 +27,7 @@ import {
   type CardOp,
   type ChangeSetCard,
   type ExamScopeSetCard,
+  type MistakeProposalsCard,
   type PlanDiffCard,
 } from '../_shared/contracts/assistant.contract.ts';
 import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
@@ -442,6 +443,142 @@ async function onCardDrafts(
   return refuse('Bu kartta yalnızca onaylama ve vazgeçme var.');
 }
 
+async function onMistakeProposals(
+  deps: CardActionDeps,
+  card: MistakeProposalsCard,
+  op: CardOp,
+  today: IsoDate,
+  selectedIds?: readonly string[],
+): Promise<{
+  card: MistakeProposalsCard;
+  added: AssistantCard | null;
+  invalidate: AssistantInvalidation[];
+  rowRefs?: ChangeEventRowRef[];
+}> {
+  if (card.status !== 'proposed') {
+    refuse(card.status === 'applied' ? 'Bu hata defteri önerileri zaten uygulandı.' : 'Bu önerilerden vazgeçildi.');
+  }
+  if (op === 'dismiss') {
+    return { card: { ...card, status: 'dismissed', error: null }, added: null, invalidate: ['threads'] };
+  }
+  if (op !== 'apply') refuse('Bu kartta yalnızca uygulama ve vazgeçme var.');
+
+  const pickedSet = selectedIds !== undefined ? new Set(selectedIds) : null;
+  // A press after a partial failure picks up where the last one stopped: what
+  // was written then is never written twice (an evidence would count twice).
+  const done = new Set(card.appliedIds);
+  const chosen = (pickedSet ? card.items.filter((item) => pickedSet.has(item.id)) : card.items).filter(
+    (item) => !done.has(item.id),
+  );
+  if (chosen.length === 0) refuse('Uygulanacak en az bir madde seç.');
+
+  const rowRefs: ChangeEventRowRef[] = [];
+  const appliedIds: string[] = [...done];
+  const failures: string[] = [];
+  for (const item of chosen) {
+    try {
+      await applyMistakeProposal(deps, item, today, rowRefs, appliedIds);
+    } catch (error) {
+      failures.push(`${item.body.replace(/\s+/g, ' ').trim().slice(0, 60)}: ${error instanceof Error ? error.message : String(error)}`);
+    }
+  }
+
+  // Nothing new went in: the press failed, like any other card's (its error is kept on the card).
+  if (failures.length > 0 && appliedIds.length === done.size) {
+    throw new HttpError('conflict', `Hata defteri önerileri uygulanamadı: ${failures.join(' · ')}`.slice(0, 500));
+  }
+
+  return {
+    card:
+      failures.length > 0
+        ? { ...card, appliedIds, error: `Uygulanamayanlar (tekrar Uygula yalnız bunları dener): ${failures.join(' · ')}`.slice(0, 1000) }
+        : { ...card, status: 'applied', appliedIds, error: null },
+    added: null,
+    invalidate: ['mistakes', 'threads'],
+    rowRefs,
+  };
+}
+
+/** Writes one ticked proposal through the student's own client (RLS); records what it wrote. */
+async function applyMistakeProposal(
+  deps: CardActionDeps,
+  item: MistakeProposalsCard['items'][number],
+  today: IsoDate,
+  rowRefs: ChangeEventRowRef[],
+  appliedIds: string[],
+): Promise<void> {
+  if (item.kind === 'add') {
+    if (!item.topicId) return;
+    const body = item.body.replace(/\s+/g, ' ').trim().slice(0, 300);
+    if (body.length < 2) return;
+    const correction = item.correction ? item.correction.replace(/\s+/g, ' ').trim().slice(0, 600) : '';
+    // The same open sentence in the topic is already there (update_mistake_book's apply mode skips it too).
+    const { data: twins, error: twinErr } = await deps.user
+      .from('topic_mistakes')
+      .select('id, body')
+      .eq('topic_id', item.topicId)
+      .is('resolved_at', null);
+    if (twinErr) throw new HttpError('internal', 'Hata defteri okunamadı.', { cause: twinErr });
+    const twin = (twins ?? []).find((row) => row.body.toLocaleLowerCase('tr') === body.toLocaleLowerCase('tr'));
+    if (twin) {
+      rowRefs.push({ prefix: 'H', id: twin.id });
+      appliedIds.push(item.id);
+      return;
+    }
+    const { data, error } = await deps.user
+      .from('topic_mistakes')
+      .insert({
+        user_id: deps.userId,
+        topic_id: item.topicId,
+        body,
+        task_id: item.taskId,
+        ...(correction ? { correction } : {}),
+        ...(item.tags.length > 0 ? { tags: item.tags } : {}),
+      })
+      .select('id')
+      .single();
+    if (error) throw new HttpError('conflict', `Hata eklenemedi: ${error.message}`, { cause: error });
+    rowRefs.push({ prefix: 'H', id: data.id });
+    appliedIds.push(item.id);
+  } else if (item.kind === 'evidence') {
+    if (!item.mistakeId) return;
+    const note = item.body.replace(/\s+/g, ' ').trim().slice(0, 600);
+    if (!note) return;
+    const { error } = await deps.user.from('mistake_evidences').insert({
+      user_id: deps.userId,
+      mistake_id: item.mistakeId,
+      note,
+      task_id: item.taskId,
+      attempt_id: item.attemptId,
+      happened_on: item.happenedOn ?? today,
+    });
+    if (error) throw new HttpError('conflict', `Kanıt eklenemedi: ${error.message}`, { cause: error });
+    rowRefs.push({ prefix: 'H', id: item.mistakeId });
+    appliedIds.push(item.id);
+  } else if (item.kind === 'resolve') {
+    if (!item.mistakeId) return;
+    const { error } = await deps.user
+      .from('topic_mistakes')
+      .update({ resolved_at: new Date().toISOString() })
+      .eq('id', item.mistakeId)
+      .is('resolved_at', null);
+    if (error) throw new HttpError('conflict', `Hata kapatılamadı: ${error.message}`, { cause: error });
+    rowRefs.push({ prefix: 'H', id: item.mistakeId });
+    appliedIds.push(item.id);
+  } else if (item.kind === 'correction') {
+    if (!item.mistakeId || !item.correction) return;
+    const correction = item.correction.replace(/\s+/g, ' ').trim().slice(0, 600);
+    if (!correction) return;
+    const { error } = await deps.user
+      .from('topic_mistakes')
+      .update({ correction })
+      .eq('id', item.mistakeId);
+    if (error) throw new HttpError('conflict', `"Doğrusu" yazılamadı: ${error.message}`, { cause: error });
+    rowRefs.push({ prefix: 'H', id: item.mistakeId });
+    appliedIds.push(item.id);
+  }
+}
+
 function cardTitleForLog(card: AssistantCard): string {
   switch (card.type) {
     case 'change_set':
@@ -452,6 +589,8 @@ function cardTitleForLog(card: AssistantCard): string {
       return card.examTitle;
     case 'card_drafts':
       return card.title;
+    case 'mistake_proposals':
+      return card.title;
     default:
       return card.type;
   }
@@ -459,7 +598,7 @@ function cardTitleForLog(card: AssistantCard): string {
 
 export async function cardAction(
   deps: CardActionDeps,
-  request: { messageId: string; cardId: string; op: CardOp; today: IsoDate },
+  request: { messageId: string; cardId: string; op: CardOp; today: IsoDate; selectedIds?: string[] },
 ): Promise<CardActionResult> {
   const message = await deps.conversation.loadMessage(request.messageId);
   if (message.role !== 'assistant') refuse('Kartlar yalnızca cevaplarda olur.');
@@ -491,12 +630,15 @@ export async function cardAction(
       case 'card_drafts':
         outcome = await onCardDrafts(deps, card, request.op);
         break;
+      case 'mistake_proposals':
+        outcome = await onMistakeProposals(deps, card, request.op, request.today, request.selectedIds);
+        break;
       default:
         return refuse('Bu kartta düğme yok.');
     }
   } catch (error) {
     // The card says why its button did not work, for whoever opens the answer next.
-    if (error instanceof HttpError && (card.type === 'change_set' || card.type === 'plan_diff')) {
+    if (error instanceof HttpError && (card.type === 'change_set' || card.type === 'plan_diff' || card.type === 'mistake_proposals')) {
       cards[index] = { ...card, error: error.message };
       await deps.conversation.saveCards(message.id, cards);
     }

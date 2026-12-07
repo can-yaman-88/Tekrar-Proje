@@ -41,6 +41,8 @@ export function buttonsOf(card: AssistantCard): string[] {
       return card.status === 'set' ? ['undo'] : [];
     case 'card_drafts':
       return card.status === 'draft' ? ['apply', 'dismiss'] : [];
+    case 'mistake_proposals':
+      return card.status === 'proposed' ? ['apply', 'dismiss'] : [];
     default:
       return [];
   }
@@ -133,6 +135,27 @@ function cardBody(card: AssistantCard): string[] {
       ];
     case 'memory_updates':
       return card.items.map((item) => `- ${item.action === 'added' ? 'eklendi' : item.action === 'removed' ? 'silindi' : 'çözüldü'}: ${item.label}${item.note ? ` (${item.note})` : ''}`);
+    case 'mistake_proposals': {
+      const kindWord: Record<string, string> = {
+        add: 'ekle',
+        evidence: 'kanıt ekle',
+        resolve: 'çözüldü işaretle',
+        correction: 'doğrusu',
+      };
+      const lines = [
+        `**${card.title}** · ${card.items.length} öneri · durum: ${card.status}`,
+        ...card.items.map((item) => {
+          const tags = item.tags.length ? ` [${item.tags.join(',')}]` : '';
+          const topic = item.topicTitle ? ` (${item.topicTitle})` : '';
+          const handle = item.mistakeHandle ? ` [${item.mistakeHandle}]` : '';
+          const reopenNote = item.kind === 'evidence' && item.wasResolved ? ' (yeniden açar)' : '';
+          const similar = item.similar.length ? ` ⚠ benzer: ${item.similar.join(', ')}` : '';
+          return `- (${kindWord[item.kind] ?? item.kind}${reopenNote})${handle}${topic}${tags}: ${cell(item.body)}${similar}`;
+        }),
+      ];
+      if (card.error) lines.push(`⚠ ${card.error}`);
+      return lines;
+    }
     default:
       return [describeCard(card)];
   }

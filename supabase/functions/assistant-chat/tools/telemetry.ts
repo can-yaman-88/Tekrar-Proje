@@ -5,13 +5,16 @@
 // number is computed by code from rows — capacity by the planners' own
 // resolveCapacity, pace by the progress screen's buildCourseProgress — and the
 // model only reads the result. A view that names no row it can find says so.
-import type {
-  AssistantCard,
-  AssistantStep,
-  TelemetryExamPace,
-  TelemetryView,
+import {
+  type AssistantCard,
+  type AssistantStep,
+  MISTAKE_TAGS,
+  type MistakeTag,
+  type TelemetryExamPace,
+  type TelemetryView,
 } from '../../_shared/contracts/assistant.contract.ts';
 import type { IsoDate, TaskType } from '../../_shared/contracts/enums.contract.ts';
+import { formatWeakSpotTagLines, roundPoints } from '../../_shared/domain/attempts.ts';
 import { localDateIn, LOOKBACK_WEEKS, parseCapacityOverrides, resolveCapacity } from '../../_shared/domain/capacity.ts';
 import { readSideLoad } from '../../_shared/mas-load.ts';
 import { addDays, diffInDays } from '../../_shared/domain/dates.ts';
@@ -72,6 +75,7 @@ const VIEW_LABEL: Record<TelemetryView, string> = {
   checkins: 'Check-in geçmişi',
   focus: 'Çalışma süreleri',
   cards: 'Kartlar',
+  attempts: 'Denemeler',
 };
 
 function dbError(operation: string, cause: unknown): HttpError {
@@ -363,7 +367,7 @@ async function runView(ctx: ToolContext, record: StudyRecord, request: Telemetry
     case 'overview':
       return overviewView(ctx, record);
     case 'weak_spots':
-      return weakSpotsView(ctx, record, courseId, topicId);
+      return await weakSpotsView(ctx, record, courseId, topicId, days);
     case 'workload':
       return workloadView(ctx, record, taskId, days);
     case 'course':
@@ -376,6 +380,8 @@ async function runView(ctx: ToolContext, record: StudyRecord, request: Telemetry
       return focusView(record, days, courseId);
     case 'cards':
       return await cardsView(ctx, courseId, topicId, days);
+    case 'attempts':
+      return await attemptsView(ctx, record, courseId, topicId, days);
   }
 }
 
@@ -650,10 +656,83 @@ const REASON_LABEL = {
   fading: 'tekrarı yaklaşıyor',
 } as const;
 
-function weakSpotsView(ctx: ToolContext, record: StudyRecord, courseId: string | null, topicId: string | null): ViewResult {
+function attemptMatchesCourse(
+  attempt: { exam_id: string | null; summary: unknown },
+  courseId: string,
+  courseExamIds: ReadonlySet<string>,
+): boolean {
+  if (attempt.exam_id && courseExamIds.has(attempt.exam_id)) return true;
+  if (attempt.summary && typeof attempt.summary === 'object' && !Array.isArray(attempt.summary)) {
+    const cid = (attempt.summary as { courseId?: unknown }).courseId;
+    if (cid === courseId) return true;
+  }
+  return false;
+}
+
+async function loadAttemptTagCounts(
+  ctx: ToolContext,
+  record: StudyRecord,
+  courseId: string | null,
+  topicId: string | null,
+  days: number,
+): Promise<Record<MistakeTag, number>> {
+  const counts: Record<MistakeTag, number> = { C: 0, M: 0, S: 0, T: 0, A: 0 };
+  const since = addDays(ctx.today, -days);
+  const { data: attempts, error: attErr } = await ctx.user
+    .from('study_attempts')
+    .select('id, exam_id, summary')
+    .gte('attempted_on', since)
+    .order('attempted_on', { ascending: false })
+    .limit(100);
+  if (attErr || !attempts || attempts.length === 0) return counts;
+
+  const courseTopicIds = courseId
+    ? new Set(record.topics.filter((t) => t.courseId === courseId).map((t) => t.id))
+    : null;
+  const courseExamIds = courseId
+    ? new Set(record.exams.filter((e) => e.courseId === courseId).map((e) => e.id))
+    : null;
+  const courseAttemptIds = courseId && courseExamIds
+    ? new Set(attempts.filter((a) => attemptMatchesCourse(a, courseId, courseExamIds)).map((a) => a.id))
+    : null;
+
+  let itemQuery = ctx.user
+    .from('study_attempt_items')
+    .select('attempt_id, tags, status, topic_id')
+    .in('attempt_id', attempts.map((a) => a.id))
+    .not('status', 'in', '("blank","out_of_scope")')
+    .limit(2000);
+  if (topicId) itemQuery = itemQuery.eq('topic_id', topicId);
+  const { data: items, error: itemErr } = await itemQuery;
+  if (itemErr || !items) return counts;
+
+  const validTags = new Set<string>(MISTAKE_TAGS);
+  for (const row of items) {
+    if (courseId && courseTopicIds && courseAttemptIds) {
+      const inCourse =
+        (row.topic_id !== null && courseTopicIds.has(row.topic_id)) ||
+        courseAttemptIds.has(row.attempt_id);
+      if (!inCourse) continue;
+    }
+    for (const tag of row.tags ?? []) {
+      if (validTags.has(tag)) counts[tag as MistakeTag] += 1;
+    }
+  }
+  return counts;
+}
+
+async function weakSpotsView(
+  ctx: ToolContext,
+  record: StudyRecord,
+  courseId: string | null,
+  topicId: string | null,
+  days: number,
+): Promise<ViewResult> {
   const spots = weakSpots(record, { courseId, topicId }).slice(0, MAX_WEAK_SPOTS);
+  const tagCounts = await loadAttemptTagCounts(ctx, record, courseId, topicId, days);
+  const tagLines = formatWeakSpotTagLines(tagCounts, days);
   const courseLabel = new Map(record.courses.map((course) => [course.id, course.label]));
-  const lines =
+  const topicLines =
     spots.length === 0
       ? ['Zayıf görünen konu yok: açık hata kaydı, düşük isabet, düşen kolaylık ya da gecikmiş tekrar bulunmadı.']
       : spots.flatMap((spot) => {
@@ -667,6 +746,10 @@ function weakSpotsView(ctx: ToolContext, record: StudyRecord, courseId: string |
             ...spot.mistakes.slice(0, 5).map((mistake) => `   [${ctx.handles.of('H', mistake.id)}] ${mistake.body}`),
           ];
         });
+  const lines = [
+    ...topicLines,
+    ...(tagLines.length > 0 ? ['', `Hata etiketleri (son ${days} gün):`, ...tagLines] : []),
+  ];
   return {
     card:
       spots.length === 0
@@ -690,7 +773,174 @@ function weakSpotsView(ctx: ToolContext, record: StudyRecord, courseId: string |
           },
     lines,
     refs: spots.map((spot) => ctx.handles.of('K', spot.topic.id)),
-    detail: `${spots.length} konu`,
+    detail: `${spots.length} konu${tagLines.length > 0 ? `, ${tagLines.length} etiket` : ''}`,
+  };
+}
+
+async function attemptsView(
+  ctx: ToolContext,
+  record: StudyRecord,
+  courseId: string | null,
+  topicId: string | null,
+  days: number,
+): Promise<ViewResult> {
+  const from = addDays(ctx.today, -days);
+  const { data: attempts, error: attErr } = await ctx.user
+    .from('study_attempts')
+    .select('id, title, attempted_on, exam_id, points_got, points_max, points_in_scope_max, summary')
+    .gte('attempted_on', from)
+    .order('attempted_on', { ascending: false })
+    .order('created_at', { ascending: false })
+    .limit(40);
+  if (attErr) throw dbError('load attempts', attErr);
+
+  if (!attempts || attempts.length === 0) {
+    return { card: null, lines: [`Son ${days} günde kayıtlı deneme yok.`], refs: [], detail: 'deneme yok' };
+  }
+
+  let itemQuery = ctx.user
+    .from('study_attempt_items')
+    .select('attempt_id, topic_id, pattern_code, points, max_points, status, tags')
+    .in('attempt_id', attempts.map((a) => a.id))
+    .limit(2000);
+  if (topicId) itemQuery = itemQuery.eq('topic_id', topicId);
+  const { data: items, error: itemErr } = await itemQuery;
+  if (itemErr) throw dbError('load attempt items', itemErr);
+
+  const courseTopicIds = courseId
+    ? new Set(record.topics.filter((t) => t.courseId === courseId).map((t) => t.id))
+    : null;
+  const courseExamIds = courseId
+    ? new Set(record.exams.filter((e) => e.courseId === courseId).map((e) => e.id))
+    : null;
+
+  const rawItems = items ?? [];
+  const attemptIdsWithTopic = topicId ? new Set(rawItems.map((i) => i.attempt_id)) : null;
+  const attemptIdsWithCourseItem =
+    courseId && courseTopicIds
+      ? new Set(rawItems.filter((i) => i.topic_id !== null && courseTopicIds.has(i.topic_id)).map((i) => i.attempt_id))
+      : null;
+
+  const visibleAttempts = attempts
+    .filter((a) => {
+      if (attemptIdsWithTopic && !attemptIdsWithTopic.has(a.id)) return false;
+      if (courseId && courseExamIds) {
+        if (!attemptMatchesCourse(a, courseId, courseExamIds) && !attemptIdsWithCourseItem?.has(a.id)) {
+          return false;
+        }
+      }
+      return true;
+    })
+    .slice(0, 20);
+
+  if (visibleAttempts.length === 0) {
+    return { card: null, lines: [`Son ${days} günde bu filtreye uyan kayıtlı deneme yok.`], refs: [], detail: 'deneme yok' };
+  }
+
+  const visibleIdSet = new Set(visibleAttempts.map((a) => a.id));
+  const itemRows = rawItems.filter((i) => visibleIdSet.has(i.attempt_id));
+
+  const validTags = new Set<string>(MISTAKE_TAGS);
+  const tagCounts: Record<MistakeTag, number> = { C: 0, M: 0, S: 0, T: 0, A: 0 };
+  const byTopic = new Map<string, { got: number; inScopeMax: number; count: number }>();
+  const byPattern = new Map<string, { got: number; inScopeMax: number; count: number }>();
+  const tagsByAttempt = new Map<string, Record<MistakeTag, number>>();
+  const countsByAttempt = new Map<string, { blank: number; outOfScope: number }>();
+
+  for (const item of itemRows) {
+    const isOut = item.status === 'out_of_scope';
+    const isBlank = item.status === 'blank';
+    const earned = isOut || isBlank ? 0 : Number(item.points);
+    const scopeMax = isOut ? 0 : Number(item.max_points);
+
+    const c = countsByAttempt.get(item.attempt_id) ?? { blank: 0, outOfScope: 0 };
+    if (isBlank) c.blank += 1;
+    if (isOut) c.outOfScope += 1;
+    countsByAttempt.set(item.attempt_id, c);
+
+    if (!isOut && !isBlank) {
+      const attTags = tagsByAttempt.get(item.attempt_id) ?? { C: 0, M: 0, S: 0, T: 0, A: 0 };
+      for (const t of item.tags ?? []) {
+        if (validTags.has(t)) {
+          tagCounts[t as MistakeTag] += 1;
+          attTags[t as MistakeTag] += 1;
+        }
+      }
+      tagsByAttempt.set(item.attempt_id, attTags);
+    }
+
+    if (item.topic_id) {
+      const cur = byTopic.get(item.topic_id) ?? { got: 0, inScopeMax: 0, count: 0 };
+      cur.got = roundPoints(cur.got + earned);
+      cur.inScopeMax = roundPoints(cur.inScopeMax + scopeMax);
+      cur.count += 1;
+      byTopic.set(item.topic_id, cur);
+    }
+    if (item.pattern_code) {
+      const cur = byPattern.get(item.pattern_code) ?? { got: 0, inScopeMax: 0, count: 0 };
+      cur.got = roundPoints(cur.got + earned);
+      cur.inScopeMax = roundPoints(cur.inScopeMax + scopeMax);
+      cur.count += 1;
+      byPattern.set(item.pattern_code, cur);
+    }
+  }
+
+  const topicTitle = new Map(record.topics.map((t) => [t.id, t.title]));
+  const attemptLines = visibleAttempts.map((a) => {
+    const code = `A${a.id.replace(/-/g, '').slice(0, 8).toLowerCase()}`;
+    const got = Number(a.points_got);
+    const inScope = Number(a.points_in_scope_max);
+    const pct = inScope > 0 ? `%${Math.round((got / inScope) * 100)}` : '-';
+    const attTags = tagsByAttempt.get(a.id);
+    const tagStr = attTags
+      ? MISTAKE_TAGS.filter((t) => attTags[t] > 0).map((t) => `${t}×${attTags[t]}`).join(', ')
+      : '';
+    const summaryObj = a.summary && typeof a.summary === 'object' && !Array.isArray(a.summary)
+      ? (a.summary as { blankCount?: unknown; outOfScopeCount?: unknown })
+      : null;
+    const itemCounts = countsByAttempt.get(a.id);
+    const blankCount = itemCounts?.blank ?? (typeof summaryObj?.blankCount === 'number' ? summaryObj.blankCount : 0);
+    const outOfScopeCount =
+      itemCounts?.outOfScope ?? (typeof summaryObj?.outOfScopeCount === 'number' ? summaryObj.outOfScopeCount : 0);
+    const extras = [
+      outOfScopeCount > 0 ? `${outOfScopeCount} kapsam dışı` : null,
+      blankCount > 0 ? `${blankCount} boş` : null,
+      tagStr ? `etiket: ${tagStr}` : null,
+    ]
+      .filter(Boolean)
+      .join(' · ');
+    return `- [${code}] ${a.title} | ${dayRef(a.attempted_on as IsoDate, ctx.today)} | ${got}/${inScope} (${pct})${extras ? ` | ${extras}` : ''}`;
+  });
+
+  const tagLines = formatWeakSpotTagLines(tagCounts, days);
+  const topicLines = [...byTopic.entries()]
+    .sort(([, a], [, b]) => b.count - a.count)
+    .slice(0, 12)
+    .map(([tid, stats]) => {
+      const pct = stats.inScopeMax > 0 ? `%${Math.round((stats.got / stats.inScopeMax) * 100)}` : '-';
+      return `- [${ctx.handles.of('K', tid)}] ${topicTitle.get(tid) ?? ''}: ${stats.got}/${stats.inScopeMax} (${pct}, ${stats.count} soru)`;
+    });
+  const patternLines = [...byPattern.entries()]
+    .sort(([, a], [, b]) => b.count - a.count)
+    .slice(0, 12)
+    .map(([pat, stats]) => {
+      const pct = stats.inScopeMax > 0 ? `%${Math.round((stats.got / stats.inScopeMax) * 100)}` : '-';
+      return `- ${pat}: ${stats.got}/${stats.inScopeMax} (${pct}, ${stats.count} soru)`;
+    });
+
+  const lines = [
+    `Son ${days} günde ${visibleAttempts.length} deneme:`,
+    ...attemptLines,
+    ...(tagLines.length > 0 ? ['', 'Etiket dağılımı:', ...tagLines] : []),
+    ...(topicLines.length > 0 ? ['', 'Konuya göre:', ...topicLines] : []),
+    ...(patternLines.length > 0 ? ['', 'Örüntüye göre:', ...patternLines] : []),
+  ];
+
+  return {
+    card: null,
+    lines,
+    refs: visibleAttempts.map((a) => `A${a.id.replace(/-/g, '').slice(0, 8).toLowerCase()}`),
+    detail: `${visibleAttempts.length} deneme`,
   };
 }
 

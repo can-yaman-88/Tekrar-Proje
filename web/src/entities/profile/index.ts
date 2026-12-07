@@ -1,5 +1,5 @@
 export { profileRepository } from './data/profile.repository';
-export type { Profile } from './domain/profile';
+export type { BooxPageSize, Profile } from './domain/profile';
 export {
   profileKeys,
   profileMutationKeys,
@@ -9,6 +9,7 @@ export {
   useSetAutoSaveExams,
   useSetAutoWeeklyPlan,
   useSetBlockedWeekdays,
+  useSetBooxPageSize,
   useSetCapacityOverrides,
   useSetCardNewPerDay,
   useSetCardsFromMistakes,

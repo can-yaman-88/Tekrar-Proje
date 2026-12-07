@@ -268,6 +268,8 @@ export function describeCard(card: AssistantCard): string {
       return `kayıtlar: ${card.items.map((item) => `${item.action} ${item.label}`).join('; ')}`;
     case 'card_drafts':
       return `kart taslakları (${card.status === 'draft' ? 'onay bekliyor' : card.status === 'approved' ? 'onaylandı' : 'vazgeçildi'}): ${card.cardIds.length} kart — ${card.title}`;
+    case 'mistake_proposals':
+      return `hata defteri önerileri (${card.status === 'proposed' ? 'onay bekliyor' : card.status === 'applied' ? 'uygulandı' : 'vazgeçildi'}): ${card.items.length} madde — ${card.title}`;
   }
 }
 

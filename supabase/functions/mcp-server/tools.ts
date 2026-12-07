@@ -18,6 +18,7 @@ import {
   AddWorkSchema,
   AssistantStepSchema,
   AssistantTaskChangesSchema,
+  BooxPageSizeSchema,
   CanvasArtifactSchema,
   type CardOp,
   CardOpSchema,
@@ -25,20 +26,27 @@ import {
   type ContextRef,
   EMPTY_TASK_CHANGES,
   FeynmanReviewDraftSchema,
+  McpStudyMaterialDraftSchema,
+  type MemoryUpdatesCard,
+  type MistakeProposalItem,
+  type MistakeTag,
+  MistakeTagSchema,
+  PdfLayoutSchema,
   QuizAnswerSchema,
   QuizArtifactSchema,
   QuizDraftSchema,
   type ResearchReportArtifact,
-  StudyMaterialDraftSchema,
   TelemetryViewSchema,
   type WebSource,
 } from '../_shared/contracts/assistant.contract.ts';
 import { CustomWorkKindSchema } from '../_shared/contracts/daily-checkin.contract.ts';
 import { FlashcardDraftSchema } from '../_shared/contracts/cards.contract.ts';
+import { findSimilarMistakes, roundPoints } from '../_shared/domain/attempts.ts';
 import { diffInDays } from '../_shared/domain/dates.ts';
 import { normaliseHandoffCode } from '../_shared/domain/outside-ai.ts';
 import { replaceRefTags, REF_TAG_PREFIX } from '../_shared/domain/ref-tags.ts';
 import { HttpError } from '../_shared/errors.ts';
+import { isImageMime, toBase64 } from '../_shared/files/file-text.ts';
 import { createLlmProvider } from '../_shared/llm/index.ts';
 import { addQuizMistakes, examSaveTarget, recordQuizResult, saveArtifact } from '../assistant-chat/artifacts.ts';
 import { cardAction } from '../assistant-chat/cards.ts';
@@ -50,7 +58,7 @@ import { setExamScopes, setTermWeeks } from '../assistant-chat/tools/exam-scope.
 import { runFeynmanReview } from '../assistant-chat/tools/feynman.ts';
 import { runFlashcards } from '../assistant-chat/tools/flashcards.ts';
 import { runMaterials } from '../assistant-chat/tools/materials.ts';
-import { manageDirectives, manageMemories, manageMistakes } from '../assistant-chat/tools/notebook.ts';
+import { manageDirectives, manageMemories } from '../assistant-chat/tools/notebook.ts';
 import { readNotes } from '../assistant-chat/tools/notes.ts';
 import { previewPlans } from '../assistant-chat/tools/plan-preview.ts';
 import { executeTaskChanges } from '../assistant-chat/tools/task-changes.ts';
@@ -59,11 +67,25 @@ import { runTelemetry } from '../assistant-chat/tools/telemetry.ts';
 import { EMPTY_DIRECTIVES } from '../generate-weekly-plan/directives.ts';
 import { isValidIsoDate, resolveDayParam, resolveDueInDays } from './dates.ts';
 import { formatItemResults, type ItemResult, McpToolError } from './errors.ts';
+import {
+  extractPdfPageImages,
+  filterTextByPages,
+  IMAGE_UNAVAILABLE_WARNING_CODE,
+  MAX_IMAGE_LONG_EDGE_PX,
+  MAX_READ_FILE_IMAGE_PAGES,
+  MAX_RETURNED_IMAGE_BYTES,
+  parsePageSpec,
+  pdfPageCount,
+  previewStoragePath,
+  readImageDimensions,
+} from './file-images.ts';
+import { resolvePermanentId } from './permanent-handles.ts';
 import { parseCardRef, renderCard } from './render.ts';
-import { capabilitiesOf, type CallOutcome, type CallPlan, type CallScope, liveUrl } from './run.ts';
+import { capabilitiesOf, type CallImageBlock, type CallOutcome, type CallPlan, type CallScope, liveUrl } from './run.ts';
 import { basePlan, dayField, handle, joined, requestIdField, tool, type ToolDef } from './tool-def.ts';
 import { MAS_TOOLS } from './mas/index.ts';
 import { AGENT_FILE_TOOLS } from './tools-agent-files.ts';
+import { ASSESSMENT_TOOLS } from './tools-assessment.ts';
 import { AUTONOMOUS_TOOLS } from './tools-autonomous.ts';
 import { DOC_TOOLS } from './tools-docs.ts';
 import { EXAM_TOPIC_TOOLS } from './tools-exams-topics.ts';
@@ -261,28 +283,210 @@ const MAX_FILE_CHARS = 60_000;
 const readFile = tool({
   name: 'read_file',
   description:
-    "Read the text of a file in the student's library (E…): a PDF's text layer, or the transcript Tekrar kept of a scan or " +
-    'handwriting. Files Tekrar has not scanned yet come back with a note on how to scan them.',
-  input: z.object({ file: handle('Library file handle (E…) from get_state or search.') }),
+    "Read a file in the student's library (E…) as text, MCP image blocks, or both (`as`: text | image | both, default text). " +
+    'For text: returns the PDF text layer or kept OCR transcript (use scan_file to run OCR on unscanned files). ' +
+    'For images (max 6 pages per call, long edge ≤ 1600 px): returns direct image files, embedded JPEG/PNG pages from ' +
+    'scanned/BOOX PDFs, or web-generated preview JPEGs for vector PDFs (falling back to text + IMAGE_UNAVAILABLE_FOR_VECTOR_PDF ' +
+    'warning when previews have not been generated yet).',
+  input: z.object({
+    file: handle('Library file handle (E…) from get_state or search.'),
+    pages: z
+      .string()
+      .trim()
+      .min(1)
+      .max(60)
+      .optional()
+      .describe('Optional 1-based page range for PDFs (e.g. "1-3", "1,3,5"). Max 6 pages per call when `as` is image or both.'),
+    as: z
+      .enum(['text', 'image', 'both'])
+      .default('text')
+      .describe('text (default): text layer or OCR transcript · image: MCP image content blocks · both: text + images.'),
+  }),
   annotations: { title: 'Dosya oku', readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   writes: false,
   plan: (args) => basePlan(null, `${args.file} dosyasını okudu`),
   async run(scope, args) {
     const id = scope.ctx.handles.idOf(args.file, 'E');
-    if (!id) return { text: `${args.file} bilinmiyor: get_state ya da search ile dosyanın tutamacını al.`, isError: true };
+    if (!id) throw new McpToolError('NOT_FOUND', `${args.file} bilinmiyor: get_state ya da search ile dosyanın tutamacını al.`);
     const { service, user, userId, repo } = scope.ctx;
-    const prepared = await readQuestionFiles({ service, user, userId, repo }, [], [id]);
-    const document = prepared.documents[0];
-    if (!document) {
-      const why = prepared.toScan.length > 0
-        ? 'Bu dosyanın basılı metni yok ya da el yazısı içeriyor ve henüz taranmadı. Öğrenci Tekrar\'da Dosyalar sayfasından "Şimdi tara" ile taratabilir.'
-        : 'Bu dosyanın okunabilen bir metni yok (bir bağlantı ya da görsel olabilir).';
-      return { text: [`[${args.file}]`, why, ...prepared.notes].join('\n') };
+
+    if (args.as === 'text') {
+      const requestedPages = args.pages ? parsePageSpec(args.pages, null, 200) : [];
+      const prepared = await readQuestionFiles({ service, user, userId, repo }, [], [id]);
+      const document = prepared.documents[0];
+      if (!document) {
+        const why = prepared.toScan.length > 0
+          ? 'Bu dosyanın basılı metni yok ya da el yazısı içeriyor ve henüz taranmadı. scan_file ile taratabilir ya da as:"image" ile sayfalarını görebilirsin.'
+          : 'Bu dosyanın okunabilen bir metni yok (bir bağlantı ya da görsel olabilir; görselse as:"image" ile okuyabilirsin).';
+        return { text: [`[${args.file}]`, why, ...prepared.notes].join('\n'), structured: { file: args.file, as: 'text', hasText: false } };
+      }
+      const filtered = requestedPages.length > 0 ? filterTextByPages(document.text, requestedPages) : document.text;
+      const text = filtered.length > MAX_FILE_CHARS ? `${filtered.slice(0, MAX_FILE_CHARS)}\n\n(… dosyanın kalanı sığmadı)` : filtered;
+      return {
+        text: [`<file handle="${args.file}" name="${document.filename}" read="${document.read === 'ocr' ? 'taranmış' : 'metin'}">`, text, '</file>'].join('\n'),
+        label: `${document.filename} dosyasını okudu`,
+        structured: {
+          file: args.file,
+          title: document.filename,
+          as: 'text',
+          read: document.read,
+          ...(requestedPages.length > 0 ? { pages: requestedPages } : {}),
+        },
+      };
     }
-    const text = document.text.length > MAX_FILE_CHARS ? `${document.text.slice(0, MAX_FILE_CHARS)}\n\n(… dosyanın kalanı sığmadı)` : document.text;
+
+    // Image or both: validate requested page count early before downloading large files.
+    if (args.pages) parsePageSpec(args.pages, null, MAX_READ_FILE_IMAGE_PAGES);
+
+    const { data: row, error: rowErr } = await user
+      .from('attachments')
+      .select('id, title, kind, storage_path, mime_type, page_count')
+      .eq('id', id)
+      .is('mas_project_id', null)
+      .maybeSingle();
+    if (rowErr) throw new HttpError('internal', 'Database error during load attachment.', { cause: rowErr });
+    if (!row) throw new McpToolError('NOT_FOUND', `${args.file} kütüphanede bulunamadı.`);
+    if (row.kind !== 'file' || !row.storage_path) {
+      throw new McpToolError('INVALID_PARAMS', `${args.file} bir dosya değil; görüntüsü okunamaz.`);
+    }
+
+    const mimeType = row.mime_type ?? '';
+    const isImage = isImageMime(mimeType);
+    const isPdf = mimeType === 'application/pdf';
+    if (!isImage && !isPdf) {
+      throw new McpToolError('INVALID_PARAMS', `Görüntü olarak yalnızca görsel (PNG/JPEG/WebP) veya PDF dosyaları okunabilir (${mimeType || 'bilinmiyor'}).`);
+    }
+
+    const { data: blob, error: dlErr } = await service.storage.from('attachments').download(row.storage_path);
+    if (dlErr || !blob) {
+      throw new HttpError('internal', 'Dosya depodan indirilemedi.', { cause: dlErr });
+    }
+    const bytes = new Uint8Array(await blob.arrayBuffer());
+
+    // Layer 1: Direct image file
+    if (isImage) {
+      if (args.pages) parsePageSpec(args.pages, 1, MAX_READ_FILE_IMAGE_PAGES);
+      if (bytes.byteLength > MAX_RETURNED_IMAGE_BYTES) {
+        throw new McpToolError('FILE_TOO_LARGE', 'Görsel 4 MB sınırını aşıyor; görüntü bloğu olarak dönülemedi.', {
+          details: { limitBytes: MAX_RETURNED_IMAGE_BYTES, actualBytes: bytes.byteLength },
+        });
+      }
+      const dims = readImageDimensions(bytes, mimeType);
+      const imageBlock: CallImageBlock = { data: toBase64(bytes), mimeType };
+      let textSection = '';
+      if (args.as === 'both') {
+        const prepared = await readQuestionFiles({ service, user, userId, repo }, [], [id]);
+        const doc = prepared.documents[0];
+        textSection = doc
+          ? `\n\n<file handle="${args.file}" name="${doc.filename}" read="${doc.read === 'ocr' ? 'taranmış' : 'metin'}">\n${doc.text.slice(0, MAX_FILE_CHARS)}\n</file>`
+          : '\n\n(Bu görsel için kayıtlı OCR metni yok; istersen scan_file çağırabilirsin.)';
+      }
+      const dimNote = dims ? ` (${dims.width}×${dims.height} px)` : '';
+      return {
+        text: `[${args.file}] "${row.title}" görseli okundu${dimNote}.${textSection}`,
+        images: [imageBlock],
+        label: `${row.title} görselini okudu`,
+        structured: {
+          file: args.file,
+          title: row.title,
+          mimeType,
+          as: args.as,
+          layer: 'direct_image',
+          totalPages: 1,
+          returnedPages: [1],
+          ...(dims ? { width: dims.width, height: dims.height } : {}),
+          maxLongEdgePx: MAX_IMAGE_LONG_EDGE_PX,
+        },
+      };
+    }
+
+    // PDF: Layer 2 (embedded raster streams) + Layer 3 (web-generated previews)
+    const totalPages = await pdfPageCount(bytes);
+    const requestedPages = parsePageSpec(args.pages, totalPages, MAX_READ_FILE_IMAGE_PAGES);
+    const extraction = await extractPdfPageImages(bytes, requestedPages);
+
+    const byPage = new Map<number, { block: CallImageBlock; layer: 'embedded' | 'preview'; width: number | null; height: number | null }>();
+    for (const item of extraction.extracted) {
+      byPage.set(item.page, {
+        block: { data: toBase64(item.bytes), mimeType: item.mimeType },
+        layer: 'embedded',
+        width: item.width,
+        height: item.height,
+      });
+    }
+
+    const unavailablePages: number[] = [];
+    for (const page of extraction.missingPages) {
+      const path = previewStoragePath(userId, id, page);
+      const { data: previewBlob, error: prevErr } = await service.storage.from('attachments').download(path);
+      if (!prevErr && previewBlob) {
+        const prevBytes = new Uint8Array(await previewBlob.arrayBuffer());
+        if (prevBytes.byteLength > 0 && prevBytes.byteLength <= MAX_RETURNED_IMAGE_BYTES) {
+          const dims = readImageDimensions(prevBytes, 'image/jpeg');
+          byPage.set(page, {
+            block: { data: toBase64(prevBytes), mimeType: 'image/jpeg' },
+            layer: 'preview',
+            width: dims?.width ?? null,
+            height: dims?.height ?? null,
+          });
+          continue;
+        }
+      }
+      unavailablePages.push(page);
+    }
+
+    const returnedPages = requestedPages.filter((p) => byPage.has(p));
+    const images: CallImageBlock[] = returnedPages.map((p) => byPage.get(p)!.block);
+    const embeddedPages = returnedPages.filter((p) => byPage.get(p)!.layer === 'embedded');
+    const previewPages = returnedPages.filter((p) => byPage.get(p)!.layer === 'preview');
+
+    const warnings: { code: string; message: string; pages?: number[] }[] = [];
+    if (unavailablePages.length > 0) {
+      warnings.push({
+        code: IMAGE_UNAVAILABLE_WARNING_CODE,
+        pages: unavailablePages,
+        message:
+          `Sayfa ${unavailablePages.join(', ')} vektörel PDF; web önizlemesi henüz üretilmemiş ` +
+          "(Tekrar'da dosya sayfası açılınca ilk 30 sayfa otomatik oluşur). Şimdilik metin katmanı dönüldü.",
+      });
+    }
+
+    let textBlock = '';
+    if (args.as === 'both' || unavailablePages.length > 0) {
+      const prepared = await readQuestionFiles({ service, user, userId, repo }, [], [id]);
+      const doc = prepared.documents[0];
+      if (doc) {
+        const filtered = filterTextByPages(doc.text, requestedPages);
+        const clipped = filtered.length > MAX_FILE_CHARS ? `${filtered.slice(0, MAX_FILE_CHARS)}\n\n(… dosyanın kalanı sığmadı)` : filtered;
+        textBlock = `<file handle="${args.file}" name="${doc.filename}" read="${doc.read === 'ocr' ? 'taranmış' : 'metin'}">\n${clipped}\n</file>`;
+      } else if (unavailablePages.length > 0) {
+        textBlock = '(Metin katmanı da bulunamadı; scan_file ile taratabilirsin.)';
+      }
+    }
+
+    const summaryLines = [
+      `[${args.file}] "${row.title}" (${totalPages} sayfa · istenen: ${requestedPages.join(', ')} · görüntü dönen: ${returnedPages.length > 0 ? returnedPages.join(', ') : 'yok'}).`,
+      ...warnings.map((w) => `Uyarı (${w.code}): ${w.message}`),
+      ...(textBlock ? ['', textBlock] : []),
+    ];
+
     return {
-      text: [`<file handle="${args.file}" name="${document.filename}" read="${document.read === 'ocr' ? 'taranmış' : 'metin'}">`, text, '</file>'].join('\n'),
-      label: `${document.filename} dosyasını okudu`,
+      text: summaryLines.join('\n'),
+      ...(images.length > 0 ? { images } : {}),
+      label: `${row.title} (${returnedPages.length}/${requestedPages.length} sayfa görüntü)`,
+      structured: {
+        file: args.file,
+        title: row.title,
+        mimeType,
+        as: args.as,
+        totalPages,
+        requestedPages,
+        returnedPages,
+        layers: { embedded: embeddedPages, preview: previewPages },
+        unavailablePages,
+        maxLongEdgePx: MAX_IMAGE_LONG_EDGE_PX,
+        ...(warnings.length > 0 ? { warnings } : {}),
+      },
     };
   },
 });
@@ -299,6 +503,7 @@ const VIEW_LABEL: Record<z.infer<typeof TelemetryViewSchema>, string> = {
   checkins: 'Değerlendirmeler',
   focus: 'Çalışma süreleri',
   cards: 'Kartlar',
+  attempts: 'Denemeler',
 };
 
 const telemetryItem = step.telemetry.element;
@@ -1128,23 +1333,505 @@ const setTermWeek = tool({
   },
 });
 
+const MistakeAddInputSchema = z.object({
+  topicId: handle('Topic handle (K…) the mistake belongs to.').optional(),
+  topic: handle('Topic handle (K…) — alias for topicId.').optional(),
+  taskId: handle('Optional task handle (T…).').nullable().optional(),
+  task: handle('Optional task handle (T…) — alias for taskId.').nullable().optional(),
+  body: z.string().trim().min(2).max(300).describe('Concrete mistake in the student\'s words.'),
+  correction: z.string().trim().max(600).nullable().optional().describe('Optional "Doğrusu" correction.'),
+  tags: z.array(MistakeTagSchema).max(5).optional().describe('Optional error tags: C | M | S | T | A.'),
+});
+
+const MistakeEvidenceInputSchema = z.object({
+  mistake: handle('Existing mistake handle (H…) that recurred (bumps occurrences++; reopens resolved mistakes with reopenedCount++).'),
+  note: z.string().trim().min(1).max(600).describe('Short concrete evidence of this recurrence.'),
+  task: handle('Optional task handle (T…).').optional(),
+  attempt: handle('Optional attempt handle (A…).').optional(),
+  day: dayField('Optional day the recurrence happened (daysAhead <= 0 or YYYY-MM-DD, default today).').optional(),
+});
+
+const MistakeCorrectionInputSchema = z.object({
+  mistakeId: handle('Mistake handle (H…).').optional(),
+  mistake: handle('Mistake handle (H…) — alias for mistakeId.').optional(),
+  correction: z.string().trim().min(1).max(600).describe('"Doğrusu" correction text.'),
+});
+
+const tidyMistake = (text: string, max: number): string => text.replace(/\s+/g, ' ').trim().slice(0, max);
+
 const updateMistakeBook = tool({
   name: 'update_mistake_book',
   description:
-    'The mistake book (Hata defteri): add CONCRETE mistakes the student says they made or confirms, in their own words — ' +
-    'never a vague "X\'te zorlandım"; resolve entries (H…) they say are behind them; write "Doğrusu" next to entries.',
+    'The mistake book (Hata defteri): add CONCRETE mistakes (with optional C/M/S/T/A `tags` and `correction`), attach ' +
+    '`evidence[]` to recurring mistakes (automatically increments `occurrences`, reopens resolved entries with `reopenedCount++`), ' +
+    'resolve entries (H…), or write "Doğrusu" (`corrections`). Warns with `similar: [H…]` when a new entry overlaps an existing ' +
+    'open or closed mistake on the same topic. Defaults to `mode: "apply"`; pass `mode: "propose"` to emit a checkbox approval ' +
+    'card in Tekrar without writing yet (the student checks which items to apply).',
   input: z.object({
-    add: step.mistakesToRecord.optional(),
-    resolve: step.resolveMistakeIds.optional(),
-    corrections: step.mistakeCorrections.optional(),
+    mode: z
+      .enum(['apply', 'propose'])
+      .default('apply')
+      .describe('apply (default): write immediately · propose: emit checkbox approval card without writing.'),
+    add: z.array(MistakeAddInputSchema).max(15).optional(),
+    evidence: z.array(MistakeEvidenceInputSchema).max(20).optional(),
+    resolve: z.array(handle('Mistake handle (H…) to mark resolved.')).max(20).optional(),
+    corrections: z.array(MistakeCorrectionInputSchema).max(15).optional(),
+    requestId: requestIdField(),
   }),
   annotations: { title: 'Hata defteri', readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   writes: true,
-  plan: (args) => basePlan('Hata defteri', `Hata defteri: ${args.add?.length ?? 0} yeni, ${args.resolve?.length ?? 0} çözüldü`),
+  plan: (args) => ({
+    ...basePlan(
+      args.mode === 'propose' ? 'Hata defteri önerisi' : 'Hata defteri',
+      `Hata defteri (${args.mode}): ${args.add?.length ?? 0} yeni, ${args.evidence?.length ?? 0} kanıt, ${args.resolve?.length ?? 0} çözüldü`,
+    ),
+    requestId: args.requestId,
+  }),
   async run(scope, args) {
-    const blocks = await manageMistakes(scope.ctx, args.add ?? [], args.resolve ?? [], args.corrections ?? []);
-    if (blocks.length === 0) return { text: 'Hata defterine yazılacak bir şey verilmedi.', isError: true };
-    return { text: joined(blocks), summary: 'Hata defteri güncellendi.' };
+    const { ctx, today } = scope;
+    const { handles, user, userId, snapshot } = ctx;
+    const addList = args.add ?? [];
+    const evidenceList = args.evidence ?? [];
+    const resolveList = args.resolve ?? [];
+    const correctionList = args.corrections ?? [];
+    if (addList.length === 0 && evidenceList.length === 0 && resolveList.length === 0 && correctionList.length === 0) {
+      throw new McpToolError('INVALID_PARAMS', 'Hata defterine yazılacak bir şey verilmedi (add, evidence, resolve veya corrections gerekli).');
+    }
+
+    // Resolve topics for `add` and load all mistakes (open & resolved) on those topics for similarity checks.
+    const taskTopicMap = new Map(snapshot.context.tasks.map((t) => [t.id, t.topicId]));
+    const topicTitleMap = new Map(snapshot.context.topics.map((t) => [t.id, t.title]));
+    const resolvedAdds = addList.map((entry, index) => {
+      const rawTopic = entry.topicId ?? entry.topic ?? null;
+      const rawTask = entry.taskId ?? entry.task ?? null;
+      const taskId = rawTask ? handles.idOf(rawTask, 'T') : null;
+      const explicitTopicId = rawTopic ? handles.idOf(rawTopic, 'K') : null;
+      const topicId = (taskId ? taskTopicMap.get(taskId) : undefined) ?? explicitTopicId;
+      const body = tidyMistake(entry.body, 300);
+      const correction = entry.correction ? tidyMistake(entry.correction, 600) : null;
+      const tags = [...new Set(entry.tags ?? [])] as MistakeTag[];
+      return { index, rawTopic, taskId, topicId, body, correction, tags };
+    });
+
+    // If a task wasn't in snapshot, look up its topic_id.
+    const missingTaskIds = resolvedAdds.filter((a) => a.taskId && !a.topicId).map((a) => a.taskId!);
+    if (missingTaskIds.length > 0) {
+      const { data: extraTasks } = await user.from('tasks').select('id, topic_id').in('id', missingTaskIds);
+      for (const row of extraTasks ?? []) {
+        taskTopicMap.set(row.id, row.topic_id);
+        for (const a of resolvedAdds) {
+          if (a.taskId === row.id && !a.topicId) a.topicId = row.topic_id;
+        }
+      }
+    }
+
+    const touchedTopicIds = [...new Set(resolvedAdds.map((a) => a.topicId).filter((id): id is string => Boolean(id)))];
+    const referencedMistakeIds = [
+      ...new Set(
+        [
+          ...evidenceList.map((e) => handles.idOf(e.mistake, 'H')),
+          ...resolveList.map((h) => handles.idOf(h, 'H')),
+          ...correctionList.map((c) => handles.idOf(c.mistakeId ?? c.mistake, 'H')),
+        ].filter((id): id is string => Boolean(id)),
+      ),
+    ];
+
+    const [topicMistakesRes, refMistakesRes, extraTopicsRes] = await Promise.all([
+      touchedTopicIds.length > 0
+        ? user
+            .from('topic_mistakes')
+            .select('id, topic_id, body, resolved_at, occurrences, reopened_count')
+            .in('topic_id', touchedTopicIds)
+        : Promise.resolve({ data: [], error: null }),
+      referencedMistakeIds.length > 0
+        ? user
+            .from('topic_mistakes')
+            .select('id, topic_id, body, resolved_at, occurrences, reopened_count')
+            .in('id', referencedMistakeIds)
+        : Promise.resolve({ data: [], error: null }),
+      touchedTopicIds.filter((id) => !topicTitleMap.has(id)).length > 0
+        ? user
+            .from('topics')
+            .select('id, title')
+            .in('id', touchedTopicIds.filter((id) => !topicTitleMap.has(id)))
+        : Promise.resolve({ data: [], error: null }),
+    ]);
+    if (topicMistakesRes.error) throw new HttpError('internal', 'Database error during load topic mistakes.', { cause: topicMistakesRes.error });
+    if (refMistakesRes.error) throw new HttpError('internal', 'Database error during load mistakes.', { cause: refMistakesRes.error });
+    for (const t of extraTopicsRes.data ?? []) topicTitleMap.set(t.id, t.title);
+
+    const existingForSimilarity = (topicMistakesRes.data ?? []).map((r) => ({
+      id: r.id,
+      topicId: r.topic_id,
+      body: r.body,
+      resolvedAt: r.resolved_at,
+    }));
+    const refMistakeById = new Map((refMistakesRes.data ?? []).map((r) => [r.id, r]));
+
+    const similarAll = new Set<string>();
+    const warnings: string[] = [];
+    const results: ItemResult[] = [];
+
+    // ---- PROPOSE MODE: emit checkbox approval card without writing anything ----
+    if (args.mode === 'propose') {
+      const proposalItems: MistakeProposalItem[] = [];
+      let seq = 1;
+
+      for (const item of resolvedAdds) {
+        if (!item.topicId || item.body.length < 2) {
+          results.push({ index: item.index, input: `add[${item.index}]`, status: 'rejected', reason: 'Konu tanınmadı veya metin çok kısa.' });
+          continue;
+        }
+        const matches = findSimilarMistakes(item.topicId, item.body, existingForSimilarity);
+        const similarHandles = matches.map((m) => handles.of('H', m.id));
+        for (const h of similarHandles) similarAll.add(h);
+        if (similarHandles.length > 0) {
+          warnings.push(`"${item.body.slice(0, 60)}" için benzer kayıtlar: ${similarHandles.map((h) => `[${h}]`).join(', ')}`);
+        }
+        const pid = `p${seq++}`;
+        proposalItems.push({
+          id: pid,
+          kind: 'add',
+          topicId: item.topicId,
+          topicTitle: topicTitleMap.get(item.topicId) ?? null,
+          taskId: item.taskId,
+          mistakeId: null,
+          mistakeHandle: null,
+          attemptId: null,
+          body: item.body,
+          correction: item.correction,
+          tags: item.tags,
+          happenedOn: null,
+          similar: similarHandles,
+        });
+        results.push({
+          index: item.index,
+          input: `add[${item.index}] ${item.body.slice(0, 50)}`,
+          status: 'applied',
+          reason: similarHandles.length > 0 ? `önerildi (benzer: ${similarHandles.join(', ')})` : 'önerildi',
+        });
+      }
+
+      for (let i = 0; i < evidenceList.length; i++) {
+        const ev = evidenceList[i]!;
+        const mistakeId = handles.idOf(ev.mistake, 'H');
+        const row = mistakeId ? refMistakeById.get(mistakeId) : undefined;
+        if (!mistakeId || !row) {
+          results.push({ index: i, input: `evidence[${i}] ${ev.mistake}`, status: 'rejected', reason: 'Hata kaydı bulunamadı.' });
+          continue;
+        }
+        const happenedOn = resolveDayParam(ev.day, today, { minDays: -90, maxDays: 0, field: `evidence[${i}].day` });
+        const taskId = ev.task ? handles.idOf(ev.task, 'T') : null;
+        const attemptId = ev.attempt ? resolvePermanentId(handles, ev.attempt, 'A') : null;
+        const pid = `p${seq++}`;
+        proposalItems.push({
+          id: pid,
+          kind: 'evidence',
+          topicId: row.topic_id,
+          topicTitle: topicTitleMap.get(row.topic_id) ?? null,
+          taskId,
+          mistakeId,
+          mistakeHandle: handles.of('H', mistakeId),
+          mistakeBody: row.body,
+          wasResolved: row.resolved_at !== null,
+          attemptId,
+          body: tidyMistake(ev.note, 600),
+          correction: null,
+          tags: [],
+          happenedOn,
+          similar: [],
+        });
+        results.push({
+          index: i,
+          input: `evidence[${i}] ${ev.mistake}`,
+          status: 'applied',
+          handle: handles.of('H', mistakeId),
+          reason: row.resolved_at !== null ? 'önerildi (yeniden açacak)' : 'önerildi',
+        });
+      }
+
+      for (let i = 0; i < resolveList.length; i++) {
+        const h = resolveList[i]!;
+        const mistakeId = handles.idOf(h, 'H');
+        const row = mistakeId ? refMistakeById.get(mistakeId) : undefined;
+        if (!mistakeId || !row) {
+          results.push({ index: i, input: `resolve[${i}] ${h}`, status: 'rejected', reason: 'Hata kaydı bulunamadı.' });
+          continue;
+        }
+        const pid = `p${seq++}`;
+        proposalItems.push({
+          id: pid,
+          kind: 'resolve',
+          topicId: row.topic_id,
+          topicTitle: topicTitleMap.get(row.topic_id) ?? null,
+          taskId: null,
+          mistakeId,
+          mistakeHandle: handles.of('H', mistakeId),
+          mistakeBody: row.body,
+          attemptId: null,
+          body: row.body,
+          correction: null,
+          tags: [],
+          happenedOn: null,
+          similar: [],
+        });
+        results.push({ index: i, input: `resolve[${i}] ${h}`, status: 'applied', handle: handles.of('H', mistakeId), reason: 'önerildi' });
+      }
+
+      for (let i = 0; i < correctionList.length; i++) {
+        const c = correctionList[i]!;
+        const rawH = c.mistakeId ?? c.mistake ?? '';
+        const mistakeId = handles.idOf(rawH, 'H');
+        const row = mistakeId ? refMistakeById.get(mistakeId) : undefined;
+        const corr = tidyMistake(c.correction, 600);
+        if (!mistakeId || !row || !corr) {
+          results.push({ index: i, input: `corrections[${i}] ${rawH}`, status: 'rejected', reason: 'Hata kaydı bulunamadı.' });
+          continue;
+        }
+        const pid = `p${seq++}`;
+        proposalItems.push({
+          id: pid,
+          kind: 'correction',
+          topicId: row.topic_id,
+          topicTitle: topicTitleMap.get(row.topic_id) ?? null,
+          taskId: null,
+          mistakeId,
+          mistakeHandle: handles.of('H', mistakeId),
+          mistakeBody: row.body,
+          attemptId: null,
+          body: row.body,
+          correction: corr,
+          tags: [],
+          happenedOn: null,
+          similar: [],
+        });
+        results.push({ index: i, input: `corrections[${i}] ${rawH}`, status: 'applied', handle: handles.of('H', mistakeId), reason: 'önerildi' });
+      }
+
+      if (proposalItems.length === 0) {
+        throw new McpToolError('EMPTY_PLAN', 'Önerilecek geçerli hata defteri değişikliği bulunamadı.', { details: { results } });
+      }
+
+      const cardId = ctx.answer.nextCardId('mistakes');
+      ctx.answer.addCard({
+        type: 'mistake_proposals',
+        id: cardId,
+        status: 'proposed',
+        title: 'Hata defteri önerileri',
+        items: proposalItems,
+        appliedIds: [],
+        error: null,
+      });
+      const cardRef = scope.answerId ? `${scope.answerId}:${cardId}` : cardId;
+      return {
+        text: [
+          `Hata defteri öneri kartı hazırlandı (${proposalItems.length} madde, henüz yazılmadı); öğrenci istediklerini seçip uygulayabilir:`,
+          formatItemResults(results),
+          ...warnings.map((w) => `Uyarı: ${w}`),
+        ]
+          .filter(Boolean)
+          .join('\n\n'),
+        summary: `Hata defteri için ${proposalItems.length} öneri hazır: kartta seçip uygula.`,
+        structured: {
+          mode: 'propose',
+          card: cardRef,
+          items: proposalItems,
+          similar: [...similarAll],
+          results,
+          warnings,
+        },
+      };
+    }
+
+    // ---- APPLY MODE (default) ----
+    const cardItems: MemoryUpdatesCard['items'] = [];
+    const added: { mistake: string; topic: string; body: string; tags: MistakeTag[]; similar: string[] }[] = [];
+    const evidences: { mistake: string; occurrences: number; reopened: boolean; reopenedCount: number }[] = [];
+    const resolved: string[] = [];
+    const corrected: string[] = [];
+
+    for (const item of resolvedAdds) {
+      if (!item.topicId || item.body.length < 2) {
+        results.push({ index: item.index, input: `add[${item.index}]`, status: 'rejected', reason: 'Konu tanınmadı veya metin çok kısa.' });
+        continue;
+      }
+      const matches = findSimilarMistakes(item.topicId, item.body, existingForSimilarity);
+      const similarHandles = matches.map((m) => handles.of('H', m.id));
+      const exactOpenDup = existingForSimilarity.find(
+        (m) => m.topicId === item.topicId && m.resolvedAt === null && m.body.toLocaleLowerCase('tr') === item.body.toLocaleLowerCase('tr'),
+      );
+      if (exactOpenDup) {
+        const dupH = handles.of('H', exactOpenDup.id);
+        similarAll.add(dupH);
+        warnings.push(`Aynı açık kayıt zaten var: [${dupH}] (tekrar için evidence[] kullanabilirsin).`);
+        results.push({ index: item.index, input: `add[${item.index}]`, status: 'skipped', handle: dupH, reason: 'Aynı açık kayıt zaten var.' });
+        continue;
+      }
+      for (const h of similarHandles) similarAll.add(h);
+      if (similarHandles.length > 0) {
+        warnings.push(`"${item.body.slice(0, 60)}" için benzer kayıtlar: ${similarHandles.map((h) => `[${h}]`).join(', ')}`);
+      }
+      const { data: inserted, error } = await user
+        .from('topic_mistakes')
+        .insert({
+          user_id: userId,
+          topic_id: item.topicId,
+          body: item.body,
+          task_id: item.taskId,
+          tags: item.tags,
+          ...(item.correction ? { correction: item.correction } : {}),
+        })
+        .select('id')
+        .single();
+      if (error || !inserted) {
+        results.push({ index: item.index, input: `add[${item.index}]`, status: 'rejected', reason: error?.message ?? 'Yazılamadı.' });
+        continue;
+      }
+      const h = handles.of('H', inserted.id);
+      const k = handles.of('K', item.topicId);
+      existingForSimilarity.push({ id: inserted.id, topicId: item.topicId, body: item.body, resolvedAt: null });
+      snapshot.context.openMistakes.push({ id: inserted.id, topicId: item.topicId, body: item.body });
+      added.push({ mistake: h, topic: k, body: item.body, tags: item.tags, similar: similarHandles });
+      cardItems.push({ kind: 'mistake', id: inserted.id, label: item.body, action: 'added', note: similarHandles.length > 0 ? `Benzer: ${similarHandles.join(', ')}` : null });
+      results.push({
+        index: item.index,
+        input: `add[${item.index}] ${item.body.slice(0, 50)}`,
+        status: 'applied',
+        handle: h,
+        ...(similarHandles.length > 0 ? { reason: `eklendi (benzer: ${similarHandles.join(', ')})` } : {}),
+      });
+    }
+
+    for (let i = 0; i < evidenceList.length; i++) {
+      const ev = evidenceList[i]!;
+      const mistakeId = handles.idOf(ev.mistake, 'H');
+      const before = mistakeId ? refMistakeById.get(mistakeId) : undefined;
+      if (!mistakeId || !before) {
+        results.push({ index: i, input: `evidence[${i}] ${ev.mistake}`, status: 'rejected', reason: 'Hata kaydı bulunamadı.' });
+        continue;
+      }
+      const happenedOn = resolveDayParam(ev.day, today, { minDays: -90, maxDays: 0, field: `evidence[${i}].day` });
+      const taskId = ev.task ? handles.idOf(ev.task, 'T') : null;
+      const attemptId = ev.attempt ? resolvePermanentId(handles, ev.attempt, 'A') : null;
+      const wasResolved = before.resolved_at !== null;
+      const { error: evErr } = await user.from('mistake_evidences').insert({
+        user_id: userId,
+        mistake_id: mistakeId,
+        note: tidyMistake(ev.note, 600),
+        task_id: taskId,
+        attempt_id: attemptId,
+        happened_on: happenedOn,
+      });
+      if (evErr) {
+        results.push({ index: i, input: `evidence[${i}] ${ev.mistake}`, status: 'rejected', reason: evErr.message });
+        continue;
+      }
+      // Read back updated occurrences/reopened_count set atomically by mistake_evidences_touch_mistake().
+      const { data: after } = await user
+        .from('topic_mistakes')
+        .select('occurrences, reopened_count, resolved_at')
+        .eq('id', mistakeId)
+        .maybeSingle();
+      const occurrences = after?.occurrences ?? before.occurrences + 1;
+      const reopenedCount = after?.reopened_count ?? (wasResolved ? before.reopened_count + 1 : before.reopened_count);
+      before.resolved_at = after?.resolved_at ?? null;
+      before.occurrences = occurrences;
+      before.reopened_count = reopenedCount;
+      const h = handles.of('H', mistakeId);
+      evidences.push({ mistake: h, occurrences, reopened: wasResolved, reopenedCount });
+      cardItems.push({
+        kind: 'mistake',
+        id: mistakeId,
+        label: before.body,
+        action: 'added',
+        note: wasResolved ? `Geri döndü (×${occurrences})` : `Tekrar etti (×${occurrences})`,
+      });
+      results.push({
+        index: i,
+        input: `evidence[${i}] ${h}`,
+        status: 'applied',
+        handle: h,
+        reason: wasResolved ? `yeniden açıldı (×${occurrences}, geri dönüş: ${reopenedCount})` : `kanıt eklendi (×${occurrences})`,
+      });
+    }
+
+    const resolveIds = resolveList.map((h) => handles.idOf(h, 'H')).filter((id): id is string => Boolean(id));
+    if (resolveIds.length > 0) {
+      const { data: resolvedRows, error: resErr } = await user
+        .from('topic_mistakes')
+        .update({ resolved_at: new Date().toISOString() })
+        .in('id', resolveIds)
+        .is('resolved_at', null)
+        .select('id, body');
+      if (resErr) throw new HttpError('internal', 'Database error during resolve mistakes.', { cause: resErr });
+      const resolvedIdSet = new Set((resolvedRows ?? []).map((r) => r.id));
+      for (const row of resolvedRows ?? []) {
+        const h = handles.of('H', row.id);
+        resolved.push(h);
+        cardItems.push({ kind: 'mistake', id: row.id, label: row.body, action: 'resolved', note: null });
+      }
+      for (let i = 0; i < resolveList.length; i++) {
+        const h = resolveList[i]!;
+        const id = handles.idOf(h, 'H');
+        if (!id) results.push({ index: i, input: `resolve[${i}] ${h}`, status: 'rejected', reason: 'Hata kaydı bulunamadı.' });
+        else if (resolvedIdSet.has(id)) results.push({ index: i, input: `resolve[${i}] ${h}`, status: 'applied', handle: handles.of('H', id), reason: 'kapatıldı' });
+        else results.push({ index: i, input: `resolve[${i}] ${h}`, status: 'skipped', handle: handles.of('H', id), reason: 'Zaten kapalı.' });
+      }
+      snapshot.context.openMistakes = snapshot.context.openMistakes.filter((open) => !resolvedIdSet.has(open.id));
+    }
+
+    for (let i = 0; i < correctionList.length; i++) {
+      const c = correctionList[i]!;
+      const rawH = c.mistakeId ?? c.mistake ?? '';
+      const id = handles.idOf(rawH, 'H');
+      const corr = tidyMistake(c.correction, 600);
+      if (!id || !corr) {
+        results.push({ index: i, input: `corrections[${i}] ${rawH}`, status: 'rejected', reason: 'Hata kaydı bulunamadı.' });
+        continue;
+      }
+      const { data: updated, error: corrErr } = await user
+        .from('topic_mistakes')
+        .update({ correction: corr })
+        .eq('id', id)
+        .select('id, body')
+        .maybeSingle();
+      if (corrErr || !updated) {
+        results.push({ index: i, input: `corrections[${i}] ${rawH}`, status: 'rejected', reason: corrErr?.message ?? 'Yazılamadı.' });
+        continue;
+      }
+      const h = handles.of('H', updated.id);
+      corrected.push(h);
+      cardItems.push({ kind: 'mistake', id: updated.id, label: tidyMistake(`${updated.body} → doğrusu: ${corr}`, 300), action: 'added', note: null });
+      results.push({ index: i, input: `corrections[${i}] ${h}`, status: 'applied', handle: h, reason: 'doğrusu yazıldı' });
+    }
+
+    if (cardItems.length > 0) {
+      ctx.answer.addCard({ type: 'memory_updates', id: ctx.answer.nextCardId('notes'), items: cardItems.slice(0, 40) });
+      ctx.invalidate.add('mistakes');
+    }
+
+    const text = [
+      'Hata defteri güncellendi:',
+      formatItemResults(results),
+      ...warnings.map((w) => `Uyarı: ${w}`),
+    ]
+      .filter(Boolean)
+      .join('\n\n');
+
+    return {
+      text,
+      summary: 'Hata defteri güncellendi.',
+      structured: {
+        mode: 'apply',
+        added,
+        evidences,
+        resolved,
+        corrected,
+        similar: [...similarAll],
+        results,
+        warnings,
+      },
+    };
   },
 });
 
@@ -1200,6 +1887,11 @@ const pressCardButton = tool({
   input: z.object({
     card: z.string().min(10).max(90).describe('The card reference "<answer id>:<card id>" a tool result gave.'),
     button: CardOpSchema,
+    selectedIds: z
+      .array(z.string().min(1).max(60))
+      .max(40)
+      .optional()
+      .describe('Optional subset of proposal item ids to apply on a mistake_proposals card (defaults to all).'),
   }),
   annotations: { title: 'Kart düğmesi', readOnlyHint: false, destructiveHint: true, openWorldHint: false },
   writes: true,
@@ -1220,7 +1912,7 @@ const pressCardButton = tool({
         actor: deps.session.actorKind,
         handles: ctx.handles,
       },
-      { messageId: ref.messageId, cardId: ref.cardId, op: args.button, today },
+      { messageId: ref.messageId, cardId: ref.cardId, op: args.button, today, selectedIds: args.selectedIds },
     );
     for (const family of result.invalidate) ctx.invalidate.add(family);
     const pressed = result.cards.find((card) => card.id === ref.cardId);
@@ -1261,9 +1953,11 @@ const createStudyMaterial = tool({
   name: 'create_study_material',
   description:
     'A printable study document opened on Tekrar\'s canvas: worksheet (summary, formulas, worked problems), formula_sheet, ' +
-    'summary or mock_exam. Call it first WITHOUT content: you get the brief Tekrar\'s writer would get. Write the document ' +
-    'from it and call again with the same arguments and content. The student saves it as a PDF next to the topic ' +
-    '(save_document does it for them). Never paste the document into the chat.',
+    'summary or mock_exam. Call it first WITHOUT content: you get the brief Tekrar\'s writer would get (including no a/b/c ' +
+    'sub-parts and end-only answer-key rules). Write the document from it and call again with the same arguments and content. ' +
+    'For mock_exam and worksheet, pass structured `content.questions[]` (id, topic K…, optional pattern O…, points, prompt, ' +
+    'answer, optional rubric[]) so read_document and record_attempt can grade against it and save_document can render BOOX ' +
+    '1-question-per-page PDFs. Never paste the document into the chat.',
   input: z.object({
     kind: z.enum(['worksheet', 'formula_sheet', 'summary', 'mock_exam']),
     topics: topicsField,
@@ -1271,7 +1965,9 @@ const createStudyMaterial = tool({
     questionCount: z.number().int().min(1).max(20).optional().describe('Problems to write; default 10.'),
     brief: briefField,
     files: filesField,
-    content: StudyMaterialDraftSchema.optional().describe('The document you wrote from the brief: a title and the whole Markdown, formulas in LaTeX.'),
+    content: McpStudyMaterialDraftSchema.optional().describe(
+      'The document you wrote from the brief: title, markdown (optional when questions[] is given), and optional structured questions[] for mock_exam/worksheet.',
+    ),
   }),
   annotations: { title: 'Çalışma belgesi', readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   writes: false,
@@ -1291,11 +1987,21 @@ const createStudyMaterial = tool({
     if (brief) return brief;
     const opened = scope.ctx.answer.canvas;
     const docHandle = opened && scope.answerId ? scope.ctx.handles.of('Z', scope.answerId) : null;
+    const questions = opened?.kind === 'material' ? opened.questions : undefined;
+    const pointTotal =
+      questions && questions.length > 0 ? roundPoints(questions.reduce((sum, q) => sum + q.points, 0)) : undefined;
     return {
-      text: [joined(blocks), ...(docHandle ? [`Belge tutamacı (save_document için): ${docHandle}`] : [])].join('\n\n'),
+      text: [joined(blocks), ...(docHandle ? [`Belge tutamacı (read_document / save_document için): ${docHandle}`] : [])].join('\n\n'),
       summary: opened ? `${MATERIAL_LABEL[args.kind]} tuvalde açıldı.` : `${MATERIAL_LABEL[args.kind]} yazılamadı; nedeni yukarıda.`,
       isError: opened === null,
-      ...(docHandle ? { structured: { document: docHandle } } : {}),
+      ...(docHandle
+        ? {
+            structured: {
+              document: docHandle,
+              ...(questions && questions.length > 0 ? { questionsCount: questions.length, pointTotal } : {}),
+            },
+          }
+        : {}),
     };
   },
 });
@@ -1612,11 +2318,15 @@ const saveDocument = tool({
   name: 'save_document',
   description:
     'Keep a canvas document (a study material or a quiz, Z…) as a PDF next to its topic — and its task — in the student\'s ' +
-    'library, Turkish characters and formulas set properly. What "Eklere kaydet" does on the canvas.',
+    'library, Turkish characters and formulas set properly, preserving structured questions on the attachment for read_document(E…). ' +
+    'Supports `layout: "standard"` (compact A4, answer key at end) and `layout: "boox"` (e-ink tablet: one question per page ' +
+    'with solving space underneath, answer key as a separate section at the end; defaults to the student\'s profile boox_page_size A4/A5/Letter).',
   input: z.object({
     document: z.string().min(2).max(40).describe('The permanent Z… handle a create_study_material / create_quiz / publish_research_report result gave.'),
     topic: handle('Topic (K…) to keep it under; default its own first topic.').optional(),
     task: handle('Task (T…) to keep it on as well.').optional(),
+    layout: PdfLayoutSchema.default('standard').describe('standard (default) | boox (one question per page + solving space + end answer key).'),
+    pageSize: BooxPageSizeSchema.optional().describe('Optional page size (A4, A5, Letter); defaults to profile boox_page_size when layout:"boox".'),
   }),
   annotations: { title: 'PDF olarak kaydet', readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   writes: true,
@@ -1641,13 +2351,17 @@ const saveDocument = tool({
       taskId ??= target?.taskId ?? null;
     }
     if (!topicId) return { text: 'Belgenin bir konusu yok: topic ile hangi konuya kaydedileceğini söyle.', isError: true };
-    const saved = await saveArtifact({ service, user, userId }, { messageId, topicId, taskId });
+    const saved = await saveArtifact(
+      { service, user, userId },
+      { messageId, topicId, taskId, layout: args.layout, ...(args.pageSize ? { pageSize: args.pageSize } : {}) },
+    );
     scope.ctx.invalidate.add('attachments');
     const fileHandle = handles.of('E', saved.attachmentId);
     const docHandle = handles.of('Z', messageId);
+    const pageMeta = `${saved.pages ? `${saved.pages} sayfa, ` : ''}${saved.layout ?? args.layout} / ${saved.pageSize ?? args.pageSize ?? 'A4'}`;
     return {
       text: [
-        `"${saved.title}" PDF olarak [${fileHandle}] koduyla [${handles.of('K', topicId)}]${taskId ? ` ve [${handles.of('T', taskId)}]` : ''} eklerine kaydedildi.`,
+        `"${saved.title}" PDF olarak [${fileHandle}] koduyla (${pageMeta}) [${handles.of('K', topicId)}]${taskId ? ` ve [${handles.of('T', taskId)}]` : ''} eklerine kaydedildi.`,
         ...warnings.map((w) => `Uyarı: ${w}`),
       ].join('\n'),
       label: `"${saved.title}" PDF olarak kaydedildi`,
@@ -1655,6 +2369,9 @@ const saveDocument = tool({
         document: docHandle,
         file: fileHandle,
         title: saved.title,
+        ...(saved.pages !== undefined ? { pages: saved.pages } : {}),
+        layout: saved.layout ?? args.layout,
+        pageSize: saved.pageSize ?? args.pageSize ?? 'A4',
         ...(warnings.length > 0 ? { warnings } : {}),
       },
     };
@@ -1751,6 +2468,7 @@ export const TOOLS: readonly ToolDef[] = [
   feynmanReview,
   publishResearchReport,
   saveDocument,
+  ...ASSESSMENT_TOOLS,
   ...DOC_TOOLS,
   ...AGENT_FILE_TOOLS,
   ...AUTONOMOUS_TOOLS,

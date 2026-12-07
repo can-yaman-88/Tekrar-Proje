@@ -12,6 +12,7 @@
 //   auto save     Settings' "Sınavları otomatik PDF olarak kaydet": an exam the
 //                 assistant wrote, kept by itself when its answer ends — through
 //                 save_artifact, as a request of its own (turn.ts).
+import { PDFDocument } from 'pdf-lib';
 import { logChangeEvent } from '../_shared/change-events.ts';
 import {
   type ArtifactChanges,
@@ -23,15 +24,19 @@ import {
   type AssistantSaveArtifactResponse,
   AssistantSaveArtifactResponseSchema,
   type AssistantUpdateArtifactResponse,
+  type BooxPageSize,
+  BooxPageSizeSchema,
   type CanvasArtifact,
   CanvasArtifactSchema,
   EMPTY_CHECKIN_PROPOSAL,
   type MaterialArtifact,
   type MaterialLanguage,
+  type PdfLayout,
   type QuizAnswer,
   type QuizArtifact,
   STUDY_MATERIAL_LABELS,
   STUDY_MATERIAL_LABELS_EN,
+  type StructuredQuestion,
 } from '../_shared/contracts/assistant.contract.ts';
 import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
 import type { Json } from '../_shared/database.types.ts';
@@ -44,7 +49,7 @@ import type { EngineeringCardsDraft } from '../_shared/contracts/cards.contract.
 import type { TablesInsert } from '../_shared/database.types.ts';
 import { runInBackground } from '../_shared/http.ts';
 import type { LlmProvider } from '../_shared/llm/provider.ts';
-import { renderPdf } from './outside/pdf.ts';
+import { type PdfStructuredQuestion, renderPdf } from './outside/pdf.ts';
 import { RELAY_FROM_HEADER, type RelayLink, WORKER_ID } from './relay.ts';
 import { applyRun, type DailyLogActor, type TaskOutcome } from './tools/checkin-engine.ts';
 import { SCORABLE_TASK_TYPES } from './tools/materials.ts';
@@ -220,17 +225,111 @@ export function applyArtifactChanges(artifact: CanvasArtifact, changes: Artifact
   }
 }
 
-/** The document set as an A4 PDF, its header naming the topic it is kept with. */
-async function documentPdf(artifact: CanvasArtifact, topic: { id: string; title: string } | null) {
+/** Reads the student's preferred BOOX PDF page size (`profiles.boox_page_size`), defaulting to A4. */
+export async function readBooxPageSize(service: TypedClient, userId: string): Promise<BooxPageSize> {
+  const { data, error } = await service.from('profiles').select('boox_page_size').eq('id', userId).maybeSingle();
+  if (error) return 'A4';
+  const parsed = BooxPageSizeSchema.safeParse(data?.boox_page_size);
+  return parsed.success ? parsed.data : 'A4';
+}
+
+/** Converts a MaterialArtifact or QuizArtifact's questions into PDF-ready structured questions. */
+function pdfQuestionsOf(artifact: CanvasArtifact): PdfStructuredQuestion[] | undefined {
+  if (artifact.kind === 'material' && artifact.questions && artifact.questions.length > 0) {
+    return artifact.questions.map((q) => ({
+      id: q.id,
+      points: q.points,
+      prompt: q.prompt,
+      answer: q.answer,
+      ...(q.rubric ? { rubric: q.rubric } : {}),
+    }));
+  }
+  if (artifact.kind === 'quiz' && artifact.questions.length > 0) {
+    return artifact.questions.map((q, index) => {
+      const choicesText = q.choices.length
+        ? `\n\n${q.choices.map((c, ci) => `- ${LETTER[ci] ?? String(ci + 1)}) ${c}`).join('\n')}`
+        : '';
+      const rightPrefix = q.answerIndex !== null ? `${LETTER[q.answerIndex] ?? ''}) ` : '';
+      const explanation = q.explanation ? `\n\n${q.explanation}` : '';
+      return {
+        id: q.id || `Q${index + 1}`,
+        points: 1,
+        prompt: `${q.letter ? `**(${q.letter})** ` : ''}${q.prompt}${choicesText}`,
+        answer: `${rightPrefix}${q.answer}${explanation}`.trim(),
+      };
+    });
+  }
+  return undefined;
+}
+
+/** Builds the structured_doc JSON stored on `attachments` so `read_document(E…)` returns structured questions (3.1). */
+export function buildStructuredDocPayload(
+  artifact: CanvasArtifact,
+  meta: { layout: PdfLayout; pageSize: BooxPageSize },
+): Record<string, unknown> | null {
+  if (artifact.kind === 'material') {
+    const questions: StructuredQuestion[] = artifact.questions ?? [];
+    const pointTotal = questions.reduce((sum, q) => sum + q.points, 0);
+    return {
+      title: artifact.title,
+      kind: artifact.materialKind,
+      language: artifact.language,
+      layout: meta.layout,
+      pageSize: meta.pageSize,
+      topicIds: artifact.topicIds,
+      ...(questions.length > 0 ? { questions, pointTotal } : {}),
+    };
+  }
+  if (artifact.kind === 'quiz') {
+    const questions: StructuredQuestion[] = artifact.questions.map((q, index) => ({
+      id: q.id || `q${index + 1}`,
+      topicId: q.topicId,
+      points: 1,
+      prompt: q.choices.length
+        ? `${q.prompt}\n${q.choices.map((c, ci) => `- ${LETTER[ci] ?? ci + 1}) ${c}`).join('\n')}`
+        : q.prompt,
+      answer: `${q.answerIndex !== null ? `${LETTER[q.answerIndex]}) ` : ''}${q.answer}${q.explanation ? ` — ${q.explanation}` : ''}`.trim(),
+    }));
+    return {
+      title: artifact.title,
+      kind: artifact.mode,
+      language: artifact.language,
+      layout: meta.layout,
+      pageSize: meta.pageSize,
+      topicIds: [...new Set(artifact.questions.map((q) => q.topicId))],
+      questions,
+      pointTotal: questions.length,
+    };
+  }
+  return null;
+}
+
+/** The document set as a PDF (standard A4 or BOOX layout), its header naming the topic it is kept with. */
+async function documentPdf(
+  artifact: CanvasArtifact,
+  topic: { id: string; title: string } | null,
+  options: { layout?: PdfLayout; pageSize?: BooxPageSize } = {},
+) {
   const language = artifactLanguage(artifact);
   const document = artifactMarkdown(artifact, (id) => (topic && id === topic.id ? topic.title : WORDS[language].topic));
+  const layout: PdfLayout = options.layout ?? 'standard';
+  const pageSize: BooxPageSize = options.pageSize ?? 'A4';
+  const structuredQuestions =
+    artifact.kind === 'material' && artifact.questions && artifact.questions.length > 0
+      ? pdfQuestionsOf(artifact)
+      : layout === 'boox' && artifact.kind === 'quiz'
+        ? pdfQuestionsOf(artifact)
+        : undefined;
   const bytes = await renderPdf({
     title: document.title,
     subtitle: ['Tekrar', document.label, topic?.title, documentDate(new Date(), language)].filter(Boolean).join(' · '),
     markdown: document.markdown,
     language,
+    layout,
+    pageSize,
+    ...(structuredQuestions ? { questions: structuredQuestions } : {}),
   });
-  return { document, bytes };
+  return { document, bytes, layout, pageSize };
 }
 
 /** "Kaydet" on the document page: the edits checked (topics and task are the student's) and stored on the answer. */
@@ -288,8 +387,8 @@ export async function previewArtifact(
 
 export async function saveArtifact(
   deps: ArtifactDeps,
-  body: { messageId: string; topicId: string; taskId: string | null },
-): Promise<AssistantSaveArtifactResponse> {
+  body: { messageId: string; topicId: string; taskId: string | null; layout?: PdfLayout; pageSize?: BooxPageSize },
+): Promise<AssistantSaveArtifactResponse & { pages?: number; layout?: PdfLayout; pageSize?: BooxPageSize }> {
   const artifact = await loadArtifact(deps.user, body.messageId);
   const { data: topic, error: topicError } = await deps.user.from('topics').select('id, title').eq('id', body.topicId).maybeSingle();
   if (topicError) throw dbError('load topic', topicError);
@@ -301,8 +400,19 @@ export async function saveArtifact(
     if (task.topic_id !== topic.id) throw new HttpError('bad_request', 'Görev seçilen konuya ait değil.');
   }
 
-  const { document, bytes } = await documentPdf(artifact, topic);
+  const layout: PdfLayout = body.layout ?? 'standard';
+  const pageSize: BooxPageSize =
+    body.pageSize ?? (layout === 'boox' ? await readBooxPageSize(deps.service, deps.userId) : 'A4');
+  const { document, bytes } = await documentPdf(artifact, topic, { layout, pageSize });
   if (bytes.byteLength > MAX_FILE_BYTES) throw new HttpError('bad_request', 'Belge 20 MB sınırını aşıyor.');
+
+  let pageCount: number | null = null;
+  try {
+    const loaded = await PDFDocument.load(bytes, { ignoreEncryption: true, updateMetadata: false });
+    pageCount = loaded.getPageCount();
+  } catch {
+    pageCount = null;
+  }
 
   const { data: used, error: usageError } = await deps.service.rpc('attachment_bytes_used', { p_user: deps.userId });
   if (usageError) throw dbError('read attachment usage', usageError);
@@ -318,6 +428,7 @@ export async function saveArtifact(
   if (uploadError) throw new HttpError('internal', 'Storage error during upload artifact.', { cause: uploadError });
   const title = document.title.replace(/\s+/g, ' ').trim().slice(0, 200) || document.label;
   const sha256 = await sha256Hex(bytes);
+  const structuredDoc = buildStructuredDocPayload(artifact, { layout, pageSize });
   const { error: insertError } = await deps.service.from('attachments').insert({
     id,
     user_id: deps.userId,
@@ -333,6 +444,8 @@ export async function saveArtifact(
     category: categoryOfArtifact(artifact),
     no_handwriting: true,
     content_sha256: sha256,
+    ...(pageCount !== null ? { page_count: pageCount } : {}),
+    ...(structuredDoc ? { structured_doc: structuredDoc as Json } : {}),
   });
   if (insertError) {
     await deps.service.storage.from(KEPT_BUCKET).remove([path]);
@@ -341,11 +454,18 @@ export async function saveArtifact(
     throw dbError('insert artifact attachment', insertError);
   }
   // Its text is the Markdown it was made from: searchable at once, read by the assistant for free.
-  await new FileTextStore(deps.service, deps.userId).put(sha256, 'text', document.markdown, { pages: null });
+  await new FileTextStore(deps.service, deps.userId).put(sha256, 'text', document.markdown, { pages: pageCount });
   if (artifact.kind === 'material' || artifact.kind === 'quiz') {
     await storeArtifact(deps.service, deps.userId, body.messageId, { ...artifact, savedAttachmentId: id });
   }
-  return { attachmentId: id, title, invalidate: ['attachments'] };
+  return {
+    attachmentId: id,
+    title,
+    invalidate: ['attachments'],
+    ...(pageCount !== null ? { pages: pageCount } : {}),
+    layout,
+    pageSize,
+  };
 }
 
 /** An exam: what "Sınavları otomatik PDF olarak kaydet" keeps — a mock exam, a mini quiz, a mixed set, as a document or on the canvas. */

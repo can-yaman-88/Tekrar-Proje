@@ -1,3 +1,4 @@
+import { MISTAKE_TAG_LABELS, type MistakeTag } from '@contracts/assistant.contract';
 import { MISTAKE_BODY_MAX, MISTAKE_CONCEPT_MAX, MISTAKE_CORRECTION_MAX } from '@entities/topic-mistake';
 import { OutsideAiButton } from '@entities/outside-ai';
 import { assistantAskPath } from '@shared/config';
@@ -44,6 +45,12 @@ export interface MistakeEntryModel {
   resolvedLabel: string | null;
   /** Files kept on the entry. */
   fileCount: number;
+  /** Structured error tags (C/M/S/T/A). */
+  tags?: MistakeTag[];
+  /** Number of recorded occurrences (shows ×N when > 1). */
+  occurrences?: number;
+  /** Number of times reopened after being resolved (shows "Geri döndü" when > 0). */
+  reopenedCount?: number;
 }
 
 export interface MistakeEntryProps {
@@ -162,7 +169,26 @@ export function MistakeEntry({ entry, actions, files, defaultOpen = false }: Mis
               aria-hidden
             />
             <span className="min-w-0 flex-1 space-y-1">
-              {entry.chip ? <Badge tone="primary">{entry.chip}</Badge> : null}
+              {entry.chip || (entry.tags && entry.tags.length > 0) || (entry.occurrences ?? 1) > 1 || (entry.reopenedCount ?? 0) > 0 ? (
+                <span className="flex flex-wrap items-center gap-1">
+                  {entry.chip ? <Badge tone="primary">{entry.chip}</Badge> : null}
+                  {(entry.tags ?? []).map((tag) => (
+                    <Badge key={tag} tone="neutral" title={`${tag}: ${MISTAKE_TAG_LABELS[tag]}`}>
+                      {tag} · {MISTAKE_TAG_LABELS[tag]}
+                    </Badge>
+                  ))}
+                  {(entry.occurrences ?? 1) > 1 ? (
+                    <Badge tone="warning" title={`${entry.occurrences} kez tekrar etti`}>
+                      ×{entry.occurrences}
+                    </Badge>
+                  ) : null}
+                  {(entry.reopenedCount ?? 0) > 0 ? (
+                    <Badge tone="danger" title={`Kapatıldıktan sonra ${entry.reopenedCount} kez geri döndü`}>
+                      Geri döndü
+                    </Badge>
+                  ) : null}
+                </span>
+              ) : null}
               {/* The face: the sentence with its formulas drawn, clamped until opened. */}
               <span
                 className={cn(

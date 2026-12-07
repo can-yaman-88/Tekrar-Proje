@@ -931,6 +931,55 @@ export const CardDraftsCardSchema = z.object({
 });
 export type CardDraftsCard = z.infer<typeof CardDraftsCardSchema>;
 
+export const BooxPageSizeSchema = z.enum(['A4', 'A5', 'Letter']);
+export type BooxPageSize = z.infer<typeof BooxPageSizeSchema>;
+
+export const PdfLayoutSchema = z.enum(['standard', 'boox']);
+export type PdfLayout = z.infer<typeof PdfLayoutSchema>;
+
+export const MISTAKE_TAGS = ['C', 'M', 'S', 'T', 'A'] as const;
+export const MistakeTagSchema = z.enum(MISTAKE_TAGS);
+export type MistakeTag = z.infer<typeof MistakeTagSchema>;
+
+export const MISTAKE_TAG_LABELS: Record<MistakeTag, string> = {
+  C: 'kavram',
+  M: 'yöntem',
+  S: 'işaret/birim',
+  T: 'okuma/ihmal',
+  A: 'hesap',
+};
+
+export const MistakeProposalItemSchema = z.object({
+  id: z.string().min(1).max(40),
+  kind: z.enum(['add', 'evidence', 'resolve', 'correction']),
+  topicId: z.uuid().nullable().default(null),
+  topicTitle: z.string().max(200).nullable().default(null),
+  taskId: z.uuid().nullable().default(null),
+  mistakeId: z.uuid().nullable().default(null),
+  mistakeHandle: z.string().max(20).nullable().default(null),
+  mistakeBody: z.string().max(300).nullable().optional(),
+  wasResolved: z.boolean().optional(),
+  attemptId: z.uuid().nullable().default(null),
+  body: z.string().max(600),
+  correction: z.string().max(600).nullable().default(null),
+  tags: z.array(MistakeTagSchema).max(5).default([]),
+  happenedOn: IsoDateSchema.nullable().default(null),
+  similar: z.array(z.string().max(20)).max(10).default([]),
+});
+export type MistakeProposalItem = z.infer<typeof MistakeProposalItemSchema>;
+
+/** Proposed mistake-book updates with per-item checkboxes (3.4). */
+export const MistakeProposalsCardSchema = z.object({
+  type: z.literal('mistake_proposals'),
+  id: CardIdSchema,
+  status: z.enum(['proposed', 'applied', 'dismissed']).default('proposed'),
+  title: z.string().max(200),
+  items: z.array(MistakeProposalItemSchema).max(40),
+  appliedIds: z.array(z.string().max(40)).max(40).default([]),
+  error: z.string().nullable().default(null),
+});
+export type MistakeProposalsCard = z.infer<typeof MistakeProposalsCardSchema>;
+
 export const AssistantCardSchema = z.discriminatedUnion('type', [
   ExamScopePickerCardSchema,
   ExamScopeSetCardSchema,
@@ -945,6 +994,7 @@ export const AssistantCardSchema = z.discriminatedUnion('type', [
   FilesFiledCardSchema,
   MemoryUpdatesCardSchema,
   CardDraftsCardSchema,
+  MistakeProposalsCardSchema,
 ]);
 export type AssistantCard = z.infer<typeof AssistantCardSchema>;
 export type AssistantCardType = AssistantCard['type'];
@@ -983,6 +1033,25 @@ export const STUDY_MATERIAL_LABELS_EN: Record<StudyMaterialKind, string> = {
   mixed_set: 'Mixed review set',
 };
 
+export const StructuredQuestionRubricStepSchema = z.object({
+  step: z.string().trim().min(1).max(300),
+  points: z.number().min(0).max(500),
+});
+export type StructuredQuestionRubricStep = z.infer<typeof StructuredQuestionRubricStepSchema>;
+
+/** Stored structured question inside a mock exam or worksheet (3.1). */
+export const StructuredQuestionSchema = z.object({
+  id: z.string().trim().min(1).max(40),
+  topicId: z.uuid().nullable().default(null),
+  /** Optional pattern code (O…); stored unvalidated until Faz 3b. */
+  pattern: z.string().trim().min(1).max(40).nullable().optional(),
+  points: z.number().min(0).max(1000),
+  prompt: z.string().min(1).max(8000),
+  answer: z.string().min(1).max(8000),
+  rubric: z.array(StructuredQuestionRubricStepSchema).max(20).optional(),
+});
+export type StructuredQuestion = z.infer<typeof StructuredQuestionSchema>;
+
 /** A document to read, print or keep: worksheet, formula sheet, summary, mock exam. */
 export const MaterialArtifactSchema = z.object({
   kind: z.literal('material'),
@@ -992,6 +1061,8 @@ export const MaterialArtifactSchema = z.object({
   topicIds: z.array(z.uuid()).max(10),
   taskId: z.uuid().nullable(),
   markdown: z.string().max(200_000),
+  /** Structured questions for mock_exam / worksheet (3.1); omitted for unstructured materials. */
+  questions: z.array(StructuredQuestionSchema).max(60).optional(),
   /**
    * Set once "Konu/Görev Eklerine Kaydet" has kept it as an attachment — or,
    * for an exam, Settings' "Sınavları otomatik PDF olarak kaydet".
@@ -1374,6 +1445,8 @@ export const AssistantRequestSchema = z.discriminatedUnion('action', [
     cardId: CardIdSchema,
     op: CardOpSchema,
     today: IsoDateSchema,
+    /** Selected item ids for checkbox cards (mistake_proposals); omitted means all items. */
+    selectedIds: z.array(z.string().min(1).max(40)).max(40).optional(),
   }),
   z.object({
     /**
@@ -1618,6 +1691,7 @@ export const TelemetryViewSchema = z.enum([
   'checkins',
   'focus',
   'cards',
+  'attempts',
 ]);
 export type TelemetryView = z.infer<typeof TelemetryViewSchema>;
 
@@ -1645,7 +1719,8 @@ export const AssistantStepSchema = z.object({
             'capacity. course: one course\'s topics in syllabus order, its exams and what they cover. materials: ' +
             'a topic\'s or a task\'s attachments. checkins: recent check-ins and days without one. ' +
             'focus: study time from every clock (Tekrar stopwatch, Focus Timer, entries): totals, averages, courses, patterns. ' +
-            'cards: the flashcards (Kartlar) — how many, recall per topic, the ones forgotten most (C…).',
+            'cards: the flashcards (Kartlar) — how many, recall per topic, the ones forgotten most (C…). ' +
+            'attempts: recent scored mock exams/worksheets with totals and tag/topic/pattern breakdowns.',
         ),
         courseId: z.string().nullable().describe('Course handle (D…) to narrow to; null for every course.'),
         examId: z.string().nullable().describe('Exam handle (S…) for exam_pace or course; else null.'),
@@ -1988,6 +2063,38 @@ export const StudyMaterialDraftSchema = z.object({
     ),
 });
 export type StudyMaterialDraft = z.infer<typeof StudyMaterialDraftSchema>;
+
+/** Structured question input sent by an outside AI in create_study_material (3.1). */
+export const StructuredQuestionDraftSchema = z.object({
+  id: z.string().trim().min(1).max(40).describe('Question id, e.g. "Q1", "S1".'),
+  topic: z.string().trim().min(1).max(40).optional().describe('Topic handle (K…) the question tests.'),
+  pattern: z.string().trim().min(1).max(40).nullable().optional().describe('Optional pattern code (O…), stored unvalidated until Faz 3b.'),
+  points: z.number().min(0).max(1000).describe('Maximum points for this question.'),
+  prompt: z.string().trim().min(1).max(8000).describe('Question prompt in Markdown/LaTeX (no a/b/c sub-parts; put breakdown in rubric).'),
+  answer: z.string().trim().min(1).max(8000).describe('Worked solution / answer key entry in Markdown/LaTeX.'),
+  rubric: z.array(StructuredQuestionRubricStepSchema).max(20).optional().describe('Optional grading rubric steps with point shares.'),
+});
+export type StructuredQuestionDraft = z.infer<typeof StructuredQuestionDraftSchema>;
+
+/** MCP create_study_material content schema supporting optional structured questions[] (3.1). */
+export const McpStudyMaterialDraftSchema = z.object({
+  title: z.string().trim().min(1).max(200).describe('Title of the document, in the language LANGUAGE names.'),
+  markdown: z
+    .string()
+    .max(200_000)
+    .optional()
+    .describe(
+      'Full document in Markdown (optional when `questions` is given; otherwise required). Formulas in LaTeX ($…$ / $$…$$). Answer key always at the end.',
+    ),
+  questions: z
+    .array(StructuredQuestionDraftSchema)
+    .max(60)
+    .optional()
+    .describe(
+      'Structured questions for mock_exam / worksheet (id, topic K…, optional pattern O…, points, prompt, answer, rubric[]). No a/b/c sub-parts; use rubric steps instead.',
+    ),
+});
+export type McpStudyMaterialDraft = z.infer<typeof McpStudyMaterialDraftSchema>;
 
 /** generate_material: quiz and mixed set. The order of a mixed set is decided by code. */
 export const QuizDraftSchema = z.object({

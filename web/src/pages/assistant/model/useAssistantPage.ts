@@ -437,10 +437,10 @@ export function useAssistantPage(composerRef: RefObject<ComposerHandle | null>) 
         linkedTask: linkedTask.data ? { id: linkedTask.data.id, title: linkedTask.data.title, topicId: linkedTask.data.topicId } : null,
         busy,
         pendingCardOp,
-        cardAction: (messageId: string, cardId: string, op: CardOp) => {
+        cardAction: (messageId: string, cardId: string, op: CardOp, selectedIds?: string[]) => {
           setPendingCardOp(cardOpKey(messageId, cardId, op));
           card.mutate(
-            { threadId, messageId, cardId, op, today },
+            { threadId, messageId, cardId, op, today, selectedIds },
             {
               onSuccess: () => {
                 if (op === 'apply') showToast('Uygulandı. Ekranlar güncellendi.', 'success');

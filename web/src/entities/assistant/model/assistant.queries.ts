@@ -211,8 +211,20 @@ export function useCardAction() {
   return useMutation({
     networkMode: 'always',
     retry: false,
-    mutationFn: ({ messageId, cardId, op, today }: { threadId: string; messageId: string; cardId: string; op: CardOp; today: IsoDate }) =>
-      assistantRepository.cardAction(messageId, cardId, op, today),
+    mutationFn: ({
+      messageId,
+      cardId,
+      op,
+      today,
+      selectedIds,
+    }: {
+      threadId: string;
+      messageId: string;
+      cardId: string;
+      op: CardOp;
+      today: IsoDate;
+      selectedIds?: string[];
+    }) => assistantRepository.cardAction(messageId, cardId, op, today, selectedIds),
     onSuccess: async (response, variables) => {
       patchMessage(queryClient, variables.threadId, variables.messageId, { cards: response.cards });
       await refreshChanged(queryClient, response.invalidate);

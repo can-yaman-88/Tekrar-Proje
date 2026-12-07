@@ -207,7 +207,8 @@ Deno.test({
         assertEquals(rendered.structured.ok, true);
         assert(/^E[0-9a-f]{8}$/.test(String(rendered.structured.file)));
         assert(/^E[0-9a-f]{8}$/.test(String(rendered.structured.sourceFile)));
-        assert(((rendered.structured.warnings as string[] | undefined) ?? []).some((w) => w.includes('BOOX')));
+        // Faz 3a made BOOX real: the old "comes with Faz 3a" notice is gone.
+        assert(!((rendered.structured.warnings as string[] | undefined) ?? []).some((w) => w.includes('Faz 3a')));
 
         const { data: attRows } = await f.service
           .from('attachments')

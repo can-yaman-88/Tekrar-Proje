@@ -1,3 +1,4 @@
+import { type BooxPageSize, BooxPageSizeSchema } from '@contracts/assistant.contract';
 import { parseCapacityOverrides } from '@domain/capacity';
 import { isReasoningEffort, type ReasoningEffort } from '@domain/reasoning-effort';
 import { BaseRepository } from '@shared/api/repository';
@@ -12,11 +13,12 @@ const UNDEFINED_COLUMN = '42703';
 export class ProfileRepository extends BaseRepository {
   async get(): Promise<Profile> {
     const userId = await this.requireUserId();
-    const [row, cardsFromMistakes, llmEffort, autoSaveExams] = await Promise.all([
+    const [row, cardsFromMistakes, llmEffort, autoSaveExams, booxPageSize] = await Promise.all([
       this.execute('profiles.get', this.db.from('profiles').select(PROFILE_SELECT).eq('id', userId).single()),
       this.readMistakeSwitch(userId),
       this.readEffort(userId),
       this.readAutoSaveExams(userId),
+      this.readBooxPageSize(userId),
     ]);
     return {
       id: row.id,
@@ -33,6 +35,7 @@ export class ProfileRepository extends BaseRepository {
       cardsFromMistakes,
       llmEffort,
       autoSaveExams,
+      booxPageSize,
     };
   }
 
@@ -52,6 +55,25 @@ export class ProfileRepository extends BaseRepository {
       throw new AppError('validation', 'Bu ayar için veritabanı güncellemesi gerekiyor (supabase db push). Güncellemeden sonra sayfayı yenile.');
     }
     if (error) throw fromPostgrestError(error, 'profiles.setAutoSaveExams');
+  }
+
+  /** 20261205000500: BOOX PDF page size (A4 default, A5, Letter). Read separately; undefined = not migrated yet. */
+  private async readBooxPageSize(userId: string): Promise<BooxPageSize | undefined> {
+    const { data, error } = await this.db.from('profiles').select('boox_page_size').eq('id', userId).maybeSingle();
+    if (error?.code === UNDEFINED_COLUMN) return undefined;
+    if (error) throw fromPostgrestError(error, 'profiles.booxPageSize');
+    const parsed = BooxPageSizeSchema.safeParse(data?.boox_page_size);
+    return parsed.success ? parsed.data : 'A4';
+  }
+
+  /** Updates the student's preferred BOOX PDF page size (A4, A5 or Letter). */
+  async setBooxPageSize(size: BooxPageSize): Promise<void> {
+    const userId = await this.requireUserId();
+    const { error } = await this.db.from('profiles').update({ boox_page_size: size }).eq('id', userId).select('id').single();
+    if (error?.code === UNDEFINED_COLUMN) {
+      throw new AppError('validation', 'BOOX sayfa boyutu için veritabanı güncellemesi gerekiyor (supabase db push). Güncellemeden sonra sayfayı yenile.');
+    }
+    if (error) throw fromPostgrestError(error, 'profiles.setBooxPageSize');
   }
 
   /** 20261019000300: Kartlar' switch. Read separately so a database without it still loads the profile. */

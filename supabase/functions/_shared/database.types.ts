@@ -653,6 +653,7 @@ export type Database = {
           size_bytes: number | null
           starred_at: string | null
           storage_path: string | null
+          structured_doc: Json | null
           task_id: string | null
           title: string
           topic_id: string | null
@@ -681,6 +682,7 @@ export type Database = {
           size_bytes?: number | null
           starred_at?: string | null
           storage_path?: string | null
+          structured_doc?: Json | null
           task_id?: string | null
           title: string
           topic_id?: string | null
@@ -709,6 +711,7 @@ export type Database = {
           size_bytes?: number | null
           starred_at?: string | null
           storage_path?: string | null
+          structured_doc?: Json | null
           task_id?: string | null
           title?: string
           topic_id?: string | null
@@ -3545,6 +3548,68 @@ export type Database = {
           },
         ]
       }
+      mistake_evidences: {
+        Row: {
+          attempt_id: string | null
+          created_at: string
+          happened_on: string
+          id: string
+          mistake_id: string
+          note: string
+          task_id: string | null
+          user_id: string
+        }
+        Insert: {
+          attempt_id?: string | null
+          created_at?: string
+          happened_on?: string
+          id?: string
+          mistake_id: string
+          note: string
+          task_id?: string | null
+          user_id: string
+        }
+        Update: {
+          attempt_id?: string | null
+          created_at?: string
+          happened_on?: string
+          id?: string
+          mistake_id?: string
+          note?: string
+          task_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "mistake_evidences_attempt_fk"
+            columns: ["attempt_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "study_attempts"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "mistake_evidences_mistake_fk"
+            columns: ["mistake_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "topic_mistakes"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "mistake_evidences_task_fk"
+            columns: ["task_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "mistake_evidences_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       note_links: {
         Row: {
           alias: string | null
@@ -4123,6 +4188,7 @@ export type Database = {
           auto_save_exams: boolean
           auto_weekly_plan: boolean
           blocked_weekdays: number[]
+          boox_page_size: string
           capacity_overrides: Json
           card_new_per_day: number
           cards_from_mistakes: boolean
@@ -4142,6 +4208,7 @@ export type Database = {
           auto_save_exams?: boolean
           auto_weekly_plan?: boolean
           blocked_weekdays?: number[]
+          boox_page_size?: string
           capacity_overrides?: Json
           card_new_per_day?: number
           cards_from_mistakes?: boolean
@@ -4161,6 +4228,7 @@ export type Database = {
           auto_save_exams?: boolean
           auto_weekly_plan?: boolean
           blocked_weekdays?: number[]
+          boox_page_size?: string
           capacity_overrides?: Json
           card_new_per_day?: number
           cards_from_mistakes?: boolean
@@ -4440,6 +4508,172 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "student_questions_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      study_attempt_items: {
+        Row: {
+          attempt_id: string
+          created_at: string
+          follow_through: boolean
+          id: string
+          max_points: number
+          note: string | null
+          part: string | null
+          pattern_code: string | null
+          points: number
+          position: number
+          question: string
+          status: string
+          tags: string[]
+          topic_id: string | null
+          user_id: string
+        }
+        Insert: {
+          attempt_id: string
+          created_at?: string
+          follow_through?: boolean
+          id?: string
+          max_points: number
+          note?: string | null
+          part?: string | null
+          pattern_code?: string | null
+          points: number
+          position?: number
+          question: string
+          status: string
+          tags?: string[]
+          topic_id?: string | null
+          user_id: string
+        }
+        Update: {
+          attempt_id?: string
+          created_at?: string
+          follow_through?: boolean
+          id?: string
+          max_points?: number
+          note?: string | null
+          part?: string | null
+          pattern_code?: string | null
+          points?: number
+          position?: number
+          question?: string
+          status?: string
+          tags?: string[]
+          topic_id?: string | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_attempt_items_attempt_fk"
+            columns: ["attempt_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "study_attempts"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "study_attempt_items_topic_fk"
+            columns: ["topic_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "topics"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "study_attempt_items_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      study_attempts: {
+        Row: {
+          actor: string
+          attempted_on: string
+          created_at: string
+          exam_id: string | null
+          id: string
+          points_got: number
+          points_in_scope_max: number
+          points_max: number
+          source_attachment_id: string | null
+          source_kind: string
+          source_message_id: string | null
+          summary: Json
+          task_id: string | null
+          title: string
+          user_id: string
+        }
+        Insert: {
+          actor?: string
+          attempted_on: string
+          created_at?: string
+          exam_id?: string | null
+          id?: string
+          points_got?: number
+          points_in_scope_max?: number
+          points_max?: number
+          source_attachment_id?: string | null
+          source_kind: string
+          source_message_id?: string | null
+          summary?: Json
+          task_id?: string | null
+          title: string
+          user_id: string
+        }
+        Update: {
+          actor?: string
+          attempted_on?: string
+          created_at?: string
+          exam_id?: string | null
+          id?: string
+          points_got?: number
+          points_in_scope_max?: number
+          points_max?: number
+          source_attachment_id?: string | null
+          source_kind?: string
+          source_message_id?: string | null
+          summary?: Json
+          task_id?: string | null
+          title?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "study_attempts_exam_fk"
+            columns: ["exam_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "exams"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "study_attempts_source_attachment_fk"
+            columns: ["source_attachment_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "attachments"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "study_attempts_source_message_fk"
+            columns: ["source_message_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_messages"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "study_attempts_task_fk"
+            columns: ["task_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "tasks"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "study_attempts_user_id_fkey"
             columns: ["user_id"]
             isOneToOne: false
             referencedRelation: "profiles"
@@ -4819,9 +5053,13 @@ export type Database = {
           correction: string | null
           created_at: string
           id: string
+          last_seen_at: string
+          occurrences: number
+          reopened_count: number
           resolved_at: string | null
           resolved_by_daily_log_id: string | null
           source_daily_log_id: string | null
+          tags: string[]
           task_id: string | null
           topic_id: string
           user_id: string
@@ -4834,9 +5072,13 @@ export type Database = {
           correction?: string | null
           created_at?: string
           id?: string
+          last_seen_at?: string
+          occurrences?: number
+          reopened_count?: number
           resolved_at?: string | null
           resolved_by_daily_log_id?: string | null
           source_daily_log_id?: string | null
+          tags?: string[]
           task_id?: string | null
           topic_id: string
           user_id: string
@@ -4849,9 +5091,13 @@ export type Database = {
           correction?: string | null
           created_at?: string
           id?: string
+          last_seen_at?: string
+          occurrences?: number
+          reopened_count?: number
           resolved_at?: string | null
           resolved_by_daily_log_id?: string | null
           source_daily_log_id?: string | null
+          tags?: string[]
           task_id?: string | null
           topic_id?: string
           user_id?: string

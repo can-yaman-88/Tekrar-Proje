@@ -295,8 +295,17 @@ class AssistantRepository extends BaseRepository {
     return call({ action: 'starters', today }, AssistantStartersResponseSchema);
   }
 
-  cardAction(messageId: string, cardId: string, op: CardOp, today: IsoDate): Promise<AssistantCardActionResponse> {
-    return call({ action: 'card_action', messageId, cardId, op, today }, AssistantCardActionResponseSchema);
+  cardAction(
+    messageId: string,
+    cardId: string,
+    op: CardOp,
+    today: IsoDate,
+    selectedIds?: string[],
+  ): Promise<AssistantCardActionResponse> {
+    return call(
+      { action: 'card_action', messageId, cardId, op, today, ...(selectedIds ? { selectedIds } : {}) },
+      AssistantCardActionResponseSchema,
+    );
   }
 
   saveArtifact(messageId: string, topicId: string, taskId: string | null): Promise<AssistantSaveArtifactResponse> {

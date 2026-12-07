@@ -23,5 +23,8 @@ export function mistakeEntryModel(mistake: TopicMistake, taskTitle: string | nul
     isResolved: mistake.resolvedAt !== null,
     resolvedLabel: mistake.resolvedAt ? `çözüldü: ${formatShortDate(localDateOf(mistake.resolvedAt))}` : null,
     fileCount: mistake.fileCount,
+    tags: mistake.tags ?? [],
+    occurrences: mistake.occurrences ?? 1,
+    reopenedCount: mistake.reopenedCount ?? 0,
   };
 }

@@ -6,6 +6,11 @@
 //     MIME↔extension validation and optional background OCR via file-text.ts.
 import { PDFDocument } from 'pdf-lib';
 import { z } from 'zod';
+import {
+  type BooxPageSize,
+  BooxPageSizeSchema,
+  PdfLayoutSchema,
+} from '../_shared/contracts/assistant.contract.ts';
 import { type FileRole, FileRoleSchema } from '../_shared/contracts/enums.contract.ts';
 import { HttpError } from '../_shared/errors.ts';
 import {
@@ -18,7 +23,7 @@ import {
 import { ATTACHMENT_QUOTA_BYTES, ATTACHMENT_QUOTA_LABEL } from '../_shared/files/quota.ts';
 import { runInBackground } from '../_shared/http.ts';
 import { createLlmProvider } from '../_shared/llm/index.ts';
-import { documentDate } from '../assistant-chat/artifacts.ts';
+import { documentDate, readBooxPageSize } from '../assistant-chat/artifacts.ts';
 import {
   LatexSubsetError,
   latexSubsetToMarkdown,
@@ -381,20 +386,24 @@ async function ensureQuota(scope: CallScope, incomingBytes: number): Promise<voi
 const renderDocument = tool({
   name: 'render_document',
   description:
-    'Compile Markdown or an academic LaTeX subset into a printable A4 PDF (DejaVu Turkish fonts + MathJax formulas) and ' +
+    'Compile Markdown or an academic LaTeX subset into a printable PDF (DejaVu Turkish fonts + MathJax formulas) and ' +
     'save it in the student\'s library tied to at least one of topic (K…), task (T…), course (D…) or exam (S…). ' +
-    'On LaTeX or Markdown compile errors returns RENDER_FAILED with the 1-based line number and writes nothing to storage. ' +
-    'Optionally keeps the .md/.tex source alongside the PDF (keepSource, default true). Names files per DERS_Konu_Tür.',
+    'Supports `layout: "standard"` (compact A4, answer key moved to end) and `layout: "boox"` (e-ink tablet: one question ' +
+    'per page with solving space underneath, answer key as a separate section at the end; uses the student\'s profile ' +
+    'boox_page_size A4/A5/Letter unless `pageSize` overrides it). On compile errors returns RENDER_FAILED with the 1-based ' +
+    'line number and writes nothing. Optionally keeps the .md/.tex source (keepSource, default true).',
   input: z.object({
     title: z.string().trim().min(1).max(200).describe('Document title displayed in the PDF header.'),
     source: z.string().min(1).max(200_000).describe('Document body in Markdown or academic LaTeX subset.'),
     format: z.enum(['markdown', 'latex']).default('markdown').describe('Input format: markdown (default) or latex (subset).'),
     kind: z.enum(DOC_KINDS).default('summary').describe('Document kind for subtitle and default filename suffix.'),
     role: FileRoleSchema.default('study_material').describe('Semantic library role (default study_material).'),
-    layout: z
-      .enum(['standard', 'boox'])
+    layout: PdfLayoutSchema
       .default('standard')
-      .describe('Page layout. "boox" is accepted now and renders as standard A4 with a notice until Faz 3a.'),
+      .describe('Page layout: "standard" (compact, answer key at end) or "boox" (1 question per page + solving space + end answer key).'),
+    pageSize: BooxPageSizeSchema
+      .optional()
+      .describe('Optional page size (A4, A5, Letter). Defaults to the student\'s profile boox_page_size for layout:"boox", or A4 for standard.'),
     language: z.enum(['tr', 'en']).default('tr').describe('Document language (tr or en).'),
     keepSource: z.boolean().default(true).describe('Also keep the .md or .tex source in the library alongside the PDF (default true).'),
     fileName: z.string().trim().min(1).max(140).optional().describe('Optional base filename (spaces become underscores); defaults to DERS_Konu_Tür.'),
@@ -446,6 +455,9 @@ const renderDocument = tool({
       .filter(Boolean)
       .join(' · ');
 
+    const pageSize: BooxPageSize =
+      args.pageSize ?? (args.layout === 'boox' ? await readBooxPageSize(service, userId) : 'A4');
+
     let pdfBytes: Uint8Array;
     let pageCount: number;
     try {
@@ -454,6 +466,8 @@ const renderDocument = tool({
         subtitle,
         markdown,
         language: args.language,
+        layout: args.layout,
+        pageSize,
       });
       const loaded = await PDFDocument.load(pdfBytes, { ignoreEncryption: true, updateMetadata: false });
       pageCount = loaded.getPageCount();
@@ -576,22 +590,17 @@ const renderDocument = tool({
 
     scope.ctx.invalidate.add('attachments');
     const pdfHandle = handles.of('E', pdfId);
-    const warnings: string[] = [];
-    if (args.layout === 'boox') {
-      warnings.push('BOOX düzeni Faz 3a ile gelecek; belge şimdilik standart A4 düzeninde üretildi.');
-    }
 
     const lines = [
-      `[${pdfHandle}] ${pdfFileName} oluşturuldu (${pageCount} sayfa, ${pdfBytes.byteLength} bayt, rol: ${args.role}).`,
+      `[${pdfHandle}] ${pdfFileName} oluşturuldu (${pageCount} sayfa, ${args.layout} / ${pageSize}, ${pdfBytes.byteLength} bayt, rol: ${args.role}).`,
       ...(sourceFileHandle && sourceFileName
         ? [`Kaynak dosya da saklandı: [${sourceFileHandle}] ${sourceFileName}.`]
         : []),
-      ...warnings.map((w) => `Uyarı: ${w}`),
     ];
 
     return {
       text: lines.join('\n'),
-      summary: `PDF üretildi: [${pdfHandle}] ${pdfFileName} (${pageCount} sayfa).`,
+      summary: `PDF üretildi: [${pdfHandle}] ${pdfFileName} (${pageCount} sayfa, ${args.layout}/${pageSize}).`,
       label: `📄 ${pdfFileName} (${pageCount} sayfa)`,
       structured: {
         file: pdfHandle,
@@ -600,8 +609,8 @@ const renderDocument = tool({
         sizeBytes: pdfBytes.byteLength,
         role: args.role,
         layout: args.layout,
+        pageSize,
         ...(sourceFileHandle ? { sourceFile: sourceFileHandle, sourceFileName } : {}),
-        ...(warnings.length > 0 ? { warnings } : {}),
       },
     };
   },

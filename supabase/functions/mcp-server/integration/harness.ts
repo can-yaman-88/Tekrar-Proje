@@ -25,6 +25,7 @@ export const IT_ENABLED = Boolean(IT_URL && IT_ANON_KEY && IT_SERVICE_KEY);
 
 export interface ToolCallOutcome {
   text: string;
+  images: { data: string; mimeType: string }[];
   isError: boolean;
   structured: Record<string, unknown>;
   raw: Record<string, unknown>;
@@ -104,7 +105,7 @@ export class McpClient {
       throw new Error(`JSON-RPC error calling ${name}: ${JSON.stringify(payload.error)}`);
     }
     const result = (payload.result ?? {}) as {
-      content?: { type?: string; text?: string }[];
+      content?: { type?: string; text?: string; data?: string; mimeType?: string }[];
       isError?: boolean;
       structuredContent?: Record<string, unknown>;
     };
@@ -112,8 +113,12 @@ export class McpClient {
       .filter((b) => b.type === 'text' && typeof b.text === 'string')
       .map((b) => b.text!)
       .join('\n');
+    const images = (result.content ?? [])
+      .filter((b) => b.type === 'image' && typeof b.data === 'string' && typeof b.mimeType === 'string')
+      .map((b) => ({ data: b.data!, mimeType: b.mimeType! }));
     return {
       text,
+      images,
       isError: result.isError === true,
       structured: result.structuredContent ?? {},
       raw: payload,

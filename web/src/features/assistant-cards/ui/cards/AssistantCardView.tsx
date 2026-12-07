@@ -11,6 +11,7 @@ import {
   WebSourcesCardView,
   WorkloadGapCardView,
 } from './MiscCards';
+import { MistakeProposalsCardView } from './MistakeProposalsCardView';
 import { PlanDiffCardView } from './PlanDiffCardView';
 import { TelemetryCardView } from './TelemetryCardView';
 
@@ -53,5 +54,7 @@ export function AssistantCardView({
       return <MemoryUpdatesCardView card={card} />;
     case 'card_drafts':
       return <CardDraftsCardView messageId={messageId} card={card} createdAt={createdAt} />;
+    case 'mistake_proposals':
+      return <MistakeProposalsCardView messageId={messageId} card={card} createdAt={createdAt} />;
   }
 }

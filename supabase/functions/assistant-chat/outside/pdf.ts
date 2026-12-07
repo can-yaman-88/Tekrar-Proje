@@ -260,11 +260,324 @@ export function parseMarkdown(markdown: string): Block[] {
 }
 
 // ---------------------------------------------------------------------------
+// Answer-key-at-end & BOOX pagination helpers (Faz 3a · 3.1, 3.2)
+// ---------------------------------------------------------------------------
+
+export type PdfPageSize = 'A4' | 'A5' | 'Letter';
+export type PdfLayoutMode = 'standard' | 'boox';
+
+export const PDF_PAGE_DIMENSIONS: Record<PdfPageSize, { width: number; height: number }> = {
+  A4: { width: 595.28, height: 841.89 },
+  A5: { width: 419.53, height: 595.28 },
+  Letter: { width: 612, height: 792 },
+};
+
+const PAGE_MARGINS: Record<PdfPageSize, { top: number; bottom: number; side: number }> = {
+  A4: { top: 64, bottom: 60, side: 56 },
+  A5: { top: 46, bottom: 46, side: 38 },
+  Letter: { top: 64, bottom: 60, side: 56 },
+};
+
+export interface PdfStructuredQuestion {
+  id: string;
+  points: number;
+  prompt: string;
+  answer: string;
+  rubric?: readonly { step: string; points: number }[];
+}
+
+// No `\b` at the end: without the u flag JavaScript counts "ı" as a non-word
+// letter, so "Cevap anahtarı" would never match.
+const ANSWER_KEY_HEADING_RE =
+  /^(cevap\s+anahtar[ıi]|çözümler|çözüm\s+anahtar[ıi]|yanıt\s+anahtar[ıi]|answer\s+key|solutions?)(?![\p{L}\p{N}_])/iu;
+const INLINE_ANSWER_SUBHEADING_RE = /^(cevap|çözüm|yanıt|answer|solution)\s*:?$/i;
+const INLINE_ANSWER_LINE_RE =
+  /^(?:>\s*)?(?:\*\*|__|\*)?(?:cevap|çözüm|yanıt|answer|solution)(?:\*\*|__|\*)?\s*:\s*(.*)$/i;
+const QUESTION_HEADING_RE = /^(?:(?:soru|question|problem|q|s)\s*#?\s*\d+|\d{1,3}[.)])\b/i;
+const QUESTIONS_CONTAINER_HEADING_RE = /^(?:sorular|questions|problems)\b/i;
+
+/** Formats structured questions into canonical Markdown with the answer key always at the very end. */
+export function renderQuestionsMarkdown(
+  questions: readonly PdfStructuredQuestion[],
+  language: 'en' | 'tr' = 'tr',
+  options: { boox?: boolean; preamble?: string } = {},
+): string {
+  const ptWord = language === 'en' ? 'pts' : 'puan';
+  const keyTitle = language === 'en' ? 'Answer key' : 'Cevap anahtarı';
+  const rubricTitle = language === 'en' ? 'Rubric' : 'Puanlama';
+
+  const parts: string[] = [];
+  const cleanPreamble = options.preamble?.trim() ?? '';
+  if (cleanPreamble) {
+    parts.push(cleanPreamble);
+    if (options.boox && cleanPreamble.length > 500) parts.push('<!-- pagebreak -->');
+  }
+
+  questions.forEach((q, idx) => {
+    if (options.boox && idx > 0) parts.push('<!-- pagebreak -->');
+    const ptsLabel = q.points > 0 ? ` (${q.points} ${ptWord})` : '';
+    const qLines = [`## ${q.id}${ptsLabel}`, '', q.prompt.trim()];
+    if (options.boox) qLines.push('', '---');
+    parts.push(qLines.join('\n'));
+  });
+
+  if (options.boox) parts.push('<!-- pagebreak -->');
+  const keyLines: string[] = [`## ${keyTitle}`, ''];
+  for (const q of questions) {
+    const ptsLabel = q.points > 0 ? ` (${q.points} ${ptWord})` : '';
+    keyLines.push(`### ${q.id}${ptsLabel}`, '', q.answer.trim());
+    if (q.rubric && q.rubric.length > 0) {
+      keyLines.push('', `**${rubricTitle}:**`);
+      for (const r of q.rubric) {
+        keyLines.push(`- ${r.step} (${r.points} ${ptWord})`);
+      }
+    }
+    keyLines.push('');
+  }
+  parts.push(keyLines.join('\n').trimEnd());
+  return parts.join('\n\n');
+}
+
+interface MarkdownSection {
+  headingLine: string | null;
+  headingText: string;
+  level: number;
+  lines: string[];
+}
+
+function splitMarkdownSections(markdown: string): MarkdownSection[] {
+  const lines = markdown.replace(/\r\n?/g, '\n').split('\n');
+  const sections: MarkdownSection[] = [];
+  let current: MarkdownSection = { headingLine: null, headingText: '', level: 0, lines: [] };
+  let inFence = false;
+  let fenceMarker = '';
+
+  for (const line of lines) {
+    const trimmed = line.trim();
+    const fence = /^(```|~~~)/.exec(trimmed);
+    if (fence) {
+      if (!inFence) {
+        inFence = true;
+        fenceMarker = fence[1]!;
+      } else if (trimmed.startsWith(fenceMarker)) {
+        inFence = false;
+        fenceMarker = '';
+      }
+      current.lines.push(line);
+      continue;
+    }
+    if (!inFence) {
+      const heading = /^(#{1,3})\s+(.*?)\s*#*$/.exec(trimmed);
+      if (heading) {
+        if (current.headingLine !== null || current.lines.some((l) => l.trim() !== '')) {
+          sections.push(current);
+        }
+        current = {
+          headingLine: line,
+          headingText: heading[2]!.trim(),
+          level: heading[1]!.length,
+          lines: [],
+        };
+        continue;
+      }
+    }
+    current.lines.push(line);
+  }
+  if (current.headingLine !== null || current.lines.some((l) => l.trim() !== '')) {
+    sections.push(current);
+  }
+  return sections;
+}
+
+function sectionToText(section: MarkdownSection): string {
+  const body = section.lines.join('\n').trim();
+  if (!section.headingLine) return body;
+  return body ? `${section.headingLine}\n\n${body}` : section.headingLine;
+}
+
+/** Splits top-level numbered list items ("1. ...", "2. ...") inside a Problems section into separate chunks. */
+function splitNumberedItems(lines: readonly string[]): string[] {
+  const items: string[][] = [];
+  let current: string[] = [];
+  for (const line of lines) {
+    if (/^\d{1,3}[.)]\s+/.test(line)) {
+      if (current.some((l) => l.trim() !== '')) items.push(current);
+      current = [line];
+    } else {
+      current.push(line);
+    }
+  }
+  if (current.some((l) => l.trim() !== '')) items.push(current);
+  return items.map((chunk) => chunk.join('\n').trim()).filter(Boolean);
+}
+
+/**
+ * Guarantees the answer key is ALWAYS at the very end of the document and, when
+ * `layout === 'boox'`, places each question on its own page followed by a clean
+ * solving area and a page-broken answer key section at the end.
+ */
+export function prepareMarkdownForPdf(
+  markdown: string,
+  options: { layout?: PdfLayoutMode; language?: 'en' | 'tr' } = {},
+): string {
+  const layout = options.layout ?? 'standard';
+  const language = options.language ?? 'tr';
+  const sections = splitMarkdownSections(markdown);
+
+  const bodySections: MarkdownSection[] = [];
+  const answerSections: MarkdownSection[] = [];
+  const extractedAnswers: { label: string; body: string }[] = [];
+
+  let inAnswerKey = false;
+  let answerKeyLevel = 0;
+  let lastQuestionLabel = '';
+
+  for (const section of sections) {
+    if (section.headingLine && ANSWER_KEY_HEADING_RE.test(section.headingText)) {
+      inAnswerKey = true;
+      answerKeyLevel = section.level;
+      answerSections.push(section);
+      continue;
+    }
+    if (inAnswerKey) {
+      // Sub-headings inside an answer key stay part of the answer key until a sibling/higher non-answer heading.
+      if (section.level > answerKeyLevel) {
+        answerSections.push(section);
+        continue;
+      }
+      inAnswerKey = false;
+    }
+
+    if (section.headingLine && INLINE_ANSWER_SUBHEADING_RE.test(section.headingText) && lastQuestionLabel) {
+      const text = section.lines.join('\n').trim();
+      if (text) extractedAnswers.push({ label: lastQuestionLabel, body: text });
+      continue;
+    }
+
+    if (section.headingLine && QUESTION_HEADING_RE.test(section.headingText)) {
+      lastQuestionLabel = section.headingText;
+    }
+
+    // Lift inline **Cevap:** / **Answer:** lines out of question bodies to the end key.
+    const keptLines: string[] = [];
+    let i = 0;
+    let activeItemLabel = lastQuestionLabel || section.headingText;
+    while (i < section.lines.length) {
+      const line = section.lines[i]!;
+      const numMatch = /^(\d{1,3})[.)]\s+/.exec(line.trim());
+      if (numMatch && !INLINE_ANSWER_LINE_RE.test(line.trim())) {
+        activeItemLabel = `${language === 'en' ? 'Q' : 'Soru '}${numMatch[1]}`;
+      }
+      const inlineMatch = INLINE_ANSWER_LINE_RE.exec(line.trim());
+      if (inlineMatch) {
+        const answerLines: string[] = [];
+        const rest = inlineMatch[1]!.trim();
+        if (rest) answerLines.push(rest);
+        i++;
+        while (i < section.lines.length) {
+          const next = section.lines[i]!;
+          if (next.trim() === '' || /^\d{1,3}[.)]\s+/.test(next) || /^(#{1,6})\s/.test(next.trim())) break;
+          answerLines.push(next.trim().replace(/^>\s?/, ''));
+          i++;
+        }
+        if (answerLines.length > 0) {
+          extractedAnswers.push({
+            label: activeItemLabel || `${language === 'en' ? 'Q' : 'Soru '}${extractedAnswers.length + 1}`,
+            body: answerLines.join(' '),
+          });
+        }
+        continue;
+      }
+      keptLines.push(line);
+      i++;
+    }
+    bodySections.push({ ...section, lines: keptLines });
+  }
+
+  // Build the final answer-key block (always placed at the very end).
+  const keyParts: string[] = answerSections.map(sectionToText).filter(Boolean);
+  if (extractedAnswers.length > 0) {
+    const keyHeading = `## ${language === 'en' ? 'Answer key' : 'Cevap anahtarı'}`;
+    const lifted = extractedAnswers.map((entry) => `- **${entry.label}:** ${entry.body}`).join('\n');
+    if (keyParts.length === 0) {
+      keyParts.push(`${keyHeading}\n\n${lifted}`);
+    } else {
+      keyParts.push(lifted);
+    }
+  }
+  const answerBlock = keyParts.join('\n\n').trim();
+
+  if (layout !== 'boox') {
+    const bodyText = bodySections.map(sectionToText).filter(Boolean).join('\n\n');
+    return answerBlock ? [bodyText, answerBlock].filter(Boolean).join('\n\n') : bodyText;
+  }
+
+  // BOOX layout: every question gets its own page with blank solving room underneath.
+  const questionSectionIndices = bodySections
+    .map((sec, idx) => (sec.headingLine && QUESTION_HEADING_RE.test(sec.headingText) ? idx : -1))
+    .filter((idx) => idx >= 0);
+
+  const chunks: string[] = [];
+  if (questionSectionIndices.length > 0) {
+    const firstQ = questionSectionIndices[0]!;
+    const preamble = bodySections.slice(0, firstQ).map(sectionToText).filter(Boolean).join('\n\n');
+    if (preamble) {
+      chunks.push(preamble);
+      if (preamble.length > 500) chunks.push('<!-- pagebreak -->');
+    }
+    questionSectionIndices.forEach((secIdx, qOrder) => {
+      if (qOrder > 0) chunks.push('<!-- pagebreak -->');
+      const nextQ = questionSectionIndices[qOrder + 1] ?? bodySections.length;
+      const sliceText = bodySections.slice(secIdx, nextQ).map(sectionToText).filter(Boolean).join('\n\n');
+      chunks.push(`${sliceText}\n\n---`);
+    });
+  } else {
+    // Check if there is a Questions / Problems section with numbered items ("1. ...", "2. ...").
+    let expandedNumbered = false;
+    for (const sec of bodySections) {
+      const numbered = splitNumberedItems(sec.lines);
+      const isQuestionContainer =
+        (sec.headingLine && QUESTIONS_CONTAINER_HEADING_RE.test(sec.headingText)) ||
+        (bodySections.length === 1 && numbered.length >= 2);
+      if (isQuestionContainer && numbered.length >= 2) {
+        expandedNumbered = true;
+        numbered.forEach((item, idx) => {
+          if (idx > 0 || (chunks.length > 0 && chunks.join('\n').length > 500)) {
+            chunks.push('<!-- pagebreak -->');
+          }
+          const prefix = idx === 0 && sec.headingLine ? `${sec.headingLine}\n\n` : '';
+          chunks.push(`${prefix}${item}\n\n---`);
+        });
+      } else {
+        const text = sectionToText(sec);
+        if (text) chunks.push(text);
+      }
+    }
+    if (!expandedNumbered && bodySections.length > 1) {
+      chunks.length = 0;
+      let seenHeading = false;
+      for (const sec of bodySections) {
+        const text = sectionToText(sec);
+        if (!text) continue;
+        if (sec.headingLine && sec.level <= 2) {
+          if (seenHeading) chunks.push('<!-- pagebreak -->');
+          seenHeading = true;
+        }
+        chunks.push(text);
+      }
+    }
+  }
+
+  if (answerBlock) {
+    if (chunks.length > 0) chunks.push('<!-- pagebreak -->');
+    chunks.push(answerBlock);
+  }
+  return chunks.join('\n\n');
+}
+
+// ---------------------------------------------------------------------------
 // Layout
 // ---------------------------------------------------------------------------
-const PAGE = { width: 595.28, height: 841.89 };
-const MARGIN = { top: 64, bottom: 60, side: 56 };
-const CONTENT_WIDTH = PAGE.width - MARGIN.side * 2;
 const COLOR = {
   text: rgb(0.13, 0.15, 0.19),
   heading: rgb(0.07, 0.09, 0.15),
@@ -341,12 +654,22 @@ class Layout {
   private readonly pages: PDFPage[] = [];
   private page!: PDFPage;
   private y = 0;
+  readonly pageWidth: number;
+  readonly pageHeight: number;
+  readonly margin: { top: number; bottom: number; side: number };
+  readonly contentWidth: number;
 
   constructor(
     private readonly doc: PDFDocument,
     private readonly fonts: Fonts,
     private readonly math: MathSetter | null = null,
+    pageSize: PdfPageSize = 'A4',
   ) {
+    const dims = PDF_PAGE_DIMENSIONS[pageSize];
+    this.pageWidth = dims.width;
+    this.pageHeight = dims.height;
+    this.margin = PAGE_MARGINS[pageSize];
+    this.contentWidth = this.pageWidth - this.margin.side * 2;
     this.newPage();
   }
 
@@ -355,14 +678,14 @@ class Layout {
   }
 
   newPage(): void {
-    this.page = this.doc.addPage([PAGE.width, PAGE.height]);
+    this.page = this.doc.addPage([this.pageWidth, this.pageHeight]);
     this.pages.push(this.page);
-    this.y = PAGE.height - MARGIN.top;
+    this.y = this.pageHeight - this.margin.top;
   }
 
   /** Room for `height` more points on this page, or a new page. */
   ensure(height: number): void {
-    if (this.y - height < MARGIN.bottom) this.newPage();
+    if (this.y - height < this.margin.bottom) this.newPage();
   }
 
   gap(points: number): void {
@@ -482,8 +805,8 @@ class Layout {
     options: { size?: number; x?: number; width?: number; color?: RGB; align?: 'left' | 'center'; before?: (top: number, height: number) => void },
   ): void {
     const size = options.size ?? BODY_SIZE;
-    const x = options.x ?? MARGIN.side;
-    const width = options.width ?? CONTENT_WIDTH - (x - MARGIN.side);
+    const x = options.x ?? this.margin.side;
+    const width = options.width ?? this.contentWidth - (x - this.margin.side);
     for (const line of this.wrap(runs, size, width)) {
       const { ascent, descent } = lineMetrics(line, size);
       const lineHeight = ascent + descent;
@@ -503,11 +826,11 @@ class Layout {
   displayMath(tex: string): boolean {
     const box = this.math?.box(tex, true, DISPLAY_MATH_SIZE * MATH_SCALE) ?? null;
     if (!box) return false;
-    const scale = Math.min(1, CONTENT_WIDTH / box.width);
+    const scale = Math.min(1, this.contentWidth / box.width);
     const height = (box.height + box.depth) * scale + 8;
     this.ensure(height);
     const baseline = this.y - 4 - box.height * scale;
-    box.draw(this.page, MARGIN.side + (CONTENT_WIDTH - box.width * scale) / 2, baseline, COLOR.text, scale);
+    box.draw(this.page, this.margin.side + (this.contentWidth - box.width * scale) / 2, baseline, COLOR.text, scale);
     this.y -= height;
     return true;
   }
@@ -520,8 +843,8 @@ class Layout {
     this.text(runs.map((run) => ({ ...run, style: run.style === 'mono' ? 'mono' : 'bold' })), { size, color: level === 1 ? COLOR.accent : COLOR.heading });
     if (level <= 2) {
       this.page.drawLine({
-        start: { x: MARGIN.side, y: this.y + 2 },
-        end: { x: PAGE.width - MARGIN.side, y: this.y + 2 },
+        start: { x: this.margin.side, y: this.y + 2 },
+        end: { x: this.pageWidth - this.margin.side, y: this.y + 2 },
         thickness: level === 1 ? 1.2 : 0.6,
         color: level === 1 ? COLOR.accent : COLOR.rule,
       });
@@ -532,7 +855,7 @@ class Layout {
   rule(): void {
     this.ensure(14);
     this.gap(6);
-    this.page.drawLine({ start: { x: MARGIN.side, y: this.y }, end: { x: PAGE.width - MARGIN.side, y: this.y }, thickness: 0.6, color: COLOR.rule });
+    this.page.drawLine({ start: { x: this.margin.side, y: this.y }, end: { x: this.pageWidth - this.margin.side, y: this.y }, thickness: 0.6, color: COLOR.rule });
     this.gap(8);
   }
 
@@ -545,7 +868,7 @@ class Layout {
       if (raw.trim() === '') {
         const height = size * 1.45;
         this.ensure(height);
-        this.page.drawRectangle({ x: MARGIN.side, y: this.y - height, width: CONTENT_WIDTH, height, color: COLOR.codeBackground });
+        this.page.drawRectangle({ x: this.margin.side, y: this.y - height, width: this.contentWidth, height, color: COLOR.codeBackground });
         this.y -= height;
         continue;
       }
@@ -553,10 +876,10 @@ class Layout {
       const runs: Run[] = [{ text: raw.trimStart(), style: 'mono' }];
       this.text(runs, {
         size,
-        x: MARGIN.side + 8 + leading * indentUnit,
-        width: CONTENT_WIDTH - 16 - leading * indentUnit,
+        x: this.margin.side + 8 + leading * indentUnit,
+        width: this.contentWidth - 16 - leading * indentUnit,
         before: (top, height) =>
-          this.page.drawRectangle({ x: MARGIN.side, y: top - height, width: CONTENT_WIDTH, height, color: COLOR.codeBackground }),
+          this.page.drawRectangle({ x: this.margin.side, y: top - height, width: this.contentWidth, height, color: COLOR.codeBackground }),
       });
     }
     this.gap(8);
@@ -566,10 +889,10 @@ class Layout {
     this.text(
       runs.map((run) => ({ ...run, style: run.style === 'regular' ? 'italic' : run.style })),
       {
-        x: MARGIN.side + 14,
+        x: this.margin.side + 14,
         color: COLOR.muted,
         before: (top, height) =>
-          this.page.drawRectangle({ x: MARGIN.side + 2, y: top - height, width: 2.5, height, color: COLOR.accent }),
+          this.page.drawRectangle({ x: this.margin.side + 2, y: top - height, width: 2.5, height, color: COLOR.accent }),
       },
     );
     this.gap(6);
@@ -593,12 +916,12 @@ class Layout {
     );
     const total = natural.reduce((sum, value) => sum + value, 0);
     const widths =
-      total <= CONTENT_WIDTH
+      total <= this.contentWidth
         ? natural
         : (() => {
-            const floor = Math.min(70, CONTENT_WIDTH / columns);
-            const share = natural.map((value) => Math.max(floor, (value / total) * CONTENT_WIDTH));
-            const scale = CONTENT_WIDTH / share.reduce((sum, value) => sum + value, 0);
+            const floor = Math.min(70, this.contentWidth / columns);
+            const share = natural.map((value) => Math.max(floor, (value / total) * this.contentWidth));
+            const scale = this.contentWidth / share.reduce((sum, value) => sum + value, 0);
             return share.map((value) => value * scale);
           })();
 
@@ -618,11 +941,11 @@ class Layout {
         }),
       );
       const height = Math.max(size * 1.4, ...metrics.map((lines) => lines.reduce((sum, line) => sum + line.height, 0))) + pad * 2;
-      if (this.y - height < MARGIN.bottom) {
+      if (this.y - height < this.margin.bottom) {
         this.newPage();
         if (!isHeader && header.length > 0) drawRow(header, true);
       }
-      let x = MARGIN.side;
+      let x = this.margin.side;
       const top = this.y;
       for (const [column, lines] of wrapped.entries()) {
         const width = widths[column]!;
@@ -653,9 +976,9 @@ class Layout {
 
   list(items: { level: number; marker: string; runs: Run[] }[]): void {
     for (const item of items) {
-      const indent = MARGIN.side + 6 + item.level * 16;
+      const indent = this.margin.side + 6 + item.level * 16;
       const markerWidth = item.marker === '•' ? 10 : this.fonts.font.regular.widthOfTextAtSize(`${item.marker} `, BODY_SIZE) + 2;
-      const lines = this.wrap(item.runs, BODY_SIZE, CONTENT_WIDTH - (indent - MARGIN.side) - markerWidth);
+      const lines = this.wrap(item.runs, BODY_SIZE, this.contentWidth - (indent - this.margin.side) - markerWidth);
       lines.forEach((line, index) => {
         const { ascent, descent } = lineMetrics(line, BODY_SIZE);
         this.ensure(ascent + descent);
@@ -677,17 +1000,17 @@ class Layout {
   }
 
   /** The title block on the first page. */
-  title(title: string, subtitle: string): void {
-    this.text([{ text: title, style: 'bold' }], { size: 20, color: COLOR.heading });
+  title(title: string, subtitle: string, compact = false): void {
+    this.text([{ text: title, style: 'bold' }], { size: compact ? 15 : 20, color: COLOR.heading });
     this.gap(2);
-    this.text([{ text: subtitle, style: 'regular' }], { size: 9.5, color: COLOR.muted });
+    this.text([{ text: subtitle, style: 'regular' }], { size: compact ? 8.5 : 9.5, color: COLOR.muted });
     this.page.drawLine({
-      start: { x: MARGIN.side, y: this.y - 4 },
-      end: { x: PAGE.width - MARGIN.side, y: this.y - 4 },
+      start: { x: this.margin.side, y: this.y - 4 },
+      end: { x: this.pageWidth - this.margin.side, y: this.y - 4 },
       thickness: 1.5,
       color: COLOR.accent,
     });
-    this.gap(18);
+    this.gap(compact ? 12 : 18);
   }
 }
 
@@ -698,12 +1021,22 @@ export interface PdfDocumentInput {
   markdown: string;
   /** What the document is written in, for readers and screen readers; Turkish when not said. */
   language?: 'en' | 'tr';
+  /** "standard" (compact flow) or "boox" (one question per page with blank solving space, answer key at end). */
+  layout?: PdfLayoutMode;
+  /** Target page dimensions; defaults to A4. */
+  pageSize?: PdfPageSize;
+  /** Optional structured questions (3.1); guarantees prompts first and answer key at the very end. */
+  questions?: readonly PdfStructuredQuestion[];
 }
 
 const sameText = (a: string, b: string): boolean =>
   a.toLocaleLowerCase('tr').replace(/\W+/g, '') === b.toLocaleLowerCase('tr').replace(/\W+/g, '');
 
 export async function renderPdf(input: PdfDocumentInput): Promise<Uint8Array> {
+  const pageSize: PdfPageSize = input.pageSize ?? 'A4';
+  const layoutMode: PdfLayoutMode = input.layout ?? 'standard';
+  const language: 'en' | 'tr' = input.language ?? 'tr';
+
   const doc = await PDFDocument.create();
   doc.registerFontkit(fontkit);
   const sources: Record<InlineStyle, string> = {
@@ -732,12 +1065,18 @@ export async function renderPdf(input: PdfDocumentInput): Promise<Uint8Array> {
   doc.setAuthor('Tekrar');
   doc.setCreator('Tekrar çalışma asistanı');
   doc.setProducer('Tekrar');
-  doc.setLanguage(input.language === 'en' ? 'en-US' : 'tr-TR');
+  doc.setLanguage(language === 'en' ? 'en-US' : 'tr-TR');
   doc.setCreationDate(new Date());
 
-  const layout = new Layout(doc, fonts, math);
-  layout.title(title, input.subtitle);
-  const blocks = parseMarkdown(prepareMathText(input.markdown));
+  const layout = new Layout(doc, fonts, math, pageSize);
+  layout.title(title, input.subtitle, layoutMode === 'boox');
+
+  const sourceMarkdown =
+    input.questions && input.questions.length > 0
+      ? renderQuestionsMarkdown(input.questions, language, { boox: layoutMode === 'boox' })
+      : prepareMarkdownForPdf(input.markdown, { layout: layoutMode, language });
+
+  const blocks = parseMarkdown(prepareMathText(sourceMarkdown));
   // The writer usually opens with the title as a heading; the title block already says it.
   if (blocks[0]?.type === 'heading' && sameText(blocks[0].runs.map((run) => run.text).join(''), title)) blocks.shift();
 
@@ -784,9 +1123,9 @@ export async function renderPdf(input: PdfDocumentInput): Promise<Uint8Array> {
   pages.forEach((page, index) => {
     const footer = `${title.length > 70 ? `${title.slice(0, 69)}…` : title}  ·  ${index + 1} / ${pages.length}`;
     const width = font.regular.widthOfTextAtSize(footer, 8);
-    page.drawText(footer, { x: (PAGE.width - width) / 2, y: 30, size: 8, font: font.regular, color: COLOR.muted });
+    page.drawText(footer, { x: (layout.pageWidth - width) / 2, y: 26, size: 8, font: font.regular, color: COLOR.muted });
     if (index > 0) {
-      page.drawText('Tekrar', { x: MARGIN.side, y: PAGE.height - 36, size: 8, font: font.bold, color: COLOR.accent });
+      page.drawText('Tekrar', { x: layout.margin.side, y: layout.pageHeight - 30, size: 8, font: font.bold, color: COLOR.accent });
     }
   });
   return await doc.save();

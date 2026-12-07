@@ -19,6 +19,7 @@ import { useSettingsPage } from '../model/useSettingsPage';
 import { AccountCard } from './AccountCard';
 import { AppearanceCard } from './AppearanceCard';
 import { AutoSaveExamsCard } from './AutoSaveExamsCard';
+import { BooxPageSizeCard } from './BooxPageSizeCard';
 import { ClassScheduleCard } from './ClassScheduleCard';
 import { CoursesCard } from './CoursesCard';
 import { SessionCard } from './SessionCard';
@@ -63,6 +64,7 @@ export function SettingsPage() {
         <LlmApiKeyCard apiKey={vm.apiKey} />
         <LlmModelCard settings={vm.llmModel} />
         <AutoSaveExamsCard />
+        <BooxPageSizeCard />
         <OutsideAiConnectionsCard />
         <AgentSyncCard />
         <McpConnectionsCard />

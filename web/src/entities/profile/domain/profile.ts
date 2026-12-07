@@ -1,4 +1,7 @@
+import type { BooxPageSize } from '@contracts/assistant.contract';
 import type { ReasoningEffort } from '@domain/reasoning-effort';
+
+export type { BooxPageSize };
 
 export interface Profile {
   id: string;
@@ -46,4 +49,9 @@ export interface Profile {
    * before the setting.
    */
   llmEffort: ReasoningEffort | null | undefined;
+  /**
+   * Default PDF page size for BOOX e-ink layout (A4 default, A5, Letter);
+   * undefined = a database from before the setting.
+   */
+  booxPageSize?: BooxPageSize | undefined;
 }

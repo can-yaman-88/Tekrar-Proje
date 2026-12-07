@@ -69,9 +69,16 @@ export interface CallScope {
   today: IsoDate;
 }
 
+export interface CallImageBlock {
+  data: string;
+  mimeType: string;
+}
+
 export interface CallOutcome {
   /** What the outside AI reads. */
   text: string;
+  /** Optional MCP image blocks returned alongside `text` (e.g. read_file as:"image"|"both"). */
+  images?: CallImageBlock[];
   /** The answer in Tekrar, Markdown with handles; defaults to the call's label. */
   summary?: string;
   isError?: boolean;
@@ -211,6 +218,7 @@ export function failureText(error: unknown): string {
 
 export interface CallResult {
   text: string;
+  images?: CallImageBlock[];
   isError: boolean;
   structuredContent: Record<string, unknown>;
   threadId: string;
@@ -415,7 +423,14 @@ export async function runCall(
           }
 
           return {
-            result: { text, isError, structuredContent, threadId, answerId },
+            result: {
+              text,
+              ...(outcome.images && outcome.images.length > 0 ? { images: outcome.images } : {}),
+              isError,
+              structuredContent,
+              threadId,
+              answerId,
+            },
             retryable,
           };
         } catch (error) {

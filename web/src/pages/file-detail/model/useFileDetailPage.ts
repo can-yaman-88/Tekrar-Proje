@@ -1,4 +1,5 @@
 import {
+  attachmentRepository,
   type FileChanges,
   type FolderRef,
   type LibraryFile,
@@ -18,7 +19,7 @@ import { confirmAction } from '@shared/lib/confirm';
 import { useToday } from '@shared/lib/date';
 import { describeError } from '@shared/lib/errors';
 import { showToast } from '@shared/lib/toast';
-import { useCallback, useMemo } from 'react';
+import { useCallback, useEffect, useMemo } from 'react';
 import { useNavigate } from 'react-router';
 
 /** The folder a file sits in: what "upload here" and the library's actions start from. */
@@ -53,6 +54,12 @@ export function useFileDetailPage(fileId: string) {
   const analyze = useAnalyzePaper();
   const paper = papers.data?.find((row) => row.attachmentId === fileId) ?? null;
   const document = useDocumentOfAttachment(fileId, file?.origin === 'assistant_doc');
+
+  // Cache first <= 30 pages as JPEG previews when a PDF is opened so outside AIs can read vector pages (§3.6).
+  useEffect(() => {
+    if (!file || file.kind !== 'file' || file.mimeType !== 'application/pdf' || !file.storagePath) return;
+    void attachmentRepository.ensurePreviews(file.id, file.storagePath);
+  }, [file]);
 
   return {
     today,

@@ -1,4 +1,7 @@
+import type { MistakeTag } from '@contracts/assistant.contract';
 import { isVagueMistakeText } from '@domain/mistake-quality';
+
+export type { MistakeTag };
 
 /** Something the student got wrong, kept until they say they have it. */
 export interface TopicMistake {
@@ -21,6 +24,14 @@ export interface TopicMistake {
   resolvedAt: string | null;
   /** Files kept on the entry: the problem it went wrong on, the notes that explain it. */
   fileCount: number;
+  /** Structured error tags (C/M/S/T/A) from attempts or mistake updates (3.4). */
+  tags?: MistakeTag[];
+  /** Total times this mistake has been recorded/evidenced (1 initially; bumps on recurrence). */
+  occurrences?: number;
+  /** How many times this mistake returned after being resolved ("Geri döndü"). */
+  reopenedCount?: number;
+  /** Most recent timestamp the mistake was seen. */
+  lastSeenAt?: string;
 }
 
 export const isOpenMistake = (mistake: Pick<TopicMistake, 'resolvedAt'>): boolean => mistake.resolvedAt === null;

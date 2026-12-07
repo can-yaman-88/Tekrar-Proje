@@ -44,7 +44,9 @@ import {
   rpcResult,
   streamedResponse,
   textResult,
+  type ToolContentBlock,
   type ToolResult,
+  toolResult,
 } from './protocol.ts';
 import { type CallDeps, runCall } from './run.ts';
 import { type ClientInfo, type ConnectionRow, McpStore, type SessionRow } from './store.ts';
@@ -140,7 +142,15 @@ async function callTool(scope: RequestScope, params: unknown): Promise<ToolResul
       replayed: result.replayed === true,
       threadId: result.threadId,
       shown: result.answerId !== null,
+      ...(result.images?.length ? { images: result.images.length } : {}),
     });
+    if (result.images && result.images.length > 0) {
+      const blocks: ToolContentBlock[] = [
+        { type: 'text', text: result.text },
+        ...result.images.map((img) => ({ type: 'image' as const, data: img.data, mimeType: img.mimeType })),
+      ];
+      return toolResult(blocks, { isError: result.isError, structuredContent: result.structuredContent });
+    }
     return textResult(result.text, result.isError, result.structuredContent);
   } catch (error) {
     if (error instanceof RpcError) throw error;

@@ -178,6 +178,7 @@ export const useAddMistake = () =>
   useOptimisticBook(topicMistakeMutationKeys.add, runAddMistake, (list, key, { id, topicId, body, concept }) => {
     const clean = normalizeMistake(body, concept);
     if (!clean || !covers(key, topicId)) return list;
+    const nowIso = new Date().toISOString();
     const entry: TopicMistake = {
       id,
       topicId,
@@ -186,9 +187,13 @@ export const useAddMistake = () =>
       correction: null,
       taskId: null,
       fromCheckin: false,
-      createdAt: new Date().toISOString(),
+      createdAt: nowIso,
       resolvedAt: null,
       fileCount: 0,
+      tags: [],
+      occurrences: 1,
+      reopenedCount: 0,
+      lastSeenAt: nowIso,
     };
     if (key[1] !== 'book') return [entry, ...(list as TopicMistake[])];
     const sibling = (list as TopicMistakeWithContext[]).find((other) => other.topicId === topicId);

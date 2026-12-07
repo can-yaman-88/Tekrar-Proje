@@ -25,7 +25,7 @@ export interface ChatActions {
   busy: boolean;
   /** "messageId:cardId:op" of the button whose request is on its way. */
   pendingCardOp: string | null;
-  cardAction: (messageId: string, cardId: string, op: CardOp) => void;
+  cardAction: (messageId: string, cardId: string, op: CardOp, selectedIds?: string[]) => void;
   /** Sends a question at once (a quick reply, a starter card), or puts it in the box. */
   ask: (input: AskInput) => void;
   /** The exam-scope card answered: sent with the next question. */

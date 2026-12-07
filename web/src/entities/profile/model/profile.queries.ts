@@ -1,3 +1,4 @@
+import type { BooxPageSize } from '@contracts/assistant.contract';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ReasoningEffort } from '@domain/reasoning-effort';
 import { profileRepository } from '../data/profile.repository';
@@ -19,6 +20,7 @@ export const profileMutationKeys = {
   cardNewPerDay: [...profileKeys.all, 'card-new-per-day'] as const,
   cardsFromMistakes: [...profileKeys.all, 'cards-from-mistakes'] as const,
   autoSaveExams: [...profileKeys.all, 'auto-save-exams'] as const,
+  booxPageSize: [...profileKeys.all, 'boox-page-size'] as const,
 };
 
 /** Settings writes reach the server in the order they were made. */
@@ -123,6 +125,15 @@ export function useSetAutoSaveExams() {
     profileMutationKeys.autoSaveExams,
     (enabled) => profileRepository.setAutoSaveExams(enabled),
     (profile, enabled) => ({ ...profile, autoSaveExams: enabled }),
+  );
+}
+
+/** BOOX PDF sayfa boyutu (A4, A5, Letter) — shown at once, put back if the server refuses. */
+export function useSetBooxPageSize() {
+  return useProfileSetting<BooxPageSize>(
+    profileMutationKeys.booxPageSize,
+    (size) => profileRepository.setBooxPageSize(size),
+    (profile, size) => ({ ...profile, booxPageSize: size }),
   );
 }
 

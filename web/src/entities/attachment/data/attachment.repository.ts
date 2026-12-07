@@ -21,6 +21,7 @@ import {
 } from '../domain/attachment';
 import { type AttachmentCategory, isCategory } from '../domain/category';
 import type { FileOrigin, LibraryFile, LibraryPlaces } from '../domain/library';
+import { ensurePdfPreviews } from '../lib/pdfPreviews';
 
 type MaterialRow = Database['public']['Functions']['task_materials']['Returns'][number];
 
@@ -264,8 +265,17 @@ export class AttachmentRepository extends BaseRepository {
         { onConflict: 'id', ignoreDuplicates: true },
       ),
     );
-    // Its text layer is read for search in the background; a failure only means later.
-    if (attachment.mimeType === 'application/pdf') void this.index([attachment.id]).catch(() => undefined);
+    // Its text layer is read for search and page previews are cached in the background; failures only mean later.
+    if (attachment.mimeType === 'application/pdf') {
+      void this.index([attachment.id]).catch(() => undefined);
+      void ensurePdfPreviews({ db: this.db, userId, attachmentId: attachment.id, source: attachment.file });
+    }
+  }
+
+  /** Best-effort client-side JPEG previews (<= 30 pages, <= 1600 px) for vector PDFs viewed on FileDetailPage (§3.6). */
+  async ensurePreviews(attachmentId: string, storagePath: string): Promise<void> {
+    const userId = await this.requireUserId();
+    await ensurePdfPreviews({ db: this.db, userId, attachmentId, source: { storagePath } });
   }
 
   async rename(attachmentId: string, title: string, url: string | null): Promise<void> {

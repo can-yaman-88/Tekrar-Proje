@@ -1,12 +1,13 @@
+import { MISTAKE_TAGS, type MistakeTag } from '@contracts/assistant.contract';
 import { BaseRepository } from '@shared/api/repository';
 import { AppError, fromPostgrestError, toAppError } from '@shared/lib/errors';
 import type { PostgrestError } from '@supabase/supabase-js';
 import { normalizeCorrection, normalizeMistake, type TopicMistake, type TopicMistakeWithContext } from '../domain/topic-mistake';
 
-/** With how many files each entry carries (a photo of the problem, a page of notes), and its "Doğrusu". */
+/** With how many files each entry carries, its "Doğrusu", error tags, recurrence and reopen count (3.4). */
 const MISTAKE_SELECT =
-  'id, topic_id, body, concept, correction, task_id, source_daily_log_id, created_at, resolved_at, files:attachments!attachments_mistake_fk(count)';
-/** The same before 20261020000100: no correction column yet. */
+  'id, topic_id, body, concept, correction, tags, occurrences, reopened_count, last_seen_at, task_id, source_daily_log_id, created_at, resolved_at, files:attachments!attachments_mistake_fk(count)';
+/** Fallback before 20261205000500 / 20261020000100: older columns only. */
 const MISTAKE_SELECT_BEFORE_CORRECTIONS =
   'id, topic_id, body, concept, task_id, source_daily_log_id, created_at, resolved_at, files:attachments!attachments_mistake_fk(count)';
 /** Postgres' "undefined column". */
@@ -22,12 +23,18 @@ type MistakeRow = {
   body: string;
   concept: string | null;
   correction?: string | null;
+  tags?: string[] | null;
+  occurrences?: number | null;
+  reopened_count?: number | null;
+  last_seen_at?: string | null;
   task_id: string | null;
   source_daily_log_id: string | null;
   created_at: string;
   resolved_at: string | null;
   files: { count: number }[];
 };
+
+const VALID_MISTAKE_TAGS = new Set<string>(MISTAKE_TAGS);
 
 const toMistake = (row: MistakeRow): TopicMistake => ({
   id: row.id,
@@ -40,6 +47,10 @@ const toMistake = (row: MistakeRow): TopicMistake => ({
   createdAt: row.created_at,
   resolvedAt: row.resolved_at,
   fileCount: row.files[0]?.count ?? 0,
+  tags: (row.tags ?? []).filter((tag): tag is MistakeTag => VALID_MISTAKE_TAGS.has(tag)),
+  occurrences: row.occurrences ?? 1,
+  reopenedCount: row.reopened_count ?? 0,
+  lastSeenAt: row.last_seen_at ?? row.created_at,
 });
 
 /**
