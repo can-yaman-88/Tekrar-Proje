@@ -4,7 +4,12 @@ import { AppError, toAppError } from '@shared/lib/errors';
 import type { AuthMode, Credentials } from '../domain/credentials.schema';
 
 /** Supabase answers in English; these are the cases a student actually hits. */
+const SCHOOL_ONLY = 'Kayıt şimdilik yalnızca okul e-postasıyla açık. Okulunun verdiği adresle dene.';
+
 const MESSAGES: { match: RegExp; message: string }[] = [
+  // The server's sign-up rule (supabase/migrations/20261214010000_school_email_signup.sql); Supabase Auth
+  // reports the refused insert as a database error.
+  { match: /signup_domain_not_allowed|database error saving new user/i, message: SCHOOL_ONLY },
   { match: /invalid login credentials/i, message: 'E-posta ya da şifre hatalı.' },
   { match: /email address .* is invalid|invalid email/i, message: 'Bu e-posta adresi geçersiz görünüyor.' },
   { match: /user already registered|already been registered/i, message: 'Bu e-posta zaten kayıtlı. Giriş yapmayı dene.' },
@@ -35,6 +40,9 @@ export async function authenticate(mode: AuthMode, { email, password }: Credenti
         });
   if (!error) return { needsConfirmation: data.session === null };
 
+  if (mode === 'signUp' && /signup_domain_not_allowed|database error saving new user/i.test(error.message)) {
+    throw new AppError('validation', SCHOOL_ONLY, { cause: error });
+  }
   if (error.status === 429) {
     throw new AppError('rate_limited', 'Çok fazla deneme. Biraz sonra tekrar dene.', { cause: error });
   }
@@ -47,4 +55,14 @@ export async function authenticate(mode: AuthMode, { email, password }: Credenti
 export async function signOut(): Promise<void> {
   const { error } = await supabase.auth.signOut();
   if (error) throw toAppError(error);
+}
+
+/**
+ * The school domains sign-up is open to, for the form's hint. Never fatal: a
+ * database from before the rule, or a failed read, shows no hint.
+ */
+export async function readSignupDomains(): Promise<string[]> {
+  const { data, error } = await supabase.rpc('signup_domains');
+  if (error || !Array.isArray(data)) return [];
+  return data.filter((domain): domain is string => typeof domain === 'string');
 }

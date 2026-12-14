@@ -4876,6 +4876,42 @@ export type Database = {
           },
         ]
       }
+      signup_allowed_emails: {
+        Row: {
+          created_at: string
+          email: string
+          note: string | null
+        }
+        Insert: {
+          created_at?: string
+          email: string
+          note?: string | null
+        }
+        Update: {
+          created_at?: string
+          email?: string
+          note?: string | null
+        }
+        Relationships: []
+      }
+      signup_email_domains: {
+        Row: {
+          created_at: string
+          domain: string
+          note: string | null
+        }
+        Insert: {
+          created_at?: string
+          domain: string
+          note?: string | null
+        }
+        Update: {
+          created_at?: string
+          domain?: string
+          note?: string | null
+        }
+        Relationships: []
+      }
       storage_trash: {
         Row: {
           bucket: string
@@ -6439,6 +6475,7 @@ export type Database = {
         }
         Returns: Json
       }
+      email_may_sign_up: { Args: { p_email: string }; Returns: boolean }
       ensure_daily_note: {
         Args: { p_body?: string; p_date: string }
         Returns: string
@@ -6830,6 +6867,7 @@ export type Database = {
         Args: { p_in_cycle: boolean; p_topic_ids: string[] }
         Returns: Json
       }
+      signup_domains: { Args: never; Returns: string[] }
       skip_tasks: { Args: { p_task_ids: string[] }; Returns: number }
       sm2_after_loop: {
         Args: { p_ease: number; p_quality: number }
