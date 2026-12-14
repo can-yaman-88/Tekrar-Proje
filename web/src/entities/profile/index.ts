@@ -14,9 +14,11 @@ export {
   useSetCardNewPerDay,
   useSetCardsFromMistakes,
   useSetDayWindow,
+  useSetHiddenModules,
   useSetLlmApiKey,
   useSetLlmEffort,
   useSetLlmModel,
   useSetQuizSettings,
   useSetTimezone,
 } from './model/profile.queries';
+export { useHiddenModules } from './model/useHiddenModules';

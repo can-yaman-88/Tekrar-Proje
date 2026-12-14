@@ -4,6 +4,7 @@ import { parseCapacityOverrides } from '@domain/capacity';
 import { isReasoningEffort, type ReasoningEffort } from '@domain/reasoning-effort';
 import { normaliseDayWindow } from '@domain/schedule';
 import { BaseRepository } from '@shared/api/repository';
+import { type AppModuleId, isAppModuleId } from '@shared/config';
 import { AppError, fromPostgrestError } from '@shared/lib/errors';
 import type { Profile } from '../domain/profile';
 
@@ -15,7 +16,7 @@ const UNDEFINED_COLUMN = '42703';
 export class ProfileRepository extends BaseRepository {
   async get(): Promise<Profile> {
     const userId = await this.requireUserId();
-    const [row, cardsFromMistakes, llmEffort, autoSaveExams, booxPageSize, dayWindow, quizSettings] = await Promise.all([
+    const [row, cardsFromMistakes, llmEffort, autoSaveExams, booxPageSize, dayWindow, quizSettings, hiddenModules] = await Promise.all([
       this.execute('profiles.get', this.db.from('profiles').select(PROFILE_SELECT).eq('id', userId).single()),
       this.readMistakeSwitch(userId),
       this.readEffort(userId),
@@ -23,6 +24,7 @@ export class ProfileRepository extends BaseRepository {
       this.readBooxPageSize(userId),
       this.readDayWindow(userId),
       this.readQuizSettings(userId),
+      this.readHiddenModules(userId),
     ]);
     return {
       id: row.id,
@@ -43,7 +45,31 @@ export class ProfileRepository extends BaseRepository {
       dayWindowStart: dayWindow?.start,
       dayWindowEnd: dayWindow?.end,
       quizSettings,
+      hiddenModules,
     };
+  }
+
+  /** 20261214030000: Modül kapatma. Read separately; undefined = not migrated yet. */
+  private async readHiddenModules(userId: string): Promise<AppModuleId[] | undefined> {
+    const { data, error } = await this.db.from('profiles').select('hidden_modules').eq('id', userId).maybeSingle();
+    if (error?.code === UNDEFINED_COLUMN) return undefined;
+    if (error) throw fromPostgrestError(error, 'profiles.hiddenModules');
+    return (data?.hidden_modules ?? []).filter(isAppModuleId);
+  }
+
+  /** The modules hidden from the menu and pages; an empty list shows everything. */
+  async setHiddenModules(hidden: readonly AppModuleId[]): Promise<void> {
+    const userId = await this.requireUserId();
+    const { error } = await this.db
+      .from('profiles')
+      .update({ hidden_modules: [...new Set(hidden)] })
+      .eq('id', userId)
+      .select('id')
+      .single();
+    if (error?.code === UNDEFINED_COLUMN) {
+      throw new AppError('validation', 'Bölüm gizleme için veritabanı güncellemesi gerekiyor (supabase db push). Güncellemeden sonra sayfayı yenile.');
+    }
+    if (error) throw fromPostgrestError(error, 'profiles.setHiddenModules');
   }
 
   /** 20261020000100: "Sınavları otomatik PDF olarak kaydet". Read separately; undefined = not there yet. */

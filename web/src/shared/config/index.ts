@@ -37,3 +37,11 @@ export {
   type AutomationTab,
 } from './routes';
 
+export {
+  APP_MODULES,
+  isAppModuleId,
+  isHiddenPath,
+  moduleOfPath,
+  type AppModule,
+  type AppModuleId,
+} from './modules';

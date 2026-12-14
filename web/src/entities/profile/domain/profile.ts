@@ -1,5 +1,6 @@
 import type { BooxPageSize, QuizSettings } from '@contracts/assistant.contract';
 import type { ReasoningEffort } from '@domain/reasoning-effort';
+import type { AppModuleId } from '@shared/config';
 
 export type { BooxPageSize, QuizSettings };
 
@@ -60,4 +61,9 @@ export interface Profile {
   dayWindowEnd?: string | undefined;
   /** Saved default preferences for quiz & material generation (7.4); undefined = not migrated yet. */
   quizSettings?: QuizSettings | undefined;
+  /**
+   * Modül kapatma: the parts of the app the student hid from their menu and
+   * pages (display only); empty = everything shows; undefined = not migrated yet.
+   */
+  hiddenModules?: readonly AppModuleId[] | undefined;
 }

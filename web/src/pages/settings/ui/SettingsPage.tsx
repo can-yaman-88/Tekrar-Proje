@@ -9,6 +9,7 @@ import { FocusTimerCard } from '@features/focus-timer';
 import { GoogleCalendarCard } from '@features/google-calendar';
 import { LlmApiKeyCard } from '@features/llm-key';
 import { LlmModelCard } from '@features/llm-model';
+import { ModuleSwitchesCard } from '@features/module-switches';
 import { SyllabusUploadCard } from '@features/syllabus-upload';
 import { TermWeekCard } from '@features/term-week';
 import { TimezoneCard } from '@features/timezone';
@@ -49,6 +50,7 @@ export function SettingsPage() {
         <AccountCard />
         <TimezoneCard />
         <AppearanceCard />
+        <ModuleSwitchesCard />
         <AutoPlanCard />
 
         <SyllabusUploadCard

@@ -4619,6 +4619,7 @@ export type Database = {
           day_window_end: string
           day_window_start: string
           display_name: string | null
+          hidden_modules: string[]
           id: string
           llm_effort: string | null
           llm_key_hint: string | null
@@ -4644,6 +4645,7 @@ export type Database = {
           day_window_end?: string
           day_window_start?: string
           display_name?: string | null
+          hidden_modules?: string[]
           id: string
           llm_effort?: string | null
           llm_key_hint?: string | null
@@ -4669,6 +4671,7 @@ export type Database = {
           day_window_end?: string
           day_window_start?: string
           display_name?: string | null
+          hidden_modules?: string[]
           id?: string
           llm_effort?: string | null
           llm_key_hint?: string | null

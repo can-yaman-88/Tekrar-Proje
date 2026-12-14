@@ -1,5 +1,9 @@
+import { useHiddenModules } from '@entities/profile';
 import { useAutoMistakeCards } from '@features/mistake-book';
+import { MODULES_SECTION_ID } from '@features/module-switches';
+import { moduleOfPath, paths } from '@shared/config';
 import { useDocumentTitle, useRouteTitle } from '@shared/lib/router';
+import { EmptyState } from '@shared/ui';
 import { AppSidebar } from '@widgets/app-sidebar';
 import { AppTopBar } from '@widgets/app-topbar';
 import { CommandPalette } from '@widgets/command-palette';
@@ -7,7 +11,8 @@ import { MasTimerHost } from '@widgets/mas-timer-bar';
 import { OutsideAiLiveHost } from '@widgets/outside-ai-live';
 import { SessionDebriefHost } from '@widgets/session-debrief';
 import { useCallback, useState } from 'react';
-import { Outlet } from 'react-router';
+import { EyeOff } from 'lucide-react';
+import { Outlet, useLocation, useNavigate } from 'react-router';
 
 /**
  * The desktop frame around every signed-in screen: the sidebar on the left,
@@ -35,7 +40,7 @@ export function AppShell() {
       <div className="flex min-w-0 flex-1 flex-col">
         <AppTopBar onOpenNav={openDrawer} />
         <main id="main" tabIndex={-1} className="relative flex-1 overflow-y-auto focus:outline-none">
-          <Outlet />
+          <ModuleGate />
         </main>
       </div>
       {/* Yarış Mühendisi: asked after a session that overran or was left half done. */}
@@ -47,5 +52,27 @@ export function AppShell() {
       {/* Ctrl/⌘+K: open any page, start a note, search everything. */}
       <CommandPalette />
     </div>
+  );
+}
+
+/**
+ * Modül kapatma: a page of a module the student hid (an old link, a bookmark)
+ * says so and how to bring it back, instead of opening.
+ */
+function ModuleGate() {
+  const { pathname } = useLocation();
+  const navigate = useNavigate();
+  const hidden = useHiddenModules();
+  const current = moduleOfPath(pathname);
+  if (current === null || !hidden.includes(current.id)) return <Outlet />;
+  return (
+    <EmptyState
+      icon={EyeOff}
+      title={`${current.label} kapalı`}
+      message="Bu bölümü Ayarlar’dan kapatmışsın. Verilerin duruyor; açınca her şey kaldığı gibi geri gelir."
+      action={{ label: 'Ayarlar’dan aç', onClick: () => navigate(`${paths.settings}#${MODULES_SECTION_ID}`) }}
+      secondaryAction={{ label: 'Bugün', onClick: () => navigate(paths.home) }}
+      className="min-h-[60vh]"
+    />
   );
 }

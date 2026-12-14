@@ -1,6 +1,7 @@
 import type { BooxPageSize, QuizSettings } from '@contracts/assistant.contract';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ReasoningEffort } from '@domain/reasoning-effort';
+import type { AppModuleId } from '@shared/config';
 import { profileRepository } from '../data/profile.repository';
 import type { Profile } from '../domain/profile';
 
@@ -23,6 +24,7 @@ export const profileMutationKeys = {
   booxPageSize: [...profileKeys.all, 'boox-page-size'] as const,
   dayWindow: [...profileKeys.all, 'day-window'] as const,
   quizSettings: [...profileKeys.all, 'quiz-settings'] as const,
+  hiddenModules: [...profileKeys.all, 'hidden-modules'] as const,
 };
 
 /** Settings writes reach the server in the order they were made. */
@@ -155,6 +157,15 @@ export function useSetQuizSettings() {
     profileMutationKeys.quizSettings,
     (settings) => profileRepository.setQuizSettings(settings),
     (profile, settings) => ({ ...profile, quizSettings: settings }),
+  );
+}
+
+/** Modül kapatma: the menu changes at once, put back if the server refuses. */
+export function useSetHiddenModules() {
+  return useProfileSetting<readonly AppModuleId[]>(
+    profileMutationKeys.hiddenModules,
+    (hidden) => profileRepository.setHiddenModules(hidden),
+    (profile, hidden) => ({ ...profile, hiddenModules: hidden }),
   );
 }
 

@@ -1,6 +1,7 @@
 import { EMPTY_CANVAS, type EverythingHit, type EverythingKind, foldNoteText, NOTE_KIND_ICON, noteDisplayTitle, useEverythingSearch, useNotes } from '@entities/note';
 import { useNoteActions } from '@features/file-library';
-import { coursePath, examPath, filePath, notePath, paths, taskPath, topicPath } from '@shared/config';
+import { useHiddenModules } from '@entities/profile';
+import { coursePath, examPath, filePath, isHiddenPath, notePath, paths, taskPath, topicPath } from '@shared/config';
 import { cn } from '@shared/lib/cn';
 import { usePaletteStore } from '@shared/lib/palette';
 import { Spinner } from '@shared/ui';
@@ -60,6 +61,7 @@ function PaletteBox({ onClose }: { onClose: () => void }) {
   const [query, setQuery] = useState('');
   const deferred = useDeferredValue(query);
   const search = useEverythingSearch(deferred);
+  const hidden = useHiddenModules();
   const [active, setActive] = useState(0);
   const list = useRef<HTMLUListElement | null>(null);
 
@@ -78,12 +80,18 @@ function PaletteBox({ onClose }: { onClose: () => void }) {
 
   const rows = useMemo<Row[]>(() => {
     const out: Row[] = [];
-    const commands = matchCommands(deferred);
+    // Modül kapatma: what the student hid stays out of the box too.
+    const notesOff = hidden.includes('notes');
+    const commands = matchCommands(deferred).filter((command) =>
+      command.to ? !isHiddenPath(command.to, hidden) : !(notesOff && (command.action === 'new-note' || command.action === 'daily-note')),
+    );
     const words = foldNoteText(deferred).split(/\s+/).filter(Boolean);
-    const all = notes.data ?? [];
+    const all = notesOff ? [] : (notes.data ?? []);
     // Notes by title at once, from what is already loaded.
     const quick = words.length === 0 ? all.filter((note) => !note.archivedAt).slice(0, 6) : all.filter((note) => !note.archivedAt && words.every((word) => foldNoteText(note.title).includes(word))).slice(0, 8);
-    const hits: EverythingHit[] = deferred.trim().length >= 2 ? (search.data ?? []) : [];
+    const hits: EverythingHit[] = (deferred.trim().length >= 2 ? (search.data ?? []) : []).filter(
+      (hit) => !(notesOff && hit.kind === 'note'),
+    );
     const quickIds = new Set(quick.map((note) => note.id));
     for (const command of commands.filter((one) => one.group === 'Yap').slice(0, words.length ? 4 : 3)) {
       out.push({ key: `c:${command.id}`, group: 'Yap', label: command.label, detail: null, snippet: null, icon: Zap, run: () => runCommand(command) });
@@ -114,7 +122,7 @@ function PaletteBox({ onClose }: { onClose: () => void }) {
     return out.sort((a, b) => GROUP_ORDER.indexOf(a.group) - GROUP_ORDER.indexOf(b.group));
     // runCommand and go only close over the router and the note actions.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [deferred, notes.data, search.data]);
+  }, [deferred, notes.data, search.data, hidden]);
 
   const current = Math.min(active, Math.max(0, rows.length - 1));
   useEffect(() => {

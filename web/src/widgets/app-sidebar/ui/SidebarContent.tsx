@@ -1,6 +1,7 @@
 import { usePendingApprovals, useStudentQuestions } from '@entities/outside-ai';
+import { useHiddenModules } from '@entities/profile';
 import { selectUserEmail, selectUserId, useSessionStore } from '@entities/session';
-import { paths } from '@shared/config';
+import { isHiddenPath, paths } from '@shared/config';
 import { cn } from '@shared/lib/cn';
 import { Avatar, IconButton, Logo } from '@shared/ui';
 import { PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
@@ -25,6 +26,12 @@ export function SidebarContent({ collapsed, onToggleCollapsed, onClose }: Sideba
   // Dış Asistan: approvals outside AIs left and their open questions.
   const pending = usePendingApprovals(userId !== null);
   const outsideWaiting = (pending.data?.filter((item) => !item.expired).length ?? 0) + openQuestions.length;
+  // Modül kapatma: the parts the student hid leave the menu; a section left empty goes with them.
+  const hidden = useHiddenModules();
+  const sections = MAIN_NAV.map((section) => ({
+    ...section,
+    items: section.items.filter((item) => !isHiddenPath(item.to, hidden)),
+  })).filter((section) => section.items.length > 0);
 
   return (
     <div className="flex h-full flex-col">
@@ -36,7 +43,7 @@ export function SidebarContent({ collapsed, onToggleCollapsed, onClose }: Sideba
       </div>
 
       <nav aria-label="Ana gezinme" className={cn('flex-1 overflow-y-auto px-3 py-2', collapsed && 'px-2')}>
-        {MAIN_NAV.map((section) => (
+        {sections.map((section) => (
           <div key={section.title} className="mb-4">
             {collapsed ? (
               <div className="mx-2 mb-2 h-px bg-border" aria-hidden />
