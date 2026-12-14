@@ -2,7 +2,7 @@ This repo is Tekrar's web app (`web/`: React 19, Vite, TypeScript), its Supabase
 
 ## Two repos: the phone app lives apart
 
-Since 2026-12-14 the Expo/React Native phone app is in its own private repo, `can-yaman-88/Tekrar-Mobil` (the last commit here that has it is `7e53324`; its earlier history stays in this repo). It talks to the same Supabase project. This repo's README and docs describe the web app and the backend only; the phone app's own docs live in its repo.
+Since 2026-12-14 the Expo/React Native phone app is in its own private repo, `can-yaman-88/Tekrar-Mobil` (removed from here in `9d8dec4`; its earlier history stays in this repo). It talks to the same Supabase project. This repo's README and docs describe the web app and the backend only; the phone app's own docs live in its repo.
 
 - The phone keeps a copy of the `supabase/functions/_shared` files it imports (`vendor/tekrar-shared`, refreshed with its `npm run sync:shared`). Its CI warns when the copy differs from this repo's `main`.
 - An installed phone app reads the same tables and RPCs. Before changing something it reads (a new enum value, a column becoming nullable, a removed RPC), keep the old shape working or say that the phone needs an update first. Course-less class sessions are an example: they crash an older app's Ders programı screen.
