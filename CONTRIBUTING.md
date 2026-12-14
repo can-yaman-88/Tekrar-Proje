@@ -25,7 +25,6 @@ başkasının verisine bağlanma; yerel veritabanı ve `supabase/scripts/demo-da
    | Bölüm | Komutlar |
    |---|---|
    | Web (`web/`) | `npx tsc -b --noEmit`, `npx eslint .`, `npx vitest run`, `npm run build` |
-   | Telefon uygulaması (`src/`) | `npx tsc --noEmit`, `npx expo lint`, `npx jest` |
    | Sunucu fonksiyonları (`supabase/functions`) | ilgili klasörde `deno check index.ts` ve `deno test --allow-all` |
    | Veritabanı (`supabase/migrations`) | `npx supabase test db`; şema değiştiyse `database.types.ts`'i yeniden üret |
 

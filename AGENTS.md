@@ -1,4 +1,12 @@
-This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
+This repo is Tekrar's web app (`web/`: React 19, Vite, TypeScript), its Supabase backend (`supabase/`: migrations, RLS, Deno Edge Functions) and the note automation (`automation/`).
+
+## Two repos: the phone app lives apart
+
+Since 2026-12-14 the Expo/React Native phone app is in its own private repo, `can-yaman-88/Tekrar-Mobil` (the last commit here that has it is `7e53324`; its earlier history stays in this repo). It talks to the same Supabase project. This repo's README and docs describe the web app and the backend only; the phone app's own docs live in its repo.
+
+- The phone keeps a copy of the `supabase/functions/_shared` files it imports (`vendor/tekrar-shared`, refreshed with its `npm run sync:shared`). Its CI warns when the copy differs from this repo's `main`.
+- An installed phone app reads the same tables and RPCs. Before changing something it reads (a new enum value, a column becoming nullable, a removed RPC), keep the old shape working or say that the phone needs an update first. Course-less class sessions are an example: they crash an older app's Ders programı screen.
+- Push reminders (`review-reminders`, `error-digest`), `push_tokens` and `register_push_token` serve the phone. They stay here with the rest of the backend.
 
 ## Git: only `main` (tek dal)
 
@@ -117,42 +125,13 @@ A study task shows one label: "Ödev" when its `source` is `homework` / `ai_atta
 
 The web app has two skins on top of light/dark: `classic` and `neon`, in `web/src/shared/ui/theme/theme.store.ts` (`tekrar.skin` next to `tekrar.theme`). Neon puts `.dark` and `data-skin="neon"` on `<html>` and never touches the Sistem/Açık/Koyu choice. Tokens: `:root`, `.dark`, `:root[data-skin='neon']` in `web/src/index.css` (`--neon`, `--neon-cyan`, `--neon-glow`, `--project-shade` have classic values too); the `neon:` variant and the `neon-*` classes glow only under neon. The inline script in `web/index.html` mirrors the store one to one; `theme.store.test.ts` runs it. The full-screen timer draws from `useFocusPalette()` (`features/task-timer/ui/focusPalette.ts`). Toggles live in `features/theme-switch`. Web only.
 
-## Expo has changed — do not trust your training data
-
-Expo ships breaking changes every SDK release. APIs you remember are likely renamed, moved, or removed. Before writing any code that touches an Expo, EAS, or React Native API:
-
-1. Read the major version of the `expo` package in `package.json`.
-2. Fetch the matching versioned docs: `https://docs.expo.dev/versions/v<major>.0.0/`
-3. For anything else, fetch https://docs.expo.dev/llms.txt — an index of all Expo docs with corrections to common LLM misconceptions. Follow its links to the specific page you need; never answer from memory.
-
 ## Commands
 
-Use `bunx` instead of `npx` if the project uses bun (`bun.lock` present).
-
 ```bash
-npx expo install <package>  # ALWAYS use instead of npm/yarn/pnpm/bun add — resolves SDK-compatible versions
-npx expo start              # start the dev server
-npx expo lint               # lint
-npx tsc --noEmit            # typecheck
-npx expo-doctor             # diagnose dependency and config issues
-npx expo install --fix      # fix incompatible package versions
+cd web && npm run typecheck && npm run lint && npm test && npm run build   # web checks (CI job "Web")
+npm run db:types           # regenerate supabase/functions/_shared/database.types.ts from the local stack
+npx supabase test db       # pgTAP
+npm run deploy:backend     # migrations + secrets + Edge Functions to the hosted project (the user runs it)
 ```
 
-Run lint and typecheck before declaring any task done.
-
-## Navigation & Routing
-
-- Use **Expo Router** for all navigation. Routes live in `src/app/` — every file there is a screen, `_layout.tsx` files define navigators. Keep non-route code (components, hooks, utils) outside `src/app/`.
-- Import `Link`, `router`, and `useLocalSearchParams` from `expo-router`.
-- Docs: https://docs.expo.dev/router/introduction.md
-
-## Building with EAS
-
-Use EAS to build, sign, and submit the app in the cloud (`eas build`, `eas submit`) and to ship over-the-air updates (`eas update`) — no local Xcode or Android Studio required. Run EAS CLI as `bunx eas-cli <command>` in Bun projects, or `npx eas-cli@latest <command>` otherwise; substitute that for bare `eas` in docs examples.
-Docs: https://docs.expo.dev/eas/index.md
-
-## Rules
-
-- If `ios/` and `android/` directories do not exist, they are generated (Continuous Native Generation). Never create or edit them by hand — configure native behavior in `app.json` and config plugins.
-- Expo Go only includes its bundled native modules. After adding a library with native code, the app needs a development build: `npx expo run:ios|android` locally, or `eas build --profile development`.
-- Prefer recommended Expo modules over third-party libraries, and check your available skills before adding dependencies. Docs: https://docs.expo.dev/versions/latest/index.md
+Edge Functions: `deno check index.ts` and `deno test --allow-all` inside each function's folder, and `deno test --allow-all` in `supabase/functions/_shared` (CI job "Edge Function'lar"). Run the checks before declaring any task done.

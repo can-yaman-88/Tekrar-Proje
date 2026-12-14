@@ -127,12 +127,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            web/package-lock.json
-      - name: Kök paketler (paylaşılan dosyaların tsconfig'i)
-        working-directory: .
-        run: npm ci --no-audit --no-fund --ignore-scripts
+          cache-dependency-path: web/package-lock.json
       - run: npm ci --no-audit --no-fund
       - name: Sırlar eksik mi?
         run: |

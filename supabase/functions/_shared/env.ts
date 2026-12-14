@@ -25,8 +25,8 @@ const EnvSchema = z
      * How long one model answer may take, retries included, where the app
      * waits for the response (check-in, weekly plan, syllabus). Reasoning
      * models routinely need 30–90 s. Keep it well under the app's own wait
-     * (FUNCTION_TIMEOUT_MS in src/shared/api/supabase/functions.ts, 140 s;
-     * phones on an older build wait 120 s), so the student hears why it
+     * (FUNCTION_TIMEOUT_MS in web/src/shared/api/supabase/functions.ts and in
+     * the phone app, 140 s; phones on an older build wait 120 s), so the student hears why it
      * failed instead of a dropped request. The assistant does not use it: its
      * answer is watched on its row and runs against EDGE_WALL_CLOCK_MS.
      */

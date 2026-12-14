@@ -1,8 +1,7 @@
 # Tekrar web
 
-Tekrar'ın masaüstü ve geniş ekran için web uygulaması (`tekrar-web`). Telefondaki uygulamayla
-aynı Supabase projesini, aynı Zod sözleşmelerini ve aynı veritabanı tiplerini kullanır: aynı hesap,
-aynı veriler.
+Tekrar'ın web uygulaması (`tekrar-web`). Sunucu tarafıyla (`../supabase`) aynı Zod sözleşmelerini,
+alan kurallarını ve veritabanı tiplerini paylaşır; tipler tek yerde üretilir, web ayrıca kopya tutmaz.
 
 React 19 · TypeScript (strict) · Vite · Tailwind CSS 4 · TanStack Query · React Router · Supabase JS ·
 Zod · Lucide.
@@ -16,8 +15,7 @@ cp .env.example .env.local      # VITE_SUPABASE_URL, VITE_SUPABASE_ANON_KEY (npx
 npm run dev                     # http://localhost:5173
 ```
 
-Yerel yığın (`npx supabase start`) ve Edge Function'lar kök README'deki gibi çalıştırılır. Paketler
-`npm install` ile eklenir (`npx expo install` yalnızca kökteki mobil uygulama içindir).
+Yerel yığın (`npx supabase start`) ve Edge Function'lar kök README'deki gibi çalıştırılır.
 
 ## Kontroller
 
@@ -32,7 +30,7 @@ CI'da `Web` işi aynı dördünü koşar.
 
 ## Katmanlar
 
-Mobil uygulamayla aynı Feature-Sliced düzen; import yönü ESLint (`eslint-plugin-boundaries`) ile
+Feature-Sliced düzen; import yönü ESLint (`eslint-plugin-boundaries`) ile
 zorunlu: `routes → core → pages → widgets → features → entities → shared → contracts`. Dilimler
 yalnızca `index.ts` üzerinden kullanılır.
 
@@ -66,7 +64,7 @@ yalnızca `index.ts` üzerinden kullanılır.
 Veritabanı tipleri kökte `npm run db:types` (`supabase gen types`) ile üretilir; web ayrıca bir kopya
 tutmaz.
 
-## Mobil uygulamadan farklar
+## Web'e özgü davranışlar
 
 - **Önbellek tarayıcıya yazılmaz.** Öğrencinin verisi sunucuda ve bellekte kalır; ortak bir
   bilgisayarda sekme kapanınca iz bırakmaz. Bu yüzden çevrimdışı yazma kuyruğu yoktur: bağlantı

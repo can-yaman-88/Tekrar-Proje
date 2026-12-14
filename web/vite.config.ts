@@ -31,7 +31,7 @@ export default defineConfig({
       '@db': `${SHARED}/database.types.ts`,
     },
     // The contracts live outside this package and would otherwise pick up the
-    // mobile app's copy of zod from the repository root: one copy, ours.
+    // root package's copy of zod (there for Deno): one copy, ours.
     dedupe: ['zod'],
   },
   server: {

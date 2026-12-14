@@ -3,42 +3,25 @@
 # dependencies
 node_modules/
 
-# Expo
-.expo/
-dist/
-web-build/
-expo-env.d.ts
-
-# Native
-.kotlin/
-*.orig.*
-*.jks
-*.p8
-*.p12
-*.key
-*.mobileprovision
-
-# Metro
-.metro-health-check*
-
 # debug
 npm-debug.*
 yarn-debug.*
 yarn-error.*
 
+# build output and keys
+dist/
+*.tsbuildinfo
+*.pem
+*.key
+*.p8
+*.p12
+*.jks
+
 # macOS
 .DS_Store
-*.pem
 
 # local env files
 .env*.local
-
-# typescript
-*.tsbuildinfo
-
-# generated native folders
-/ios
-/android
 
 # env
 .env
@@ -52,12 +35,5 @@ supabase/.temp/
 supabase/.branches/
 supabase/functions/.env
 
-# Firebase config for Android push (per-developer, passed via GOOGLE_SERVICES_JSON)
-google-services.json
-GoogleService-Info.plist
-
 # A symlink, not a folder: "node_modules/" above does not match it
 web/node_modules
-
-# Supabase CLI state (project ref, versions)
-supabase/.temp/

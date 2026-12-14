@@ -68,4 +68,4 @@ for fn in "${FUNCTIONS[@]}"; do
   npx supabase functions deploy "$fn" "${TARGET[@]}"
 done
 
-echo "✓ Backend yayında. Şimdi APK'yı üret: scripts/build-apk.sh"
+echo "✓ Backend yayında. Şimdi web'i derleyip yayınla (web/README.md → Yayınlama)."

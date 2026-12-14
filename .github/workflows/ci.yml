@@ -14,24 +14,6 @@ permissions:
   contents: read
 
 jobs:
-  app:
-    name: Uygulama (tsc · lint · Jest)
-    runs-on: ubuntu-latest
-    timeout-minutes: 20
-    steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: npm
-      - run: npm ci --no-audit --no-fund
-      - name: Tip kontrolü
-        run: npx tsc --noEmit
-      - name: Lint (katman sınırları dahil)
-        run: npx expo lint
-      - name: Jest
-        run: npx jest --ci
-
   web:
     name: Web (tsc · lint · Vitest · build)
     runs-on: ubuntu-latest
@@ -45,14 +27,7 @@ jobs:
         with:
           node-version: 22
           cache: npm
-          cache-dependency-path: |
-            package-lock.json
-            web/package-lock.json
-      # Vitest reads the shared contracts in supabase/functions/_shared; their
-      # nearest tsconfig is the root one, which extends expo/tsconfig.base.
-      - name: Kök paketler (paylaşılan dosyaların tsconfig'i)
-        working-directory: .
-        run: npm ci --no-audit --no-fund --ignore-scripts
+          cache-dependency-path: web/package-lock.json
       - run: npm ci --no-audit --no-fund
       - name: Tip kontrolü
         run: npx tsc --noEmit

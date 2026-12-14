@@ -18,35 +18,34 @@ yazdığın serbest metinden ne yaptığını anlayıp planı günceller.
 
 | Katman | Yer |
 |---|---|
-| Uygulama (Expo Router ekranları) | `src/app` — yalnızca yönlendirme, iş mantığı yok |
-| Sayfalar / widget'lar / özellikler / varlıklar | `src/pages`, `src/widgets`, `src/features`, `src/entities` |
-| Ortak altyapı (Supabase, React Query, tema, hata yönetimi) | `src/shared` |
-| Başlangıç kurulumları | `src/core` |
-| Veritabanı şeması ve RLS | `supabase/migrations` |
-| Sunucu tarafı yapay zekâ | `supabase/functions` |
-| Paylaşılan Zod sözleşmeleri | `supabase/functions/_shared/contracts` (uygulama `@contracts/*` ile kullanır) |
-| Web uygulaması (masaüstü) | `web/` — aynı katmanlar, aynı sözleşmeler ve veritabanı tipleri; bkz. `web/README.md` |
+| Web uygulaması (React · Vite) | `web/` — ekranlar, katmanlar ve yayınlama: [`web/README.md`](web/README.md) |
+| Veritabanı şeması ve RLS | `supabase/migrations` (pgTAP testleri `supabase/tests`) |
+| Sunucu tarafı yapay zekâ ve entegrasyonlar | `supabase/functions` (Deno Edge Function'ları) |
+| Paylaşılan Zod sözleşmeleri ve alan kuralları | `supabase/functions/_shared/contracts`, `_shared/domain` (web `@contracts/*`, `@domain/*` ile kullanır) |
+| Not otomasyonu (öğrencinin kendi makinesinde) | `automation/` — bkz. [`automation/README.md`](automation/README.md) |
+| Yayın | `scripts/deploy-backend.sh`, `.github/workflows/deploy.yml` — bkz. [`docs/yayin.md`](docs/yayin.md) |
 
-Katmanlar arası import yönü ESLint ile zorunlu tutulur: `routes → core → pages → widgets →
-features → entities → shared → contracts`. Ters yönde bir import derlemeyi değil, lint'i kırar.
+Web'in katmanları arasındaki import yönü ESLint ile zorunlu tutulur: `routes → core → pages →
+widgets → features → entities → shared → contracts`. Ters yönde bir import derlemeyi değil, lint'i
+kırar.
 
 ## Geliştirme
 
 ```fish
-npm install
+npm install                                                      # Supabase CLI ve Edge Function paketleri
 npx supabase start                                               # yerel veritabanı + API
 npx supabase functions serve --env-file supabase/functions/.env  # yapay zekâ fonksiyonları
-npx expo run:android                                             # geliştirme derlemesi
+cd web; and npm install; and npm run dev                         # http://localhost:5173
 ```
 
-`.env` (uygulama, `.env.example`'dan kopyala):
+`web/.env.local` (`web/.env.example`'dan kopyala):
 
 ```
-EXPO_PUBLIC_SUPABASE_URL=http://10.0.2.2:54321   # Android emülatörü için ana makine
-EXPO_PUBLIC_SUPABASE_ANON_KEY=...                 # npx supabase status
+VITE_SUPABASE_URL=http://127.0.0.1:54321
+VITE_SUPABASE_ANON_KEY=...                        # npx supabase status
 ```
 
-`supabase/functions/.env` (sunucu sırları, uygulamaya gömülmez):
+`supabase/functions/.env` (sunucu sırları, tarayıcıya hiç gitmez):
 
 ```
 LLM_PROVIDER=openrouter
@@ -62,17 +61,14 @@ Demo veri: `docker exec -i supabase_db_tekrar psql -U postgres < supabase/script
 ## Kontroller
 
 ```fish
-npx tsc --noEmit        # tip kontrolü
-npx expo lint           # katman sınırları dahil
-npx jest                # alan (domain) ve altyapı testleri (ayar: jest.config.js)
-npx expo-doctor         # bağımlılık uyumu
-npx supabase test db    # RLS ve veri bütünlüğü testleri (pgTAP, 835 test)
+cd web; and npm run typecheck; and npm run lint; and npm test; and npm run build; cd -
+npx supabase test db    # RLS ve veri bütünlüğü testleri (pgTAP)
 ```
 
 Edge Function testleri (Deno kurulu değilse Docker ile):
 
 ```fish
-cd supabase/functions/_shared; and deno test; cd -               # ortak alan mantığı
+cd supabase/functions/_shared; and deno test --allow-all; cd -    # ortak alan mantığı
 # her fonksiyon kendi deno.json'uyla, kendi klasöründe denetlenir
 for fn in daily-checkin generate-weekly-plan ingest-syllabus llm-models focus-timer assistant-chat file-text mcp-server
   cd supabase/functions/$fn; and deno check index.ts; and deno test --allow-all; cd -
@@ -80,15 +76,15 @@ end
 docker run --rm -v (pwd)/supabase/functions:/fn -w /fn/daily-checkin denoland/deno:latest deno test planner.test.ts
 ```
 
-**CI** (`.github/workflows/ci.yml`) her push ve PR'da üç işi koşar: uygulama (`npm ci`, tsc,
-lint, Jest), Edge Functions (Deno testleri ve tip kontrolü) ve veritabanı (`supabase start`,
-`supabase test db`; ardından `supabase gen types` çıktısı depodaki tiplerle karşılaştırılır,
-fark varsa uyarı verir).
+**CI** (`.github/workflows/ci.yml`) her push'ta dört işi koşar: web (tsc, lint, Vitest, üretim
+derlemesi), Edge Function'lar (Deno testleri ve tip kontrolü), not otomasyonu (Python) ve
+veritabanı (`supabase start`, `supabase test db`; ardından `supabase gen types` çıktısı depodaki
+tiplerle karşılaştırılır, fark varsa uyarı verir).
 
-## Bilgisayardan bağımsız kullanım (barındırılan Supabase)
+## Barındırılan Supabase ve yayın
 
-Yerel Supabase yalnızca bilgisayar açıkken ve aynı ağdayken çalışır. Telefonun her yerde
-çalışması için backend'i buluta taşı — ücretsiz kademe kişisel kullanım için yeterli.
+Yerel Supabase yalnızca bilgisayar açıkken çalışır. Tekrar'ın her yerden açılması için backend'i
+buluta taşı — ücretsiz kademe kişisel kullanım için yeterli.
 
 ```fish
 # 1. supabase.com'da hesap aç ve bir proje oluştur (bölge: Frankfurt önerilir)
@@ -98,62 +94,21 @@ npx supabase link --project-ref <ref>   # panodaki Project ID
 # 2. Şema + fonksiyonlar + sırlar
 npm run deploy:backend
 
-# 3. Uygulama ayarları (panodan: Project Settings → API)
-cp .env.production.example .env.production   # URL ve anon key'i yaz
-
-# 4. Bağımsız APK
-npm run apk
-adb install -r android/app/build/outputs/apk/release/app-release.apk
+# 3. Web: VITE_SUPABASE_URL ve VITE_SUPABASE_ANON_KEY (Project Settings → API) ile derle
+cd web; and npm run build               # dist/ → herhangi bir statik barındırma (web/README.md → Yayınlama)
 ```
 
 `npm run deploy:backend` şunları yapar: migration'ları gönderir, `supabase/functions/.env`
 içindeki yapay zekâ anahtarlarını proje sırrı olarak ayarlar, Edge Function'ları yayına alır.
+Terminal açmadan aynısını GitHub Actions'taki yayın iş akışı yapar: [`docs/yayin.md`](docs/yayin.md).
 
-**Sıra önemli:** yeni uygulama sürümü yeni RPC'leri (`set_task_status`, `skip_tasks`,
-`register_push_token`, `report_app_error` …) çağırır. Önce `npm run deploy:backend`, sonra APK.
-Şema değiştiyse `npm run db:types` ile tipleri yeniden üret.
+**Sıra önemli:** yeni web sürümü yeni RPC'leri çağırabilir. Önce `npm run deploy:backend`, sonra
+web. Şema değiştiyse `npm run db:types` ile tipleri yeniden üret.
 
 Panoda bir kez yapılacak ayar: **Authentication → Providers → Email**. E-posta onayı açıksa
 kayıt olurken gelen bağlantıya tıklaman gerekir; kapatırsan doğrudan giriş yaparsın.
 
 > Ücretsiz projeler bir hafta hiç kullanılmazsa duraklatılır; panoyu açmak yeniden başlatır.
-
-## Telefona yükleme
-
-Yayın derlemesi Metro'ya ihtiyaç duymaz; JavaScript paketi APK'nın içindedir.
-
-```fish
-cd android
-set -x ANDROID_HOME $HOME/Android/Sdk
-set -x JAVA_HOME /usr/lib/jvm/java-17-openjdk
-set -x EXPO_PUBLIC_SUPABASE_URL https://<proje>.supabase.co
-set -x EXPO_PUBLIC_SUPABASE_ANON_KEY <anon key>
-./gradlew assembleRelease
-```
-
-APK: `android/app/build/outputs/apk/release/app-release.apk`
-
-Kurulum: `adb install -r android/app/build/outputs/apk/release/app-release.apk`
-ya da dosyayı telefona kopyalayıp açarak.
-
-Kısayol: `npm run apk` (barındırılan proje, `.env.production`) veya
-`npm run apk:local` (yerel sunucu, şifresiz HTTP izniyle).
-
-**Yerel Supabase'e bağlanacaksan iki şey gerekir:**
-
-1. Adres bilgisayarının yerel ağ IP'si olmalı (`ip -4 addr`), `127.0.0.1` değil. Telefon ve
-   bilgisayar aynı Wi-Fi ağında olmalı.
-2. Android, yayın derlemelerinde şifresiz HTTP'yi engeller. Yalnızca yerel test için:
-   ```fish
-   set -x TEKRAR_ALLOW_CLEARTEXT 1
-   npx expo prebuild --platform android
-   ./gradlew assembleRelease
-   ```
-   Barındırılan Supabase projesi HTTPS olduğu için bu ayara gerek kalmaz; açık bırakma.
-
-> APK, Android'in geliştirme anahtarıyla imzalanır. Kişisel kullanım için yeterlidir;
-> mağazaya yükleyecekseniz kendi anahtarınızı üretin
-> (`android/app/build.gradle` → `signingConfigs`).
 
 ## Kendi kendine çalışan kısımlar
 
@@ -208,7 +163,7 @@ Hesap bütün planlayıcılarda (uygulama, haftalık plan, değerlendirme) aynı
 - Son haftalar eski haftalardan daha ağır basar (haftalık 0,85 azalma).
 - Süre tuttuğun görev gerçek dakikasıyla, tutmadığın görev tahminiyle sayılır — aynı saat iki kez
   sayılmaz; alt adımlı ödevin kapsayıcısı ayrıca sayılmaz; tahmini olmayan iş 30 dk sayılır.
-- Günler senin saat diliminle hesaplanır (uygulama telefonun saat dilimini profile yazar);
+- Günler senin saat diliminle hesaplanır (web, tarayıcının saat dilimini profile yazar);
   "pazartesi şunu bitirdim" diye geriye dönük bildirdiğin iş o güne tarihlenir.
 - Yeterince görülmemiş gün uydurma bir sayıyı değil, **genel temponu** alır; hiç geçmiş yoksa
   gün **150 dakika** sayılır.
@@ -223,7 +178,7 @@ Ayarlar'daki **Günlük çalışma kapasiten** kartı her günün sayısını ve
 (öğrenildi / senin sayın / genel tempon / varsayılan / kapalı). Bir güne dokunup **Otomatik ·
 Elle · Kapalı** seçebilirsin: elle girdiğin dakika (15–600) bütün planlayıcılarda geçerlidir.
 
-**Hafta ortasında yenilenen plan bugünden başlar.** Plan geçmiş günlere iş koymaz: telefon kendi
+**Hafta ortasında yenilenen plan bugünden başlar.** Plan geçmiş günlere iş koymaz: istemci kendi
 tarihini gönderir, plan o günden itibaren kurulur. Geçmiş günlerde dokunmadığın plan görevleri
 kaldırılır ve konuları bugünden itibaren yeniden planlanır — kaçırdığın iş kaybolmaz, öne gelir.
 Pazartesi sabahki otomatik plan için "bugün" zaten pazartesidir.
@@ -235,52 +190,18 @@ Konu adının alfabetik sırası hiçbir yerde kullanılmaz. (Eskiden eşitlik a
 6. haftanın "Capacitance" konusu, 2. haftanın "Electric charge"ından önce planlanıyordu.)
 Defter sekmesi de konuları her dersin içinde izlence sırasıyla gösterir.
 
-**Ara verdiğin günler tek raporla kapanır.** Birkaç gün değerlendirme yazmadıysan Görevler
-ekranında bir şerit çıkar. Tek metinde birden çok günü anlatabilirsin ("pazartesi kafesleri
+**Ara verdiğin günler tek raporla kapanır.** Birkaç gün değerlendirme yazmadıysan tek
+metinde birden çok günü anlatabilirsin ("pazartesi kafesleri
 bitirdim, salı hiç çalışamadım, dün Carnot'ta takıldım"); her cümle kendi gününe yazılır ve
 tekrar takvimi işin gerçekten yapıldığı güne göre kurulur.
 
-**Tekrar radarı** (Defter → Tekrarlar → Bütün konular): tekrar zamanı gelenler, bu hafta sırada
+**Tekrar radarı** (`/review-radar`): tekrar zamanı gelenler, bu hafta sırada
 olanlar, zayıflayanlar ve hiç çalışılmamışlar tek ekranda. Her satır konunun kendi ekranını açar.
 
-**Hatırlatma saati de öğrenilir.** Ayarlar → Hatırlatmalar → "Saati kendi öğrensin" açıkken
-uygulama, zamanlayıcıyla ölçülen oturumların bittiği saate bakar ve her gün için ayrı bir
-saat seçer (medyan + 1 saat, 17:00–23:00 arasına sıkıştırılmış). Bir günün en az iki ölçümü
-yoksa genel ritmin, o da yoksa senin seçtiğin saat kullanılır.
+## Ekler: PDF, görsel, link
 
-**Bildirimden işaretleme.** Akşam hatırlatmasında iki düğme var: **Bitirdim** o an sırada olan
-görevi kapatır, **Değerlendirme yaz** doğrudan değerlendirme ekranını açar. Bildirim günler
-önce kurulmuş olabileceği için "Bitirdim" önce görevi sunucudan okur; görev bu arada
-kapanmış ya da silinmişse dokunmaz, sana durumu söyler.
-
-## Ana ekran widget'ı (Android)
-
-**Tekrar · Bugün** widget'ı (ana ekranda boş yere basılı tut → Widget'lar → Tekrar): bugünün açık
-işleri (gecikenler ve acil olanlar önce), "2/5" ilerlemesi, bugün tekrarı gelen konu sayısı ve
-**Değerlendirme** kısayolu. Boyutu değiştirilebilir; yükseldikçe daha çok iş sığar, sığmayanlar
-"+3 iş daha" olur.
-
-- **Daireye dokun → görev biter.** Widget hemen işaretler, sunucuya da yazar; bağlantı yoksa geri
-  alır ve "İşaretlenemedi" der (görev ana ekranda bitmiş görünüp uygulamada açık kalmaz). Puan
-  isteyen işler — tekrar görevi ("Nasıl geçti?") ve karışık set (konu konu puan) — işaretlenmez,
-  dokununca uygulamada açılır (dairede `›`).
-- **Göreve dokun → görev ekranı**, alt satıra dokun → Defter, düğmeye dokun → değerlendirme.
-- **Gece yarısını kendisi geçer.** Uygulama açıkken bugünün ve sonraki iki günün listesi cihaza
-  yazılır (bugün bitmeyen iş yarına "gecikti" olarak taşınır); widget her 30 dakikada bir — Android'in
-  izin verdiği en sık aralık — kendini yeniden çizer. Üç günden uzun açılmazsa "uygulamayı bir kez
-  aç" der, eski listeyi bugünün listesi gibi göstermez.
-- Çıkış yapınca widget hesabı unutur. Widget'ın listesi şifresiz saklanır (arka planda uygulama
-  olmadan okunabilsin diye); içindekiler zaten ana ekranda görünen şeylerdir.
-
-Yerel modül olduğu için widget **yeni bir APK** ister: `rm -rf android` sonra `npm run apk`.
-Kod: `src/features/home-widget` (çizim ve kararlar saf fonksiyonlar, testli),
-`src/core/bootstrap/homeWidget.ts` ve giriş dosyası `index.ts` (Android widget'ı çizmek için
-uygulamanın JS'ini ekransız başlatır; görev o anda kayıtlı olmalı).
-
-## Ekler: PDF, fotoğraf, link
-
-Görev ekranındaki **Ekler** bölümünden PDF (birden çok), galeriden fotoğraf (birden çok), kamera
-fotoğrafı ya da link eklenir. Bir ek her zaman bir **konuya** aittir; eklendiği görev de kaydedilir:
+Görev ekranındaki **Ekler** bölümünden PDF, görsel ya da link eklenir (dosya seç ya da kartın
+üstüne sürükle-bırak). Bir ek her zaman bir **konuya** aittir; eklendiği görev de kaydedilir:
 
 - Görev ekranı yakından uzağa listeler: **bu görevin ekleri**, **grubun ekleri** (öğrenme görevi,
   adımları, kardeş adımlar), **görevin çıktığı dosya** (değerlendirmeyle gönderilen ödev PDF'i)
@@ -289,18 +210,10 @@ fotoğrafı ya da link eklenir. Bir ek her zaman bir **konuya** aittir; eklendi�
 - **Görev silinince ekleri silinmez**, konuda kalır (`task_id` boşalır). Haftalık planın ya da sınav
   planının dokunulmamış işleri değiştirmesi de böyledir: öğrencinin eklediği hiçbir şey otomatik
   temizlikle gitmez. Silme onayı bunu söyler.
-- **Açma:** link tarayıcıda (YouTube linki YouTube uygulamasında), PDF telefonun PDF
-  görüntüleyicisinde, fotoğraf uygulamanın kendi görüntüleyicisinde açılır (Android'de "galeride aç"
-  ile yakınlaştırılır). Bir kez açılan dosya telefonda saklanır; ikinci açış bağlantı istemez.
-  `⋯` menüsünde paylaş, yeniden adlandır (linkte adres de), sil var.
-- **Link adı** boş bırakılırsa sayfanın kendi adı kullanılır (YouTube için oEmbed); o da yoksa site
-  ve yol ("Vikipedi · Gauss yasası").
-- **Çevrimdışı:** eklenen dosya önce telefonda bir giden kutusuna kopyalanır, satır hemen görünür
-  ("gönderilmeyi bekliyor"), bağlantı gelince yüklenir — uygulama kapanıp açılsa bile. Kimlik
-  cihazda üretildiği için yarım kalan yükleme tekrarlanınca çift kayıt oluşmaz.
-- **Paylaş → Tekrar (Android):** tarayıcıdan bir sayfa, Drive'dan bir PDF ya da galeriden
-  fotoğraflar paylaşılınca Tekrar listede çıkar; açılan ekranda göreve dokunmak yeter. Metnin
-  içindeki link ayıklanır. iOS paylaşım eklentisi Apple'da bir App Group kaydı istediği için kapalı.
+- **Açma:** PDF ve görseller sayfadan ayrılmadan önizlenir; "Yeni sekmede aç", "İndir", yeniden
+  adlandır (linkte adres de) ve sil `⋯` menüsündedir.
+- **Link adı** boş bırakılırsa YouTube linkinde videonun adı (oEmbed), diğerlerinde site ve yol
+  olur ("Vikipedi · Gauss yasası"): tarayıcı başka sitelerin sayfasını okuyamaz.
 - Görev kartında ataş simgesi kaç ek olduğunu gösterir.
 
 **Değerlendirmeye eklenen dosyalar kendi yerine gider.** Günlük değerlendirmeye eklediğin PDF ya da
@@ -331,20 +244,19 @@ tekrar denemede ikinci kopya oluşmaz, satırı yazılamayan yükleme geri silin
 **Sınırlar ve bütünlük:** dosya başına 20 MB, öğrenci başına 1 GB (doluysa yükleme reddedilir;
 eski ekleri silmek yer açar), görev başına 30, konu başına 200 ek. Yalnızca PDF, JPEG, PNG, WebP;
 linkler yalnızca `http(s)`. Dosyalar özel `attachments` kovasında, öğrencinin kendi klasöründedir.
-Bir satır ancak gerçekten yüklenmiş bir dosyayı gösterebilir; boyutu ve türü telefondan değil
+Bir satır ancak gerçekten yüklenmiş bir dosyayı gösterebilir; boyutu ve türü istemciden değil
 depolamadan alınır. Depolama SQL'den silinemediği için silinen satırın yolu `storage_trash`
-tablosuna düşer; uygulama öne geldiğinde bunları Storage API ile siler (başka cihazda ya da bir
-konu/ders silinirken giden ekler dahil). Çıkış yapınca telefondaki kopyalar silinir.
+tablosuna düşer; web açıldığında bunları Storage API ile siler (başka bir oturumda ya da bir
+konu/ders silinirken giden ekler dahil).
 
-Yerel modüller (`expo-sharing`, `expo-intent-launcher`) eklendiği için **yeni bir APK** gerekir.
-Kod: `src/entities/attachment`, `src/features/attachments`, `src/pages/share-target`,
+Kod: `web/src/entities/attachment`, `web/src/features/attachments`,
 `supabase/migrations/20261004000000_attachments.sql`.
 
 ## Çalışma zamanlayıcısı
 
 Görev ekranında **Çalışma süresi** kartı var: başlat–bitir ile gerçek süre ölçülür, ya da
 15/25/45 dakikalık kısayollarla elle girilir. Sayaç sunucuda tutulur (`task_sessions`), yani
-uygulamayı kapatsan da çalışır; aynı anda yalnızca bir sayaç açık olabilir, başka bir görevde
+sekmeyi kapatsan da çalışır; aynı anda yalnızca bir sayaç açık olabilir, başka bir görevde
 başlatırsan öncekini kapatır.
 
 **Alt adımları olan bir görevde** (grup) sayaç, seçtiğin adım için çalışır: kartta "Hangi adım
@@ -360,7 +272,7 @@ listesindeki ▶ düğmeleri var. Sayaç çalışırken başka bir adım seçers
 - **Tahmin–gerçek karşılaştırmasına.** Görev kartı "Tahmin 25 dk, gerçek 38 dk" der; haftalık
   özet aynı karşılaştırmayı görev türü bazında gösterir.
 
-### Tam ekran (web)
+### Tam ekran
 
 Sayaç açıkken görev kartındaki **Tam ekran** düğmesi (ya da üst çubuktaki açık sayaç
 rozetinin ⤢ simgesi; "Tam ekranda başlat" da olur) Focus Timer'ın görünümünü web'e taşır:
@@ -371,7 +283,7 @@ ekrandan çık**, **Vazgeç**. Esc çıkar,
 boşluk menüyü açar, R yalnızca rakamlara geçer. Hareket azaltma tercihi açıksa lazerler
 durur. Kod: `web/src/features/task-timer/ui/TimerFullscreen.tsx`, `LaserRain.tsx`.
 
-## Çalışma asistanı (web)
+## Çalışma asistanı
 
 Web'de **Asistan** sayfası (`/assistant`): solda sohbetler, ortada sohbet, sağda **çalışma
 tuvali**. Asistan öğrencinin gerçek verisini (dersler, izlence, görevler, kapasite, hata
@@ -424,7 +336,7 @@ Kod: `supabase/functions/assistant-chat` (sunucu, `outside/` dış dünya, `tool
 `supabase/functions/_shared/contracts/assistant.contract.ts`, web'de
 `entities/assistant`, `features/assistant-*`, `widgets/assistant-*`, `pages/assistant`.
 
-## Dış yapay zekâ bağlantısı (MCP sunucusu, web)
+## Dış yapay zekâ bağlantısı (MCP sunucusu)
 
 Tekrar bir **MCP sunucusudur**: Claude (claude.ai ve masaüstü), ChatGPT, Gemini CLI, Claude Code ve Cursor
 Tekrar'a bağlanıp çalışma asistanının yapabildiği her şeyi **kendi aboneliğinle** yapar — durumunu okur,
@@ -474,7 +386,7 @@ Kod: `supabase/functions/mcp-server` (protokol, giriş, araçlar, canlı tuval),
 `20261103000000_mcp_server.sql`, ortak kurallar `_shared/domain/outside-ai.ts`, web'de `entities/outside-ai`,
 `features/outside-ai-connections`, `widgets/outside-ai-live`, `pages/oauth-consent`.
 
-## Dersler (web)
+## Dersler
 
 `/courses` her dersi, `/courses/:id` bir dersin konularını izlence sırasıyla (hafta hafta,
 döngüye al/çıkar, "zor soru" anahtarı), sınavlarını (elle ekle, tarihini değiştir, sil —
@@ -482,7 +394,7 @@ eklerken haftalar seçilirse konular da bağlanır) ve çalışma süresini gös
 Gidişat ve Ayarlar ekranlarından derse bağlantı var; konu ve sınav ekranlarında
 **Asistana sor** düğmesi soruyu hazır yazıp asistanı açar.
 
-## Dosyalar (web)
+## Dosyalar
 
 `/files` (kenar çubuğunda **Dosyalar**) öğrencinin bütün PDF, fotoğraf ve linklerini tek yerde
 toplar — görevlere ve konulara eklenenler, değerlendirmeden kaydedilenler, asistanın yazdığı
@@ -522,7 +434,7 @@ modeliyle döküm), ortak okuma mantığı `_shared/files/file-text.ts`, şema
 `file_texts`, `file_library()`, `search_files()`). Web: `entities/attachment` (kütüphane
 alanı, önizleme, seçici), `features/file-library`, `pages/files`.
 
-## Focus Timer bağlantısı (Android, birden fazla cihaz)
+## Focus Timer bağlantısı (birden fazla cihaz)
 
 Ayrı bir Android uygulaması olan Focus Timer'da (`com.deepwork.focustimer`) başlamadan önce
 ders ve istersen konu seçilir. Her odak süresi Tekrar'a gelir:
@@ -536,8 +448,7 @@ ders ve istersen konu seçilir. Her odak süresi Tekrar'a gelir:
 Focus Timer'da **görev** de seçilebilir: "THIS WEEK" sekmesi haftanın bütün açık işlerini
 (gecikenler, bugün, haftanın kalan günleri, gelecek hafta, sonrası) listeler; "COURSES"
 sekmesinde ders → konu → o konunun açık görevleri. Grup görevin kendisi değil adımları
-listelenir — iş adımlarda, kabı da saymak aynı saati iki kez yazardı. Görev ekranındaki
-**"Focus Timer'da çalış"** düğmesi Timer'ı o görev seçili olarak açar.
+listelenir — iş adımlarda, kabı da saymak aynı saati iki kez yazardı.
 
 Görev seçilmiş süre o görevin ölçülmüş süresidir: görev kartında görünür, **kapasite
 ölçümüne ve tahmin–gerçek karşılaştırmasına girer** (istemcide `task-session` deposu,
@@ -551,15 +462,9 @@ silinebilir), çalışan sayaç için "Bitir ve kaydet" / "Vazgeç", hızlı ya 
 ekleme; grup görevde adım adım süre.
 
 **Bağlama:** Focus Timer en fazla 5 cihazda birden bağlı olabilir; Ayarlar → Focus Timer
-cihazları son eşitleme zamanıyla listeler, her birinin kendi "Kaldır"ı vardır. İki yol var:
-
-- **Bu telefonda** (Android): "Bu telefondaki Focus Timer'ı bağla". Veritabanı rastgele bir
-  anahtar üretir (yalnızca SHA-256'sı saklanır), Tekrar onu açık (explicit) bir intent'le
-  doğrudan Focus Timer'ın onay ekranına verir; Focus Timer da yalnızca `com.tekrar.app`
-  paketinden gelen isteği kabul eder.
-- **Başka bir cihazda** (orada Tekrar kurulu olmak zorunda değil): "Başka bir cihaz için kod
-  al" 8 karakterlik bir kod gösterir (Crockford base32, 10 dakika, tek kullanım, yalnızca
-  hash'i saklanır). Timer'da DATA → TEKRAR → CONNECT WITH CODE'a yazılır; `focus-timer`
+cihazları son eşitleme zamanıyla listeler, her birinin kendi "Kaldır"ı vardır. Bağlamak için
+**"Başka bir cihaz için kod al"** 8 karakterlik bir kod gösterir (Crockford base32, 10 dakika, tek kullanım, yalnızca
+hash'i saklanır). Timer'da DATA → TEKRAR → CONNECT WITH CODE'a yazılır; `focus-timer`
   fonksiyonunun `claim` işlemi kodu o cihaza ait bir anahtarla değiştirir. Tahmin denemeleri
   çağıran başına (15 dakikada 10) ve toplamda (15 dakikada 100 başarısız) sınırlıdır. Timer
   kodun gideceği adresi build sırasında `local.properties`'ten (`tekrar.endpoint`,
@@ -581,7 +486,7 @@ aşan süre (açık unutulmuş kronometre) kullanıcı onaylayana kadar gönderi
 
 ## Sınav modu
 
-Yaklaşan sınava dokununca (Görevler ekranındaki sınav kartı ya da ders sayfasındaki sınav
+Yaklaşan sınava dokununca (Bugün ekranındaki sınav kartı ya da ders sayfasındaki sınav
 satırı) sınav ekranı açılır:
 
 - **Kapsadığı konular**: sınavın hangi konuları kapsadığı. Hazırlık durumu, sınav planı, karışık set
@@ -625,7 +530,7 @@ satırı) sınav ekranı açılır:
 
 ## Haftalık özet
 
-Hafta ekranındaki **Haftalık özet ›** bağlantısı (ya da pazar akşamı bildirimi) haftayı
+Hafta ekranındaki **Haftalık özet ›** bağlantısı (`/weekly-summary`) haftayı
 özetler: biten/takılan görev sayısı, gün gün çalışma süresi, etiket dağılımı, tahmin–gerçek
 sapması, zorlandığın konular ve gelecek haftanın tekrarları. Başlıktaki cümle sayıların
 söylediğini söyler — düşük tamamlanmada nedenini de (az değerlendirme mi, fazla plan mı)
@@ -650,9 +555,9 @@ orada senin bilgin uygulamanınkinden iyidir. Teslim uyarısı da artık katlana
 için kapat" ile o günlüğüne susturulabiliyor. Pencere teslimden 7 gün önce açılır; kendin daha erken başlamak istersen görev
 düzenlemede **Başlama günü** alanı var ("Bugünden başla" / "Otomatik").
 
-Bu hesap iki yerde birden kullanılır: hem Görevler ekranındaki pay, hem de haftalık planlayıcının
+Bu hesap iki yerde birden kullanılır: hem Bugün ekranındaki pay, hem de haftalık planlayıcının
 bütçesi. Planlayıcı önce ödevlere yer ayırır, döngü adımlarını kalan boşluğa koyar — yani plan
-ödevin üstüne iş yığmaz. Kapasite yetmiyorsa Görevler ekranının üstünde uyarı çıkar:
+ödevin üstüne iş yığmaz. Kapasite yetmiyorsa Bugün ekranının üstünde uyarı çıkar:
 *"29 Eyl teslimli 'Fizik ödevi' için 4 sa 10 dk iş var; o güne kadar boş kapasiten 2 sa 30 dk.
 1 sa 40 dk açık."*
 
@@ -670,7 +575,7 @@ görev "tamamlandı" görünse bile. Görev kartında ilerleme etiketi "6/10 do�
 ## Biriken işler
 
 Planı aksatan bir hafta, listeyi borç yığınına çevirir — bu tür uygulamaları öldüren şey de
-budur. Görevler ekranındaki **"N geciken ›"** sayısı artık tıklanabilir: 3 günden eski açık
+budur. Bugün ekranındaki **"N geciken ›"** sayısı artık tıklanabilir: 3 günden eski açık
 işler tek ekranda toplanır ve iki dürüst cevaptan birini verirsin — **önümüzdeki 7 güne dağıt**
 (en eski iş en erken boş güne, kapasiteye göre) ya da **kapat**. Hiçbir güne sığmayan iş zorla
 yerleştirilmez, "şu kadar dakikalık iş sığmadı" diye söylenir.
@@ -689,63 +594,39 @@ denir. Geride olan ders listenin başına çıkar.
 
 ## Tekrar döngüsü
 
-Bir konunun aralıklı tekrar takvimi (SM-2) artık yalnızca değerlendirmeyle değil, **uygulamada
-görevi bitirdiğinde** de ilerler (`set_task_status`). Tiki geri alırsan o tekrar da geri alınır.
-Kurallar uygulamada ve değerlendirmede aynıdır (`scheduleReview` / `apply_topic_review`):
+Bir konunun aralıklı tekrar takvimi (SM-2) artık yalnızca değerlendirmeyle değil, **görevi
+bitirdiğinde** de ilerler (`set_task_status`). Tiki geri alırsan o tekrar da geri alınır.
+Kurallar görev tikinde ve değerlendirmede aynıdır (`scheduleReview` / `apply_topic_review`):
 
 - Bir konu günde **bir kez** sayılır; aynı gün akşamki rapor öğleden sonraki tiki ikinci kez saymaz.
   Başarısızlık ise her zaman sayılır.
 - Vadesinden **önce** yapılan çalışma aralığı uzatmaz, saati yeniden başlatır.
 - Takılırsan (ya da 1 puan verirsen) konu ertesi gün geri gelir.
 
-Tekrar günü gelen konu kendiliğinden **Görevler** ekranına düşer: döngüsü bitmiş konuya Feynman
+Tekrar günü gelen konu kendiliğinden **Bugün** ekranına düşer: döngüsü bitmiş konuya Feynman
 sayfası, ertesi gün sınav; yarım kalmış konuya döngünün sıradaki adımı. Her takvim tarihi için
 bir kez üretilir, günün kalan bütçesi gözetilir, kapalı güne konmaz. Haftalık plan da tekrarı
 vadesinden önceki bir güne koymaz.
 
 Tekrar görevini bitirirken **"Nasıl geçti?"** diye 1–5 sorulur; bu puan konunun son güven
-puanıdır. Ayarlar → Hatırlatmalar → **Tekrar zamanı** açıksa tekrar günü bildirim gelir:
-
-- Derlemede EAS proje kimliği varsa (`EAS_PROJECT_ID`, aşağıya bak) ve bildirim izni verildiyse
-  hatırlatma **sunucudan push** olarak gelir: saatlik `review-reminders` cron işi
-  (`send_review_reminders`) her öğrencinin kendi saatinde, o gün vadesi gelen konuları — en zayıfı
-  önce — tek bildirimde yollar. Uygulama haftalarca açılmasa da gelir. Bildirime dokunmak
-  Defter'i açar. Çıkış yapınca cihazın kaydı silinir.
-- Push yoksa (emülatör, kimliksiz derleme, çevrimdışı) hatırlatmalar eskisi gibi cihazda kurulur.
-
-Push kurulumu tek seferlik:
-
-1. `npx eas-cli@latest init` → verdiği proje kimliğini `.env.production`'a `EAS_PROJECT_ID=...`
-   olarak yaz (`app.config.ts` bunu `extra.eas.projectId`'ye koyar).
-2. Android FCM ile teslim eder: Firebase konsolunda `com.tekrar.app` için bir Android uygulaması
-   ekle, `google-services.json`'u proje köküne koy (git'e girmez) ve `.env.production`'a
-   `GOOGLE_SERVICES_JSON=./google-services.json` yaz. Ardından aynı Firebase projesinin servis
-   hesabı anahtarını Expo'ya ver: `npx eas-cli@latest credentials` → Android → FCM V1.
-3. İsteğe bağlı: Expo hesabında "Enhanced push security" açıksa erişim jetonunu Vault'a koy:
-   `select vault.create_secret('<token>', 'expo_access_token');`
-
-Bu adımlardan biri eksikse uygulama sessizce yerel hatırlatmalarda kalır; hiçbir şey kırılmaz.
+puanıdır.
 
 Her sayılan tekrar `topic_review_events` tablosuna yazılır (gün, kaynak, kalite, güven, isabet,
-aralığın önceki ve sonraki hali). Bir konuya dokunduğunda **konu ekranı** açılır: sıradaki tekrar,
+aralığın önceki ve sonraki hali). Bir konuyu açtığında **konu ekranı** gelir: sıradaki tekrar,
 son çalışma, son güven puanı, son isabet, aralık / başarılı tekrar / kolaylık, bütün tekrar
 geçmişi, takıldığın yerler ve konunun görevleri. Görev olmadan çalıştıysan **Bugün tekrar
 ettim** ile kaydedersin. Değerlendirme sonucu da hangi konunun hangi güne yazıldığını söyler.
 
-## Defter sekmesi
+## Defter
 
-Alt sekmelerden biri **Defter**, iki bölümlü:
+**Defter** (`/notebook`) iki bölümlü:
 
 - **Tekrarlar**: geciken / bugün / bu hafta sayıları; konular gün gün, her birinde son çalışma,
-  son güven, isabet ve aralığın ne kadarının geçtiği. Bildirimler kapalıysa açmayı önerir.
+  son güven, isabet ve aralığın ne kadarının geçtiği.
 - **Takıldığım yerler**: ders › konu olarak gruplanmış hata defteri. Açık / çözülen / hepsi
   filtresi, arama ve ders çipleri; her maddede kayıt günü, nereden geldiği ve hangi görevde
   takıldığın. **✓ Çözdüm** bildirimdeki **Geri al** ile geri alınır, çözülen madde **Geri aç**
-  ile yeniden açılır; basılı tutunca düzenleme ve silme. Bir konuya elle madde eklenebilir.
-  Hepsi anında görünür ve çevrimdışıyken de çalışır (bkz. Çevrimdışı davranış).
-
-**Dersler** artık alt sekmede değil — dönemde birkaç kez gerektiği için **Ayarlar → Dersler ve
-izlence** altında. Ders ekleme, izlence yükleme, ders programı ve tekrar radarı oradan açılır.
+  ile yeniden açılır; düzenleme ve silme. Bir konuya elle madde eklenebilir.
 
 ## Hata defteri
 
@@ -841,7 +722,7 @@ söyler; hangi görevin nereye gittiğini kod, senin kapasitene ve çalışma d�
 | "Vizeden 65 aldım, Gauss'ta zorlandım" / "40 üzerinden 30" / "fizik vizesi kötü geçti" | Sınav ekranındaki "Sınav nasıl geçti?"nin aynısı: sınavın kapsadığı konular sınavın notuyla tekrar takvimine yazılır, zor diye anılan konu başarısız sayılır, kalan sprint görevleri kalkar. Puan söylendiyse his değil **puan** esas alınır; yüzdeyi model değil kod hesaplar. Henüz yapılmamış sınava sonuç yazılmaz. |
 | "Fizik vizesi için plan çıkar" | Sınav ekranının **aynı** sprint planı (kod paylaşılır: `_shared/domain/cram-plan.ts`) görev olur; dokunulmamış eski sprint görevleri yerini bırakır. Yalnızca son 7 günde; daha erkense nedeni söylenir. |
 | "Fizik ödevi acil" / "artık acil değil" | Görev acil işaretlenir: görev listesinde gecikmiş işlerin bile üstüne çıkar, üzerinde "Acil" yazar, günü süre sınırı ya da ders bekletme yüzünden boşaltılırken yerinde kalır. Görev ekranındaki **Acil olarak işaretle** düğmesi aynı işi elle yapar. |
-| "Yarın 9'da fizik ödevini hatırlat" / "cuma akşamı quizi hatırlat" | Telefonda o gün ve saatte bildirim kurulur ("akşam" 19.00, saat yoksa 09.00). Değerlendirme geri alınırsa hatırlatması da iptal olur. |
+| "Yarın 9'da fizik ödevini hatırlat" / "cuma akşamı quizi hatırlat" | Sonuç ekranı o gün ve saat için bir `.ics` takvim dosyası verir ("akşam" 19.00, saat yoksa 09.00); takvime eklenince zamanı gelince takvim hatırlatır. |
 | "Konsept ve Feynman'ı grupla" | Bir konunun konsept ve Feynman sayfası **öğrenme kartı** olur — haftalık planın yaptığıyla aynı kart — ve tek güne gelir: aynı oturum. Biri diğerinin "üst görevi" yapılmaz (öyle olunca konsept sayfası tek başına işaretlenemiyordu). Grup kartı, adımlarının raporun sonundaki gününde durur: "grupla ve bugüne al" dendiğinde kart dünde, adımları bugünde kalmaz. |
 | "Grupları dağıt" / "şu grubu ayır" | Adımlar ayrı görev olur, boş kalan kart gider (üzerinde iş yapılmadıysa silinir, yapıldıysa kenara alınır). Aynı raporda yeniden gruplanabilir. Görev ekranındaki **Grubu dağıt** düğmesi aynısını elle yapar. |
 | "Salı ile perşembenin görevlerini değiştir" | İki günün kartları yer değiştirir; teslimi geçecek ödev yerinde kalır ve söylenir. |
@@ -874,8 +755,8 @@ Satırları model değil kod yazar, yani listede yazan şey veritabanına söyle
 Yapılamayanlar ("teslimi bu aralıkta olduğu için yerinde kaldı", "o gün için söylediğin süre
 teslimi olan işe yetmiyor") ayrı bir kutuda durur. Sorduğun sorunun cevabı da burada çıkar.
 
-Yanıtın tamamı değerlendirme kaydına da yazılır (`daily_logs.result`): bağlantı koptuğunda telefon
-yalnızca sayıları değil, bu listeyi, cevapları ve kurulacak hatırlatmaları da oradan okur.
+Yanıtın tamamı değerlendirme kaydına da yazılır (`daily_logs.result`): bağlantı koptuğunda web
+yalnızca sayıları değil, bu listeyi, cevapları ve hatırlatmaları da oradan okur.
 
 ## Değerlendirmeyi geri alma
 
@@ -911,7 +792,7 @@ plan) kullanılır. "Seçili modeli dene" düğmesi gerçek bir çağrı yapıp 
 çalışmadığını söyler.
 
 API anahtarı uygulamaya hiç girmez: liste de test de sunucudaki `llm-models` fonksiyonundan
-geçer, telefona yalnızca model adları iner. Seçimini kaldırırsan proje varsayılanına
+geçer, tarayıcıya yalnızca model adları iner. Seçimini kaldırırsan proje varsayılanına
 (`LLM_MODEL` sırrı) dönülür.
 
 ### Kendi OpenRouter anahtarın
@@ -976,27 +857,11 @@ OpenRouter etkinlik kaydında da görünmez.
   iki günden eski satırlar silinir.
 - Alt tablolar ana tabloya iki sütunlu (id + user_id) yabancı anahtarla bağlıdır: başka bir
   kullanıcının verisine bağlanmak veritabanı düzeyinde imkânsızdır.
-- Oturum anahtarları ve önbelleğe alınmış veriler cihazda şifreli saklanır; şifreleme anahtarı
-  Android Keystore / iOS Keychain içindedir (`src/shared/lib/storage/secure.ts`).
+- Web, sorgu önbelleğini tarayıcıya yazmaz: öğrencinin verisi sunucuda ve bellekte kalır; ortak
+  bir bilgisayarda sekme kapanınca iz bırakmaz.
 - Yapay zekâ anahtarları yalnızca Edge Function ortamındadır, uygulamaya hiç girmez.
 - İşleme durumu (`status`, `summary`, `processed_at`) istemciden yazılamaz; yalnızca sunucu
   tarafı servis anahtarıyla güncellenir.
-
-## Çevrimdışı davranış
-
-- Sorgu önbelleği şifreli olarak diske yazılır; bağlantı yokken son bilinen plan gösterilir.
-- Görev işaretleme, düzenleme, silme, not ekleme ve çalışma süresi kaydı çevrimdışıyken
-  kuyruğa alınır ve bağlantı gelince kendiliğinden gönderilir (uygulama kapanıp açılsa bile).
-  Süre kayıtları kendi zaman damgalarını taşır: geç gönderilse de gerçek saatiyle yazılır.
-- Hata defteri (ekleme, düzeltme, çözdüm, geri aç, silme) ve ayarlar (günlük kapasite, kapalı
-  günler, otomatik haftalık plan) da aynı kuyruktadır. Değişiklik ekranda hemen görünür; her
-  alanın kuyruğu sırayla boşalır (çevrimdışı eklenip sonra düzeltilen madde önce eklenir).
-  Yeni maddenin kimliği cihazda üretilir; aynı yazma iki kez gitse de çift kayıt oluşmaz.
-  Sunucu reddederse ekran eski haline döner ve nedenini söyler.
-- Ekler (dosya, link, yeniden adlandırma, silme) kendi kuyruğundadır; dosya telefonda bir giden
-  kutusunda bekler ve bağlantı kesilirse yükleme birkaç kez yeniden denenir.
-- Yapay zekâ anahtarı kuyruğa girmez: bağlantı yoksa hemen hata verir, sır diske yazılmaz.
-- Görevler ekranındaki şerit hem çevrimdışı olduğunu hem de kaç değişikliğin beklediğini yazar.
 
 ## Hata raporları
 
@@ -1004,11 +869,10 @@ OpenRouter etkinlik kaydında da görünmez.
 `app_error_reports` tablosuna yazılır — bağlantı yok, form hatası, oturum süresi gibi beklenen
 durumlar yazılmaz.
 
-- **Uygulama:** başarısız sorgu ve yazmalar, ekranı çökerten render hataları ve React dışında
-  yakalanmayan JS hataları `report_app_error` RPC'siyle gönderilir
-  (`src/shared/api/telemetry`). Aynı hata 10 dakikada bir kez, bir çalıştırmada en çok 20 rapor;
-  sunucu da kullanıcı başına saatte 30 ile sınırlar. Uygulamayı kapatan hata cihaza yazılır ve
-  bir sonraki açılışta gönderilir. Geliştirme derlemesinde yalnızca konsola yazılır.
+- **Web:** başarısız sorgu ve yazmalar, ekran hataları (rota ve kök hata sınırı) ve React dışında
+  yakalanmayan hatalar `report_app_error` RPC'siyle gönderilir (`web/src/shared/api/telemetry`,
+  `platform = 'web'`). Aynı hata 10 dakikada bir kez, bir sayfa yüklemesinde en çok 20 rapor;
+  sunucu da kullanıcı başına saatte 30 ile sınırlar. Geliştirme sunucusunda yalnızca konsola yazılır.
 - **Edge Functions:** 500 ve üstü her yanıt, istek kimliğiyle birlikte aynı tabloya yazılır.
 - Aynı hata tek **grupta** toplanır: nerede olduğu (sorgu, ekran ya da fonksiyon) ve mesajı, içindeki
   kimlikler ve sayılar çıkarılarak karşılaştırılır — "görev 3fa8… başarısız" ile "görev 9c85…
@@ -1017,11 +881,10 @@ durumlar yazılmaz.
 ### Haftalık hata özeti
 
 Her **pazartesi 06:17 UTC**'de (`error-digest` cron işi, `send_error_digest`) geçen haftanın özeti
-saklanır ve yöneticilere push bildirimi olarak gelir: kaç hata, kaç grup, geçen haftayla farkı ve en
-sık yaşanan. Bildirime dokununca **Hata özeti** ekranı açılır. Hata olmayan hafta saklanır ama
-bildirilmez.
+saklanır (isteğe bağlı olarak e-postayla da gelir, aşağıya bak): kaç hata, kaç grup, geçen haftayla
+farkı ve en sık yaşanan. Hata olmayan hafta saklanır ama bildirilmez.
 
-Ekran (Ayarlar → Geliştirici → Hata özeti; yalnızca yöneticiler görür): son 7 gün, son 30 gün ya da
+Ekran (Ayarlar → **Hata özeti**; yalnızca yöneticiler görür): son 7 gün, son 30 gün ya da
 geçmiş haftalar; hata / grup / öğrenci / yeni grup / **geri dönen** sayıları; uygulama ve sunucu
 dağılımı; sürümler; en çok yaşanan 10 grup. Bir gruba dokununca arkasındaki raporlar açılır
 (zaman, sürüm, işlem, istek kimliği, yığın izi; öğrenci yalnızca kısa bir etiketle). **Düzeltildi
@@ -1041,8 +904,7 @@ select vault.create_secret('sen@ornek.com', 'error_digest_email');
 select vault.create_secret('Tekrar <hatalar@alanadin.com>', 'error_digest_from');
 ```
 
-Push için telefonda tekrar hatırlatmalarının push olarak açık olması (bkz. Tekrar döngüsü) yeterli:
-özet, yöneticinin kayıtlı cihazlarına gider. Ham raporlara panodan da bakılabilir:
+Ham raporlara panodan da bakılabilir:
 
 ```sql
 select created_at, source, kind, message, detail->>'where', app_version, platform
@@ -1066,7 +928,7 @@ aynı günü dener. (Eskiden sınav her zaman ertesi güne itiliyordu.) Haftalı
 ve değerlendirmedeki taşımalar aynı kuralı kullanır. İkisi bir güne sığmazsa plan onları ayırır ve
 bunu not olarak söyler.
 
-Görevler bu üç etikete göre gruplanır; Görevler ve Hafta ekranlarındaki filtre
+Görevler bu üç etikete göre gruplanır; Bugün ve Hafta ekranlarındaki filtre
 çubuğundan etikete göre süzebilirsin. Bir kart, **adımlarının etiketleriyle de** bulunur: öğrenme
 kartı hem Concepts hem Feynman süzgecinde görünür (eskiden Feynman süzgeci gruplu Feynman
 sayfalarının hiçbirini göstermiyordu).
@@ -1081,7 +943,7 @@ günlük değerlendirmede "bu konudan elimde zor sorular var" demekle. Kendiliğ
 
 ## Ders programı
 
-Dersler → **Ders programı**: haftalık ders saatlerini gün gün girersin. Program sen
+Ayarlar → **Ders programı**: haftalık ders saatlerini gün gün girersin. Program sen
 değiştirmedikçe aynı kalır. Planlayıcı bunu iki şekilde kullanır:
 
 - **Görevler dersin işlendiği günlere dağıtılır.** Çarşamba–cuma dersinin konuları çarşamba ve
@@ -1090,9 +952,6 @@ değiştirmedikçe aynı kalır. Planlayıcı bunu iki şekilde kullanır:
 - **Laboratuvar saatleri planlamaya hiç girmez.** Programda "Laboratuvar" işaretlersen o saat
   yalnızca günü dolu sayar; ders günü sayılmaz ve o konuda görev üretilmez.
 - **Okul quizleri de planlamaya girmez.** Onları kendin yürütürsün.
-- Ders programını telefon takviminden içe aktarabilirsin (Ders programı → Takvimi tara).
-  Yalnızca adı veya kodu bir dersle eşleşen kayıtlar eklenir, eşleşmeyenler listelenir.
-
 ## Yapay zekâ akışları
 
 | Fonksiyon | Ne yapar |
@@ -1155,7 +1014,7 @@ Model çağrıları iki yönde de doğrulanır (`supabase/functions/_shared/llm/
 | Şema (giden) | `$ref`, `allOf`, `oneOf` gibi sağlayıcılar arasında taşınmayan anahtarlar reddedilir; derinlik ve düğüm sayısı sınırlanır |
 | İstem (giden) | İzlence metni, rapor ve dosya içerikleri kontrol karakterlerinden temizlenir, kırpılır; toplam istem 60.000 karakteri aşamaz |
 | Yanıt (gelen) | 200.000 karakteri aşan gövde okunmadan reddedilir; JSON nesne olmak zorundadır, derinlik ve düğüm sayısı sınırlıdır, sonra Zod şemasından geçer |
-| Reddedilen çıktı | İlk 400 karakteri `llm_output_rejected` olayıyla loglanır; telefona ham model çıktısı hiç inmez |
+| Reddedilen çıktı | İlk 400 karakteri `llm_output_rejected` olayıyla loglanır; istemciye ham model çıktısı hiç inmez |
 
 Şema sınırları (derinlik 14, 1200 düğüm) gerçek şemaların üstünde pay bırakır ve
 `_shared/llm/real-schemas.test.ts` bu payı ölçer. Sınırların gerçek şemalara teğet geçmesi bir

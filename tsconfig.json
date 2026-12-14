@@ -1,54 +1,22 @@
+// For editors and for Vite/Vitest when the web app reads supabase/functions/_shared.
+// The Edge Functions themselves are checked by Deno (each function's deno.json).
 {
-  "extends": "expo/tsconfig.base",
   "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
     "strict": true,
     "noUncheckedIndexedAccess": true,
     "noImplicitOverride": true,
     "noFallthroughCasesInSwitch": true,
-    "exactOptionalPropertyTypes": false,
     "allowImportingTsExtensions": true,
-    "paths": {
-      "@core/*": [
-        "./src/core/*"
-      ],
-      "@pages/*": [
-        "./src/pages/*"
-      ],
-      "@widgets/*": [
-        "./src/widgets/*"
-      ],
-      "@features/*": [
-        "./src/features/*"
-      ],
-      "@entities/*": [
-        "./src/entities/*"
-      ],
-      "@shared/*": [
-        "./src/shared/*"
-      ],
-      "@contracts/*": [
-        "./supabase/functions/_shared/contracts/*"
-      ],
-      "@db": [
-        "./supabase/functions/_shared/database.types.ts"
-      ],
-      "@domain/*": [
-        "./supabase/functions/_shared/domain/*"
-      ]
-    },
-    "types": [
-      "jest"
-    ]
+    "skipLibCheck": true,
+    "noEmit": true
   },
   "include": [
-    "src/**/*.ts",
-    "src/**/*.tsx",
-    ".expo/types/**/*.ts",
-    "expo-env.d.ts",
-    "jest.setup.ts"
+    "supabase/functions/_shared/**/*.ts"
   ],
   "exclude": [
-    "supabase/functions/**/index.ts",
     "supabase/functions/**/*.test.ts"
   ]
 }
