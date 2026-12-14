@@ -65,13 +65,12 @@ const LOOP_RANK: Partial<Record<Task['type'], number>> = {
  */
 export function compareCards(a: Task, b: Task): number {
   const kind = (task: Task) => (isMixedSet(task) ? 1 : LOOP_RANK[task.type] !== undefined && task.source !== 'homework' ? 0 : 2);
-  const syllabus = (task: Task) => [task.topic.weekNumber ?? Number.MAX_SAFE_INTEGER, task.topic.position ?? Number.MAX_SAFE_INTEGER];
-  const [weekA, posA] = syllabus(a);
-  const [weekB, posB] = syllabus(b);
+  const week = (task: Task) => task.topic.weekNumber ?? Number.MAX_SAFE_INTEGER;
+  const position = (task: Task) => task.topic.position ?? Number.MAX_SAFE_INTEGER;
   return (
     kind(a) - kind(b) ||
-    weekA! - weekB! ||
-    posA! - posB! ||
+    week(a) - week(b) ||
+    position(a) - position(b) ||
     (LOOP_RANK[a.type] ?? 9) - (LOOP_RANK[b.type] ?? 9)
   );
 }
