@@ -2988,3 +2988,30 @@ Deno.test('taskEdits & customWork (2.9, R11): konu bağlantısını genel konuya
   assertEquals(stepRows.reduce((sum, t) => sum + (t.estimated_minutes ?? 0), 0), 50);
   assertEquals(stepRows.every((t) => t.is_extra === true), true);
 });
+
+Deno.test('customWork: day çalışma günüdür, dueDate yalnız son teslim notu; teslimden sonraki gün reddedilir (H5)', () => {
+  const work = (dueInDays: number, dueDate?: string) => ({
+    courseId: topics[0]!.courseId,
+    topicId: topics[0]!.id,
+    title: `Rapor ${dueInDays}`,
+    kind: 'lab_report' as const,
+    dueInDays,
+    ...(dueDate ? { dueDate } : {}),
+    estimateMinutes: 40,
+  });
+  const plan = planCheckinEffects({
+    logDate: TODAY,
+    tasks: [],
+    topics,
+    extraction: extraction({}),
+    customWork: [work(1, '2026-10-09'), work(6, '2026-10-09'), work(2)],
+  });
+  const [first, , third] = [0, 1, 2].map((i) => plan.newTasks.find((t) => t.id === plan.customWorkOutcomes?.[i]?.taskId));
+  assertEquals(first?.due_date, '2026-10-06');
+  assertEquals(first?.instructions, 'Son teslim: 2026-10-09');
+  assertEquals(plan.customWorkOutcomes?.[0]?.reason, '2026-10-06 gününe eklendi; son teslim 2026-10-09.');
+  assertEquals(plan.customWorkOutcomes?.[1]?.status, 'rejected');
+  assertEquals(third?.due_date, '2026-10-07');
+  assertEquals(third?.instructions, null);
+  assertEquals(plan.newTasks.length, 2);
+});

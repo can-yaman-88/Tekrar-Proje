@@ -735,7 +735,15 @@ const isoDateOpt = z.string().optional().describe('Calendar date YYYY-MM-DD (K11
 const McpAddWorkSchema = z
   .array(
     AddWorkSchema.element.extend({
-      dueInDays: z.number().int().optional().describe('Day offset from CALENDAR (0 = today). Omit when `date` is provided.'),
+      dueInDays: z
+        .number()
+        .int()
+        .optional()
+        .describe(
+          'Day offset from CALENDAR (0 = today), at most 59 (60 days ahead, loop steps and mixed sets alike). A later day is ' +
+            'rejected item by item with DATE_OUT_OF_RANGE naming the last allowed day — never moved to an earlier day; ' +
+            'dry_run and apply give the same result. Omit when `date` is provided.',
+        ),
       date: isoDateOpt,
       problemCount: z.number().int().nullable().optional().default(null).describe('problems: questions (null = 10). mixed_set: questions (null = 12).'),
       includePrerequisites: z
@@ -858,8 +866,17 @@ const McpCustomWorkSchema = z
       topic: handle('Optional topic handle (K…); omit to file directly under the course (hidden general topic).').optional(),
       title: z.string().trim().min(1).max(200),
       kind: CustomWorkKindSchema.describe('homework | lab_report | reading | project | other'),
-      day: dayField('Work day: integer daysAhead (0 = today) or YYYY-MM-DD (K11).'),
-      dueDate: z.string().trim().optional().describe('Optional deadline YYYY-MM-DD.'),
+      day: dayField(
+        'Work day: integer daysAhead (0 = today) or YYYY-MM-DD (K11). The task sits on this day and counts against its budget.',
+      ),
+      dueDate: z
+        .string()
+        .trim()
+        .optional()
+        .describe(
+          'Optional deadline YYYY-MM-DD, written on the card ("Son teslim: …"). It never moves the task; a work day after ' +
+            'the deadline is rejected.',
+        ),
       estimateMinutes: z.number().int().min(5).max(600),
       steps: z.array(z.string().trim().min(1).max(200)).max(20).optional().describe('Optional steps appended to task instructions.'),
       urgent: z.boolean().optional().describe('true: mark task as priority (acil).'),

@@ -30,6 +30,7 @@ import {
   type CustomWorkRequest,
   type ExtraTaskEditRequest,
   type MixedSetRequest,
+  commandHorizonDays,
   planCheckinEffects,
   type RichExamChangeRequest,
 } from '../../daily-checkin/planner.ts';
@@ -532,7 +533,18 @@ async function planFor(
   const [capacity, cram, commandState] = await Promise.all([
     repo.loadCapacity(reportDate),
     repo.loadCramContexts(planExamIds, reportDate),
-    needsState ? repo.loadCommandState(reportDate, context.topics, context.exams.map((exam) => exam.id)) : null,
+    needsState
+      ? repo.loadCommandState(
+          reportDate,
+          context.topics,
+          context.exams.map((exam) => exam.id),
+          // Work asked for a later day than the usual two weeks loads that far (H4).
+          commandHorizonDays([
+            ...extraction.studySteps.map((step) => step.dueInDays),
+            ...ask.mixedSetRequests.map((request) => request.dueInDays),
+          ]),
+        )
+      : null,
   ]);
   const inList = new Set(context.tasks.map((task) => task.id));
   const tasks = [...context.tasks, ...cram.sprintTasks.filter((task) => !inList.has(task.id))];

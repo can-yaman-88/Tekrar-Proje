@@ -3,7 +3,15 @@
 import { assert, assertEquals } from 'jsr:@std/assert@1';
 import type { CheckinExtraction } from '../_shared/contracts/daily-checkin.contract.ts';
 import { describePlan } from './describe.ts';
-import { type CandidateTask, type CandidateTopic, type CommandState, planCheckinEffects, type TopicLoopState } from './planner.ts';
+import { addDays } from '../_shared/domain/dates.ts';
+import {
+  type CandidateTask,
+  type CandidateTopic,
+  commandHorizonDays,
+  type CommandState,
+  planCheckinEffects,
+  type TopicLoopState,
+} from './planner.ts';
 import { buildUserPrompt, COMMAND_PROMPT, loopCell } from './prompt.ts';
 
 const TODAY = '2026-10-06'; // Salı
@@ -446,4 +454,55 @@ Deno.test('atlanan adım konu satırında "atlandı" görünür, konu başlanmad
     'konsept ✓, feynman ✓, sınav atlandı',
   );
   assertEquals(loopCell({ done: [], skipped: ['concept_note'], open: [], taught: 'taught' }, null, TODAY), 'konsept atlandı, feynman yok, sınav yok');
+});
+
+// H4: a day past the usual two weeks is either loaded or refused, never moved earlier.
+const longState = (loops: Record<string, TopicLoopState>, days: number): CommandState => ({
+  ...state(loops),
+  days: Array.from({ length: days }, (_, i) => ({ date: addDays(TODAY, i), budgetMinutes: 120, plannedMinutes: 0, uncapped: false })),
+});
+
+Deno.test('komut durumu istenen en uzak güne kadar yüklenir, en çok 60 gün', () => {
+  assertEquals(commandHorizonDays([]), 14);
+  assertEquals(commandHorizonDays([3, undefined]), 14);
+  assertEquals(commandHorizonDays([20, 5]), 21);
+  assertEquals(commandHorizonDays([200]), 60);
+});
+
+Deno.test('20 gün sonrasına istenen döngü işi o güne eklenir, 13. güne kırpılmaz (H4)', () => {
+  const plan = planCheckinEffects({
+    logDate: TODAY,
+    tasks: [],
+    topics: [topic('k1')],
+    extraction: extraction({ studySteps: [step('k1', 'concept_note', 20)] }),
+    commandState: longState({ k1: untouched }, commandHorizonDays([20])),
+  });
+  assertEquals(plan.studyStepOutcomes?.[0]?.status, 'applied');
+  assertEquals([...new Set(plan.newTasks.map((t) => t.due_date))], [addDays(TODAY, 20)]);
+});
+
+Deno.test('durumun dışındaki gün DATE_OUT_OF_RANGE ile reddedilir, başka güne kaydırılmaz (H4)', () => {
+  const plan = run([topic('k1')], { k1: untouched }, { studySteps: [step('k1', 'concept_note', 20)] });
+  assertEquals(plan.newTasks, []);
+  assertEquals(plan.studyStepOutcomes?.[0]?.status, 'rejected');
+  assert(plan.studyStepOutcomes?.[0]?.reason?.startsWith('DATE_OUT_OF_RANGE'));
+  assert(plan.studyStepOutcomes?.[0]?.reason?.includes(addDays(TODAY, 13)));
+});
+
+Deno.test('karışık set 20 gün sonrasına istenince o güne eklenir; durum kısaysa reddedilir (H4)', () => {
+  const topics = [topic('k1'), topic('k2')];
+  const loops = { k1: finished, k2: finished };
+  const request = [{ topicIds: ['k1', 'k2'], problemCount: 12, dueInDays: 20 }];
+  const long = planCheckinEffects({
+    logDate: TODAY,
+    tasks: [],
+    topics,
+    extraction: extraction({}),
+    commandState: longState(loops, 21),
+    mixedSetRequests: request,
+  });
+  assertEquals(long.newTasks[0]?.due_date, addDays(TODAY, 20));
+  const short = planCheckinEffects({ logDate: TODAY, tasks: [], topics, extraction: extraction({}), commandState: state(loops), mixedSetRequests: request });
+  assertEquals(short.newTasks, []);
+  assert(short.mixedSetOutcomes?.[0]?.reason?.startsWith('DATE_OUT_OF_RANGE'));
 });

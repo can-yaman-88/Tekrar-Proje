@@ -49,6 +49,7 @@ import type {
   CramContext,
   TopicLoopState,
 } from './planner.ts';
+import { COMMAND_DAYS, COMMAND_MAX_DAYS } from './planner.ts';
 
 /** A crashed invocation leaves a log in `processing`; after this it may be re-claimed. */
 const STALE_PROCESSING_MS = 5 * 60_000;
@@ -69,8 +70,6 @@ const MAX_EXAMS = 30;
 const MAX_OPEN_MISTAKES = 40;
 /** Yarış Mühendisi notes of one day: a long day is a handful. */
 const MAX_SESSION_NOTES = 20;
-/** A "/" command sees this many days ahead, the report day included. */
-const COMMAND_DAYS = 14;
 /** How far ahead an earlier report's lifted limit is looked for: the window every day-moving field works in. */
 const UNCAPPED_LOOKAHEAD_DAYS = 14;
 /** The MAS tasks a report is shown: the coming week. */
@@ -566,8 +565,11 @@ export class CheckinRepository {
     logDate: IsoDate,
     topics: readonly CandidateTopic[],
     examIds: readonly string[],
+    /** Days of state: the default window, longer when the call asks for a later day (commandHorizonDays). */
+    horizonDays: number = COMMAND_DAYS,
   ): Promise<CommandState> {
-    const lastDay = addDays(logDate, COMMAND_DAYS - 1);
+    const windowDays = Math.min(COMMAND_MAX_DAYS, Math.max(1, Math.round(horizonDays)));
+    const lastDay = addDays(logDate, windowDays - 1);
     const [tasks, coursesResult, sessionsResult, exceptionsResult, capacity, examTopics] = await Promise.all([
       this.loadLoopTasks(),
       this.user.from('courses').select('id, term_start_date').is('archived_at', null),
@@ -666,7 +668,7 @@ export class CheckinRepository {
     }
 
     const closed = new Set(capacity.blockedWeekdays);
-    const days: CommandDay[] = Array.from({ length: COMMAND_DAYS }, (_, i) => {
+    const days: CommandDay[] = Array.from({ length: windowDays }, (_, i) => {
       const date = addDays(logDate, i);
       const weekday = isoWeekday(date);
       const rawMinutes = capacity.capacityByWeekday[weekday] ?? DEFAULT_DAILY_CAPACITY;

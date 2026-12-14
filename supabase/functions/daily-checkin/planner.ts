@@ -713,8 +713,30 @@ const WAIVER_DAYS = 14;
 /** A "/" command's study steps: entries read, and rows they may write. */
 const MAX_STUDY_STEPS = 48;
 const MAX_STUDY_STEP_ROWS = 60;
-/** How far ahead a command places study work: the window its STATE shows. */
-const COMMAND_DAYS = 14;
+/**
+ * How far ahead a command places study work: the window its STATE shows. A
+ * call that asks for a later day loads a longer state (commandHorizonDays),
+ * up to COMMAND_MAX_DAYS; a day past the state's last day is refused with
+ * DATE_OUT_OF_RANGE, never moved to an earlier day (bug report H4).
+ */
+export const COMMAND_DAYS = 14;
+export const COMMAND_MAX_DAYS = 60;
+
+/** Days of state a call needs: the default window, or up to its furthest asked day. */
+export function commandHorizonDays(dueInDays: readonly (number | undefined)[]): number {
+  const furthest = Math.max(0, ...dueInDays.filter((n): n is number => Number.isFinite(n)).map((n) => Math.round(n)));
+  return Math.min(COMMAND_MAX_DAYS, Math.max(COMMAND_DAYS, furthest + 1));
+}
+
+/** "DATE_OUT_OF_RANGE: …" for a day past the state's window; null when the day fits. */
+function outOfRange(dueInDays: number, logDate: IsoDate, windowDays: number): string | null {
+  if (!Number.isFinite(dueInDays) || Math.round(dueInDays) <= windowDays - 1) return null;
+  const last = addDays(logDate, windowDays - 1);
+  return (
+    `DATE_OUT_OF_RANGE: ${addDays(logDate, Math.round(dueInDays))} bu işlem için çok ileri; en geç ${last} ` +
+    `(${windowDays - 1} gün sonrası) seçilebilir. İş eklenmedi, başka bir güne de kaydırılmadı.`
+  );
+}
 /** Mixed sets asked for by name, per report, and the most questions one may hold. */
 const MAX_ASKED_SETS = 10;
 const MAX_SET_PROBLEMS = 40;
@@ -1624,9 +1646,13 @@ export function planCheckinEffects({
         if (idx === MAX_STUDY_STEPS) notes.push(reason);
         continue;
       }
-      const offset = Number.isFinite(proposal.dueInDays)
-        ? Math.min(COMMAND_DAYS - 1, Math.max(0, Math.round(proposal.dueInDays)))
-        : 0;
+      const tooFar = outOfRange(proposal.dueInDays, logDate, commandState?.days.length ?? COMMAND_DAYS);
+      if (tooFar !== null) {
+        studyStepOutcomes[idx] = { status: 'rejected', reason: tooFar };
+        notes.push(tooFar);
+        continue;
+      }
+      const offset = Number.isFinite(proposal.dueInDays) ? Math.max(0, Math.round(proposal.dueInDays)) : 0;
       const date = addDays(logDate, offset);
       // A review is its own piece of work, never part of a sitting.
       const key = `${proposal.topicId}|${date}|${proposal.step === 'review' ? 'review' : 'loop'}`;
@@ -2041,7 +2067,13 @@ export function planCheckinEffects({
     if (chosen.length > MIXED_MAX_TOPICS) {
       notes.push(`Karışık sete en çok ${MIXED_MAX_TOPICS} konu girer; ilk ${MIXED_MAX_TOPICS} konu alındı.`);
     }
-    const offset = Number.isFinite(request.dueInDays) ? Math.min(COMMAND_DAYS - 1, Math.max(0, Math.round(request.dueInDays))) : 0;
+    const tooFar = outOfRange(request.dueInDays, logDate, commandState?.days.length ?? COMMAND_DAYS);
+    if (tooFar !== null) {
+      notes.push(tooFar);
+      mixedSetOutcomes[msIndex] = { status: 'rejected', reason: tooFar };
+      continue;
+    }
+    const offset = Number.isFinite(request.dueInDays) ? Math.max(0, Math.round(request.dueInDays)) : 0;
     const date = addDays(logDate, offset);
     const topicKey = picked.map((topic) => topic.id).sort().join(',');
     const twin = tasks.find(
@@ -2143,9 +2175,21 @@ export function planCheckinEffects({
       customWorkOutcomes[cwIndex] = { status: 'rejected', reason: 'Konu veya ders bulunamadı.' };
       continue;
     }
-    const due: IsoDate =
-      (item.dueDate ? validDate(item.dueDate, addDays(logDate, -MAX_DAYS_AGO), addDays(logDate, MAX_DAYS_AHEAD)) : null) ??
-      addDays(logDate, Math.min(MAX_DAYS_AHEAD, Math.max(0, Math.round(item.dueInDays))));
+    // `day` (dueInDays) is the day the work sits on and counts against; the
+    // optional dueDate is only its deadline, written on the card. A deadline
+    // used to replace the work day silently (bug report H5).
+    const due: IsoDate = addDays(logDate, Math.min(MAX_DAYS_AHEAD, Math.max(0, Math.round(item.dueInDays))));
+    const deadline = item.dueDate
+      ? validDate(item.dueDate, addDays(logDate, -MAX_DAYS_AGO), addDays(logDate, MAX_DAYS_AHEAD))
+      : null;
+    if (deadline !== null && due > deadline) {
+      customWorkOutcomes[cwIndex] = {
+        status: 'rejected',
+        reason: `Çalışma günü ${due}, son teslim ${deadline} tarihinden sonra; iş eklenmedi.`,
+      };
+      continue;
+    }
+    const deadlineNote = deadline === null ? null : `Son teslim: ${deadline}`;
     const estimate = Math.min(600, Math.max(5, Math.round(item.estimateMinutes)));
     const source: TaskSource = item.kind === 'reading' || item.kind === 'other' ? 'manual' : 'homework';
     const type: TaskType = item.kind === 'reading' ? 'concept_review' : 'problem_set';
@@ -2163,7 +2207,7 @@ export function planCheckinEffects({
         topic_id: topic.id,
         type,
         title,
-        instructions: null,
+        instructions: deadlineNote,
         target_count: null,
         estimated_minutes: null,
         source,
@@ -2198,7 +2242,7 @@ export function planCheckinEffects({
         topic_id: topic.id,
         type,
         title,
-        instructions: null,
+        instructions: deadlineNote,
         target_count: null,
         estimated_minutes: estimate,
         source,
@@ -2209,7 +2253,11 @@ export function planCheckinEffects({
       });
     }
     minutesAdded.set(due, (minutesAdded.get(due) ?? 0) + estimate);
-    customWorkOutcomes[cwIndex] = { status: 'applied', taskId: parentId };
+    customWorkOutcomes[cwIndex] = {
+      status: 'applied',
+      taskId: parentId,
+      reason: `${due} gününe eklendi${deadline === null ? '' : `; son teslim ${deadline}`}.`,
+    };
   }
 
   // A day asked to carry more than it can: done as asked, but said so.
