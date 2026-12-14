@@ -72,6 +72,8 @@ export interface ExamTabProps {
   fileById: ReadonlyMap<string, LibraryFile>;
   cleanNotes: readonly NoteJob[];
   savedOptions: AutomationOptions | undefined;
+  /** The worker's .env exam model, for "Varsayılan". */
+  defaultModel: string | null;
   waitReason: string | null;
   prompt: PromptState;
   placeOf: (job: AutomationJob) => string;
@@ -97,6 +99,7 @@ export function ExamTab({
   fileById,
   cleanNotes,
   savedOptions,
+  defaultModel,
   waitReason,
   prompt,
   placeOf,
@@ -398,7 +401,7 @@ export function ExamTab({
               <p className="mb-2 text-[13px] font-medium text-fg">Sınav PDF’i Dosyalar’da nereye gitsin?</p>
               <DestinationPicker places={places} value={place} onChange={setDestination} />
             </div>
-            <OptionSwitches options={options} onChange={setOptions} hint="Sınav başına bir model çağrısı daha." />
+            <OptionSwitches options={options} onChange={setOptions} hint="Sınav başına bir model çağrısı daha." defaultModel={defaultModel} writes="sınavı" />
             <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-muted/60 px-3 py-2.5 text-[13px]">
               <span className="text-fg-muted">
                 Sınavlarda kullanılan: <strong className="font-semibold text-fg">{prompt.custom ? 'özel prompt' : 'varsayılan prompt'}</strong>

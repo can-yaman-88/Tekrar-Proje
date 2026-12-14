@@ -107,7 +107,7 @@ export interface AutomationSettings {
   examEnabled: boolean;
 }
 
-export const DEFAULT_OPTIONS: AutomationOptions = { validate: false, repair: true };
+export const DEFAULT_OPTIONS: AutomationOptions = { validate: false, repair: true, model: null, effort: null };
 
 export const JOB_KIND_LABEL: Record<AutomationJobKind, string> = {
   note: 'Not temizleme',
@@ -166,6 +166,19 @@ export function runnableKinds(workers: readonly AutomationWorker[]): Set<Automat
     for (const kind of worker.info.kinds) if (kind === 'note' || kind === 'exam' || kind === 'prompt') kinds.add(kind);
   }
   return kinds;
+}
+
+/**
+ * The model a job runs with when the student chose none: the .env model the
+ * worker reported (an online one first). null when no worker said.
+ */
+export function workerModel(workers: readonly AutomationWorker[], kind: 'note' | 'exam'): string | null {
+  const ordered = [...workers.filter(isOnline), ...workers.filter((worker) => !isOnline(worker))];
+  for (const worker of ordered) {
+    const model = kind === 'note' ? worker.info.noteModel : worker.info.examModel;
+    if (model) return model;
+  }
+  return null;
 }
 
 /** "3 sn önce", "4 dk önce", "2 sa önce", "3 gün önce". */

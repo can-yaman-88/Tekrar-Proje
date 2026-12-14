@@ -11,6 +11,7 @@ import {
   useSaveAutomationSettings,
 } from '@entities/automation';
 import { type Destination, DestinationPicker, GENERAL } from '@features/file-library';
+import { EffortPicker, ModelPicker } from '@features/llm-model';
 import { cn } from '@shared/lib/cn';
 import { describeError } from '@shared/lib/errors';
 import { showToast } from '@shared/lib/toast';
@@ -31,13 +32,45 @@ export function OptionSwitches({
   options,
   onChange,
   hint,
+  defaultModel,
+  writes,
 }: {
   options: AutomationOptions;
   onChange: (options: AutomationOptions) => void;
   hint: string;
+  /** The worker's .env model, used when none is chosen. */
+  defaultModel: string | null;
+  /** What the model writes: "notu", "sınavı". */
+  writes: string;
 }) {
   return (
     <div className="space-y-3">
+      <div className="space-y-2">
+        <div className="min-w-0">
+          <p className="text-[13px] font-medium text-fg">Model ve düşünme seviyesi</p>
+          <p className="text-xs text-fg-muted">
+            {`Bu seçim ${writes} yazan modeli belirler; ikinci kontrol ve onarım çalıştırıcının kendi modeliyle yapılır. Varsayılan, çalıştırıcının .env dosyasındaki modeldir.`}
+          </p>
+        </div>
+        <div className="flex flex-wrap items-center gap-2">
+          <ModelPicker
+            value={options.model}
+            onChange={(model) => onChange({ ...options, model })}
+            fallback={defaultModel}
+            fallbackLabel="çalıştırıcının"
+            title={`${writes.charAt(0).toLocaleUpperCase('tr')}${writes.slice(1)} yazan model`}
+          />
+          <EffortPicker
+            model={options.model ?? defaultModel}
+            value={options.effort}
+            onChange={(effort) => onChange({ ...options, effort })}
+            inherited={null}
+            resetLabel="Modelin varsayılanına dön"
+            note="Yalnızca not otomasyonu için; Asistan’ın seviyesini değiştirmez."
+            title="Modelin ne kadar düşüneceği"
+          />
+        </div>
+      </div>
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
           <p className="text-[13px] font-medium text-fg">İkinci AI kontrolü</p>
@@ -64,6 +97,8 @@ export interface NotesTabProps {
   places: LibraryPlaces | undefined;
   libraryFiles: readonly LibraryFile[];
   savedOptions: AutomationOptions | undefined;
+  /** The worker's .env note model, for "Varsayılan". */
+  defaultModel: string | null;
   waitReason: string | null;
   placeOf: (job: AutomationJob) => string;
   /** A library PDF handed over from its file page, to clean. */
@@ -86,6 +121,7 @@ export function NotesTab({
   places,
   libraryFiles,
   savedOptions,
+  defaultModel,
   waitReason,
   placeOf,
   handoff,
@@ -288,7 +324,7 @@ export function NotesTab({
               <h2 className="mb-2 text-[13px] font-semibold tracking-wide text-fg-muted uppercase">Temiz not nereye gitsin?</h2>
               <DestinationPicker places={places} value={destination} onChange={setDestination} />
             </div>
-            <OptionSwitches options={options} onChange={setOptions} hint="Her not için bir model çağrısı daha." />
+            <OptionSwitches options={options} onChange={setOptions} hint="Her not için bir model çağrısı daha." defaultModel={defaultModel} writes="notu" />
           </div>
         </Card>
 

@@ -10,6 +10,7 @@
 // The worker holds no Supabase session: it sends its pairing token in
 // `x-worker-token`, issued once by the web (issue_automation_worker).
 import { z } from 'zod';
+import { ReasoningEffortSchema } from './llm-models.contract.ts';
 
 export const AUTOMATION_JOB_KINDS = ['note', 'exam', 'prompt'] as const;
 export const AutomationJobKindSchema = z.enum(AUTOMATION_JOB_KINDS);
@@ -29,10 +30,19 @@ export const AUTOMATION_LOG_LEVELS = ['info', 'ok', 'warn', 'error', 'fix', 'ste
 export const AutomationLogLevelSchema = z.enum(AUTOMATION_LOG_LEVELS);
 export type AutomationLogLevel = z.infer<typeof AutomationLogLevelSchema>;
 
-/** "İkinci AI kontrolü" (off by default) and "derleme hata verirse AI ile onar" (on). */
+/** An OpenRouter model id ("anthropic/claude-opus-5.5"), as automation_options() keeps it. */
+export const AUTOMATION_MODEL_PATTERN = /^[A-Za-z0-9._~:-]+\/[A-Za-z0-9._~:/-]+$/;
+
+/**
+ * "İkinci AI kontrolü" (off by default), "derleme hata verirse AI ile onar"
+ * (on), and the model and thinking level that write the document: null
+ * leaves them to the worker (its .env model, the model's own level).
+ */
 export const AutomationOptionsSchema = z.object({
   validate: z.boolean().catch(false).default(false),
   repair: z.boolean().catch(true).default(true),
+  model: z.string().max(120).regex(AUTOMATION_MODEL_PATTERN).nullable().catch(null).default(null),
+  effort: ReasoningEffortSchema.nullable().catch(null).default(null),
 });
 export type AutomationOptions = z.infer<typeof AutomationOptionsSchema>;
 

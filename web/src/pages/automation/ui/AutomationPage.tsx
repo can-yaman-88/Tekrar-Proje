@@ -9,6 +9,7 @@ import {
   sourceKey,
   useExamDraft,
   useSaveAutomationSettings,
+  workerModel,
 } from '@entities/automation';
 import { AskMenuButton } from '@features/file-library';
 import type { AutomationTab } from '@shared/config';
@@ -245,6 +246,7 @@ export function AutomationPage() {
               places={vm.places}
               libraryFiles={vm.libraryFiles}
               savedOptions={vm.settings.data?.noteOptions}
+              defaultModel={workerModel(vm.workers, 'note')}
               waitReason={vm.waitReason('note')}
               placeOf={placeOf}
               handoff={vm.handoff.clean}
@@ -262,6 +264,7 @@ export function AutomationPage() {
               fileById={vm.fileById}
               cleanNotes={cleanNotes}
               savedOptions={vm.settings.data?.examOptions}
+              defaultModel={workerModel(vm.workers, 'exam')}
               waitReason={vm.waitReason('exam')}
               prompt={{ custom: editor.custom, dirty: editor.dirty, save: editor.save }}
               placeOf={placeOf}

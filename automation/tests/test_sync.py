@@ -201,3 +201,28 @@ class UsageTest(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+class ModelChoiceTests(unittest.TestCase):
+    """Sitede seçilen model ve düşünme seviyesi yalnızca o iş için geçerli."""
+
+    def test_reads_only_a_model_id_and_a_known_level(self):
+        self.assertEqual(sync.job_model({"model": "anthropic/claude-opus-5.5"}), "anthropic/claude-opus-5.5")
+        self.assertEqual(sync.job_model({"model": "openai/gpt-5.5:free"}), "openai/gpt-5.5:free")
+        self.assertIsNone(sync.job_model({"model": "rm -rf /"}))
+        self.assertIsNone(sync.job_model({"model": "a/" + "b" * 200}))
+        self.assertIsNone(sync.job_model({}))
+        self.assertEqual(sync.job_effort({"effort": "high"}), "high")
+        self.assertIsNone(sync.job_effort({"effort": "huge"}))
+        self.assertIsNone(sync.job_effort(None))
+
+    def test_the_choice_lasts_for_the_job_only(self):
+        engine = type("Engine", (), {"MODEL": "env/model", "DEFAULT_MODEL": "env/model", "REASONING_EFFORT": None})
+        with sync.Worker.model_choice(engine, {"model": "google/gemini-3.1-pro", "effort": "low"}):
+            self.assertEqual(engine.MODEL, "google/gemini-3.1-pro")
+            self.assertEqual(engine.REASONING_EFFORT, "low")
+        self.assertEqual(engine.MODEL, "env/model")
+        self.assertIsNone(engine.REASONING_EFFORT)
+        with sync.Worker.model_choice(engine, {"validate": True}):
+            self.assertEqual(engine.MODEL, "env/model")
+            self.assertIsNone(engine.REASONING_EFFORT)

@@ -3,3 +3,4 @@ export { useLlmModelSettings, type LlmModelController } from './model/useLlmMode
 export { LlmModelCard } from './ui/LlmModelCard';
 export { EFFORT_HINT, EFFORT_LABEL, effortView, stepLabel, type EffortView } from './model/effort';
 export { EffortSlider } from './ui/EffortSlider';
+export { EffortPicker, ModelPicker, type EffortPickerProps, type ModelPickerProps } from './ui/ModelPickers';

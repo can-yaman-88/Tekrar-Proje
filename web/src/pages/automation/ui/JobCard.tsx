@@ -14,6 +14,7 @@ import {
   useRemoveJobs,
   useRetryJob,
 } from '@entities/automation';
+import { EFFORT_LABEL } from '@features/llm-model';
 import { filePath } from '@shared/config';
 import { cn } from '@shared/lib/cn';
 import { confirmAction } from '@shared/lib/confirm';
@@ -156,6 +157,8 @@ export function JobCard({ job, place, waitReason, onPreview, onMakeExam, onShowL
                 )
               ) : null}
               {job.options.validate ? <Badge>ikinci AI kontrolü</Badge> : null}
+              {job.options.model ? <Badge title={job.options.model}>{job.options.model.split('/').pop()}</Badge> : null}
+              {job.options.effort ? <Badge>düşünme: {EFFORT_LABEL[job.options.effort]}</Badge> : null}
             </div>
             <p className="text-xs text-fg-muted">
               {meta.join(' · ')}

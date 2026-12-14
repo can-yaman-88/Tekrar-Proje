@@ -29,6 +29,7 @@ export {
   SOURCE_TYPES,
   stripExtension,
   usageLabel,
+  workerModel,
   type AutomationJob,
   type AutomationJobKind,
   type AutomationJobStatus,

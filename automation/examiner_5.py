@@ -108,6 +108,8 @@ load_dotenv(BASE_DIR / ".env")
 OPENROUTER_API_KEY = os.getenv("OPENROUTER_API_KEY")
 OPENROUTER_API_URL = os.getenv("OPENROUTER_API_URL", "https://openrouter.ai/api/v1/chat/completions")
 MODEL = os.getenv("EXAM_MODEL", "anthropic/claude-opus-5.5")
+DEFAULT_MODEL = MODEL                # .env'deki model; sitede model seçilmeyen işler bununla yazılır
+REASONING_EFFORT = None             # Sitede seçilen düşünme seviyesi (none…max); None: modelin kendi seviyesi
 VALIDATOR_MODEL = os.getenv("VALIDATOR_MODEL", "xiaomi/mimo-v2.6-pro")
 APP_TITLE = "Exam Generator"
 
@@ -624,7 +626,7 @@ def _handle_response(resp, elapsed, usage_totals):
 
 
 def call_openrouter(label, model, messages, usage_totals, *, max_tokens=None, temperature=None,
-                    timeout=API_TIMEOUT, max_retries=API_MAX_RETRIES):
+                    reasoning=None, timeout=API_TIMEOUT, max_retries=API_MAX_RETRIES):
     """OpenRouter'a istek atar ve yanıtı ayrıntılı loglar.
     Geçici hatalarda (zaman aşımı, bağlantı, 429, 5xx, boş yanıt) bekleyip tekrar dener;
     401/402 gibi kalıcı hatalarda hemen vazgeçer. Başarılıysa ApiResult, değilse None döner."""
@@ -633,6 +635,8 @@ def call_openrouter(label, model, messages, usage_totals, *, max_tokens=None, te
         payload["max_tokens"] = max_tokens
     if temperature is not None:
         payload["temperature"] = temperature
+    if reasoning:
+        payload["reasoning"] = {"effort": reasoning}
     body = json.dumps(payload).encode("utf-8")
     headers = {
         "Authorization": f"Bearer {OPENROUTER_API_KEY}",
@@ -642,7 +646,8 @@ def call_openrouter(label, model, messages, usage_totals, *, max_tokens=None, te
     }
 
     log_info(f"🤖 {label} | Model: {model} | max_tokens: {max_tokens or 'varsayılan'} | "
-             f"temperature: {temperature if temperature is not None else 'varsayılan'}")
+             f"temperature: {temperature if temperature is not None else 'varsayılan'} | "
+             f"düşünme: {reasoning or 'modelin varsayılanı'}")
     log_info(f"🌐 Endpoint: {OPENROUTER_API_URL} | İstek boyutu: {fmt_size(len(body))} | Zaman aşımı: {timeout}s")
 
     for attempt in range(1, max_retries + 1):
@@ -661,6 +666,12 @@ def call_openrouter(label, model, messages, usage_totals, *, max_tokens=None, te
             result, retryable, retry_after = _handle_response(resp, time.time() - t0, usage_totals)
             if result:
                 return result
+            if not retryable and "reasoning" in payload:
+                # Bazı modeller seçilen düşünme seviyesini almaz: seviyesiz bir kez daha sorulur
+                log_warn(f"{label}: model '{reasoning}' düşünme seviyesini kabul etmemiş olabilir; seviyesiz tekrar deneniyor")
+                payload.pop("reasoning")
+                body = json.dumps(payload).encode("utf-8")
+                continue
             if not retryable:
                 log_err(f"{label}: kalıcı hata, tekrar denenmeyecek")
                 return None
@@ -1528,7 +1539,7 @@ def generate_exam(user_msg: str, system_prompt: str, job: Job) -> str:
         {"role": "user", "content": user_msg},
     ]
     result = call_openrouter("Sınav üretimi", MODEL, messages, job.usage,
-                             max_tokens=MAX_TOKENS, temperature=TEMPERATURE)
+                             max_tokens=MAX_TOKENS, temperature=TEMPERATURE, reasoning=REASONING_EFFORT)
     if not result:
         return ""
     (job.work_dir / "api_yaniti.txt").write_text(result.text, encoding="utf-8")

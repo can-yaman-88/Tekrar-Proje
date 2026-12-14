@@ -109,7 +109,7 @@ Deno.test('a claimed exam carries its message and prompt; options fall back to t
     [],
     { course: 'Termodinamik', topic: null },
   );
-  assertEquals(job.options, { validate: false, repair: true });
+  assertEquals(job.options, { validate: false, repair: true, model: null, effort: null });
   assertEquals([job.extra, job.systemPrompt, job.current, job.request, job.attempt], ['Kısa olsun', 'PROMPT', null, null, 2]);
   const prompt = claimedJob(
     { id: JOB, kind: 'prompt', title: 'p', attempts: 1, options: {}, input: { current: 'old', request: 'change' } },

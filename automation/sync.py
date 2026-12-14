@@ -35,7 +35,8 @@ Ortam değişkenleri (.env):
   TEKRAR_ANON_KEY       Sitenin herkese açık anahtarı      ├ "Çalıştırıcı bağla" penceresinden
   TEKRAR_WORKER_TOKEN   Bu makinenin anahtarı (gizli)      ┘
   OPENROUTER_API_KEY    Zorunlu (main.py ve examiner_5.py)
-  NOTE_MODEL, EXAM_MODEL, VALIDATOR_MODEL   İsteğe bağlı model seçimleri
+  NOTE_MODEL, EXAM_MODEL, VALIDATOR_MODEL   İsteğe bağlı model seçimleri (sitede model seçilmeyen işler
+                        NOTE_MODEL/EXAM_MODEL ile yazılır; seçilen model ve düşünme seviyesi o işe özeldir)
   DRIVE_SYNC=1          Drive senkronizasyonunu açar (--drive ile aynı)
   POLL_SECONDS          Siteye kaç saniyede bir bakılacağı (varsayılan 3)
   KEEP_LOCAL_COPIES=1   Çıktıların kopyası output/ ve exams/ klasörlerinde de kalsın
@@ -571,8 +572,8 @@ def worker_info(engines, drive, folder):
         "pdftotext": bool(shutil.which("pdftotext")),
         "poppler": bool(shutil.which("pdftoppm")),
         "apiKey": not any(problem.startswith("OpenRouter") for problem, _ in engines.problems),
-        "noteModel": notes.MODEL if notes else None,
-        "examModel": examiner.MODEL if examiner else None,
+        "noteModel": notes.DEFAULT_MODEL if notes else None,
+        "examModel": examiner.DEFAULT_MODEL if examiner else None,
         "validatorModel": (notes or examiner).VALIDATOR_MODEL if (notes or examiner) else None,
         "kinds": engines.kinds,
         "problems": [{"problem": problem, "fix": fix} for problem, fix in engines.problems],
@@ -586,6 +587,22 @@ def worker_defaults(engines):
         "examPrompt": engines.examiner.EXAM_SYSTEM_PROMPT if engines.examiner else None,
         "notePrompt": engines.notes.SYSTEM_PROMPT if engines.notes else None,
     }
+
+
+MODEL_ID_RE = re.compile(r"^[A-Za-z0-9._~:-]+/[A-Za-z0-9._~:/-]+$")
+REASONING_EFFORTS = ("none", "minimal", "low", "medium", "high", "xhigh", "max")
+
+
+def job_model(options):
+    """Sitede bu iş için seçilen OpenRouter modeli ("saglayici/model"); seçilmemiş ya da geçersizse None."""
+    model = (options or {}).get("model")
+    return model if isinstance(model, str) and len(model) <= 120 and MODEL_ID_RE.match(model) else None
+
+
+def job_effort(options):
+    """Sitede seçilen düşünme seviyesi; seçilmemiş ya da tanınmıyorsa None (modelin kendi seviyesi)."""
+    effort = (options or {}).get("effort")
+    return effort if effort in REASONING_EFFORTS else None
 
 
 def usage_dict(usage):
@@ -927,6 +944,24 @@ class Worker:
             **extra,
         }
 
+    @staticmethod
+    @contextmanager
+    def model_choice(engine, options):
+        """Sitede seçilen model ve düşünme seviyesi bu iş boyunca geçerli olur; iş bitince .env'dekine dönülür."""
+        engine.MODEL = job_model(options) or engine.DEFAULT_MODEL
+        engine.REASONING_EFFORT = job_effort(options)
+        try:
+            yield
+        finally:
+            engine.MODEL = engine.DEFAULT_MODEL
+            engine.REASONING_EFFORT = None
+
+    @staticmethod
+    def model_line(engine, options):
+        source = "sitede seçilen" if job_model(options) else ".env"
+        effort = engine.REASONING_EFFORT or "modelin varsayılanı"
+        return f"Model: {engine.MODEL} ({source}) | Düşünme: {effort}"
+
     def log_options(self, options):
         if options.get("validate"):
             log_info("AI kontrolü: AÇIK — belge derlemeden önce ikinci modelle ayrıca kontrol edilir")
@@ -949,9 +984,9 @@ class Worker:
         notes.VALIDATE_BEFORE_COMPILE = bool(options.get("validate", False))
         notes.AI_REPAIR_ENABLED = bool(options.get("repair", True))
         self.log_options(options)
-        log_info(f"Model: {notes.MODEL} | Doğrulama/onarım modeli: {notes.VALIDATOR_MODEL}")
-
-        outcome = notes.process_pdf(source, out_dir=work / "out", manage_source=False)
+        with self.model_choice(notes, options):
+            log_info(f"{self.model_line(notes, options)} | Doğrulama/onarım modeli: {notes.VALIDATOR_MODEL}")
+            outcome = notes.process_pdf(source, out_dir=work / "out", manage_source=False)
         if outcome is None:
             raise WorkError("PDF bulunamadı")
         build = outcome.build
@@ -991,10 +1026,11 @@ class Worker:
         examiner.AI_REPAIR_ENABLED = bool(options.get("repair", True))
         custom = (payload.get("systemPrompt") or "").strip()
         system_prompt = payload["systemPrompt"] if custom else examiner.EXAM_SYSTEM_PROMPT
-        log_info(f"Model: {examiner.MODEL} | Sistem promptu: {'özel (sitede kaydedilen)' if custom else 'varsayılan'} "
-                 f"({len(system_prompt)} karakter)")
         stats = {}
-        build = examiner.create_exam(sources, payload.get("extra") or "", work / "out", system_prompt, stats)
+        with self.model_choice(examiner, options):
+            log_info(f"{self.model_line(examiner, options)} | Sistem promptu: "
+                     f"{'özel (sitede kaydedilen)' if custom else 'varsayılan'} ({len(system_prompt)} karakter)")
+            build = examiner.create_exam(sources, payload.get("extra") or "", work / "out", system_prompt, stats)
         self.send_outputs(job, {
             "pdf": build.pdf_path if build and build.success else None,
             "tex": build.tex_path if build else None,
