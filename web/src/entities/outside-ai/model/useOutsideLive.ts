@@ -49,7 +49,12 @@ export function toLiveEvent(row: Record<string, unknown>): OutsideLiveEvent | nu
  * mcp_live_events, and Realtime brings it to this tab the moment it is
  * written (row level security: only the student's own).
  */
-export function useOutsideLiveEvents(userId: string | null, onEvent: (event: OutsideLiveEvent) => void): void {
+export function useOutsideLiveEvents(
+  userId: string | null,
+  onEvent: (event: OutsideLiveEvent) => void,
+  /** A channel name of its own for each listener, so two listeners never share (and close) one channel. */
+  channelKey = 'outside-ai-live',
+): void {
   const handler = useRef(onEvent);
   useEffect(() => {
     handler.current = onEvent;
@@ -58,7 +63,7 @@ export function useOutsideLiveEvents(userId: string | null, onEvent: (event: Out
   useEffect(() => {
     if (!userId) return;
     const channel = supabase
-      .channel(`outside-ai-live:${userId}`)
+      .channel(`${channelKey}:${userId}`)
       .on(
         'postgres_changes',
         { event: 'INSERT', schema: 'public', table: 'mcp_live_events', filter: `user_id=eq.${userId}` },
@@ -71,5 +76,5 @@ export function useOutsideLiveEvents(userId: string | null, onEvent: (event: Out
     return () => {
       void supabase.removeChannel(channel);
     };
-  }, [userId]);
+  }, [userId, channelKey]);
 }

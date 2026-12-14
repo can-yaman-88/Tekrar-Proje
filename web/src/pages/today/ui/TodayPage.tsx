@@ -1,3 +1,4 @@
+import { ClaudeQuestionsCard } from '@entities/outside-ai';
 import { ConfidenceDialog } from '@entities/topic';
 import { TaskCardSkeleton } from '@entities/task';
 import { LmsInboxStrip } from '@features/lms-inbox';
@@ -14,7 +15,6 @@ import { Link } from 'react-router';
 import { useTodayPage } from '../model/useTodayPage';
 import { BacklogPanel } from './BacklogPanel';
 import { ClaudeBoardLinkCard } from './ClaudeBoardLinkCard';
-import { ClaudeQuestionsCard } from './ClaudeQuestionsCard';
 import { TodayCards } from './TodayCards';
 
 export function TodayPage() {

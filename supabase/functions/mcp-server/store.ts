@@ -617,7 +617,17 @@ export class McpStore {
     status: 'running' | 'done' | 'failed';
     invalidate?: readonly AssistantInvalidation[];
     canvas?: CanvasArtifact['kind'] | null;
+    /** The tool call this line belongs to: its running and finished lines share it. */
+    callId?: string | null;
+    tool?: string | null;
+    sessionId?: string | null;
+    /** A short readable summary for the Dış Asistan log. */
+    detail?: string | null;
+    cardCount?: number;
+    durationMs?: number | null;
   }): Promise<void> {
+    const detail = event.detail ? event.detail.trim().slice(0, 2000) : '';
+    const tool = event.tool ? event.tool.trim().slice(0, 80) : '';
     const { error } = await this.service.from('mcp_live_events').insert({
       user_id: this.userId,
       thread_id: event.threadId,
@@ -628,6 +638,13 @@ export class McpStore {
       status: event.status,
       invalidate: [...new Set(event.invalidate ?? [])].slice(0, 20),
       canvas: event.canvas ?? null,
+      call_id: event.callId ?? null,
+      tool: tool || null,
+      session_id: event.sessionId ?? null,
+      detail: detail || null,
+      card_count: Math.max(0, Math.min(50, Math.round(event.cardCount ?? 0))),
+      duration_ms:
+        event.durationMs == null ? null : Math.max(0, Math.min(3_600_000, Math.round(event.durationMs))),
     });
     if (error) console.warn(JSON.stringify({ event: 'mcp_live_event_failed', message: error.message }));
   }

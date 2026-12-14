@@ -10,6 +10,9 @@ export const outsideAiKeys = {
   handoffs: () => ['outside-ai', 'handoffs'] as const,
   board: () => ['outside-ai', 'board'] as const,
   boardVersions: () => ['outside-ai', 'board-versions'] as const,
+  log: () => ['outside-ai', 'log'] as const,
+  logSettings: () => ['outside-ai', 'log-settings'] as const,
+  pending: () => ['outside-ai', 'pending'] as const,
 };
 
 /** The AIs that called Tekrar over MCP, most recently seen first. */

@@ -8,12 +8,15 @@ export function SidebarLink({
   onNavigate,
   badge,
   badgeTone = 'primary',
+  badgeLabel = 'açık soru',
 }: {
   item: NavItem;
   collapsed: boolean;
   onNavigate?: () => void;
   badge?: number;
   badgeTone?: 'primary' | 'warning';
+  /** What the number counts, for screen readers ("3 açık soru"). */
+  badgeLabel?: string;
 }) {
   const Icon = item.icon;
   const { pathname } = useLocation();
@@ -44,7 +47,7 @@ export function SidebarLink({
               'pointer-events-none absolute top-1.5 right-1.5 size-2 rounded-full',
               badgeTone === 'warning' ? 'bg-warning' : 'bg-primary',
             )}
-            aria-label={`${count} açık soru`}
+            aria-label={`${count} ${badgeLabel}`}
           />
         ) : (
           <span
@@ -52,7 +55,7 @@ export function SidebarLink({
               'ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums',
               badgeTone === 'warning' ? 'bg-warning-muted text-warning' : 'bg-primary text-on-primary',
             )}
-            aria-label={`${count} açık soru`}
+            aria-label={`${count} ${badgeLabel}`}
           >
             {count}
           </span>

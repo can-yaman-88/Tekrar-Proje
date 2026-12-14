@@ -173,6 +173,12 @@ export const router = createBrowserRouter([
                     lazy: lazyPage(() => import('@pages/radar'), 'RadarPage'),
                   },
                   {
+                    // What outside AIs did over MCP, and the approvals they left.
+                    path: paths.outsideAssistant,
+                    handle: titled('Dış Asistan'),
+                    lazy: lazyPage(() => import('@pages/outside-assistant'), 'OutsideAssistantPage'),
+                  },
+                  {
                     path: paths.assistant,
                     handle: titled('Asistan'),
                     lazy: lazyPage(() => import('@pages/assistant'), 'AssistantPage'),
