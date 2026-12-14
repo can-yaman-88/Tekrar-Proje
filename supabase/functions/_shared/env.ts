@@ -8,6 +8,14 @@ const EnvSchema = z
     LLM_PROVIDER: z.enum(['openai', 'openrouter', 'gemini']).default('openai'),
     LLM_MODEL: z.string().min(1).optional(),
     /**
+     * Who may use the deployment's own provider key when they have none of
+     * their own: user ids, separated by commas. Unset, everyone may (a
+     * one-student deployment). Set — even empty — only the listed accounts
+     * may; everyone else uses their own key from Settings, so opening Tekrar
+     * to many students never bills the owner's key.
+     */
+    LLM_PROJECT_KEY_USERS: z.string().optional(),
+    /**
      * An OpenAI-compatible address in place of the provider's own (openai,
      * openrouter): a gateway of the deployment's choosing, or a local test
      * server. Unset, the provider's address is used.

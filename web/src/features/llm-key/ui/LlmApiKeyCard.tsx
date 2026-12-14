@@ -9,7 +9,7 @@ export function LlmApiKeyCard({ apiKey }: { apiKey: LlmApiKeyController }) {
       <CardHeader
         icon={KeyRound}
         title="Yapay zekâ anahtarı"
-        description="Kendi OpenRouter anahtarını girersen değerlendirme, izlence ve haftalık plan çağrıları senin hesabından geçer. Anahtar sunucuda şifreli saklanır; uygulamaya bir daha inmez, bu yüzden kutucuk her zaman boş açılır."
+        description="Tekrar'ın kendi yapay zekâ özellikleri (asistan, değerlendirme, izlence, haftalık plan) senin OpenRouter anahtarınla çalışır ve ücreti senin hesabından düşer. Anahtar sunucuda şifreli saklanır; uygulamaya bir daha inmez, bu yüzden kutucuk her zaman boş açılır."
       />
       <div className="space-y-3 px-5 pb-5">
         {apiKey.isLoading ? (
@@ -24,7 +24,8 @@ export function LlmApiKeyCard({ apiKey }: { apiKey: LlmApiKeyController }) {
               onClick={() => {
                 void confirmAction({
                   title: 'Anahtar silinsin mi?',
-                  message: 'Bundan sonra çağrılar sunucudaki varsayılan anahtardan geçer.',
+                  message:
+                    'Anahtarın olmadan Tekrar’ın kendi yapay zekâ özellikleri çalışmaz. Dış yapay zekâ olarak bağladığın Claude ya da ChatGPT çalışmaya devam eder.',
                   confirmLabel: 'Sil',
                   tone: 'danger',
                 }).then((confirmed) => {
@@ -36,7 +37,10 @@ export function LlmApiKeyCard({ apiKey }: { apiKey: LlmApiKeyController }) {
             </Button>
           </div>
         ) : (
-          <p className="text-sm text-fg-muted">Şu an sunucudaki varsayılan anahtar kullanılıyor.</p>
+          <p className="text-sm text-fg-muted">
+            Henüz anahtar girmedin. Claude ya da ChatGPT üyeliğin varsa onu dış yapay zekâ olarak bağlayıp anahtarsız
+            kullanabilirsin; Tekrar’ın kendi içindeki yapay zekâ özellikleri için buraya anahtarını gir.
+          </p>
         )}
         <form
           className="space-y-3"

@@ -1,9 +1,15 @@
 import { isReasoningEffort, type ReasoningEffort } from './domain/reasoning-effort.ts';
+import { type Env, getEnv } from './env.ts';
+import { mayUseProjectKey, projectKey, projectKeyUsers } from './llm/index.ts';
 import type { TypedClient } from './supabase.ts';
 
 /** The model choice, how hard it thinks, and the key that pays for it, read together. */
 export interface UserLlmSettings {
   model: string | null;
+  /**
+   * The key a call uses: the student's own, or — when LLM_PROJECT_KEY_USERS
+   * lists this account — the deployment's. Null when there is none to use.
+   */
   apiKey: string | null;
   /** The thinking level from Settings; null lets the model think as it does by default. */
   effort: ReasoningEffort | null;
@@ -61,8 +67,32 @@ export async function readUserApiKey(client: TypedClient, userId: string): Promi
   return typeof data === 'string' && data.length > 0 ? data : null;
 }
 
+/**
+ * The key this account's calls use. Its own comes first. With
+ * LLM_PROJECT_KEY_USERS unset, a missing one is left to the provider, which
+ * falls back on the deployment's key as before; with it set, only the listed
+ * accounts get the deployment's key, and everyone else needs their own.
+ */
+export function keyFor(env: Env | null, userId: string, ownKey: string | null): string | null {
+  if (ownKey) return ownKey;
+  if (env === null || projectKeyUsers(env) === null) return null;
+  return mayUseProjectKey(env, userId) ? projectKey(env) : null;
+}
+
+function envOrNull(): Env | null {
+  try {
+    return getEnv();
+  } catch {
+    return null;
+  }
+}
+
 /** Both settings in one round trip, for the flows that need them together. */
-export async function readUserLlmSettings(client: TypedClient, userId: string): Promise<UserLlmSettings> {
-  const [choice, apiKey] = await Promise.all([readUserModelChoice(client, userId), readUserApiKey(client, userId)]);
-  return { model: choice.model, effort: choice.effort, apiKey };
+export async function readUserLlmSettings(
+  client: TypedClient,
+  userId: string,
+  env: Env | null = envOrNull(),
+): Promise<UserLlmSettings> {
+  const [choice, ownKey] = await Promise.all([readUserModelChoice(client, userId), readUserApiKey(client, userId)]);
+  return { model: choice.model, effort: choice.effort, apiKey: keyFor(env, userId, ownKey) };
 }
