@@ -21,6 +21,8 @@ export {
   notebookPath,
   paths,
   notePath,
+  OUTSIDE_CONVERSATION_PARAM,
+  outsideConversationPath,
   notesGraphPath,
   notesPath,
   projectPagePath,

@@ -1,4 +1,4 @@
-import { assistantThreadPath } from '@shared/config';
+import { outsideConversationPath } from '@shared/config';
 import { describeError } from '@shared/lib/errors';
 import { useMutation, useQueryClient } from '@tanstack/react-query';
 import { useCallback, useState } from 'react';
@@ -16,6 +16,7 @@ export interface HandoffAsk {
 export interface HandoffSent {
   connection: OutsideConnection;
   code: string;
+  /** The Dış Asistan log of the conversation the AI will write in. */
   threadPath: string;
   /** What went to the clipboard (the question, or a command carrying it). */
   copy: string;
@@ -74,7 +75,7 @@ export function useHandoff() {
             setSent({
               connection,
               code: handoff.code,
-              threadPath: assistantThreadPath(handoff.threadId),
+              threadPath: outsideConversationPath(handoff.threadId),
               copy: launch.copy,
               copied,
               opened: tab !== null && launch.url !== null,

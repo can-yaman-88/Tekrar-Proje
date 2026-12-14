@@ -1,11 +1,12 @@
 import {
+  canvasTarget,
   durationText,
   type OutsideLogEntry,
   OUTSIDE_TOOL_KIND_LABEL,
   readableDetail,
   timeOf,
 } from '@entities/outside-ai';
-import { assistantThreadPath } from '@shared/config';
+import { assistantThreadPath, documentPath, outsideConversationPath, quizPath } from '@shared/config';
 import { cn } from '@shared/lib/cn';
 import { Badge, IconButton, Spinner } from '@shared/ui';
 import {
@@ -15,12 +16,14 @@ import {
   CircleX,
   Eye,
   EyeOff,
+  FileText,
   Layers,
   MessagesSquare,
   Pencil,
   Pin,
   PinOff,
   Play,
+  ScrollText,
   Trash2,
   type LucideIcon,
 } from 'lucide-react';
@@ -64,6 +67,10 @@ export interface LogEntryItemProps {
   onRemove: () => void;
   /** Hides the AI's name when the group already says it. */
   showClient: boolean;
+  /** Opens with its steps showing (the newest step of a conversation being followed). */
+  defaultOpen?: boolean;
+  /** Offers "Bu konuşmayı izle"; off where the page already follows that conversation. */
+  showWatch?: boolean;
 }
 
 /**
@@ -81,8 +88,11 @@ export function LogEntryItem({
   onTogglePin,
   onRemove,
   showClient,
+  defaultOpen = false,
+  showWatch = true,
 }: LogEntryItemProps) {
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(defaultOpen);
+  const opened = canvasTarget(entry);
   const KindIcon = KIND_ICON[entry.kind];
   const title = entry.action ?? entry.label;
   const subtitle = entry.action && entry.label !== entry.action ? entry.label : null;
@@ -195,10 +205,26 @@ export function LogEntryItem({
           </ol>
 
           <div className="mt-3 flex flex-wrap items-center gap-1">
+            {opened && entry.messageId ? (
+              <Link
+                to={opened.kind === 'quiz' ? quizPath(entry.messageId) : documentPath(entry.messageId)}
+                className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium text-primary hover:bg-primary-muted"
+              >
+                <FileText className="size-4" aria-hidden /> {opened.label}
+              </Link>
+            ) : null}
+            {entry.threadId && showWatch ? (
+              <Link
+                to={outsideConversationPath(entry.threadId)}
+                className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] text-primary hover:bg-primary-muted"
+              >
+                <ScrollText className="size-4" aria-hidden /> Bu konuşmayı izle
+              </Link>
+            ) : null}
             {entry.threadId ? (
               <Link
                 to={assistantThreadPath(entry.threadId)}
-                className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] text-primary hover:bg-primary-muted"
+                className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] text-fg-muted hover:bg-surface-hover hover:text-fg"
               >
                 <MessagesSquare className="size-4" aria-hidden /> Sohbette aç
               </Link>

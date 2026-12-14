@@ -8,7 +8,7 @@ import {
   useUpdateThread,
 } from '@entities/assistant';
 import { type OutsideHandoff, useOutsideHandoffs } from '@entities/outside-ai';
-import { assistantThreadPath } from '@shared/config';
+import { assistantThreadPath, paths } from '@shared/config';
 import { cn } from '@shared/lib/cn';
 import { confirmAction } from '@shared/lib/confirm';
 import { todayLocal } from '@shared/lib/date';
@@ -35,7 +35,7 @@ import {
   Trash2,
 } from 'lucide-react';
 import { type DragEvent, useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { NavLink, useNavigate } from 'react-router';
+import { Link, NavLink, useNavigate } from 'react-router';
 import { type Section, threadSections } from '../model/threadSections';
 
 const FOLDED_KEY = 'tekrar.assistant.folded-groups';
@@ -459,12 +459,25 @@ export function ThreadList({
   const sections = useMemo(() => {
     const shown = threads.filter(
       (thread) =>
-        // An outside AI's session that only read (nothing to show yet) stays out of the list, unless it is open or its handoff is done.
-        !(thread.outsideClient && thread.activeLeafId === null && thread.id !== activeId && handoffByThread.get(thread.id)?.status !== 'done') &&
+        // An outside AI's conversations live on the Dış Asistan page, not here: one stays in the list only while it is
+        // open, or when the student put it in a group of their own.
+        !(thread.outsideClient && thread.id !== activeId && !thread.folder) &&
         (!term || thread.title.toLocaleLowerCase('tr').includes(term) || (thread.folder?.toLocaleLowerCase('tr').includes(term) ?? false)),
     );
     return threadSections(shown, today);
-  }, [threads, term, today, activeId, handoffByThread]);
+  }, [threads, term, today, activeId]);
+  // How many outside AI conversations the list leaves to the Dış Asistan page (only those with something to show).
+  const outsideCount = useMemo(
+    () =>
+      threads.filter(
+        (thread) =>
+          thread.outsideClient &&
+          thread.id !== activeId &&
+          !thread.folder &&
+          (thread.activeLeafId !== null || handoffByThread.get(thread.id)?.status === 'done'),
+      ).length,
+    [threads, activeId, handoffByThread],
+  );
   const onError = (error: unknown) => showToast(describeError(error).message, 'danger');
   const openCreate = (threadIds: string[]) => {
     if (assistantFoldersReady() === false) {
@@ -500,6 +513,18 @@ export function ThreadList({
           <IconButton icon={FolderPlus} size="sm" label="Yeni grup" title="Yeni grup: sohbetleri bir araya topla" onClick={() => openCreate(activeId ? [activeId] : [])} />
         </div>
       </div>
+      {outsideCount > 0 ? (
+        <Link
+          to={paths.outsideAssistant}
+          className="mx-3 mb-2 flex items-center gap-2 rounded-lg border border-border bg-surface-muted/50 px-2.5 py-1.5 text-xs text-fg-muted hover:border-primary/50 hover:text-fg"
+        >
+          <Plug className="size-3.5 shrink-0 text-primary" aria-hidden />
+          <span className="min-w-0 flex-1">
+            Dış yapay zekâ sohbetleri ({outsideCount}) artık Dış Asistan'da
+          </span>
+          <ChevronRight className="size-3.5 shrink-0" aria-hidden />
+        </Link>
+      ) : null}
       <nav aria-label="Sohbetler" className="min-h-0 flex-1 space-y-2 overflow-y-auto px-2 pb-3">
         {loading ? (
           Array.from({ length: 6 }, (_, index) => <Skeleton key={index} className="mx-1 h-7 rounded-lg" />)
