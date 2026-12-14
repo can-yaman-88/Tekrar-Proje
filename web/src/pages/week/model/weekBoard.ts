@@ -3,7 +3,8 @@
 import type { IsoDate } from '@contracts/enums.contract';
 import { courseLabel } from '@entities/course';
 import { cardGroupsOf, toTaskCardModel, workMinutes, type Task, type TaskCardModel, type TaskGroup } from '@entities/task';
-import { addDays, formatMinutes } from '@shared/lib/date';
+import { workDayOf } from '@domain/day-work';
+import { addDays, formatMinutes, localDateOf } from '@shared/lib/date';
 
 /** One task on a day: its card, plus what a single line needs. */
 export interface WeekItem {
@@ -38,6 +39,19 @@ export interface WeekBoard {
 
 const orderOf = (item: WeekItem): number => (item.card.isDone ? 2 : item.card.isUrgent ? 0 : 1);
 
+/** The day a task shows on: its due date while open, the local day it was finished once done. */
+export function boardDayOf(task: Pick<Task, 'id' | 'dueDate' | 'status' | 'completedAt' | 'parentTaskId'>): IsoDate {
+  const facts = {
+    id: task.id,
+    dueDate: task.dueDate,
+    status: task.status,
+    completedAt: task.completedAt,
+    estimatedMinutes: null,
+    parentTaskId: task.parentTaskId,
+  };
+  return workDayOf(facts, localDateOf) ?? task.dueDate;
+}
+
 /**
  * A step is shown inside its parent's card, but only on the day they share: a
  * learning task whose two halves fell on different days is still one task, and
@@ -50,21 +64,29 @@ export function buildWeekBoard(
   filter: TaskGroup | 'all',
 ): WeekBoard {
   const byId = new Map(tasks.map((task) => [task.id, task]));
+  // Open work sits on its due date, finished work on the day it was finished
+  // (@domain/day-work): one rule with get_state, the planner and the telemetry.
+  const boardDay = new Map(tasks.map((task) => [task.id, boardDayOf(task)]));
+  const dayOfTask = (task: Task): IsoDate => boardDay.get(task.id) ?? task.dueDate;
   const stepsByParent = new Map<string, Task[]>();
   for (const task of tasks) {
     const parent = task.parentTaskId === null ? undefined : byId.get(task.parentTaskId);
-    if (!parent || parent.dueDate !== task.dueDate) continue;
+    if (!parent || dayOfTask(parent) !== dayOfTask(task)) continue;
     stepsByParent.set(parent.id, [...(stepsByParent.get(parent.id) ?? []), task]);
   }
   const isOwnCard = (task: Task): boolean => {
     if (task.parentTaskId === null) return true;
     const parent = byId.get(task.parentTaskId);
-    return parent === undefined || parent.dueDate !== task.dueDate;
+    return parent === undefined || dayOfTask(parent) !== dayOfTask(task);
   };
   const stepsOf = (card: Task) => stepsByParent.get(card.id) ?? [];
   const groupsOf = (card: Task) => cardGroupsOf(card, stepsOf(card));
 
-  const cards = tasks.filter(isOwnCard);
+  // Only what falls on this week's days: a task due this week but finished last
+  // week belongs to last week's board.
+  const weekEnd = addDays(weekStart, 6);
+  const inWeek = (card: Task) => dayOfTask(card) >= weekStart && dayOfTask(card) <= weekEnd;
+  const cards = tasks.filter(isOwnCard).filter(inWeek);
   const counts: Record<TaskGroup, number> = { concepts: 0, quiz: 0, feynman: 0, homework: 0 };
   for (const card of cards) for (const group of groupsOf(card)) counts[group]++;
 
@@ -85,7 +107,7 @@ export function buildWeekBoard(
     const date = addDays(weekStart, index);
     // A stable sort: within a band the plan's own order stays.
     const items = shown
-      .filter((card) => card.dueDate === date)
+      .filter((card) => dayOfTask(card) === date)
       .map(toItem)
       .sort((a, b) => orderOf(a) - orderOf(b));
     const done = items.filter((item) => item.card.isDone);

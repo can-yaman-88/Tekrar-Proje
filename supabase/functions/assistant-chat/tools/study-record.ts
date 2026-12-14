@@ -11,6 +11,7 @@ import type {
 } from '../../_shared/contracts/assistant.contract.ts';
 import type { IsoDate, StudyStep, TaskStatus, TaskType } from '../../_shared/contracts/enums.contract.ts';
 import { ASSUMED_TASK_MINUTES, type CapacityProfile, localDateIn } from '../../_shared/domain/capacity.ts';
+import { plannedMinutesByDay } from '../../_shared/domain/day-work.ts';
 import { addDays, diffInDays, isoWeekday } from '../../_shared/domain/dates.ts';
 import { buildCourseProgress, type CourseProgress, type ProgressTopic } from '../../_shared/domain/progress.ts';
 import { WEAK_ACCURACY } from '../../_shared/domain/spaced-repetition.ts';
@@ -114,15 +115,15 @@ export function studiedByDay(record: StudyRecord): Map<IsoDate, number> {
   return byDay;
 }
 
-/** Minutes of work due on each day, containers left out; rescheduled and skipped work is gone from its day. */
+/**
+ * Minutes each day holds (_shared/domain/day-work.ts): open work on its due
+ * date, finished work on the day it was finished; containers, rescheduled and
+ * skipped work count nowhere. The same rule as get_state's DAYS and the board.
+ */
 export function plannedByDay(record: StudyRecord): Map<IsoDate, number> {
-  const byDay = new Map<IsoDate, number>();
-  const containers = containerIds(record.tasks);
-  for (const task of record.tasks) {
-    if (containers.has(task.id) || task.status === 'rescheduled' || task.status === 'skipped') continue;
-    byDay.set(task.dueDate, (byDay.get(task.dueDate) ?? 0) + (task.estimatedMinutes ?? ASSUMED_TASK_MINUTES));
-  }
-  return byDay;
+  // No assumed minutes here: get_state and the board count an unestimated task
+  // as 0 too, so all three screens show the same number for a day.
+  return plannedMinutesByDay(record.tasks, (timestamp) => localDateIn(timestamp, record.timeZone));
 }
 
 /** Capacity, plan and real minutes for each day from `from` to `to`. */

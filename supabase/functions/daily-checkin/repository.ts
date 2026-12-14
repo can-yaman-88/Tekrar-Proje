@@ -24,7 +24,8 @@ import {
   shortTime,
 } from '../_shared/domain/schedule.ts';
 import { readSideLoad, type SideTask } from '../_shared/mas-load.ts';
-import { addDays, isoWeekday } from '../_shared/domain/dates.ts';
+import { addDays, DEFAULT_TIMEZONE, isoWeekday } from '../_shared/domain/dates.ts';
+import { plannedMinutesByDay } from '../_shared/domain/day-work.ts';
 import { CRAM_WINDOW_DAYS } from '../_shared/domain/cram-plan.ts';
 import { effectiveLoopSteps, loopStepState, loopStepsOf, REVIEW_TASK } from '../_shared/domain/study-loop.ts';
 import type { ExamFormat, ExamPointTableEntry } from '../_shared/contracts/daily-checkin.contract.ts';
@@ -182,6 +183,8 @@ export interface CapacityContext {
   sideReservedByDate: Record<IsoDate, number>;
   /** Standing plan directive: warn when placing a new topic on the eve of its course's exam (2.8). */
   noNewTopicBeforeExam?: boolean;
+  /** The student's IANA time zone (profiles.timezone): finished work counts on its local day. */
+  timeZone?: string;
 }
 
 export interface ClaimedLog {
@@ -549,6 +552,7 @@ export class CheckinRepository {
       uncappedDates: [...uncappedDates].sort(),
       sideReservedByDate: sideWorkReservations(side.tasks, logDate, sideWindowEnd),
       noNewTopicBeforeExam,
+      timeZone,
     };
   }
 
@@ -584,8 +588,18 @@ export class CheckinRepository {
 
     const done = new Map<string, Set<StudyStep>>();
     const open = new Map<string, TopicLoopState['open'][number][]>();
-    const containers = new Set(tasks.flatMap((task) => (task.parent_task_id === null ? [] : [task.parent_task_id])));
-    const planned = new Map<IsoDate, number>();
+    // How full each day is: one rule with get_state, the board and the telemetry (day-work.ts).
+    const planned = plannedMinutesByDay(
+      tasks.map((task) => ({
+        id: task.id,
+        dueDate: task.due_date,
+        status: task.status,
+        completedAt: task.completed_at,
+        estimatedMinutes: task.estimated_minutes,
+        parentTaskId: task.parent_task_id,
+      })),
+      (timestamp) => localDateIn(timestamp, capacity.timeZone ?? DEFAULT_TIMEZONE),
+    );
     for (const task of tasks) {
       const facts = { type: task.type, source: task.source, parentTaskId: task.parent_task_id, isExtra: task.is_extra };
       if (task.status === 'completed') {
@@ -600,9 +614,6 @@ export class CheckinRepository {
         if (task.type === REVIEW_TASK.type) entries.push({ taskId: task.id, step: 'review', dueDate: task.due_date });
         for (const step of loopStepsOf(facts)) entries.push({ taskId: task.id, step, dueDate: task.due_date });
         open.set(task.topic_id, entries);
-      }
-      if (!containers.has(task.id) && task.due_date >= logDate && task.due_date <= lastDay) {
-        planned.set(task.due_date, (planned.get(task.due_date) ?? 0) + (task.estimated_minutes ?? 0));
       }
     }
 
@@ -690,7 +701,7 @@ export class CheckinRepository {
     for (let page = 0; page < MAX_LOOP_TASK_PAGES; page++) {
       const { data, error } = await this.user
         .from('tasks')
-        .select('id, topic_id, type, status, due_date, estimated_minutes, parent_task_id, is_extra, source')
+        .select('id, topic_id, type, status, due_date, estimated_minutes, parent_task_id, is_extra, source, completed_at')
         .in('status', ['pending', 'in_progress', 'completed'])
         .order('id', { ascending: true })
         .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);

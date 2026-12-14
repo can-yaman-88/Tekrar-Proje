@@ -1,5 +1,5 @@
 import { useCapacityBudget } from '@features/capacity';
-import { isMixedSet, useWeekTasks } from '@entities/task';
+import { isMixedSet, useWeekWork } from '@entities/task';
 import { useMixedSet } from '@features/mixed-set';
 import { useToggleTaskStatus } from '@features/task-toggle-status';
 import { addDays, formatLongDate, formatMinutes, isoWeekday, useToday, weekStartOf } from '@shared/lib/date';
@@ -42,7 +42,8 @@ export function useWeekPage() {
 
   const weekStart = useMemo(() => addDays(weekStartOf(today), offset * 7), [today, offset]);
   const weekEnd = useMemo(() => addDays(weekStart, 6), [weekStart]);
-  const query = useWeekTasks(weekStart, weekEnd);
+  // Due this week, or finished this week though due another day (H3).
+  const query = useWeekWork(weekStart, weekEnd);
   const capacity = useCapacityBudget();
   const toggleStatus = useToggleTaskStatus();
   const mixedSet = useMixedSet();

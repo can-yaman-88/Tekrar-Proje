@@ -37,6 +37,7 @@ export {
   useTaskSteps,
   useTopicTasks,
   useWeekTasks,
+  useWeekWork,
 } from './model/task.queries';
 
 export { toTaskCardModel, type DailyShare, type SubtaskRow, type TaskCardModel } from './model/task.view-model';

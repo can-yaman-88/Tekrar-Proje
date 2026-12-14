@@ -22,8 +22,9 @@ import {
   ExamPointTableEntrySchema,
 } from '../_shared/contracts/daily-checkin.contract.ts';
 import type { IsoDate, StudyStep } from '../_shared/contracts/enums.contract.ts';
-import { academicBudget, DEFAULT_DAILY_CAPACITY, planningBudget } from '../_shared/domain/capacity.ts';
-import { addDays, isoWeekday } from '../_shared/domain/dates.ts';
+import { academicBudget, DEFAULT_DAILY_CAPACITY, localDateIn, planningBudget } from '../_shared/domain/capacity.ts';
+import { addDays, DEFAULT_TIMEZONE, isoWeekday } from '../_shared/domain/dates.ts';
+import { plannedMinutesByDay } from '../_shared/domain/day-work.ts';
 import {
   isScheduleBlockInRange,
   isTeachingSession,
@@ -436,10 +437,13 @@ export class SnapshotRepository {
       want.has('calendar')
         ? this.user
             .from('tasks')
-            .select('id, due_date, estimated_minutes, parent_task_id')
-            .in('status', ['pending', 'in_progress'])
-            .gte('due_date', today)
-            .lte('due_date', lastDay)
+            .select('id, due_date, estimated_minutes, parent_task_id, status, completed_at')
+            // Open work due in the window, and work finished since yesterday (UTC):
+            // finished work counts on the local day it was finished (day-work.ts).
+            .or(
+              `and(status.in.(pending,in_progress),due_date.gte.${today},due_date.lte.${lastDay}),` +
+                `and(status.eq.completed,completed_at.gte.${addDays(today, -1)})`,
+            )
             .limit(1000)
         : Promise.resolve(null),
       want.has('memory')
@@ -643,13 +647,18 @@ export class SnapshotRepository {
     let days: CommandDay[] = [];
     if (want.has('calendar') && capacityRes) {
       const calRows = calendarTasksRes?.data ?? [];
-      const containers = new Set(calRows.flatMap((t) => (t.parent_task_id === null ? [] : [t.parent_task_id])));
-      const planned = new Map<IsoDate, number>();
-      for (const task of calRows) {
-        if (!containers.has(task.id)) {
-          planned.set(task.due_date, (planned.get(task.due_date) ?? 0) + (task.estimated_minutes ?? 0));
-        }
-      }
+      // One rule with the check-in planner, the board and the telemetry (day-work.ts).
+      const planned = plannedMinutesByDay(
+        calRows.map((task) => ({
+          id: task.id,
+          dueDate: task.due_date,
+          status: task.status,
+          completedAt: task.completed_at,
+          estimatedMinutes: task.estimated_minutes,
+          parentTaskId: task.parent_task_id,
+        })),
+        (timestamp) => localDateIn(timestamp, capacityRes.timeZone ?? DEFAULT_TIMEZONE),
+      );
       const closed = new Set(capacityRes.blockedWeekdays);
       days = Array.from({ length: 14 }, (_, i) => {
         const date = addDays(today, i);

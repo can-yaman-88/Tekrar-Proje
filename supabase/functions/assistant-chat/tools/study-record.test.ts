@@ -77,6 +77,17 @@ Deno.test('gün gün kapasite, plan ve çalışılan süre: zamanlanan gerçek d
   assertEquals(days[0]?.capacityMinutes, 150);
 });
 
+Deno.test('erken biten görev kapasite tablosunda bittiği günde sayılır, son tarihinin yükü yalnız açık iş (H3)', () => {
+  // Son tarihi 16 Ekim, 13 Ekim akşamı İstanbul saatiyle bitti.
+  const early = task({ dueDate: '2026-10-16', status: 'completed', completedAt: '2026-10-13T18:30:00Z', estimatedMinutes: 45 });
+  const open = task({ dueDate: '2026-10-16', estimatedMinutes: 60 });
+  const unestimated = task({ dueDate: '2026-10-16', estimatedMinutes: null });
+  const days = capacityDays(record({ tasks: [early, open, unestimated] }), '2026-10-13', '2026-10-16');
+  assertEquals(days[0]?.plannedMinutes, 45);
+  // Tahmini olmayan görev get_state ve pano gibi 0 sayılır.
+  assertEquals(days[3]?.plannedMinutes, 60);
+});
+
 Deno.test('tahmin isabeti yalnızca hem tahmini hem ölçümü olan bitmiş görevlerden', () => {
   const measured = task({ type: 'feynman', status: 'completed', completedAt: '2026-10-10T10:00:00Z', estimatedMinutes: 25 });
   const unmeasured = task({ type: 'feynman', status: 'completed', completedAt: '2026-10-11T10:00:00Z', estimatedMinutes: 25 });

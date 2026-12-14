@@ -28,6 +28,14 @@ export function useWeekTasks(from: IsoDate, to: IsoDate) {
   });
 }
 
+/** The week board's work: due in the days, or finished in them (@domain/day-work). */
+export function useWeekWork(from: IsoDate, to: IsoDate) {
+  return useQuery({
+    queryKey: [...taskKeys.week(from, to), 'work'],
+    queryFn: () => taskRepository.listWorkBetween(from, to),
+  });
+}
+
 /** The pile of work that is past due and still open. */
 export function useBacklog(before: IsoDate) {
   return useQuery({

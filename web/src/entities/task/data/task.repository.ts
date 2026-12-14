@@ -363,6 +363,30 @@ export class TaskRepository extends BaseRepository {
     await this.execute('tasks.remove', this.db.from('tasks').delete().eq('id', taskId).select('id').single());
   }
 
+  /**
+   * The week board's work: everything due inside the days, closed work
+   * included, plus work finished inside them though due another day. The
+   * board shows finished work on the day it was finished (@domain/day-work);
+   * the finished-at window is a day wider on each side for time zones, and the
+   * board keeps only what falls on its own days.
+   */
+  async listWorkBetween(from: IsoDate, to: IsoDate): Promise<Task[]> {
+    const rows = await this.execute(
+      'tasks.listWorkBetween',
+      this.db
+        .from('tasks')
+        .select(TASK_SELECT)
+        .or(
+          `and(due_date.gte.${from},due_date.lte.${to}),` +
+            `and(status.in.(completed,failed),completed_at.gte.${addDays(from, -1)},completed_at.lt.${addDays(to, 2)})`,
+        )
+        .not('status', 'in', '(rescheduled,skipped)')
+        .order('due_date', { ascending: true })
+        .order('created_at', { ascending: true }),
+    );
+    return rows.map(toTask);
+  }
+
   /** Everything due inside one week, closed work included: the week view. */
   async listBetween(from: IsoDate, to: IsoDate): Promise<Task[]> {
     const rows = await this.execute(

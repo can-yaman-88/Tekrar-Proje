@@ -71,6 +71,43 @@ describe('hafta panosu', () => {
     expect(board.days[0]?.items.map((item) => item.card.id)).toEqual(['l']);
   });
 
+  it('erken biten görev bittiği günde görünür; son tarihinin yükü yalnız açık iş (H3)', () => {
+    const board = buildWeekBoard(
+      [
+        task('erken', { dueDate: '2026-10-15', status: 'completed', completedAt: '2026-10-12T12:00:00Z', estimatedMinutes: 45 }),
+        task('acik', { dueDate: '2026-10-15', estimatedMinutes: 60 }),
+        // Geçen hafta bitti: bu haftanın panosuna girmez.
+        task('gecen', { dueDate: '2026-10-15', status: 'completed', completedAt: '2026-10-09T12:00:00Z' }),
+      ],
+      WEEK,
+      '2026-10-14',
+      'all',
+    );
+    expect(board.days[0]?.items.map((item) => item.card.id)).toEqual(['erken']);
+    expect(board.days[0]?.minutes).toBe(45);
+    expect(board.days[0]?.doneMinutes).toBe(45);
+    expect(board.days[3]?.items.map((item) => item.card.id)).toEqual(['acik']);
+    expect(board.days[3]?.minutes).toBe(60);
+    expect(board.total).toBe(2);
+    expect(board.done).toBe(1);
+  });
+
+  it('adımı başka gün biten öğrenme görevi: biten adım kendi gününde ayrı kart', () => {
+    const board = buildWeekBoard(
+      [
+        task('l', { type: 'learning', dueDate: '2026-10-15' }),
+        task('c', { type: 'concept_note', parentTaskId: 'l', dueDate: '2026-10-15', status: 'completed', completedAt: '2026-10-13T12:00:00Z', estimatedMinutes: 25 }),
+        task('f', { type: 'feynman', parentTaskId: 'l', dueDate: '2026-10-15', estimatedMinutes: 30 }),
+      ],
+      WEEK,
+      '2026-10-14',
+      'all',
+    );
+    expect(board.days[1]?.items.map((item) => item.card.id)).toEqual(['c']);
+    expect(board.days[3]?.items.map((item) => item.card.id)).toEqual(['l']);
+    expect(board.days[3]?.minutes).toBe(30);
+  });
+
   it('günün içinde açık işler önce (acil en üstte), bitenler sonra', () => {
     const board = buildWeekBoard(
       [
