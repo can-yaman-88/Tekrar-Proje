@@ -4,6 +4,7 @@
 #
 #   scripts/deploy-backend.sh
 #   SUPABASE_PROJECT_REF=<ref> scripts/deploy-backend.sh   # another project (CLI 3.x)
+#   DRY_RUN=1 scripts/deploy-backend.sh                    # only list what would change
 #
 # Requires an already linked project (supabase login && supabase link). The
 # account holds more than one project, so every command names the target
@@ -37,6 +38,14 @@ else
   TARGET=(--project-ref "$REF")
 fi
 echo "Hedef proje: $REF (Supabase CLI $CLI_VERSION)"
+
+if [[ "${DRY_RUN:-}" == 1 ]]; then
+  echo "→ Deneme: gönderilecek migration'lar (hiçbir şey değişmez)"
+  npx supabase db push "${DB_TARGET[@]}" --dry-run
+  echo "→ Deneme: yayına alınacak Edge Function'lar: ${FUNCTIONS[*]}"
+  echo "✓ Deneme bitti; projede hiçbir şey değişmedi."
+  exit 0
+fi
 
 echo "→ Şema (migrations)"
 npx supabase db push "${DB_TARGET[@]}"

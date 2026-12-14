@@ -1,0 +1,152 @@
+# Yayına alma düğmesi. Kendiliğinden hiç çalışmaz: GitHub'da Actions →
+# "Yayına al" → Run workflow ile elle başlatılır. Varsayılan seçim "deneme":
+# gerçek projede hiçbir şeyi değiştirmeden neyin gideceğini listeler.
+#
+# Bir kez eklenecek repo sırları (Settings → Secrets and variables → Actions):
+#   SUPABASE_ACCESS_TOKEN   supabase.com → Account → Access Tokens
+#   SUPABASE_PROJECT_REF    projenin kimliği (Project Settings → General)
+#   SUPABASE_DB_PASSWORD    veritabanı şifresi (Project Settings → Database)
+#   VITE_SUPABASE_URL       https://<ref>.supabase.co
+#   VITE_SUPABASE_ANON_KEY  Project Settings → API → anon key
+# İsteğe bağlı (yalnız sunucuda kendi anahtarın kullanılacaksa; boş olan
+# atlanır, projedeki mevcut değer korunur):
+#   LLM_PROVIDER LLM_MODEL LLM_TIMEOUT_MS OPENAI_API_KEY OPENROUTER_API_KEY
+#   GEMINI_API_KEY BRAVE_SEARCH_API_KEY TAVILY_API_KEY
+# Web'i Cloudflare Pages'e koymak için (yoksa derleme indirilebilir dosya olur):
+#   CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID ve repo değişkeni (Variables)
+#   CLOUDFLARE_PAGES_PROJECT (Cloudflare'de bir kez açılmış Pages projesinin adı)
+name: Yayına al
+
+on:
+  workflow_dispatch:
+    inputs:
+      hedef:
+        description: Ne yayına alınsın?
+        type: choice
+        default: deneme
+        options:
+          - deneme
+          - sunucu
+          - web
+          - hepsi
+
+concurrency:
+  group: yayin
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  sunucu:
+    name: Sunucu (Supabase şema · fonksiyonlar)
+    if: inputs.hedef != 'web'
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: yayin
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      # Sabitlenmiş Supabase CLI (package.json, 2.x) node_modules'tan gelir;
+      # ikili dosyasını kurulum betiği indirdiği için --ignore-scripts yok.
+      - run: npm ci --no-audit --no-fund
+      - name: Sırlar eksik mi?
+        run: |
+          set -euo pipefail
+          missing=()
+          for name in SUPABASE_ACCESS_TOKEN SUPABASE_PROJECT_REF SUPABASE_DB_PASSWORD; do
+            [[ -n "${!name}" ]] || missing+=("$name")
+          done
+          if (( ${#missing[@]} )); then
+            echo "::error::Eksik repo sırları: ${missing[*]}"
+            exit 1
+          fi
+      - name: Projeye bağlan
+        run: npx supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+      - name: Fonksiyon sırları dosyası (yalnız dolu olanlar)
+        env:
+          LLM_PROVIDER: ${{ secrets.LLM_PROVIDER }}
+          LLM_MODEL: ${{ secrets.LLM_MODEL }}
+          LLM_TIMEOUT_MS: ${{ secrets.LLM_TIMEOUT_MS }}
+          OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
+          OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          BRAVE_SEARCH_API_KEY: ${{ secrets.BRAVE_SEARCH_API_KEY }}
+          TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
+        run: |
+          set -euo pipefail
+          umask 077
+          : > supabase/functions/.env
+          for name in LLM_PROVIDER LLM_MODEL LLM_TIMEOUT_MS OPENAI_API_KEY OPENROUTER_API_KEY GEMINI_API_KEY BRAVE_SEARCH_API_KEY TAVILY_API_KEY; do
+            if [[ -n "${!name}" ]]; then
+              printf '%s=%s\n' "$name" "${!name}" >> supabase/functions/.env
+            fi
+          done
+          if [[ ! -s supabase/functions/.env ]]; then
+            rm supabase/functions/.env
+            echo "Fonksiyon sırrı verilmedi; projedekiler olduğu gibi kalır."
+          fi
+      - name: Yayına al (deneme seçiliyse yalnız listeler)
+        env:
+          DRY_RUN: ${{ inputs.hedef == 'deneme' && '1' || '' }}
+          SUPABASE_YES: 'true'
+        run: bash scripts/deploy-backend.sh
+      - name: Sırlar dosyasını sil
+        if: always()
+        run: rm -f supabase/functions/.env
+
+  web:
+    name: Web (derleme · Cloudflare Pages)
+    if: inputs.hedef != 'sunucu'
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    environment: yayin
+    defaults:
+      run:
+        working-directory: web
+    env:
+      VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
+      VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+      CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+      - name: Kök paketler (paylaşılan dosyaların tsconfig'i)
+        working-directory: .
+        run: npm ci --no-audit --no-fund --ignore-scripts
+      - run: npm ci --no-audit --no-fund
+      - name: Sırlar eksik mi?
+        run: |
+          if [[ -z "$VITE_SUPABASE_URL" || -z "$VITE_SUPABASE_ANON_KEY" ]]; then
+            echo "::error::VITE_SUPABASE_URL ve VITE_SUPABASE_ANON_KEY repo sırları gerekli"
+            exit 1
+          fi
+      - name: Üretim derlemesi
+        run: npm run build
+      - name: Derlemeyi sakla (indirilebilir)
+        uses: actions/upload-artifact@v4
+        with:
+          name: tekrar-web
+          path: web/dist
+          retention-days: 7
+      - name: Cloudflare Pages'e yükle
+        if: inputs.hedef != 'deneme' && env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_PAGES_PROJECT != ''
+        run: npx --yes wrangler@4 pages deploy dist --project-name="$CLOUDFLARE_PAGES_PROJECT" --branch=main
+      - name: Yükleme yapılmadıysa söyle
+        if: inputs.hedef != 'deneme' && (env.CLOUDFLARE_API_TOKEN == '' || env.CLOUDFLARE_PAGES_PROJECT == '')
+        run: echo "::notice::Cloudflare sırları yok; derleme yalnız indirilebilir dosya (tekrar-web) olarak saklandı."
