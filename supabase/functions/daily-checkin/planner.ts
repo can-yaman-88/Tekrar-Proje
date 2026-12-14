@@ -33,6 +33,7 @@ import {
 } from '../_shared/domain/cram-plan.ts';
 import { addDays, diffInDays, isoWeekday } from '../_shared/domain/dates.ts';
 import { type ClearanceStrategy, type ClearedTask, planDayClearance } from '../_shared/domain/day-clearance.ts';
+import { containerTaskIds } from '../_shared/domain/day-work.ts';
 import { effortOf, stepCopy, taskTypeOf } from '../_shared/domain/loop-tasks.ts';
 import { isLoopFinished, learningTitle, type LoopTaskFacts, loopStepsOf, REVIEW_TASK } from '../_shared/domain/study-loop.ts';
 import { bySyllabusOrder } from '../_shared/domain/syllabus-order.ts';
@@ -2260,18 +2261,6 @@ export function planCheckinEffects({
     };
   }
 
-  // A day asked to carry more than it can: done as asked, but said so.
-  for (const [date, extra] of [...minutesAdded].sort(([a], [b]) => a.localeCompare(b))) {
-    const known = commandState?.days.find((d) => d.date === date);
-    if (!known || uncapped.has(date)) continue;
-    const total = known.plannedMinutes + extra;
-    if (total > known.budgetMinutes) {
-      notes.push(
-        `${relativeDay(date, logDate)} için planlı iş ${total} dk oldu; o günün bütçesi ${known.budgetMinutes} dk.`,
-      );
-    }
-  }
-
   // --- "Şu görevi şu adımlara böl": only ever on request.
   for (const breakdown of extraction.taskBreakdowns.slice(0, MAX_PLANNED_WORK)) {
     const parent = taskById.get(breakdown.taskId);
@@ -3984,6 +3973,38 @@ export function planCheckinEffects({
     const date = request.kind === 'day_agenda' ? addDays(logDate, clampAhead(offset)) : null;
     if (questions.some((question) => question.kind === request.kind && question.date === date)) continue;
     questions.push({ kind: request.kind, date });
+  }
+
+  // A day asked to carry more than it can: done as asked, but said so. The
+  // day's load is net of this same call — work removed from it or moved off it
+  // no longer counts, work moved onto it does (bug report H7).
+  const netChange = new Map<IsoDate, number>(minutesAdded);
+  const shift = (date: IsoDate, minutes: number) => netChange.set(date, (netChange.get(date) ?? 0) + minutes);
+  const containers = containerTaskIds(tasks);
+  const openMinutes = (taskId: string): { day: IsoDate; minutes: number } | null => {
+    const task = taskById.get(taskId);
+    if (!task || containers.has(task.id) || !MOVABLE_STATUSES.has(task.status)) return null;
+    return { day: task.dueDate, minutes: task.estimatedMinutes ?? 0 };
+  };
+  for (const removal of taskRemovals) {
+    const work = openMinutes(removal.task_id);
+    if (work) shift(work.day, -work.minutes);
+  }
+  for (const move of taskMoves) {
+    const work = openMinutes(move.task_id);
+    if (!work || work.day === move.due_date) continue;
+    shift(work.day, -work.minutes);
+    shift(move.due_date, work.minutes);
+  }
+  for (const [date, extra] of [...minutesAdded].sort(([a], [b]) => a.localeCompare(b))) {
+    const known = commandState?.days.find((d) => d.date === date);
+    if (!known || uncapped.has(date) || extra <= 0) continue;
+    const total = known.plannedMinutes + (netChange.get(date) ?? 0);
+    if (total > known.budgetMinutes) {
+      notes.push(
+        `${relativeDay(date, logDate)} için planlı iş ${total} dk oldu; o günün bütçesi ${known.budgetMinutes} dk.`,
+      );
+    }
   }
 
   const bulkIds = new Set(bulkCompleted.map((outcome) => outcome.taskId));

@@ -506,3 +506,20 @@ Deno.test('karışık set 20 gün sonrasına istenince o güne eklenir; durum k�
   assertEquals(short.newTasks, []);
   assert(short.mixedSetOutcomes?.[0]?.reason?.startsWith('DATE_OUT_OF_RANGE'));
 });
+
+Deno.test('bütçe uyarısı aynı çağrıda silinen ve taşınan işi hesaba katar (H7)', () => {
+  const steps = [step('k1', 'concept_note'), step('k1', 'feynman'), step('k2', 'concept_note'), step('k2', 'feynman')];
+  const topics = [topic('k1'), topic('k2'), topic('k3')];
+  const loops = { k1: untouched, k2: untouched };
+  // Bugün 60 dk planlı; o 60 dk'lık iş aynı çağrıda silinince 110 dk kalır, uyarı yok.
+  const today60 = task('t-bugun', 'k3', { dueDate: TODAY, estimatedMinutes: 60 });
+  const removed = run(topics, loops, { studySteps: steps, taskRemovals: [{ taskId: 't-bugun', reason: 'gerek yok' }] }, [today60], 60);
+  assertEquals(removed.notes.some((note) => note.includes('planlı iş')), false);
+  // Aynı iş başka güne taşınınca da uyarı yok.
+  const movedOut = run(topics, loops, { studySteps: steps, taskReschedules: [{ taskId: 't-bugun', dueInDays: 3 }] }, [today60], 60);
+  assertEquals(movedOut.notes.some((note) => note.includes('bugün için planlı iş')), false);
+  // Perşembeden bugüne taşınan 60 dk ise bugüne eklenir: 0 + 110 + 60 = 170.
+  const thursday60 = task('t-persembe', 'k3', { dueDate: THURSDAY, estimatedMinutes: 60 });
+  const movedIn = run(topics, loops, { studySteps: steps, taskReschedules: [{ taskId: 't-persembe', dueInDays: 0 }] }, [thursday60], 0);
+  assert(movedIn.notes.some((note) => note.includes('bugün için planlı iş 170 dk')));
+});
