@@ -8,7 +8,7 @@ import {
   OUTSIDE_TOOL_KIND_LABEL,
   type OutsideToolKind,
 } from '@entities/outside-ai';
-import { assistantThreadPath, outsideConversationPath, paths } from '@shared/config';
+import { paths } from '@shared/config';
 import { cn } from '@shared/lib/cn';
 import {
   Button,
@@ -31,11 +31,9 @@ import {
   Download,
   FileDown,
   ListFilter,
-  MessagesSquare,
   MoreHorizontal,
   Pin,
   Plug,
-  ScrollText,
   Search,
   Settings2,
   Trash2,
@@ -46,6 +44,7 @@ import { Link } from 'react-router';
 import { useOutsideAssistantPage } from '../model/useOutsideAssistantPage';
 import { ConversationPanel } from './ConversationPanel';
 import { LogEntryItem } from './LogEntryItem';
+import { LogGroupSection } from './LogGroupSection';
 import { LogSettingsDialog } from './LogSettingsDialog';
 import { PendingPanel } from './PendingPanel';
 
@@ -291,48 +290,32 @@ export function OutsideAssistantPage() {
       action={{ label: 'Süzgeci sıfırla', onClick: () => vm.setView((current) => ({ ...current, filter: { ...current.filter, range: 'all' } })) }}
     />
   ) : (
-    <div className="space-y-5">
+    <div className="space-y-3">
       {vm.groups.map((group) => {
         const sameClient = vm.view.grouping === 'conversation' && group.key !== 'pinned';
         return (
-          <section key={group.key} aria-label={group.title}>
-            <div className="mb-2 flex flex-wrap items-baseline gap-x-2 px-1">
-              <h2 className="text-sm font-semibold text-fg">{group.title}</h2>
-              {group.subtitle ? <span className="text-xs text-fg-subtle">{group.subtitle}</span> : null}
-              {sameClient && group.threadId ? (
-                <span className="ml-auto flex items-center gap-3">
-                  <Link
-                    to={outsideConversationPath(group.threadId)}
-                    className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
-                  >
-                    <ScrollText className="size-3.5" aria-hidden /> İzle
-                  </Link>
-                  <Link
-                    to={assistantThreadPath(group.threadId)}
-                    className="inline-flex items-center gap-1 text-xs text-fg-muted hover:text-fg hover:underline"
-                  >
-                    <MessagesSquare className="size-3.5" aria-hidden /> Sohbeti aç
-                  </Link>
-                </span>
-              ) : null}
-            </div>
-            <ul className="space-y-1.5">
-              {group.entries.map((entry) => (
-                <LogEntryItem
-                  key={entry.key}
-                  entry={entry}
-                  showClient={!sameClient}
-                  selecting={vm.selecting}
-                  selected={vm.selected.has(entry.key)}
-                  onToggleSelected={() => vm.toggleSelected(entry.key)}
-                  onOpen={() => vm.actions.markRead(entry, true)}
-                  onToggleRead={() => vm.actions.markRead(entry, !entry.read)}
-                  onTogglePin={() => vm.actions.togglePin(entry)}
-                  onRemove={() => void vm.actions.remove([entry])}
-                />
-              ))}
-            </ul>
-          </section>
+          <LogGroupSection
+            key={group.key}
+            group={group}
+            conversationLinks={sameClient}
+            defaultOpen={!sameClient}
+            forceOpen={filter.search.trim().length > 0}
+          >
+            {group.entries.map((entry) => (
+              <LogEntryItem
+                key={entry.key}
+                entry={entry}
+                showClient={!sameClient}
+                selecting={vm.selecting}
+                selected={vm.selected.has(entry.key)}
+                onToggleSelected={() => vm.toggleSelected(entry.key)}
+                onOpen={() => vm.actions.markRead(entry, true)}
+                onToggleRead={() => vm.actions.markRead(entry, !entry.read)}
+                onTogglePin={() => vm.actions.togglePin(entry)}
+                onRemove={() => void vm.actions.remove([entry])}
+              />
+            ))}
+          </LogGroupSection>
         );
       })}
     </div>
@@ -414,7 +397,13 @@ export function OutsideAssistantPage() {
             </>
           )}
         </div>
-        <aside className={cn('min-w-0 lg:sticky lg:top-4 lg:self-start', mobileTab !== 'pending' && 'hidden lg:block')}>
+        <aside
+          aria-label="Bekleyen onaylar"
+          className={cn(
+            'min-w-0 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto lg:overscroll-contain lg:pr-1',
+            mobileTab !== 'pending' && 'hidden lg:block',
+          )}
+        >
           {pendingBody}
         </aside>
       </div>
