@@ -8,8 +8,8 @@ Kullanıcıya önerilen ve **onaylanan** ama henüz **yapılmayan** işler. Kart
 
 ## Her öneri için geçerli kurallar
 
-- **Kapsam yalnızca web.** Yeni özellikler `web/` altına gider. Mobil `src/`'ye kullanıcı istemedikçe dokunma.
-- **Geriye uyumluluk.** Veritabanı ve Edge Function'lar mobil uygulamayla ortak. Değişiklikler geriye uyumlu olmalı. Mobilde `npx tsc --noEmit` ve `npx jest` geçmeli.
+- **Kapsam yalnızca web.** Yeni özellikler `web/` altına gider. Telefon uygulaması ayrı depoda (`Tekrar-Mobil`); kullanıcı istemedikçe ona dokunma.
+- **Geriye uyumluluk.** Veritabanı ve Edge Function'lar mobil uygulamayla ortak. Değişiklikler geriye uyumlu olmalı; telefonun okuduğu bir şey değişirse Tekrar-Mobil'de `npm run sync:shared`, `npx tsc --noEmit` ve `npx jest` geçmeli.
 - **Migration'lar.** Yeni migration en son dosyanın üstüne eklenir. Şu an en son dosya `supabase/migrations/20261023000000_mas.sql`. `20261020000000`, `20261020000100`, `20261021000000` ve `20261021000100` henüz prod'a gitmedi.
   - Yerelde `npx supabase migration up --local` ile uygula.
   - **Asla `supabase db reset` çalıştırma**, yerel veritabanında kullanıcının gerçek verisi var.

@@ -10,7 +10,7 @@ import tseslint from 'typescript-eslint';
 /** Layer boundaries are drawn from the repository root, so the Edge Functions' contracts are a layer too. */
 const REPO_ROOT = fileURLToPath(new URL('..', import.meta.url));
 
-// Feature-Sliced Design, as in the mobile app: a layer may only import from layers below it.
+// Feature-Sliced Design: a layer may only import from layers below it.
 const LAYERS = ['routes', 'core', 'pages', 'widgets', 'features', 'entities', 'shared', 'contracts'];
 const below = (layer) => LAYERS.slice(LAYERS.indexOf(layer) + 1);
 

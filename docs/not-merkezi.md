@@ -8,7 +8,7 @@ Kullanıcı 2026-11-01'de Notion + Obsidian karışımı bir not merkezi istedi 
 
 ## Her aşama için geçerli kurallar
 
-- **Kapsam yalnızca web + backend.** Mobil `src/`'ye dokunma (kullanıcının kalıcı kararı). Değişiklikler geriye uyumlu olmalı; ortak `database.types.ts` değişirse kökte `npx tsc --noEmit` geçmeli.
+- **Kapsam yalnızca web + backend.** Telefon uygulamasına (ayrı depo, `Tekrar-Mobil`) dokunma (kullanıcının kalıcı kararı). Değişiklikler geriye uyumlu olmalı; ortak `database.types.ts` değişirse Tekrar-Mobil'de `npm run sync:shared` sonrası `npx tsc --noEmit` geçmeli.
 - **Tek kaynak Markdown.** Notun metni `notes.body` (Markdown). İstekte önerilen `content_json` + `content_md` ikili saklama yapılmadı: iki kopya birbirinden kayar; asistan, arama, dışa aktarma ve veritabanındaki bağlantı ayrıştırıcısı hepsi Markdown okur. Notion'un blokları Markdown olarak yazılır (callout, açılır blok, `/` menüsü).
 - **Bağlantı dilbilgisi** `supabase/functions/_shared/domain/note-links.ts` ile `public.parse_note_links` (SQL) aynı kuralları okur; birini değiştirirsen ikisini de değiştir ve iki test dosyasını (`note-links.test.ts`, `supabase/tests/note_center.test.sql`) birlikte güncelle.
 - **Migration'lar.** Yerelde `npx supabase migration up --local`, sonra `npm run db:types`. Asla `supabase db reset` yok (yerelde kullanıcının gerçek verisi var).
