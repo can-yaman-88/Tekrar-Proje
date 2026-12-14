@@ -1,5 +1,5 @@
 import type { IsoDate, StudyStep, TaskType } from '@contracts/enums.contract';
-import { stepsDoneBy } from '@domain/study-loop';
+import { effectiveLoopSteps, loopStepsOf } from '@domain/study-loop';
 import { toCourseRef } from '@entities/course';
 import { BaseRepository } from '@shared/api/repository';
 import type { Json } from '@shared/api/supabase';
@@ -67,7 +67,7 @@ export class ExamModeRepository extends BaseRepository {
             'exam_mode.topics',
             this.db
               .from('topics')
-              .select('id, title, week_number, position, ease_factor, interval_days, repetitions, next_review_on')
+              .select('id, title, week_number, position, ease_factor, interval_days, repetitions, next_review_on, loop_preserved_steps')
               .in('id', topicIds)
               .eq('in_study_cycle', true),
           );
@@ -78,7 +78,7 @@ export class ExamModeRepository extends BaseRepository {
         'exam_mode.tasks',
         this.db
           .from('tasks')
-          .select('id, topic_id, type, status, due_date, source, origin_exam_id, correct_count, completed_count, completed_at')
+          .select('id, topic_id, type, status, due_date, source, origin_exam_id, correct_count, completed_count, completed_at, parent_task_id, is_extra')
           .or(`topic_id.in.(${topicIds.length > 0 ? topicIds.join(',') : none}),origin_exam_id.eq.${examId}`),
       ),
       this.execute(
@@ -132,7 +132,9 @@ export class ExamModeRepository extends BaseRepository {
       }
       if (task.status !== 'completed') continue;
       const steps = completed.get(task.topic_id) ?? new Set<StudyStep>();
-      for (const step of stepsDoneBy(task.type)) steps.add(step);
+      for (const step of loopStepsOf({ type: task.type, source: task.source, parentTaskId: task.parent_task_id, isExtra: task.is_extra })) {
+        steps.add(step);
+      }
       completed.set(task.topic_id, steps);
 
       if (task.correct_count !== null && task.completed_count > 0 && task.completed_at !== null) {
@@ -168,7 +170,7 @@ export class ExamModeRepository extends BaseRepository {
         intervalDays: row.interval_days,
         repetitions: row.repetitions,
         nextReviewOn: row.next_review_on,
-        completedSteps: [...(completed.get(row.id) ?? [])],
+        completedSteps: [...effectiveLoopSteps(completed.get(row.id) ?? [], row.loop_preserved_steps)],
         recentFailures: failures.get(row.id) ?? 0,
         lastAccuracy: latestScored.get(row.id)?.accuracy ?? null,
         openMistakes: openMistakes.get(row.id) ?? 0,

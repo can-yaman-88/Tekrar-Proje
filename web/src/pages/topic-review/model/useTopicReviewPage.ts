@@ -1,4 +1,4 @@
-import { isLoopFinished, stepsDoneBy } from '@domain/study-loop';
+import { isLoopFinished, loopStepsOf } from '@domain/study-loop';
 import { totalMinutes, useTopicStudyTime } from '@entities/study-time';
 import { isOpen, TASK_STATUS_LABEL, taskLabelOf, useTopicTasks, type Task } from '@entities/task';
 import {
@@ -165,7 +165,7 @@ export function useTopicReviewPage(topicId: string) {
 
   const openReviewTask = tasks.find((task) => isOpen(task) && task.source === 'spaced_repetition' && task.dueDate <= today);
   const loopFinished = useMemo(
-    () => isLoopFinished(tasks.filter((task) => task.status === 'completed').flatMap((task) => stepsDoneBy(task.type))),
+    () => isLoopFinished(tasks.filter((task) => task.status === 'completed').flatMap((task) => loopStepsOf(task))),
     [tasks],
   );
 

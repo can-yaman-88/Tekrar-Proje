@@ -58,7 +58,9 @@ WRITING (refused with WRITE_DISABLED when the student turned writing off for you
   press_card_button undo). Every item in an array gets an ItemResult (applied / skipped / rejected with reason);
   addWork defaults includePrerequisites to false in MCP and allows adding extra tasks (is_extra) to finished-loop
   topics. Use pins to pin/unpin tasks so automatic planners leave them untouched. taskRemovals defaults keepLoop to
-  true (preserves topic loop progress; set keepLoop=false to reset) and accepts suppressUntil (YYYY-MM-DD) to prevent
+  true (a step already done stays done; a step removed undone becomes "skipped" — NOT done: the loop is not finished,
+  no review comes from it, get_state shows "… atlandı" and lists it under SKIPPED LOOP STEPS; addWork adds it back,
+  manage_topics resetLoop clears it; keepLoop=false resets the step) and accepts suppressUntil (YYYY-MM-DD) to prevent
   review regeneration before that date. courseHolds spreads held tasks evenly across post-hold capacity. taskEdits
   changes title/estimateMinutes/note or re-links a task to another topic (or "none" for the course general topic,
   recalculating old/new topic loop status). customWork adds non-loop work (homework, lab_report, reading, project,

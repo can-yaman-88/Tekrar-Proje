@@ -379,8 +379,8 @@ select is(
           || '|' || coalesce(review_suppressed_until::text, '')
           || '|' || ('feynman' = any(loop_skipped_steps))::text
      from public.topics where id = 'a1000000-1b00-4000-8000-000000000001'),
-  'true|2026-12-15|true',
-  'keep_loop=true preserves topic_loop_finished, marks feynman skipped, and sets review_suppressed_until'
+  'false|2026-12-15|true',
+  'keep_loop=true marks the undone feynman skipped (not done: loop not finished) and sets review_suppressed_until'
 );
 
 set local role authenticated;

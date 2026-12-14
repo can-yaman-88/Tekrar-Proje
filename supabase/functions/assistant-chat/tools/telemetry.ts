@@ -132,7 +132,9 @@ export async function loadStudyRecord(ctx: Pick<ToolContext, 'user' | 'userId' |
       .limit(5000),
     user
       .from('topics')
-      .select('id, course_id, title, week_number, position, ease_factor, repetitions, next_review_on, in_study_cycle, is_general, not_covered')
+      .select(
+        'id, course_id, title, week_number, position, ease_factor, repetitions, next_review_on, in_study_cycle, is_general, not_covered, loop_preserved_steps',
+      )
       .limit(1000),
     user.from('courses').select('id, name, code, archived_at, rubric_md, rubric_updated_at').order('name'),
     user.from('exams').select('id, course_id, title, exam_date').gte('exam_date', addDays(today, -30)).order('exam_date'),
@@ -268,6 +270,7 @@ export async function loadStudyRecord(ctx: Pick<ToolContext, 'user' | 'userId' |
         easeFactor: Number(row.ease_factor),
         repetitions: row.repetitions,
         nextReviewOn: row.next_review_on,
+        loopPreservedSteps: row.loop_preserved_steps,
       })),
     courses: activeCourses.map((row) => ({
       id: row.id,
@@ -297,7 +300,7 @@ async function loadAllTasks(ctx: Pick<ToolContext, 'user'>): Promise<RecordTask[
     const { data, error } = await ctx.user
       .from('tasks')
       .select(
-        'id, topic_id, parent_task_id, type, status, title, due_date, estimated_minutes, completed_at, completed_count, correct_count, score_passed, source',
+        'id, topic_id, parent_task_id, type, status, title, due_date, estimated_minutes, completed_at, completed_count, correct_count, score_passed, source, is_extra',
       )
       .order('id', { ascending: true })
       .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
@@ -317,6 +320,7 @@ async function loadAllTasks(ctx: Pick<ToolContext, 'user'>): Promise<RecordTask[
         correctCount: row.correct_count,
         scorePassed: row.score_passed,
         source: row.source,
+        isExtra: row.is_extra,
       })),
     );
     if (data.length < PAGE_SIZE) break;

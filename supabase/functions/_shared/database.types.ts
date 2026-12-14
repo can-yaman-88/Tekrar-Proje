@@ -6797,6 +6797,10 @@ export type Database = {
         Returns: boolean
       }
       reset_cards: { Args: { p_card_ids: string[] }; Returns: number }
+      reset_topic_loop_steps: {
+        Args: { p_actor?: string; p_items: Json; p_label: string }
+        Returns: Json
+      }
       restore_note_snapshot: {
         Args: { p_snapshot_id: string }
         Returns: string
@@ -6929,6 +6933,15 @@ export type Database = {
           p_repetitions: number
         }
         Returns: Record<string, unknown>
+      }
+      task_loop_steps: {
+        Args: {
+          p_is_extra: boolean
+          p_parent_task_id: string
+          p_source: string
+          p_type: string
+        }
+        Returns: string[]
       }
       task_materials: {
         Args: { p_task_id: string }

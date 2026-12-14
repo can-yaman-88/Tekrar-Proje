@@ -1,6 +1,16 @@
 import { assertEquals } from 'jsr:@std/assert@1';
 import type { StudyStep } from '../contracts/enums.contract.ts';
-import { isLoopFinished, loopFinishedOn, reviewCopy, stepsDoneBy } from './study-loop.ts';
+import {
+  effectiveLoopSteps,
+  isLoopFinished,
+  loopFinishedOn,
+  loopStepState,
+  loopStepsOf,
+  reviewCopy,
+  settledLoopSteps,
+  skippedLoopSteps,
+  stepsDoneBy,
+} from './study-loop.ts';
 
 Deno.test('bitmiş görev yaptığı işin adımı sayılır, türü eski olsa da', () => {
   assertEquals(stepsDoneBy('concept_note'), ['concept_note']);
@@ -36,4 +46,39 @@ Deno.test('döngünün bittiği gün, iki adımın ilk yapıldığı günlerin g
 
 Deno.test('tekrar görevinin başlığı tek tür: 5 soru', () => {
   assertEquals(reviewCopy('Entropi').title, 'Tekrar: Entropi — 5 soru');
+});
+
+// H2: a problem set is the topic's quiz only when it stands alone.
+Deno.test('karışık setin parçası, ödev ve ek iş hiçbir döngü adımı sayılmaz', () => {
+  assertEquals(loopStepsOf({ type: 'problem_set', source: 'manual', parentTaskId: null }), ['quiz']);
+  assertEquals(loopStepsOf({ type: 'problem_set', source: 'exam_cram', parentTaskId: 'mixed-set-id' }), []);
+  assertEquals(loopStepsOf({ type: 'problem_set', source: 'manual', parentTaskId: 'mixed-set-id' }), []);
+  assertEquals(loopStepsOf({ type: 'problem_set', source: 'homework' }), []);
+  assertEquals(loopStepsOf({ type: 'quiz', source: 'homework' }), []);
+  assertEquals(loopStepsOf({ type: 'quiz', isExtra: true }), []);
+  // A Feynman half under its learning container is still the Feynman step.
+  assertEquals(loopStepsOf({ type: 'feynman', parentTaskId: 'learning-id' }), ['feynman']);
+});
+
+// H1: skipped is not done.
+Deno.test('atlanan adım yapılmış sayılmaz; korunan (yapılıp silinen) sayılır', () => {
+  assertEquals([...effectiveLoopSteps(['concept_note', 'feynman'], [])].sort(), ['concept_note', 'feynman']);
+  assertEquals([...effectiveLoopSteps(['feynman'], ['quiz'])].sort(), ['feynman', 'quiz']);
+  // The second argument is preserved only; there is no third: a skip never adds.
+  assertEquals(isLoopFinished(effectiveLoopSteps(['concept_note', 'feynman'], null)), false);
+});
+
+Deno.test('konsept ve Feynman yapılıp sınav atlanınca döngü bitmez, sınav "atlandı" olur', () => {
+  const state = loopStepState(['concept_note', 'feynman'], [], ['quiz']);
+  assertEquals(state.done.sort(), ['concept_note', 'feynman']);
+  assertEquals(state.skipped, ['quiz']);
+  assertEquals(isLoopFinished(state.done), false);
+  // Planners read "settled" only to decide what to schedule next.
+  assertEquals(settledLoopSteps(state).sort(), ['concept_note', 'feynman', 'quiz']);
+});
+
+Deno.test('sonradan yapılan adım atlanmış listesinden düşer', () => {
+  assertEquals(skippedLoopSteps(['quiz', 'feynman'], ['quiz']), ['feynman']);
+  assertEquals(loopStepState(['feynman', 'quiz'], [], ['quiz']).skipped, []);
+  assertEquals(skippedLoopSteps(['quiz', 'not-a-step'], []), ['quiz']);
 });

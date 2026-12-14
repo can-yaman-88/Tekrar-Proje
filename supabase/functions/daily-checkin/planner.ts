@@ -34,7 +34,7 @@ import {
 import { addDays, diffInDays, isoWeekday } from '../_shared/domain/dates.ts';
 import { type ClearanceStrategy, type ClearedTask, planDayClearance } from '../_shared/domain/day-clearance.ts';
 import { effortOf, stepCopy, taskTypeOf } from '../_shared/domain/loop-tasks.ts';
-import { isLoopFinished, learningTitle, REVIEW_TASK, stepsDoneBy } from '../_shared/domain/study-loop.ts';
+import { isLoopFinished, learningTitle, type LoopTaskFacts, loopStepsOf, REVIEW_TASK } from '../_shared/domain/study-loop.ts';
 import { bySyllabusOrder } from '../_shared/domain/syllabus-order.ts';
 import { planWeekShape, type ShapeDay, type ShapeMove, type ShapeTask, studyStepOf } from '../_shared/domain/week-shape.ts';
 import type { DayBudget } from '../_shared/domain/workload.ts';
@@ -98,9 +98,10 @@ export interface CandidateTopic {
    */
   lastReviewedOn?: IsoDate | null;
   /**
-   * The loop's finishing steps already done (Feynman page, quiz). While they
-   * are not both done the topic is in its loop, and a report about it is
-   * learning, not a review: the schedule waits for the loop to end.
+   * The loop's finishing steps really done (Feynman page, quiz) — a skipped
+   * step is not one. While they are not both done the topic is in its loop,
+   * and a report about it is learning, not a review: the schedule waits for
+   * the loop to end.
    */
   loopSteps: readonly StudyStep[];
   /** Hidden per-course general topic for course-level tasks without a syllabus topic (2.9, KARARLAR #1). */
@@ -109,7 +110,10 @@ export interface CandidateTopic {
   notCovered?: boolean;
   /** Optional chapter/unit label (2.10). */
   chapter?: string | null;
-  /** Preserved/skipped loop steps from taskRemovals(keepLoop: true) (2.6). */
+  /**
+   * From taskRemovals(keepLoop: true) (2.6): preserved = done on a task since
+   * removed (counts as done); skipped = removed without being done (does not).
+   */
   loopPreservedSteps?: readonly string[];
   loopSkippedSteps?: readonly string[];
   /** Spaced reviews suppressed until this date (2.6). */
@@ -118,8 +122,14 @@ export interface CandidateTopic {
 
 /** Where a topic stands in its loop, for a "/" command: read from every task it ever had. */
 export interface TopicLoopState {
-  /** Loop steps done, whatever kind of task did them. */
+  /** Loop steps really done, whatever kind of task did them (never a skipped one). */
   done: readonly StudyStep[];
+  /**
+   * Steps the student removed without doing them (taskRemovals keepLoop). Not
+   * done: the loop is not finished by them and addWork adds them again as
+   * ordinary loop work; automatic planners just do not bring them back.
+   */
+  skipped?: readonly StudyStep[];
   /** Work waiting, by the step it does the job of — or 'review' — and its day. */
   open: readonly { taskId: string; step: StudyStep | 'review'; dueDate: IsoDate }[];
   /** Whether its lecture has happened: 'taught', later 'this_week', or 'not_yet'. */
@@ -2329,7 +2339,7 @@ export function planCheckinEffects({
       }
       if (req.topicId !== task.topicId) {
         fields.topic_id = req.topicId;
-        if (task.status === 'completed' && !task.isExtra && stepsDoneBy(task.type).length > 0) {
+        if (task.status === 'completed' && loopStepsOf(task).length > 0) {
           const oldTopic = topicById.get(task.topicId);
           notes.push(
             `"${task.title}" görevinin konu bağlantısı değişti (${oldTopic?.title ?? 'eski konu'} → ${
@@ -2865,7 +2875,7 @@ export function planCheckinEffects({
           MOVABLE_STATUSES.has(task.status) &&
           task.dueDate >= logDate &&
           task.dueDate <= exam.examDate &&
-          (isReview ? task.type === REVIEW_TASK.type : stepsDoneBy(task.type).includes(step)),
+          (isReview ? task.type === REVIEW_TASK.type : loopStepsOf(task).includes(step)),
       );
     const openSetOn = (date: IsoDate): boolean =>
       tasks.some(
@@ -3748,13 +3758,13 @@ export function planCheckinEffects({
   // What this report finishes, per topic: a loop that ends tonight starts its
   // schedule tonight, exactly as the tap that ends it would.
   const stepsDoneNow = new Map<string, StudyStep[]>();
-  const credit = (topicId: string, type: TaskType) =>
-    stepsDoneNow.set(topicId, [...(stepsDoneNow.get(topicId) ?? []), ...stepsDoneBy(type)]);
+  const credit = (topicId: string, task: LoopTaskFacts) =>
+    stepsDoneNow.set(topicId, [...(stepsDoneNow.get(topicId) ?? []), ...loopStepsOf(task)]);
   for (const update of taskUpdates) {
     const task = taskById.get(update.task_id);
-    if (task && update.new_status === 'completed') credit(task.topicId, task.type);
+    if (task && update.new_status === 'completed') credit(task.topicId, task);
   }
-  for (const work of extraWork) credit(work.topic_id, work.type);
+  for (const work of extraWork) credit(work.topic_id, { type: work.type });
 
   for (const [topicId, quality] of worstQualityByTopic) {
     const topic = topicById.get(topicId);

@@ -33,7 +33,7 @@ import {
   type ScheduleException,
   shortTime,
 } from '../_shared/domain/schedule.ts';
-import { effectiveLoopSteps, REVIEW_TASK, stepsDoneBy } from '../_shared/domain/study-loop.ts';
+import { effectiveLoopSteps, loopStepState, loopStepsOf, REVIEW_TASK } from '../_shared/domain/study-loop.ts';
 import { isTaughtBy, resolveTermStarts, teachingWeekOf } from '../_shared/domain/term.ts';
 import { HttpError } from '../_shared/errors.ts';
 import { readSideLoad } from '../_shared/mas-load.ts';
@@ -518,7 +518,7 @@ export class SnapshotRepository {
         srs: { easeFactor: Number(t.ease_factor), intervalDays: t.interval_days, repetitions: t.repetitions },
         nextReviewOn: t.next_review_on,
         lastReviewedOn: lastReviewedOn.get(t.id) ?? t.last_reviewed_at?.slice(0, 10) ?? null,
-        loopSteps: [...effectiveLoopSteps(loopSteps.get(t.id) ?? [], t.loop_preserved_steps, t.loop_skipped_steps)],
+        loopSteps: [...effectiveLoopSteps(loopSteps.get(t.id) ?? [], t.loop_preserved_steps)],
         isGeneral: t.is_general,
         notCovered: t.not_covered,
         chapter: t.chapter,
@@ -582,18 +582,17 @@ export class SnapshotRepository {
       const done = new Map<string, Set<StudyStep>>();
       const open = new Map<string, TopicLoopState['open'][number][]>();
       for (const task of loopTasksRes) {
+        const facts = { type: task.type, source: task.source, parentTaskId: task.parent_task_id, isExtra: task.is_extra };
         if (task.status === 'completed') {
-          if (!task.is_extra) {
-            const steps = done.get(task.topic_id) ?? new Set<StudyStep>();
-            for (const step of stepsDoneBy(task.type)) steps.add(step);
-            done.set(task.topic_id, steps);
-          }
+          const steps = done.get(task.topic_id) ?? new Set<StudyStep>();
+          for (const step of loopStepsOf(facts)) steps.add(step);
+          done.set(task.topic_id, steps);
           continue;
         }
         if (!task.is_extra) {
           const entries = open.get(task.topic_id) ?? [];
           if (task.type === REVIEW_TASK.type) entries.push({ taskId: task.id, step: 'review', dueDate: task.due_date });
-          for (const step of stepsDoneBy(task.type)) entries.push({ taskId: task.id, step, dueDate: task.due_date });
+          for (const step of loopStepsOf(facts)) entries.push({ taskId: task.id, step, dueDate: task.due_date });
           open.set(task.topic_id, entries);
         }
       }
@@ -601,7 +600,7 @@ export class SnapshotRepository {
       for (const topic of topics) {
         const termStart = termStarts[topic.courseId] ?? null;
         loops[topic.id] = {
-          done: [...effectiveLoopSteps(done.get(topic.id) ?? [], topic.loopPreservedSteps, topic.loopSkippedSteps)],
+          ...loopStepState(done.get(topic.id) ?? [], topic.loopPreservedSteps, topic.loopSkippedSteps),
           open: open.get(topic.id) ?? [],
           taught: isTaughtBy(topic.weekNumber, termStart, today)
             ? 'taught'
@@ -773,11 +772,12 @@ export class SnapshotRepository {
       estimated_minutes: number | null;
       parent_task_id: string | null;
       is_extra: boolean;
+      source: CandidateTask['source'];
     }[] = [];
     for (let page = 0; page < 20; page++) {
       const { data, error } = await this.user
         .from('tasks')
-        .select('id, topic_id, type, status, due_date, estimated_minutes, parent_task_id, is_extra')
+        .select('id, topic_id, type, status, due_date, estimated_minutes, parent_task_id, is_extra, source')
         .in('status', ['pending', 'in_progress', 'completed'])
         .order('id', { ascending: true })
         .range(page * 1000, (page + 1) * 1000 - 1);

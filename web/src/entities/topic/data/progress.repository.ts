@@ -1,6 +1,6 @@
 import type { IsoDate, StudyStep, TaskStatus, TaskType } from '@contracts/enums.contract';
 import type { ProgressCourse } from '@domain/progress';
-import { loopFinishedOn, stepsDoneBy } from '@domain/study-loop';
+import { effectiveLoopSteps, loopFinishedOn, loopStepsOf } from '@domain/study-loop';
 import { BaseRepository } from '@shared/api/repository';
 import { addDays, localDateOf } from '@shared/lib/date';
 
@@ -16,6 +16,9 @@ interface FinishedTaskRow {
   completed_at: string | null;
   completed_count: number;
   correct_count: number | null;
+  source: string;
+  parent_task_id: string | null;
+  is_extra: boolean;
 }
 
 export interface ProgressCourseWithExam extends ProgressCourse {
@@ -30,7 +33,7 @@ export class ProgressRepository extends BaseRepository {
         this.db
           .from('topics')
           .select(
-            'id, course_id, title, ease_factor, repetitions, next_review_on, course:courses!topics_course_fk(id, name, code)',
+            'id, course_id, title, ease_factor, repetitions, next_review_on, loop_preserved_steps, course:courses!topics_course_fk(id, name, code)',
           )
           .eq('in_study_cycle', true)
           .limit(400),
@@ -80,7 +83,12 @@ export class ProgressRepository extends BaseRepository {
         }
       }
 
-      const done = stepsDoneBy(task.type);
+      // Only a finished task makes a loop step (a failed one never did); extra
+      // work, homework and a mixed set's parts make none.
+      const done =
+        task.status === 'completed'
+          ? loopStepsOf({ type: task.type, source: task.source, parentTaskId: task.parent_task_id, isExtra: task.is_extra })
+          : [];
       if (done.length === 0) continue;
       const steps = stepsByTopic.get(task.topic_id) ?? new Set<StudyStep>();
       const first = firstDoneOn.get(task.topic_id) ?? new Map<StudyStep, IsoDate>();
@@ -125,6 +133,7 @@ export class ProgressRepository extends BaseRepository {
       ease_factor: number;
       repetitions: number;
       next_review_on: IsoDate | null;
+      loop_preserved_steps: string[];
       course: { id: string; name: string; code: string | null };
     }[];
     exams: { id: string; course_id: string; title: string; exam_date: IsoDate }[];
@@ -173,7 +182,7 @@ export class ProgressRepository extends BaseRepository {
           ...course.topics,
           {
             id: topic.id,
-            completedSteps: [...(stepsByTopic.get(topic.id) ?? [])],
+            completedSteps: [...effectiveLoopSteps(stepsByTopic.get(topic.id) ?? [], topic.loop_preserved_steps)],
             finishedOn: loopFinishedOn(firstDoneOn.get(topic.id) ?? new Map()),
             easeFactor: Number(topic.ease_factor),
             repetitions: topic.repetitions,
@@ -196,7 +205,7 @@ export class ProgressRepository extends BaseRepository {
         'progress.tasks',
         this.db
           .from('tasks')
-          .select('topic_id, type, status, due_date, completed_at, completed_count, correct_count')
+          .select('topic_id, type, status, due_date, completed_at, completed_count, correct_count, source, parent_task_id, is_extra')
           .in('status', ['completed', 'failed'])
           .order('id', { ascending: true })
           .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1),

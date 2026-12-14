@@ -22,8 +22,8 @@ import { canvasText, isCanvasBody } from '../_shared/domain/note-canvas.ts';
 import { foldTr, readableNoteText } from '../_shared/domain/note-links.ts';
 import { MAX_PROMPT_CHARS, sanitiseForPrompt } from '../_shared/llm/guards.ts';
 import { dayName, weekdayName } from '../daily-checkin/format.ts';
-import type { CandidateTask, CandidateTopic } from '../daily-checkin/planner.ts';
-import { calendarBlock, loopCell } from '../daily-checkin/prompt.ts';
+import type { CandidateTask, CandidateTopic, TopicLoopState } from '../daily-checkin/planner.ts';
+import { calendarBlock, loopCell, STEP_SHORT } from '../daily-checkin/prompt.ts';
 import type { ThreadHandles } from './handles.ts';
 import { noteIndexCells } from './notes.ts';
 import { quizNotesText, quizStatus } from './quiz-notes.ts';
@@ -921,6 +921,7 @@ export function buildTurnPrompt(input: TurnPromptInput): BuiltTurnPrompt {
     ...(topicFit.kept < topicRows.length
       ? [`(… ${topicRows.length - topicFit.kept} konu daha var; listeye sığmadı)`]
       : []),
+    ...(showTopics ? skippedLoopLines(input, state.loops) : []),
     ...(want('mistakes')
       ? ['', 'OPEN MISTAKES in the mistake book (handle | topic | what went wrong):', ...(mistakeFit.lines.length ? mistakeFit.lines : ['(none)'])]
       : []),
@@ -1002,4 +1003,32 @@ function historyLines(history: readonly HistoryTurn[]): string[] {
 /** A step's TOOL RESULTS block, with its title. */
 export function resultBlock(title: string, lines: readonly string[]): string {
   return [`[${title}]`, ...lines.map((row) => sanitiseForPrompt(row, 600))].join('\n');
+}
+
+/** Most topics a SKIPPED STEPS block lists; the rest are counted. */
+const MAX_SKIPPED_ROWS = 20;
+
+/**
+ * Topics with a loop step the student removed without doing it (keepLoop).
+ * Such a step is open, not done — the topic is not known by it. Listed apart
+ * so a planner never reads the topic as studied, and so the student can be
+ * shown what to put back (change_tasks addWork) or reset (manage_topics
+ * resetLoop).
+ */
+export function skippedLoopLines(
+  input: Pick<TurnPromptInput, 'snapshot' | 'handles'>,
+  loops: Readonly<Record<string, TopicLoopState>>,
+): string[] {
+  const rows = input.snapshot.context.topics.flatMap((topic) => {
+    const skipped = loops[topic.id]?.skipped ?? [];
+    if (skipped.length === 0) return [];
+    return [line(input.handles.of('K', topic.id), topic.courseName, topic.title, skipped.map((step) => STEP_SHORT[step]).join(', '))];
+  });
+  if (rows.length === 0) return [];
+  return [
+    '',
+    'SKIPPED LOOP STEPS — removed without being done; NOT done, the topic is not known by them (handle | course | topic | skipped):',
+    ...rows.slice(0, MAX_SKIPPED_ROWS),
+    ...(rows.length > MAX_SKIPPED_ROWS ? [`(… ${rows.length - MAX_SKIPPED_ROWS} konu daha)`] : []),
+  ];
 }

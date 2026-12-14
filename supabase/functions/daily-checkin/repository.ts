@@ -26,7 +26,7 @@ import {
 import { readSideLoad, type SideTask } from '../_shared/mas-load.ts';
 import { addDays, isoWeekday } from '../_shared/domain/dates.ts';
 import { CRAM_WINDOW_DAYS } from '../_shared/domain/cram-plan.ts';
-import { effectiveLoopSteps, REVIEW_TASK, stepsDoneBy } from '../_shared/domain/study-loop.ts';
+import { effectiveLoopSteps, loopStepState, loopStepsOf, REVIEW_TASK } from '../_shared/domain/study-loop.ts';
 import type { ExamFormat, ExamPointTableEntry } from '../_shared/contracts/daily-checkin.contract.ts';
 import { isTaughtBy, resolveTermStarts, teachingWeekOf } from '../_shared/domain/term.ts';
 import { HttpError } from '../_shared/errors.ts';
@@ -365,7 +365,7 @@ export class CheckinRepository {
         // Reviews from before the history existed only left a timestamp (UTC,
         // as the database reads it too).
         lastReviewedOn: lastReviewedOn.get(t.id) ?? t.last_reviewed_at?.slice(0, 10) ?? null,
-        loopSteps: [...effectiveLoopSteps(loopSteps.get(t.id) ?? [], t.loop_preserved_steps, t.loop_skipped_steps)],
+        loopSteps: [...effectiveLoopSteps(loopSteps.get(t.id) ?? [], t.loop_preserved_steps)],
         isGeneral: t.is_general,
         notCovered: t.not_covered,
         chapter: t.chapter,
@@ -587,19 +587,18 @@ export class CheckinRepository {
     const containers = new Set(tasks.flatMap((task) => (task.parent_task_id === null ? [] : [task.parent_task_id])));
     const planned = new Map<IsoDate, number>();
     for (const task of tasks) {
+      const facts = { type: task.type, source: task.source, parentTaskId: task.parent_task_id, isExtra: task.is_extra };
       if (task.status === 'completed') {
-        if (!task.is_extra) {
-          const steps = done.get(task.topic_id) ?? new Set<StudyStep>();
-          for (const step of stepsDoneBy(task.type)) steps.add(step);
-          done.set(task.topic_id, steps);
-        }
+        const steps = done.get(task.topic_id) ?? new Set<StudyStep>();
+        for (const step of loopStepsOf(facts)) steps.add(step);
+        done.set(task.topic_id, steps);
         continue;
       }
       // Waiting work, by the step it does the job of — the weekly planner reads it the same way.
       if (!task.is_extra) {
         const entries = open.get(task.topic_id) ?? [];
         if (task.type === REVIEW_TASK.type) entries.push({ taskId: task.id, step: 'review', dueDate: task.due_date });
-        for (const step of stepsDoneBy(task.type)) entries.push({ taskId: task.id, step, dueDate: task.due_date });
+        for (const step of loopStepsOf(facts)) entries.push({ taskId: task.id, step, dueDate: task.due_date });
         open.set(task.topic_id, entries);
       }
       if (!containers.has(task.id) && task.due_date >= logDate && task.due_date <= lastDay) {
@@ -615,7 +614,7 @@ export class CheckinRepository {
     for (const topic of topics) {
       const termStart = termStarts[topic.courseId] ?? null;
       loops[topic.id] = {
-        done: [...effectiveLoopSteps(done.get(topic.id) ?? [], topic.loopPreservedSteps, topic.loopSkippedSteps)],
+        ...loopStepState(done.get(topic.id) ?? [], topic.loopPreservedSteps, topic.loopSkippedSteps),
         open: open.get(topic.id) ?? [],
         taught: isTaughtBy(topic.weekNumber, termStart, logDate)
           ? 'taught'
@@ -691,7 +690,7 @@ export class CheckinRepository {
     for (let page = 0; page < MAX_LOOP_TASK_PAGES; page++) {
       const { data, error } = await this.user
         .from('tasks')
-        .select('id, topic_id, type, status, due_date, estimated_minutes, parent_task_id, is_extra')
+        .select('id, topic_id, type, status, due_date, estimated_minutes, parent_task_id, is_extra, source')
         .in('status', ['pending', 'in_progress', 'completed'])
         .order('id', { ascending: true })
         .range(page * PAGE_SIZE, (page + 1) * PAGE_SIZE - 1);
@@ -768,12 +767,13 @@ export class CheckinRepository {
       }
       if (task.status !== 'completed') continue;
       // Read exactly as the exam screen reads it: finished work counts for the
-      // step it did the job of, whatever its type (extra study stays out of loop).
-      if (!task.is_extra) {
-        const steps = completed.get(task.topic_id) ?? new Set<StudyStep>();
-        for (const step of stepsDoneBy(task.type)) steps.add(step);
-        completed.set(task.topic_id, steps);
+      // step it did the job of (extra work, homework and mixed-set parts stay out).
+      // A skipped step is not done: a sprint before the exam plans it again.
+      const steps = completed.get(task.topic_id) ?? new Set<StudyStep>();
+      for (const step of loopStepsOf({ type: task.type, source: task.source, parentTaskId: task.parent_task_id, isExtra: task.is_extra })) {
+        steps.add(step);
       }
+      completed.set(task.topic_id, steps);
       if (task.correct_count !== null && task.completed_count > 0 && task.completed_at !== null) {
         const current = latestScored.get(task.topic_id);
         if (!current || task.completed_at > current.at) {
@@ -819,7 +819,7 @@ export class CheckinRepository {
               easeFactor: Number(topic.ease_factor),
               repetitions: topic.repetitions,
               nextReviewOn: topic.next_review_on,
-              completedSteps: [...effectiveLoopSteps(completed.get(topic.id) ?? [], topic.loop_preserved_steps, topic.loop_skipped_steps)],
+              completedSteps: [...effectiveLoopSteps(completed.get(topic.id) ?? [], topic.loop_preserved_steps)],
               recentFailures: failures.get(topic.id) ?? 0,
               lastAccuracy: latestScored.get(topic.id)?.accuracy ?? null,
               openMistakes: openMistakes.get(topic.id) ?? 0,

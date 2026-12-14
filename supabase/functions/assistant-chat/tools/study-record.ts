@@ -14,7 +14,7 @@ import { ASSUMED_TASK_MINUTES, type CapacityProfile, localDateIn } from '../../_
 import { addDays, diffInDays, isoWeekday } from '../../_shared/domain/dates.ts';
 import { buildCourseProgress, type CourseProgress, type ProgressTopic } from '../../_shared/domain/progress.ts';
 import { WEAK_ACCURACY } from '../../_shared/domain/spaced-repetition.ts';
-import { isLoopFinished, loopFinishedOn, stepsDoneBy } from '../../_shared/domain/study-loop.ts';
+import { effectiveLoopSteps, isLoopFinished, loopFinishedOn, loopStepsOf } from '../../_shared/domain/study-loop.ts';
 
 /** A task as the record reads it: every status, every day. */
 export interface RecordTask {
@@ -31,6 +31,8 @@ export interface RecordTask {
   correctCount: number | null;
   scorePassed?: boolean | null;
   source: string;
+  /** Extra work counts for no loop step. */
+  isExtra?: boolean;
 }
 
 /** A stopwatch reading: the app's task timer or the Focus Timer. */
@@ -52,6 +54,8 @@ export interface RecordTopic {
   easeFactor: number;
   repetitions: number;
   nextReviewOn: IsoDate | null;
+  /** Steps kept from finished tasks the student removed (keepLoop): done. Skipped steps are not. */
+  loopPreservedSteps?: readonly string[] | null;
 }
 
 export interface RecordExam {
@@ -217,7 +221,7 @@ export function progressTopics(record: StudyRecord): Map<string, ProgressTopic &
         latest.set(task.topicId, { at: task.completedAt, accuracy: Math.min(1, task.correctCount / task.completedCount) });
       }
     }
-    const done = stepsDoneBy(task.type);
+    const done = loopStepsOf(task);
     if (done.length === 0) continue;
     const set = steps.get(task.topicId) ?? new Set<StudyStep>();
     const first = firstDone.get(task.topicId) ?? new Map<StudyStep, IsoDate>();
@@ -238,7 +242,7 @@ export function progressTopics(record: StudyRecord): Map<string, ProgressTopic &
       topic.id,
       {
         id: topic.id,
-        completedSteps: [...(steps.get(topic.id) ?? [])],
+        completedSteps: [...effectiveLoopSteps(steps.get(topic.id) ?? [], topic.loopPreservedSteps)],
         finishedOn: loopFinishedOn(firstDone.get(topic.id) ?? new Map()),
         easeFactor: topic.easeFactor,
         repetitions: topic.repetitions,
@@ -301,7 +305,7 @@ export function minutesPerFinishedTopic(record: StudyRecord, courseId: string | 
   for (const task of record.tasks) {
     if (task.status !== 'completed' || !finished.has(task.topicId) || containers.has(task.id)) continue;
     // Reviews and mixed sets come after the loop; they are not what learning the topic took.
-    if (stepsDoneBy(task.type).length === 0) continue;
+    if (loopStepsOf(task).length === 0) continue;
     minutes += timed.get(task.id) ?? task.estimatedMinutes ?? ASSUMED_TASK_MINUTES;
   }
   return Math.round(minutes / finished.size);

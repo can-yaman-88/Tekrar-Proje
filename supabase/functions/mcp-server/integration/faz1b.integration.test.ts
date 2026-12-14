@@ -328,7 +328,7 @@ Deno.test({
       const s0 = await f.mcp.callTool('get_state', { full: true });
       const feynmanHandle = findHandleByTitle(s0.text, 'T', 'Laplace Feynman');
 
-      // Remove feynman with default keepLoop (true) + suppressUntil -> loop stays finished!
+      // Remove the undone feynman with default keepLoop (true) + suppressUntil -> feynman is skipped (not done).
       const rem = await f.mcp.callTool('change_tasks', {
         mode: 'apply',
         label: 'Feynman atla',

@@ -642,3 +642,26 @@ Deno.test('öğrencinin o gün için verdiği süre MAS ayrımıyla küçülmez'
   assertEquals(notes.some((note) => note.includes('MAS')), false);
   assertEquals(slots.length > 0, true);
 });
+
+// H1: a step the student removed undone is left alone, but it is not done.
+Deno.test('atlanan sınav yeniden planlanmaz, ama döngü bitmiş sayılıp tekrar da verilmez', () => {
+  const { slots } = planWeek({
+    weekStart: MONDAY,
+    topics: [
+      topic('a', { completedSteps: ['concept_note', 'feynman'], skippedSteps: ['quiz'], nextReviewOn: MONDAY }),
+    ],
+    exams: [],
+    dailyCapacityMinutes: 400,
+  });
+  assertEquals(slots.length, 0);
+});
+
+Deno.test('atlanan konseptten sonra döngünün geri kalanı sürer', () => {
+  const { slots } = planWeek({
+    weekStart: MONDAY,
+    topics: [topic('a', { skippedSteps: ['concept_note'] })],
+    exams: [],
+    dailyCapacityMinutes: 400,
+  });
+  assertEquals(slots.map((s) => s.step), ['feynman', 'quiz']);
+});

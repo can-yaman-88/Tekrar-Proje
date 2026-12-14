@@ -51,8 +51,14 @@ export interface PlanTopic {
   repetitions: number;
   nextReviewOn: IsoDate | null;
   lastReviewedAt: string | null;
-  /** Study steps already finished for this topic. */
+  /** Study steps really finished for this topic (never a skipped one). */
   completedSteps: readonly StudyStep[];
+  /**
+   * Steps the student removed without doing them (taskRemovals keepLoop): not
+   * planned again on their own, but not done either — the loop does not end
+   * on them and the topic is not "known" by them.
+   */
+  skippedSteps?: readonly StudyStep[];
   /** Study steps that already have an open task — never scheduled twice. */
   openSteps: readonly StudyStep[];
   /** Tasks failed in the recent past — a strong signal to revisit. */
@@ -235,6 +241,7 @@ function stepsFor(
       topic.hasAdvancedMaterial &&
       !skip.includes('advanced_problems') &&
       !topic.completedSteps.includes('advanced_problems') &&
+      !(topic.skippedSteps ?? []).includes('advanced_problems') &&
       !topic.openSteps.includes('advanced_problems');
     return { steps: owesAdvanced ? ['advanced_problems'] : [], isReview: false };
   }
@@ -243,6 +250,8 @@ function stepsFor(
   for (const step of FIRST_CYCLE) {
     if (step === 'advanced_problems' && !topic.hasAdvancedMaterial) continue;
     if (topic.completedSteps.includes(step)) continue;
+    // Removed by the student with keepLoop: left out, the rest of the loop goes on.
+    if ((topic.skippedSteps ?? []).includes(step)) continue;
     if (topic.openSteps.includes(step)) break; // work already waiting: don't pile on
     if (skip.includes(step)) break; // the loop never jumps over a step
     steps.push(step);
@@ -463,7 +472,10 @@ export function planWeek({
   // the student pinned: they know their own lectures.
   const pinnedIds = new Set(d.pinnedTopicIds);
   const untouched = (topic: PlanTopic) =>
-    topic.completedSteps.length === 0 && topic.openSteps.length === 0 && topic.nextReviewOn === null;
+    topic.completedSteps.length === 0 &&
+    (topic.skippedSteps ?? []).length === 0 &&
+    topic.openSteps.length === 0 &&
+    topic.nextReviewOn === null;
   const notYetTaught = topics.filter(
     (topic) =>
       !pinnedIds.has(topic.id) &&

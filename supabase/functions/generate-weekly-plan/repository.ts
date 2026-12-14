@@ -5,7 +5,7 @@ import { HttpError } from '../_shared/errors.ts';
 import { addDays } from '../_shared/domain/dates.ts';
 import type { TypedClient } from '../_shared/supabase.ts';
 import type { StudyStep } from '../_shared/contracts/enums.contract.ts';
-import { effectiveLoopSteps, learningTitle, REVIEW_TASK, stepsDoneBy } from '../_shared/domain/study-loop.ts';
+import { learningTitle, loopStepState, loopStepsOf, REVIEW_TASK } from '../_shared/domain/study-loop.ts';
 import { resolveTermStarts } from '../_shared/domain/term.ts';
 import {
   type CapacityProfile,
@@ -390,8 +390,12 @@ export class WeeklyPlanRepository {
       }
 
       // Work counts for the step it does the job of, whatever kind of task it
-      // is — finished or still waiting (extra tasks never reopen or fill the loop).
-      const counted: readonly StudyStep[] = !task.is_extra && (task.status === 'completed' || open) ? stepsDoneBy(task.type) : [];
+      // is — finished or still waiting. Extra work, homework and a mixed set's
+      // parts never reopen or fill the loop (loopStepsOf).
+      const counted: readonly StudyStep[] =
+        task.status === 'completed' || open
+          ? loopStepsOf({ type: task.type, source: task.source, parentTaskId: task.parent_task_id, isExtra: task.is_extra })
+          : [];
       if (counted.length === 0) continue;
       const bucket = task.status === 'completed' ? completedSteps : openSteps;
       const steps = bucket.get(task.topic_id) ?? new Set<StudyStep>();
@@ -510,7 +514,8 @@ export class WeeklyPlanRepository {
         repetitions: t.repetitions,
         nextReviewOn: t.next_review_on,
         lastReviewedAt: t.last_reviewed_at,
-        completedSteps: [...effectiveLoopSteps(completedSteps.get(t.id) ?? [], t.loop_preserved_steps, t.loop_skipped_steps)],
+        completedSteps: loopStepState(completedSteps.get(t.id) ?? [], t.loop_preserved_steps).done,
+        skippedSteps: loopStepState(completedSteps.get(t.id) ?? [], t.loop_preserved_steps, t.loop_skipped_steps).skipped,
         openSteps: [...(openSteps.get(t.id) ?? [])],
         recentFailures: failures.get(t.id) ?? 0,
         hasAdvancedMaterial: t.has_advanced_material,

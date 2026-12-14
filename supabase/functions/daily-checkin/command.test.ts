@@ -429,3 +429,21 @@ Deno.test('istenen iş günün bütçesini aşınca yine eklenir ama söylenir',
   assertEquals(plan.newTasks.length, 3);
   assert(plan.notes.some((note) => note.includes('148 dk') && note.includes('120 dk')));
 });
+
+// H1: a step removed undone (keepLoop) is skipped, not done.
+Deno.test('atlanan sınav yeniden istenince sıradan döngü işi olarak eklenir', () => {
+  const loops = {
+    k1: { done: ['concept_note', 'feynman'], skipped: ['quiz'], open: [], taught: 'taught' },
+  } satisfies Record<string, TopicLoopState>;
+  const plan = run([topic('k1', { loopSteps: ['concept_note', 'feynman'] })], loops, { studySteps: [step('k1', 'quiz')] });
+  assertEquals(plan.newTasks.map((t) => [t.type, t.is_extra ?? false]), [['quiz', false]]);
+  assertEquals(plan.notes.some((note) => note.includes('zaten yapılmış')), false);
+});
+
+Deno.test('atlanan adım konu satırında "atlandı" görünür, konu başlanmadı sayılmaz', () => {
+  assertEquals(
+    loopCell({ done: ['concept_note', 'feynman'], skipped: ['quiz'], open: [], taught: 'taught' }, null, TODAY),
+    'konsept ✓, feynman ✓, sınav atlandı',
+  );
+  assertEquals(loopCell({ done: [], skipped: ['concept_note'], open: [], taught: 'taught' }, null, TODAY), 'konsept atlandı, feynman yok, sınav yok');
+});

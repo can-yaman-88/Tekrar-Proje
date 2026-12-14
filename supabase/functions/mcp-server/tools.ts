@@ -814,7 +814,11 @@ const McpTaskRemovalsSchema = z
         keepLoop: z
           .boolean()
           .optional()
-          .describe('Keep topic loop progress when removing a step (default true: removed step is marked skipped rather than resetting the topic).'),
+          .describe(
+            'Default true. A removed step that was already DONE stays done (preserved). A removed step that was NOT done is ' +
+              'marked skipped: it is NOT done, the loop does not count as finished and no review is planned from it; the topic ' +
+              'shows "… atlandı". Add the step back later with addWork, or clear it with manage_topics resetLoop. false resets the step.',
+          ),
         suppressUntil: z
           .string()
           .trim()
@@ -883,7 +887,7 @@ const changeTasks = tool({
   name: 'change_tasks',
   description:
     "Change the student's schedule through Tekrar's deterministic check-in planner: move (taskReschedules / stepMoves), remove " +
-    '(taskRemovals — keepLoop defaults to true; optional suppressUntil suppresses due reviews), edit fields or topic link ' +
+    '(taskRemovals — keepLoop defaults to true: a done step stays done, an undone step becomes "skipped", which is NOT done; optional suppressUntil suppresses due reviews), edit fields or topic link ' +
     '(taskEdits: title, estimateMinutes, note, topic K…|"none"), add non-loop custom work (customWork: homework/lab_report/reading/project/other), ' +
     'clear days (dayClearances), lighten crowded days (dayLoads), waive capacity (capacityWaivers), hold a course with balanced spread ' +
     '(courseHolds), split a task (taskBreakdowns), spread backlog (backlogActions), set priorities, pin/unpin tasks (pins), and add ' +

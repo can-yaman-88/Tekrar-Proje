@@ -521,7 +521,7 @@ const TAUGHT_LABEL: Record<TopicLoopState['taught'], string> = {
   not_yet: 'henüz işlenmedi',
 };
 
-const STEP_SHORT: Record<StudyStep, string> = {
+export const STEP_SHORT: Record<StudyStep, string> = {
   concept_note: 'konsept',
   feynman: 'feynman',
   quiz: 'sınav',
@@ -531,7 +531,9 @@ const STEP_SHORT: Record<StudyStep, string> = {
 /** "konsept ✓, feynman ✓, sınav bekliyor (Çarşamba …)" — or, once the loop is done, its review. */
 export function loopCell(loop: TopicLoopState, nextReviewOn: IsoDate | null, logDate: IsoDate): string {
   // Most topics of a term are untouched; one word keeps a long syllabus inside the prompt.
-  if (loop.done.length === 0 && loop.open.length === 0) return 'başlanmadı';
+  // A skipped step (removed without being done) is touched but not done.
+  if (loop.done.length === 0 && loop.open.length === 0 && (loop.skipped?.length ?? 0) === 0) return 'başlanmadı';
+  const skipped = new Set(loop.skipped ?? []);
   const done = new Set(loop.done);
   const waitingOn = (step: StudyStep | 'review'): IsoDate | undefined =>
     loop.open
@@ -539,11 +541,12 @@ export function loopCell(loop: TopicLoopState, nextReviewOn: IsoDate | null, log
       .map((entry) => entry.dueDate)
       .sort()[0];
   const steps: StudyStep[] = ['concept_note', 'feynman', 'quiz'];
-  if (done.has('advanced_problems') || waitingOn('advanced_problems')) steps.push('advanced_problems');
+  if (done.has('advanced_problems') || skipped.has('advanced_problems') || waitingOn('advanced_problems')) steps.push('advanced_problems');
   const loopText = steps
     .map((step) => {
       if (done.has(step)) return `${STEP_SHORT[step]} ✓`;
       const waiting = waitingOn(step);
+      if (!waiting && skipped.has(step)) return `${STEP_SHORT[step]} atlandı`;
       return waiting ? `${STEP_SHORT[step]} bekliyor (${dayRef(waiting, logDate)})` : `${STEP_SHORT[step]} yok`;
     })
     .join(', ');

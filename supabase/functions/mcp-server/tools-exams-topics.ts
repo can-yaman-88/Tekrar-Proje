@@ -36,6 +36,7 @@ import { isValidIsoDate, resolveDateChoice } from './dates.ts';
 import { formatItemResults, type ItemResult, McpToolError } from './errors.ts';
 import type { ThreadHandles } from '../assistant-chat/handles.ts';
 import { createDbCodeResolver, PermanentHandles } from './permanent-handles.ts';
+import type { CallOutcome, CallScope } from './run.ts';
 import { basePlan, handle, requestIdField, tool, type ToolDef } from './tool-def.ts';
 
 const dbError = (operation: string, cause: unknown) =>
@@ -882,6 +883,116 @@ function extractBatchId(value: unknown): string | null {
   return null;
 }
 
+const LOOP_STEP_NAMES = ['concept_note', 'feynman', 'quiz', 'advanced_problems'] as const;
+type LoopStepName = (typeof LOOP_STEP_NAMES)[number];
+
+const LOOP_STEP_TR: Record<LoopStepName, string> = {
+  concept_note: 'konsept',
+  feynman: 'Feynman',
+  quiz: 'sınav',
+  advanced_problems: 'zor sorular',
+};
+
+/**
+ * manage_topics resetLoop: take steps off topics.loop_preserved_steps and
+ * loop_skipped_steps (reset_topic_loop_steps), as one undoable batch. Only
+ * apply and dry_run: the proposal card applies manage_topics ops, which do not
+ * carry this one.
+ */
+async function resetTopicLoops(
+  scope: CallScope,
+  mode: 'apply' | 'propose' | 'dry_run',
+  resets: readonly { topic: string; steps: LoopStepName[] }[],
+): Promise<CallOutcome> {
+  const { ctx, deps } = scope;
+  if (mode === 'propose') {
+    throw new McpToolError('INVALID_PARAMS', 'resetLoop öneri kartıyla çalışmaz; mode "dry_run" ile önizle, "apply" ile uygula.');
+  }
+  const topicsRes = await ctx.user.from('topics').select('id, title, loop_preserved_steps, loop_skipped_steps');
+  if (topicsRes.error) throw dbError('load topics', topicsRes.error);
+  const topicById = new Map(topicsRes.data.map((t) => [t.id, t]));
+
+  const results: ItemResult[] = [];
+  const items: { topic_id: string; steps: LoopStepName[] }[] = [];
+  const lines: CheckinChange[] = [];
+  const seen = new Set<string>();
+  for (let i = 0; i < resets.length; i++) {
+    const item = resets[i]!;
+    const topicId = ctx.handles.idOf(item.topic, 'K');
+    const topic = topicId ? topicById.get(topicId) : undefined;
+    const input = `resetLoop[${i}] ${item.topic}`;
+    if (!topicId || !topic) {
+      results.push({ index: i, input, status: 'rejected', reason: `${item.topic} konusu bulunamadı.` });
+      continue;
+    }
+    if (seen.has(topicId)) {
+      results.push({ index: i, input, status: 'skipped', reason: `${topic.title} bu çağrıda zaten var.` });
+      continue;
+    }
+    seen.add(topicId);
+    const steps = [...new Set(item.steps)];
+    const held = steps.filter((step) => topic.loop_preserved_steps.includes(step) || topic.loop_skipped_steps.includes(step));
+    if (held.length === 0) {
+      results.push({ index: i, input, status: 'skipped', reason: `${topic.title}: bu adımlar zaten ne korunmuş ne atlanmış.` });
+      continue;
+    }
+    items.push({ topic_id: topicId, steps: held });
+    const named = held.map((step) => LOOP_STEP_TR[step]).join(', ');
+    lines.push({ kind: 'edited', text: `${topic.title}: ${named} yeniden açık (yapılmış/atlandı sayılmıyor)` });
+    results.push({ index: i, input, status: 'applied', handle: ctx.handles.of('K', topicId) });
+  }
+
+  const label = lines.length === 1 ? lines[0]!.text.slice(0, 120) : `Döngü adımlarını sıfırla (${items.length} konu)`;
+  if (items.length === 0) {
+    const reason = results.find((r) => r.reason)?.reason ?? 'Sıfırlanacak adım yok.';
+    if (mode === 'dry_run') {
+      return { text: `Önizleme (dry_run): ${reason}`, structured: { mode, card: null, results, warnings: [] } };
+    }
+    throw new McpToolError('EMPTY_PLAN', reason, { details: { results } });
+  }
+  if (mode === 'dry_run') {
+    const text = [
+      `Önizleme (dry_run, hiçbir şey yazılmadı · ${items.length} konu):`,
+      ...lines.map((l) => `- ${l.text}`),
+      formatItemResults(results),
+    ].join('\n\n');
+    return { text, structured: { mode: 'dry_run', card: null, results, warnings: [] } };
+  }
+
+  const { data, error } = await ctx.user.rpc('reset_topic_loop_steps', {
+    p_items: items as unknown as Json,
+    p_label: label,
+    p_actor: deps.session.actorKind,
+  });
+  if (error) throw new HttpError('conflict', error.message, { cause: error });
+  const batchId = extractBatchId(data);
+  const cardId = ctx.answer.nextCardId('topics');
+  ctx.answer.addCard({
+    type: 'change_set',
+    id: cardId,
+    status: 'applied',
+    label,
+    lines: lines.slice(0, 100),
+    dailyLogId: null,
+    undoBatchId: batchId,
+    proposal: null,
+    batchProposal: null,
+    error: null,
+  });
+  for (const family of ['tasks', 'topics'] as const) ctx.invalidate.add(family);
+  const cardRef = scope.answerId ? `${scope.answerId}:${cardId}` : cardId;
+  const text = [
+    `Uygulandı (${items.length} konu); karttaki "Geri al" hepsini geri alır:`,
+    ...lines.map((l) => `- ${l.text}`),
+    formatItemResults(results),
+  ].join('\n\n');
+  return {
+    text,
+    summary: `${label} — uygulandı; kartta Geri al var.`,
+    structured: { mode: 'apply', card: cardRef, undoBatchId: batchId, results, warnings: [] },
+  };
+}
+
 const manageTopics = tool({
   name: 'manage_topics',
   description:
@@ -890,7 +1001,9 @@ const manageTopics = tool({
     'a topic in the normal study loop (Concept → Feynman → Quiz → Review). Use merge to combine duplicate topics (moves tasks, ' +
     'notes, cards, mistakes, attachments and exam_topics into the target topic; fully reversible). Use markNotCovered to keep ' +
     'a skipped syllabus topic out of planners. Use delete for placeholder topics (e.g. "Midterm Exam"); linked tasks are listed ' +
-    'in warnings and removed with the topic (restored on undo). Do NOT use this to schedule tasks (use change_tasks or preview_plan).',
+    'in warnings and removed with the topic (restored on undo). Use resetLoop (alone, mode apply or dry_run) to clear loop ' +
+    'steps wrongly kept as done or marked skipped on a topic (topics.loop_preserved_steps / loop_skipped_steps; undoable). ' +
+    'Do NOT use this to schedule tasks (use change_tasks or preview_plan).',
   input: z.object({
     mode: z.enum(['apply', 'propose', 'dry_run']).default('apply'),
     create: z
@@ -937,6 +1050,23 @@ const manageTopics = tool({
       .max(40)
       .optional(),
     delete: z.array(handle('Topic handle (K…) to delete (e.g. placeholder topic).')).max(40).optional(),
+    resetLoop: z
+      .array(
+        z.object({
+          topic: handle('Topic handle (K…).'),
+          steps: z
+            .array(z.enum(LOOP_STEP_NAMES))
+            .min(1)
+            .max(4)
+            .describe('Loop steps to take off the topic’s kept (done, task removed) and skipped lists; the step is open again.'),
+        }),
+      )
+      .max(40)
+      .optional()
+      .describe(
+        'Clear loop steps a past removal kept as done or marked skipped (e.g. a mixed set wrongly kept as the quiz). ' +
+          'Topics listed under SKIPPED LOOP STEPS in get_state are the candidates. Cannot be combined with other operations.',
+      ),
     requestId: requestIdField(),
   }),
   annotations: { title: 'Konuları yönet', readOnlyHint: false, destructiveHint: true, openWorldHint: false },
@@ -955,8 +1085,15 @@ const manageTopics = tool({
     const merges = args.merge ?? [];
     const marks = args.markNotCovered ?? [];
     const deletes = args.delete ?? [];
+    const resets = args.resetLoop ?? [];
+    if (resets.length > 0) {
+      if (creates.length + updates.length + merges.length + marks.length + deletes.length > 0) {
+        throw new McpToolError('INVALID_PARAMS', 'resetLoop başka konu işlemleriyle birlikte verilemez; ayrı bir çağrıda gönder.');
+      }
+      return resetTopicLoops(scope, args.mode, resets);
+    }
     if (creates.length + updates.length + merges.length + marks.length + deletes.length === 0) {
-      throw new McpToolError('INVALID_PARAMS', 'En az bir konu işlemi (create/update/merge/markNotCovered/delete) verilmelidir.');
+      throw new McpToolError('INVALID_PARAMS', 'En az bir konu işlemi (create/update/merge/markNotCovered/delete/resetLoop) verilmelidir.');
     }
 
     const [coursesRes, topicsRes] = await Promise.all([
