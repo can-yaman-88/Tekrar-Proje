@@ -2,6 +2,7 @@ import { confirmAction } from '@shared/lib/confirm';
 import { Button, Card, CardHeader, PasswordField, Skeleton } from '@shared/ui';
 import { KeyRound } from 'lucide-react';
 import type { LlmApiKeyController } from '../model/useLlmApiKey';
+import { LlmKeyHelp } from './LlmKeyHelp';
 
 export function LlmApiKeyCard({ apiKey }: { apiKey: LlmApiKeyController }) {
   return (
@@ -60,10 +61,8 @@ export function LlmApiKeyCard({ apiKey }: { apiKey: LlmApiKeyController }) {
             {apiKey.hasKey ? 'Anahtarı değiştir' : 'Anahtarı kaydet'}
           </Button>
         </form>
-        <p className="text-[13px] text-fg-muted">
-          Anahtarı openrouter.ai → Keys sayfasından alabilirsin. Bakiye yetmezse çağrılar “bakiye yetmedi” hatasıyla
-          döner.
-        </p>
+        <LlmKeyHelp hasKey={apiKey.hasKey} />
+        <p className="text-[13px] text-fg-muted">Bakiye yetmezse çağrılar “bakiye yetmedi” hatasıyla döner.</p>
       </div>
     </Card>
   );
