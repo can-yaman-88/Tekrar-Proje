@@ -289,6 +289,14 @@ export async function runCall(
       async () => {
         const startedAt = Date.now();
         const threadId = await threadFor(deps, plan);
+        // What every log line of this call shares (the Dış Asistan page groups by these).
+        const logBase = {
+          threadId,
+          connection,
+          callId: crypto.randomUUID(),
+          tool: plan.toolName ?? null,
+          sessionId: deps.session.id,
+        };
         const conversation = new ConversationRepository(service, user, userId);
         const [, today] = await Promise.all([threadAliases(user, threadId), userToday(service, userId)]);
         const handles = new PermanentHandles();
@@ -310,7 +318,7 @@ export async function runCall(
         const answer = new AnswerWriter(service, userId, answerId ?? crypto.randomUUID(), answerId !== null);
         if (answerId) {
           answer.startHeartbeat();
-          await store.liveEvent({ threadId, messageId: answerId, connection, label: plan.label, status: 'running' });
+          await store.liveEvent({ ...logBase, messageId: answerId, label: plan.label, status: 'running' });
         }
 
         const invalidate = new Set<AssistantInvalidation>(answerId ? ['threads'] : []);
@@ -402,13 +410,15 @@ export async function runCall(
             await answer.complete({ content, citations, usage: usageOf(deps, startedAt, invalidate) });
           }
           await store.liveEvent({
-            threadId,
+            ...logBase,
             messageId: answerId,
-            connection,
             label: outcome.label ?? plan.label,
             status: outcome.isError ? 'failed' : 'done',
             invalidate: [...invalidate],
             canvas: answer.canvas?.kind ?? null,
+            detail: outcome.summary ?? (outcome.isError ? outcome.text : null),
+            cardCount: answer.cards.length,
+            durationMs: Date.now() - startedAt,
           });
           log.info('mcp_call', {
             threadId,
@@ -459,11 +469,12 @@ export async function runCall(
           });
           if (answerId) await answer.fail(message, null);
           await store.liveEvent({
-            threadId,
+            ...logBase,
             messageId: answerId,
-            connection,
             label: `${plan.label}: ${message}`,
             status: 'failed',
+            detail: message,
+            durationMs: Date.now() - startedAt,
           });
           return {
             result: {

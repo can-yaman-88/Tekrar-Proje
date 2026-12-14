@@ -3812,42 +3812,66 @@ export type Database = {
       }
       mcp_live_events: {
         Row: {
+          call_id: string | null
           canvas: string | null
+          card_count: number
           client: string
           connection_id: string | null
           created_at: string
+          detail: string | null
+          duration_ms: number | null
           id: number
           invalidate: string[]
           label: string
           message_id: string | null
+          pinned_at: string | null
+          read_at: string | null
+          session_id: string | null
           status: string
-          thread_id: string
+          thread_id: string | null
+          tool: string | null
           user_id: string
         }
         Insert: {
+          call_id?: string | null
           canvas?: string | null
+          card_count?: number
           client: string
           connection_id?: string | null
           created_at?: string
+          detail?: string | null
+          duration_ms?: number | null
           id?: never
           invalidate?: string[]
           label: string
           message_id?: string | null
+          pinned_at?: string | null
+          read_at?: string | null
+          session_id?: string | null
           status?: string
-          thread_id: string
+          thread_id?: string | null
+          tool?: string | null
           user_id: string
         }
         Update: {
+          call_id?: string | null
           canvas?: string | null
+          card_count?: number
           client?: string
           connection_id?: string | null
           created_at?: string
+          detail?: string | null
+          duration_ms?: number | null
           id?: never
           invalidate?: string[]
           label?: string
           message_id?: string | null
+          pinned_at?: string | null
+          read_at?: string | null
+          session_id?: string | null
           status?: string
-          thread_id?: string
+          thread_id?: string | null
+          tool?: string | null
           user_id?: string
         }
         Relationships: [
@@ -4600,6 +4624,8 @@ export type Database = {
           llm_key_hint: string | null
           llm_key_set_at: string | null
           llm_model: string | null
+          outside_dismiss_expired: boolean
+          outside_log_days: number
           quiz_settings: Json
           review_push_hour: number | null
           review_push_sent_on: string | null
@@ -4623,6 +4649,8 @@ export type Database = {
           llm_key_hint?: string | null
           llm_key_set_at?: string | null
           llm_model?: string | null
+          outside_dismiss_expired?: boolean
+          outside_log_days?: number
           quiz_settings?: Json
           review_push_hour?: number | null
           review_push_sent_on?: string | null
@@ -4646,6 +4674,8 @@ export type Database = {
           llm_key_hint?: string | null
           llm_key_set_at?: string | null
           llm_model?: string | null
+          outside_dismiss_expired?: boolean
+          outside_log_days?: number
           quiz_settings?: Json
           review_push_hour?: number | null
           review_push_sent_on?: string | null

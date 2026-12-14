@@ -1,4 +1,5 @@
-import { type StudentQuestion, seenLabel, useAnswerStudentQuestion, useStudentQuestions } from '@entities/outside-ai';
+import { type StudentQuestion, seenLabel } from '../domain/outside-ai';
+import { useAnswerStudentQuestion, useStudentQuestions } from '../model/outside-ai.queries';
 import { cn } from '@shared/lib/cn';
 import { describeError } from '@shared/lib/errors';
 import { showToast } from '@shared/lib/toast';
@@ -6,7 +7,8 @@ import { Badge, Button, Card, CardBody, CardHeader } from '@shared/ui';
 import { Check, MessageSquareReply } from 'lucide-react';
 import { useState } from 'react';
 
-function QuestionRow({ question }: { question: StudentQuestion }) {
+/** One open question of an outside AI, answered in place (option and/or a short text). */
+export function StudentQuestionRow({ question }: { question: StudentQuestion }) {
   const answer = useAnswerStudentQuestion();
   const [selectedOption, setSelectedOption] = useState<string | null>(null);
   const [text, setText] = useState('');
@@ -129,7 +131,7 @@ export function ClaudeQuestionsCard() {
       <CardBody>
         <ul className="space-y-3">
           {open.map((question) => (
-            <QuestionRow key={question.id} question={question} />
+            <StudentQuestionRow key={question.id} question={question} />
           ))}
         </ul>
       </CardBody>

@@ -13,6 +13,7 @@ import {
   ListTodo,
   NotebookPen,
   NotebookText,
+  Plug,
   Radar,
   Rocket,
   SatelliteDish,
@@ -51,6 +52,7 @@ export const MAIN_NAV: readonly NavSection[] = [
     items: [
       { to: paths.home, label: 'Bugün', icon: ListTodo, end: true },
       { to: paths.assistant, label: 'Asistan', icon: Sparkles },
+      { to: paths.outsideAssistant, label: 'Dış Asistan', icon: Plug },
       { to: paths.notes, label: 'Notlar', icon: NotebookText },
       { to: paths.cards, label: 'Kartlar', icon: Layers },
       { to: paths.files, label: 'Dosyalar', icon: FolderOpen },

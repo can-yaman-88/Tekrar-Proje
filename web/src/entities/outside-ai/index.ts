@@ -40,3 +40,57 @@ export { type HandoffAsk, type HandoffSent, useHandoff } from './model/useHandof
 export { type OutsideLiveEvent, toLiveEvent, useOutsideLiveEvents } from './model/useOutsideLive';
 export { startOutsideAi, useOutsideAiStore } from './model/outside-ai.store';
 export { OutsideAiButton, type OutsideAiButtonProps, OutsideAiDialogHost, OutsideAiGlyph } from './ui/OutsideAi';
+export {
+  LOG_KEEP_DAYS,
+  type OutsideLogSettings,
+  outsideLogRepository,
+  toLogRow,
+} from './data/outside-log.repository';
+export {
+  ageText,
+  clientsOf,
+  collapseLog,
+  dayTitle,
+  DEFAULT_LOG_FILTER,
+  durationText,
+  filterLog,
+  groupLog,
+  LOG_RANGE_LABEL,
+  logToCsv,
+  logToMarkdown,
+  type OutsideCardMessage,
+  type OutsideLogEntry,
+  type OutsideLogFilter,
+  type OutsideLogGroup,
+  type OutsideLogGrouping,
+  type OutsideLogRange,
+  type OutsideLogRow,
+  type OutsideLogSort,
+  type OutsideLogStatus,
+  type OutsideLogStatusFilter,
+  type OutsideLogSummary,
+  OUTSIDE_TOOL_KIND_LABEL,
+  type OutsideToolKind,
+  PENDING_KIND_LABEL,
+  type PendingApproval,
+  type PendingKind,
+  pendingApprovals,
+  readableDetail,
+  sortLog,
+  summarizeLog,
+  timeOf,
+  toolInfo,
+} from './domain/outside-log';
+export {
+  useClearUnpinnedLog,
+  useMarkAllLogRead,
+  useOutsideLog,
+  useOutsideLogLive,
+  useOutsideLogSettings,
+  usePendingApprovals,
+  useRemoveLogRows,
+  useSetLogPinned,
+  useSetLogRead,
+  useUpdateOutsideLogSettings,
+} from './model/outside-log.queries';
+export { ClaudeQuestionsCard, StudentQuestionRow } from './ui/StudentQuestions';

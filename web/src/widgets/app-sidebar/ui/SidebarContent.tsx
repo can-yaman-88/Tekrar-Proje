@@ -1,4 +1,4 @@
-import { useStudentQuestions } from '@entities/outside-ai';
+import { usePendingApprovals, useStudentQuestions } from '@entities/outside-ai';
 import { selectUserEmail, selectUserId, useSessionStore } from '@entities/session';
 import { paths } from '@shared/config';
 import { cn } from '@shared/lib/cn';
@@ -22,6 +22,9 @@ export function SidebarContent({ collapsed, onToggleCollapsed, onClose }: Sideba
   const questions = useStudentQuestions(userId !== null);
   const openQuestions = (questions.data ?? []).filter((row) => row.answeredAt === null);
   const hasUrgent = openQuestions.some((row) => row.urgent);
+  // Dış Asistan: approvals outside AIs left and their open questions.
+  const pending = usePendingApprovals(userId !== null);
+  const outsideWaiting = (pending.data?.filter((item) => !item.expired).length ?? 0) + openQuestions.length;
 
   return (
     <div className="flex h-full flex-col">
@@ -49,8 +52,15 @@ export function SidebarContent({ collapsed, onToggleCollapsed, onClose }: Sideba
                     item={item}
                     collapsed={collapsed}
                     onNavigate={onClose}
-                    badge={item.to === paths.home ? openQuestions.length : undefined}
+                    badge={
+                      item.to === paths.home
+                        ? openQuestions.length
+                        : item.to === paths.outsideAssistant
+                          ? outsideWaiting
+                          : undefined
+                    }
                     badgeTone={hasUrgent ? 'warning' : 'primary'}
+                    badgeLabel={item.to === paths.outsideAssistant ? 'bekleyen iş' : 'açık soru'}
                   />
                 </li>
               ))}

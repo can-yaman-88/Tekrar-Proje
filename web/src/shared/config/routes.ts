@@ -16,6 +16,8 @@ export const paths = {
   progress: '/progress',
   settings: '/settings',
   assistant: '/assistant',
+  /** Dış Asistan: what outside AIs (Claude, ChatGPT…) did, and the approvals they left. */
+  outsideAssistant: '/dis-asistan',
   courses: '/courses',
   files: '/files',
   cards: '/cards',
