@@ -140,5 +140,7 @@ jobs:
           if ! diff -u supabase/functions/_shared/database.types.ts "$RUNNER_TEMP/database.types.ts"; then
             echo "::warning file=supabase/functions/_shared/database.types.ts::Üretilen tipler depodakinden farklı — npm run db:types çalıştırıp commit et."
           fi
+      - name: Okul demo verisi betiği
+        run: supabase/scripts/check-okul-demo.sh
       - if: always()
         run: supabase stop --no-backup
