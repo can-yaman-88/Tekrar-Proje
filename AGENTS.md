@@ -1,5 +1,9 @@
 This is an Expo/React Native mobile application. Prioritize mobile-first patterns, performance, and cross-platform compatibility.
 
+## Git: only `main` (tek dal)
+
+Since 2026-12-14 the user wants no branches: commit and push straight to `main`. Open no pull requests and make no `claude/…`, feature or backup branches. If a session can only push to a branch of its own, say so and ask the user before opening a pull request. The one other branch, `kullandigim-surum`, marks the version live on the user's server (`4b156e3`, deployed 2026-12-07). Never commit on it. Fast-forward it only when a newer `main` goes live. Earlier branch tips are kept as tags under `arsiv/`.
+
 ## Pending work (bekleyen öneriler)
 
 Suggestions the user approved but put on hold — a self-test mode for the mistake book (the card improvements were built 2026-10-20) — and the Not merkezi extras offered but not yet approved are written up with file paths, constraints and a suggested order in [`docs/bekleyen-oneriler.md`](docs/bekleyen-oneriler.md). Read it when the user asks for "kart önerileri", "önerdiğin işler" or similar, and keep it current: remove a section once it is built.
