@@ -8,7 +8,7 @@ import {
   OUTSIDE_TOOL_KIND_LABEL,
   type OutsideToolKind,
 } from '@entities/outside-ai';
-import { assistantThreadPath, paths } from '@shared/config';
+import { assistantThreadPath, outsideConversationPath, paths } from '@shared/config';
 import { cn } from '@shared/lib/cn';
 import {
   Button,
@@ -35,6 +35,7 @@ import {
   MoreHorizontal,
   Pin,
   Plug,
+  ScrollText,
   Search,
   Settings2,
   Trash2,
@@ -43,6 +44,7 @@ import {
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useOutsideAssistantPage } from '../model/useOutsideAssistantPage';
+import { ConversationPanel } from './ConversationPanel';
 import { LogEntryItem } from './LogEntryItem';
 import { LogSettingsDialog } from './LogSettingsDialog';
 import { PendingPanel } from './PendingPanel';
@@ -298,12 +300,20 @@ export function OutsideAssistantPage() {
               <h2 className="text-sm font-semibold text-fg">{group.title}</h2>
               {group.subtitle ? <span className="text-xs text-fg-subtle">{group.subtitle}</span> : null}
               {sameClient && group.threadId ? (
-                <Link
-                  to={assistantThreadPath(group.threadId)}
-                  className="ml-auto inline-flex items-center gap-1 text-xs text-primary hover:underline"
-                >
-                  <MessagesSquare className="size-3.5" aria-hidden /> Sohbeti aç
-                </Link>
+                <span className="ml-auto flex items-center gap-3">
+                  <Link
+                    to={outsideConversationPath(group.threadId)}
+                    className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                  >
+                    <ScrollText className="size-3.5" aria-hidden /> İzle
+                  </Link>
+                  <Link
+                    to={assistantThreadPath(group.threadId)}
+                    className="inline-flex items-center gap-1 text-xs text-fg-muted hover:text-fg hover:underline"
+                  >
+                    <MessagesSquare className="size-3.5" aria-hidden /> Sohbeti aç
+                  </Link>
+                </span>
               ) : null}
             </div>
             <ul className="space-y-1.5">
@@ -387,8 +397,22 @@ export function OutsideAssistantPage() {
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,26rem)]">
         <div className={cn('min-w-0 space-y-4', mobileTab !== 'log' && 'hidden lg:block')}>
-          {toolbar}
-          {logBody}
+          {vm.conversation ? (
+            <ConversationPanel
+              conversation={vm.conversation}
+              loading={vm.log.isPending}
+              onBack={vm.stopWatching}
+              onOpen={(entry) => vm.actions.markRead(entry, true)}
+              onToggleRead={(entry) => vm.actions.markRead(entry, !entry.read)}
+              onTogglePin={vm.actions.togglePin}
+              onRemove={(entry) => void vm.actions.remove([entry])}
+            />
+          ) : (
+            <>
+              {toolbar}
+              {logBody}
+            </>
+          )}
         </div>
         <aside className={cn('min-w-0 lg:sticky lg:top-4 lg:self-start', mobileTab !== 'pending' && 'hidden lg:block')}>
           {pendingBody}

@@ -445,6 +445,48 @@ export function readableDetail(detail: string | null): string | null {
 }
 
 // ---------------------------------------------------------------------------
+// One conversation, followed live (what replaced the live canvas)
+// ---------------------------------------------------------------------------
+
+/** One outside AI conversation, read as a list of steps in the order they happened. */
+export interface OutsideConversation {
+  threadId: string;
+  client: string;
+  /** Its calls, oldest first, so it reads like the steps of one piece of work. */
+  entries: OutsideLogEntry[];
+  startedAt: string | null;
+  lastAt: string | null;
+  /** A call is still running. */
+  running: boolean;
+  summary: OutsideLogSummary;
+}
+
+/** The calls of one conversation, oldest first; empty when the log holds none of it yet. */
+export function conversationLog(entries: readonly OutsideLogEntry[], threadId: string): OutsideConversation {
+  const own = entries.filter((entry) => entry.threadId === threadId).sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+  const first = own[0];
+  const last = own[own.length - 1];
+  return {
+    threadId,
+    client: last?.client ?? 'Dış yapay zekâ',
+    entries: own,
+    startedAt: first?.startedAt ?? null,
+    lastAt: last ? (last.endedAt ?? last.startedAt) : null,
+    running: own.some((entry) => entry.status === 'running'),
+    summary: summarizeLog(own),
+  };
+}
+
+/** Where to see what a call opened on the canvas: its document or quiz page. */
+export function canvasTarget(entry: Pick<OutsideLogEntry, 'canvas' | 'messageId'>): { kind: 'document' | 'quiz'; label: string } | null {
+  if (!entry.canvas || !entry.messageId) return null;
+  if (entry.canvas === 'quiz') return { kind: 'quiz', label: 'Sınavı aç' };
+  if (entry.canvas === 'material') return { kind: 'document', label: 'Belgeyi aç' };
+  if (entry.canvas === 'research_report') return { kind: 'document', label: 'Raporu aç' };
+  return null;
+}
+
+// ---------------------------------------------------------------------------
 // Export
 // ---------------------------------------------------------------------------
 

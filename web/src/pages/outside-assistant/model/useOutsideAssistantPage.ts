@@ -1,6 +1,7 @@
 import { useCardAction } from '@entities/assistant';
 import {
   collapseLog,
+  conversationLog,
   DEFAULT_LOG_FILTER,
   filterLog,
   groupLog,
@@ -31,9 +32,11 @@ import { confirmAction } from '@shared/lib/confirm';
 import { localDateOf, useToday } from '@shared/lib/date';
 import { describeError } from '@shared/lib/errors';
 import { localStore } from '@shared/lib/storage';
+import { OUTSIDE_CONVERSATION_PARAM } from '@shared/config';
 import { showToast } from '@shared/lib/toast';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useSearchParams } from 'react-router';
 
 const VIEW_KEY = 'tekrar.outside-assistant.view';
 
@@ -111,6 +114,23 @@ export function useOutsideAssistantPage() {
   );
 
   const entries = useMemo(() => collapseLog(log.data?.rows ?? []), [log.data]);
+
+  // --- One conversation, followed (?konusma=<thread>): what replaced the live canvas ---------
+  const [params, setParams] = useSearchParams();
+  const watching = params.get(OUTSIDE_CONVERSATION_PARAM);
+  const conversation = useMemo(() => (watching ? conversationLog(entries, watching) : null), [entries, watching]);
+  const stopWatching = useCallback(
+    () =>
+      setParams(
+        (current) => {
+          const next = new URLSearchParams(current);
+          next.delete(OUTSIDE_CONVERSATION_PARAM);
+          return next;
+        },
+        { replace: true },
+      ),
+    [setParams],
+  );
   const visible = useMemo(() => sortLog(filterLog(entries, view.filter, today), view.sort), [entries, view, today]);
   const groups = useMemo(() => groupLog(visible, view.grouping, today), [visible, view.grouping, today]);
   const todaySummary = useMemo(
@@ -293,6 +313,8 @@ export function useOutsideAssistantPage() {
     unread,
     filtered,
     view,
+    conversation,
+    stopWatching,
     setView,
     setFilter,
     resetFilter: () => setView((current) => ({ ...current, filter: { ...DEFAULT_LOG_FILTER, range: current.filter.range } })),

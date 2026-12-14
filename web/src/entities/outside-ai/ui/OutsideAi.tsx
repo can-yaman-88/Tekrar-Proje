@@ -2,7 +2,7 @@ import { paths } from '@shared/config';
 import { cn } from '@shared/lib/cn';
 import { localStore } from '@shared/lib/storage';
 import { Badge, Button, type ButtonSize, type ButtonVariant, Callout, Dialog, Skeleton, Spinner } from '@shared/ui';
-import { Bot, Check, ClipboardCopy, ExternalLink, MonitorPlay, Plug, Terminal } from 'lucide-react';
+import { Bot, Check, ClipboardCopy, ExternalLink, Plug, ScrollText, Terminal } from 'lucide-react';
 import { useEffect, useRef } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { type HandoffRef, OUTSIDE_AI_LABEL, type OutsideAiKind, outsideButtonLabel, type OutsideConnection, seenLabel } from '../domain/outside-ai';
@@ -112,7 +112,7 @@ export function OutsideAiDialogHost() {
       open={ask !== null}
       onClose={finish}
       title="Dış yapay zekâyla çalış"
-      description="Soru ve etiketlediğin satırlar kısa bir kodla bekler; yapay zekâ onu Tekrar bağlantısıyla açar. Yaptığı her şey bu sekmede canlı görünür."
+      description="Soru ve etiketlediğin satırlar kısa bir kodla bekler; yapay zekâ onu Tekrar bağlantısıyla açar. Yaptığı her şeyi Dış Asistan sayfasında adım adım görürsün."
       size="sm"
       footer={
         sent ? (
@@ -121,7 +121,7 @@ export function OutsideAiDialogHost() {
               Kapat
             </Button>
             <Button
-              icon={MonitorPlay}
+              icon={ScrollText}
               data-autofocus
               onClick={() => {
                 const path = sent.threadPath;
@@ -129,7 +129,7 @@ export function OutsideAiDialogHost() {
                 navigate(path);
               }}
             >
-              Canlı tuvali aç
+              İşlemleri izle
             </Button>
           </>
         ) : (
@@ -165,7 +165,7 @@ export function OutsideAiDialogHost() {
                 </button>
               </div>
               <p className="text-xs text-fg-subtle">
-                {sent.copied ? 'Panoya kopyalandı. ' : ''}Bu sekmeyi canlı tuvalde açık bırakırsan yapay zekânın planları, sınavları ve belgeleri burada belirir.
+                {sent.copied ? 'Panoya kopyalandı. ' : ''}Bu sekmede Dış Asistan'ı açık bırakırsan yapay zekânın her adımı ve senden onay bekleyen kartları orada belirir.
               </p>
             </div>
           ) : handoff.pending || (picked && !handoff.error) ? (
