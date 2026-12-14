@@ -74,7 +74,8 @@ Ekranı kapat ya da [tanitim.md](tanitim.md)'deki istekler tablosunu göster.
 
 > "Tekrar açık kaynak ve ücretsiz. Okuldan üç şey istiyoruz: sunucu ve yedekleme için altyapı,
 > küçük bir yıllık bütçe ve kodu inceleyecek bir yazılım mentoru. Bir de aydınlatma metnimizi
-> okulun KVKK biriminin incelemesini."
+> okulun KVKK biriminin incelemesini, ve sitenin benim kişisel adresimden çıkıp okulun alan adı
+> altında, okulun sunucusunda yayınlanmasını."
 
 ## İşler ters giderse
 

@@ -56,6 +56,7 @@ yakın, yetişmeyen konular üst üste biniyor.
 | Altyapı desteği | Ücretsiz sunucu kademesi bir hafta kullanılmazsa duruyor ve dosya alanı 1 GB ile sınırlı | Ücretli sunucu planı ya da okulun sunucusu, düzenli yedekleme, okul adına onay e-postası gönderimi |
 | Yatırım desteği | Google doğrulaması, alan adı, telefon uygulaması mağaza hesapları | Yıllık [tutar] TL |
 | Yazılım mentoru | Kodun güvenlik ve kalite incelemesi, katkı veren öğrencilere rehberlik | Ayda birkaç saat kod inceleyecek bir öğretim elemanı veya bilgi işlem uzmanı |
+| Okul adresi ve barındırma | Web sitesi şu an benim kişisel alan adımda ve kendi sunucumda duruyor; okulun öğrencilerine önereceği bir araç için bu uygun değil | Okulun alan adı altında bir adres (ör. tekrar.ozyegin.edu.tr) ve web sitesinin okulun sunucusunda barındırılması |
 | KVKK desteği | Aydınlatma metninin hukuken doğru olması | Okulun KVKK biriminin metni incelemesi |
 
 Ben yazılımcı değilim, makine mühendisliği öğrencisiyim. Tekrar'ı kendi ihtiyacım için yapay zekâ
