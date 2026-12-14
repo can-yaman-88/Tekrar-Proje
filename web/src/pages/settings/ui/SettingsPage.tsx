@@ -84,7 +84,9 @@ export function SettingsPage() {
         <QuizSettingsCard />
         <BooxPageSizeCard />
         <GoogleCalendarCard />
-        <OutsideAiConnectionsCard />
+        <div id={SETTINGS_SECTIONS.outsideAi} className="scroll-mt-4">
+          <OutsideAiConnectionsCard />
+        </div>
         <AgentSyncCard />
         <McpConnectionsCard />
         <FocusTimerCard link={vm.focusTimer} />

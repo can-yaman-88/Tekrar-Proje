@@ -165,15 +165,25 @@ export const examAnalysisPath = (options: { course?: string | null; question?: s
 export const assistantAskPath = (
   text: string,
   ref?: AskRef | readonly AskRef[],
-  options: { needs?: 'files' | 'web' | 'write'; threadId?: string | null; send?: boolean } = {},
+  options: { needs?: 'files' | 'web' | 'write'; threadId?: string | null; send?: boolean; intent?: 'guide' } = {},
 ): string => {
   const query = new URLSearchParams({ ask: text });
   const refs = ref === undefined ? [] : 'kind' in ref ? [ref] : ref;
   for (const one of refs) query.append('ref', `${one.kind}:${one.id}`);
   if (options.needs) query.set('needs', options.needs);
   if (options.send) query.set('send', '1');
+  if (options.intent) query.set('intent', options.intent);
   return `${options.threadId ? assistantThreadPath(options.threadId) : '/assistant'}?${query.toString()}`;
 };
+
+/**
+ * Rehber: a new conversation with the assistant as the app's guide, which
+ * reads the app's guide and the student's first steps and changes nothing.
+ * Empty text opens the box for the student to ask; with `send` the question
+ * goes at once (the "?" button of the top bar).
+ */
+export const guidePath = (text = '', options: { send?: boolean } = {}): string =>
+  assistantAskPath(text, undefined, { send: options.send, intent: 'guide' });
 
 /**
  * "Asistanla çalış" on a task's page: a new conversation pointed at the task
@@ -234,6 +244,7 @@ export const SETTINGS_SECTIONS = {
   classSchedule: 'ders-programi',
   capacity: 'kapasite',
   aiKey: 'yapay-zeka-anahtari',
+  outsideAi: 'dis-yapay-zeka',
 } as const;
 export type SettingsSection = keyof typeof SETTINGS_SECTIONS;
 

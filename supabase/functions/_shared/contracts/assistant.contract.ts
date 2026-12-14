@@ -169,7 +169,8 @@ export type ContextRef = z.infer<typeof ContextRefSchema>;
 // what it needs (an exam, a topic, a day), fills the sentence and turns on the
 // toggle it cannot work without.
 // ---------------------------------------------------------------------------
-export const AssistantIntentSchema = z.enum(['chat', 'feynman']);
+/** guide: Rehber, the app's own guide (assistant-chat/guide.ts): it reads the app's guide and changes nothing. */
+export const AssistantIntentSchema = z.enum(['chat', 'feynman', 'guide']);
 export type AssistantIntent = z.infer<typeof AssistantIntentSchema>;
 
 export interface AssistantSlashTemplate {

@@ -56,6 +56,7 @@ import { autoSavesExams, examSaveTarget, isExamArtifact, saveArtifact, saveArtif
 import { buildCitations } from './citations.ts';
 import type { ConversationRepository } from './conversation.ts';
 import { ThreadHandles } from './handles.ts';
+import { buildGuidePrompt, GUIDE_SYSTEM_PROMPT, type GuideSetup, guideThreadTitle, readGuideSetup } from './guide.ts';
 import { buildTurnPrompt, type HistoryTurn, SYSTEM_PROMPT } from './prompt.ts';
 import { type CarriedFiles, type PreparedFiles, readQuestionFiles, scanQuestionFiles } from './reading.ts';
 import {
@@ -145,6 +146,9 @@ export function typicalPace(slowestCalls: readonly number[]): number | null {
 
 /** What this server offers; a toggle the student turns on before its tools exist here is said to be off. */
 export const OFFERED_CAPABILITIES: AssistantCapabilities = { write: true, web: true, files: true, mcp: true };
+
+/** Rehber's toggles: all off. It reads the app's guide, never the web or files, and writes nothing. */
+const GUIDE_CAPABILITIES: AssistantCapabilities = { write: false, web: false, files: false, mcp: false };
 
 export interface TurnDeps {
   service: TypedClient;
@@ -388,6 +392,8 @@ class TurnRun {
    */
   private readonly question: string;
   private readonly history: readonly HistoryTurn[];
+  /** Rehber (intent "guide"): the student's first steps and hidden parts of the app. */
+  private guide: GuideSetup | null = null;
 
   constructor(
     private readonly deps: TurnDeps,
@@ -407,7 +413,7 @@ class TurnRun {
     this.invalidate = new Set(p.invalidate);
     this.done = new Set(p.done);
     this.web = WebSourceBook.from(p.web);
-    const effective = effectiveCapabilities(input.capabilities);
+    const effective = effectiveCapabilities(input.intent === 'guide' ? GUIDE_CAPABILITIES : input.capabilities);
     this.capabilities = effective.capabilities;
     this.unavailable = effective.unavailable;
   }
@@ -496,7 +502,7 @@ class TurnRun {
   private async loadContext(first: boolean): Promise<void> {
     const { deps, input, capabilities } = this;
     const read = async () => {
-      const [snapshot, prepared, mcpServers, priorPace] = await Promise.all([
+      const [snapshot, prepared, mcpServers, priorPace, guideSetup] = await Promise.all([
         this.loadSnapshot(),
         readQuestionFiles(
           { service: deps.service, user: deps.user, userId: deps.userId, repo: this.repo },
@@ -509,20 +515,27 @@ class TurnRun {
         ),
         capabilities.mcp ? loadMcpServers(deps.user) : Promise.resolve([] as McpServer[]),
         first ? deps.conversation.slowestCallsWith(resolveModel(deps.env, deps.settings.model)).then(typicalPace) : Promise.resolve(this.p.priorPace),
+        input.intent === 'guide' ? readGuideSetup(deps.user, deps.service, deps.userId) : Promise.resolve(null),
       ]);
-      return { snapshot, prepared, mcpServers, priorPace };
+      return { snapshot, prepared, mcpServers, priorPace, guideSetup };
     };
     const loaded = first
       ? await this.answer.run(
           'context',
-          input.sendState ? 'Öğrencinin durumu okunuyor' : 'Bağlam hazırlanıyor (durum gönderilmiyor)',
+          input.intent === 'guide'
+            ? 'Rehber okunuyor'
+            : input.sendState
+              ? 'Öğrencinin durumu okunuyor'
+              : 'Bağlam hazırlanıyor (durum gönderilmiyor)',
           [],
           async () => {
             const value = await read();
             const { context } = value.snapshot;
             return {
               value,
-              detail: input.sendState
+              detail: value.guideSetup
+                ? `Kurulum ${value.guideSetup.progress.finished}/${value.guideSetup.progress.total} · ${value.guideSetup.hidden.length} kapalı bölüm`
+                : input.sendState
                 ? `${context.courses.length} ders, ${context.topics.length} konu, ${context.tasks.length} görev, ` +
                   `${context.exams.length} sınav, ${context.openMistakes.length} açık hata` +
                   (input.files.length > 0 ? `, ${input.files.length} dosya` : '')
@@ -533,6 +546,7 @@ class TurnRun {
       : await read();
     this.prepared = await this.scanFiles(loaded.prepared, first);
     this.mcpServers = loaded.mcpServers;
+    this.guide = loaded.guideSetup;
     this.mcpTools = mcpPromptLines(loaded.mcpServers);
     this.p.priorPace = loaded.priorPace;
     if (first && loaded.prepared.notes.length > 0) this.p.results.push(`[dosyalar]\n${loaded.prepared.notes.join('\n')}`);
@@ -709,29 +723,36 @@ class TurnRun {
     }
     const step = p.step;
     // With a fresh worker for the next step, time is no reason to stop reading; the answer's ceiling is.
+    // Rehber answers in one call: it has nothing to look up between steps.
     const final =
+      this.guide !== null ||
       step >= MAX_STEPS ||
       Date.now() - p.startedAt > MAX_TURN_MS - TURN_CEILING_RESERVE_MS ||
       (!this.canHandOn(FINAL_STEP_RESERVE_MS) && mustBeFinal(step, left, this.pace()));
     this.answer.setStep(step);
 
-    const built = buildTurnPrompt({
-      snapshot: this.ctx.snapshot,
-      handles: this.handles,
-      capabilities,
-      unavailable: this.unavailable,
-      intent: input.intent,
-      question: this.question,
-      history: this.history,
-      documents: this.prepared.documents,
-      imageCount: this.prepared.images.length,
-      fileSeen: this.prepared.fileSeen,
-      results: p.results,
-      mcpTools: this.mcpTools,
-      step,
-      maxSteps: final ? step : MAX_STEPS,
-      sendState: input.sendState,
-    });
+    const built = this.guide
+      ? {
+          prompt: buildGuidePrompt({ today: input.today, question: this.question, history: this.history, setup: this.guide }),
+          counts: { D: 0, K: 0, T: 0, S: 0, H: 0, F: 0 },
+        }
+      : buildTurnPrompt({
+          snapshot: this.ctx.snapshot,
+          handles: this.handles,
+          capabilities,
+          unavailable: this.unavailable,
+          intent: input.intent,
+          question: this.question,
+          history: this.history,
+          documents: this.prepared.documents,
+          imageCount: this.prepared.images.length,
+          fileSeen: this.prepared.fileSeen,
+          results: p.results,
+          mcpTools: this.mcpTools,
+          step,
+          maxSteps: final ? step : MAX_STEPS,
+          sendState: input.sendState,
+        });
     p.usage.promptChars = Math.max(p.usage.promptChars, built.prompt.length);
     p.usage.handles = built.counts;
     const schema = assistantStepSchemaFor({ capabilities, final });
@@ -745,7 +766,7 @@ class TurnRun {
     const modelStartedAt = Date.now();
     const generated = await this.answer.run('model', final ? 'Cevap yazılıyor' : `Model düşünüyor (adım ${step})`, [], async () => {
       const result = await llm.generateStructured({
-        system: SYSTEM_PROMPT,
+        system: this.guide ? GUIDE_SYSTEM_PROMPT : SYSTEM_PROMPT,
         user: built.prompt,
         images: this.prepared.images,
         schema,
@@ -766,14 +787,15 @@ class TurnRun {
     if (generated.outputTokens !== null) p.usage.outputTokens = (p.usage.outputTokens ?? 0) + generated.outputTokens;
 
     const decided = completeAssistantStep(generated.data);
-    p.title ??= decided.threadTitle;
+    p.title ??= decided.threadTitle && this.guide ? guideThreadTitle(decided.threadTitle) : decided.threadTitle;
     if (decided.quickReplies.length > 0) p.quickReplies = decided.quickReplies;
     // A tap on "Durdur" while the model was thinking: nothing it asked for is done.
     if (await this.answer.cancelled()) throw new Cancelled();
 
     const ctx = this.ctx;
     const results: string[] = [];
-    results.push(...(await manageMemories(ctx, decided.memoriesToSave, decided.forgetMemoryIds)));
+    // Rehber keeps no memories: a question about a button says nothing about the student.
+    if (!this.guide) results.push(...(await manageMemories(ctx, decided.memoriesToSave, decided.forgetMemoryIds)));
     let wrote = false;
     if (capabilities.write) {
       results.push(...(await askExamScopes(ctx, decided.examScopeQuestions)));

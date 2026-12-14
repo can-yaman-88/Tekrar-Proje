@@ -1,0 +1,418 @@
+// The app's guide: what each screen is for and how things are done there, in
+// the student's words and with the screens' own names.
+//
+// Rehber (the assistant's guide mode, assistant-chat/guide.ts) reads it as its
+// only source on screens and buttons. When a screen or a button is renamed,
+// change it here too: Rehber would otherwise send students to a button that
+// is not there.
+//
+// Paths are the web app's own (web/src/shared/config/routes.ts); `#…` opens
+// Ayarlar on that card (SETTINGS_SECTIONS there). Rehber writes them as
+// Markdown links, which the app opens in place.
+
+/** Ayarlar's cards a link can open (/settings#…), as the Settings page names them. */
+export const GUIDE_SETTINGS_ANCHORS = {
+  modules: 'bolumler',
+  syllabus: 'izlence',
+  termWeek: 'donem-haftasi',
+  classSchedule: 'ders-programi',
+  capacity: 'kapasite',
+  aiKey: 'yapay-zeka-anahtari',
+  outsideAi: 'dis-yapay-zeka',
+} as const;
+
+const settings = (anchor: keyof typeof GUIDE_SETTINGS_ANCHORS): string => `/settings#${GUIDE_SETTINGS_ANCHORS[anchor]}`;
+
+export interface GuidePage {
+  id: string;
+  title: string;
+  /** The page's address, for links. */
+  path: string;
+  /** Where it is in the app. */
+  menu: string;
+  /**
+   * The part of the app the page belongs to, as Ayarlar › Kullandığın
+   * bölümler names it (profiles.hidden_modules): hidden with it.
+   */
+  module?: string;
+  /** One sentence: what the page is for. */
+  summary: string;
+  /** How things are done there, with the buttons' own names. */
+  howTo: readonly string[];
+}
+
+export const GUIDE_PAGES: readonly GuidePage[] = [
+  {
+    id: 'setup',
+    title: 'Kurulum',
+    path: '/kurulum',
+    menu: 'Menünün en üstü (kurulum bitene kadar); Ayarlar › Hesap › Kurulum',
+    summary: 'İlk adımların listesi; yaptıkça kendiliğinden işaretlenir, hepsi bitince menüden kalkar.',
+    howTo: [
+      'Her adımın düğmesi seni o işin yapıldığı yere götürür.',
+      'Sana uymayan bir adımı yanındaki düğmeyle atlarsın (“Atla”, “Sınavım yok”…); “Geri al” ile listeye döner.',
+      '“Listeyi kapat” listeyi menüden ve Bugün’den kaldırır; sayfaya Ayarlar’daki hesap kartından ulaşırsın.',
+    ],
+  },
+  {
+    id: 'today',
+    title: 'Bugün',
+    path: '/',
+    menu: 'Menü › Çalışma › Bugün',
+    summary: 'Günün görevleri, bugünün yükü ve yaklaşan sınavlar.',
+    howTo: [
+      'Bir görevi bitirince yanındaki işaretle tamamla; görevin adına tıklayınca görev sayfası açılır.',
+      'Plan boşsa “Asistanla planla” haftanın planını asistanda önizleme olarak çıkarır.',
+      'Geciken iş varsa üstteki “… geciken” düğmesi onları gösterir ve dağıtmayı önerir.',
+    ],
+  },
+  {
+    id: 'task',
+    title: 'Görev sayfası',
+    path: '/',
+    menu: 'Bugün ya da Hafta › bir görevin adına tıkla',
+    summary: 'Bir görevin ayrıntısı, sayacı, notları ve ekleri.',
+    howTo: [
+      'Sayacı görev sayfasından başlatırsın; önce kısa bir hazırlık ekranı açılır, “Brifingi atla” ile doğrudan başlarsın.',
+      '“Tam ekranda başlat” odak ekranını açar. Bitince “Bitir ve kaydet”.',
+      '“Asistanla çalış” bu görev için yeni bir asistan sohbeti açar; sohbet görevin eklerinde durur.',
+    ],
+  },
+  {
+    id: 'assistant',
+    title: 'Asistan',
+    path: '/assistant',
+    menu: 'Menü › Çalışma › Asistan',
+    summary: 'Planını, görevlerini ve derslerini bilen yapay zekâ: soru sor, plan yaptır, çalışma kâğıdı ya da test hazırlat.',
+    howTo: [
+      'Kutuya yaz ve gönder. @ ile bir ders, konu, sınav ya da görev; # ile bir ek; / ile hazır istekler (Vize planı, Eksik analizi, Gecikenleri dağıt, Feynman kontrolü, Çalışma kâğıdı, Kart çıkar, Günü boşalt).',
+      'Kutunun altındaki düğmeler cevabın ne yapabileceğini belirler: “⚡ Plan & Görev Değiştirme İzni” (kapalıyken yalnızca tavsiye verir), “🌐 Web & Akademik Araştırma”, “📄 Dosya & Sınav Üretici”.',
+      '“📋 Durum gönderiliyor” açıkken derslerin, sınavların, günlerin ve görevlerin soruyla birlikte gider; plan sorularında aç.',
+      'Bir plan ya da değişiklik önce önizleme kartı olarak gelir; “Uygula”ya basmadan hiçbir şey değişmez ve her değişiklik kartından geri alınır.',
+      'Hazırlanan belge ve testler sağdaki çalışma tuvalinde açılır.',
+    ],
+  },
+  {
+    id: 'outside-assistant',
+    title: 'Dış Asistan',
+    path: '/dis-asistan',
+    menu: 'Menü › Çalışma › Dış Asistan',
+    module: 'outside_assistant',
+    summary: 'Bağladığın yapay zekâların (Claude, ChatGPT…) Tekrar’da ne yaptığı ve senden onay bekleyenler.',
+    howTo: [
+      'Her satır bir dış yapay zekâ işidir; açınca adım adım ne yapıldığını görürsün.',
+      'Onay bekleyen kartlar en üstte durur; onaylar ya da reddedersin.',
+      'Satırları süzebilir, silebilir, süresi geçenleri kendiliğinden sildirebilirsin (sayfanın ayarları).',
+      `Bir yapay zekâyı bağlamak için Ayarlar › Dış yapay zekâ bağlantıları (MCP) (${settings('outsideAi')}).`,
+    ],
+  },
+  {
+    id: 'notes',
+    title: 'Notlar',
+    path: '/notes',
+    menu: 'Menü › Çalışma › Notlar',
+    module: 'notes',
+    summary: 'Kendi notların; birbirine bağlanır, konulara ve görevlere eklenir.',
+    howTo: ['“Yeni not” ile yazarsın; notlar arasındaki bağlantıları grafik görünümünde görürsün.'],
+  },
+  {
+    id: 'cards',
+    title: 'Kartlar',
+    path: '/cards',
+    menu: 'Menü › Çalışma › Kartlar',
+    module: 'cards',
+    summary: 'Bilgi kartları: unutmak üzere olduğunda tam zamanında sorulur.',
+    howTo: ['“Kart ekle” ile kendi kartını yazarsın; asistan da “Kart çıkar” ile taslak kart hazırlar.'],
+  },
+  {
+    id: 'files',
+    title: 'Dosyalar',
+    path: '/files',
+    menu: 'Menü › Çalışma › Dosyalar',
+    summary: 'PDF’lerin, fotoğrafların ve belgelerin; derslere ve konulara göre klasörlerde.',
+    howTo: ['Dosyalar ders ve konu klasörlerinde durur; arama kutusu içinde geçen sözle bulur.'],
+  },
+  {
+    id: 'automation',
+    title: 'Not otomasyonu',
+    path: '/automation',
+    menu: 'Menü › Çalışma › Not otomasyonu',
+    module: 'note_automation',
+    summary: 'Bilgisayarındaki not temizleme betiklerine bağlanan sayfa; bilgisayarında eşlenmiş bir çalışan gerekir.',
+    howTo: ['Bilgisayarında çalışanı kurup bu sayfadan eşlersin; işler sırayla orada çalışır.'],
+  },
+  {
+    id: 'week',
+    title: 'Hafta',
+    path: '/week',
+    menu: 'Menü › Çalışma › Hafta',
+    summary: 'Haftanın yedi günü: her günün işi ve çalışma bütçesine göre doluluğu.',
+    howTo: ['Gelecek hafta için “Gelecek haftayı planla” asistanı planlama isteğiyle açar.'],
+  },
+  {
+    id: 'check-in',
+    title: 'Günlük değerlendirme',
+    path: '/check-in',
+    menu: 'Menü › Çalışma › Günlük değerlendirme',
+    summary: 'Günün sonunda ne yaptığını yazdığın yer; plan yazdıklarına göre kendiliğinden güncellenir.',
+    howTo: [
+      'Bir arkadaşına anlatır gibi yaz: “Gauss hariç hepsini yaptım”, “30 sorudan 24’ü doğru”, “yarın sadece 1 saatim var”, “vize 5 Aralık’a ertelendi”.',
+      '“/ Komut” ile istek yazarsın: “/bugün 2 saatim var, en gerideki dersten iş koy”.',
+      'Yanlış anlaşılan bir değerlendirme Geçmiş’ten geri alınır.',
+    ],
+  },
+  {
+    id: 'mas',
+    title: 'MAS kokpiti',
+    path: '/mas',
+    menu: 'Menü › MAS › MAS kokpiti',
+    module: 'mas',
+    summary: 'Ders dışı işlerin ve yan projelerin: günlük, haftalık ve aylık görünüm.',
+    howTo: ['Çalışma gününden süre ayıran MAS işleri o günün ders çalışma bütçesinden düşülür.'],
+  },
+  {
+    id: 'day',
+    title: 'Günüm',
+    path: '/projects/day',
+    menu: 'Menü › MAS › Günüm',
+    module: 'mas',
+    summary: 'Günün ders dışı planı: rutinler, proje işleri ve zaman blokları.',
+    howTo: ['Başka bir günü üstteki tarih seçiciden açarsın.'],
+  },
+  {
+    id: 'projects',
+    title: 'Projeler',
+    path: '/projects',
+    menu: 'Menü › MAS › Projeler',
+    module: 'mas',
+    summary: 'Her yan projenin odası: bağlam notu, bağlantılar, hedefler, sayfalar ve görevler.',
+    howTo: ['Bir projeyi “Dondur” ile bekletir, “Uyandır” ile geri getirirsin.'],
+  },
+  {
+    id: 'radar',
+    title: 'Radar',
+    path: '/radar',
+    menu: 'Menü › MAS › Radar',
+    module: 'mas',
+    summary: 'Okulunun Moodle takviminden ve Gmail’inden gelenler; hiçbiri sen onaylamadan planına girmez.',
+    howTo: [
+      'Okul takvimi için Moodle’daki takvim dışa aktarma bağlantısını (“Get calendar URL”) yapıştırırsın.',
+      'Gelen önerileri işaretleyip “Seçilenleri uygula”ya basarsın.',
+    ],
+  },
+  {
+    id: 'exam-analysis',
+    title: 'Sınav analizi',
+    path: '/exam-analysis',
+    menu: 'Menü › Plan › Sınav analizi',
+    module: 'exam_analysis',
+    summary: 'Eski vize ve finallerin sorularına ayrılır ve konulara bağlanır; planına dokunmaz.',
+    howTo: ['Bir dersin eski sınavını yükle; sorular konulara bağlanır.'],
+  },
+  {
+    id: 'weekly-summary',
+    title: 'Haftalık özet',
+    path: '/weekly-summary',
+    menu: 'Menü › Plan › Haftalık özet',
+    summary: 'Haftanın dürüst özeti: ne planlandı, ne bitti, ne kaldı.',
+    howTo: ['Haftanın sonunda bak; neyin kaldığını ve nedenini görürsün.'],
+  },
+  {
+    id: 'study-time',
+    title: 'Çalışma süreleri',
+    path: '/study-time',
+    menu: 'Menü › Plan › Çalışma süreleri',
+    module: 'study_time',
+    summary: 'Tekrar kronometresi, Focus Timer ve elle girilen bütün sürelerin özeti.',
+    howTo: ['Bir aralık seçince ders ders ve gün gün ne kadar çalıştığını görürsün.'],
+  },
+  {
+    id: 'history',
+    title: 'Geçmiş',
+    path: '/history',
+    menu: 'Menü › Plan › Geçmiş',
+    summary: 'Yazdığın değerlendirmeler, bitirdiğin işler ve uygulanan planlar.',
+    howTo: ['Sekmeler: “Değerlendirmeler”, “Biten işler”, “Planlar”. Bir değerlendirmeyi ya da planı buradan geri alırsın.'],
+  },
+  {
+    id: 'notebook',
+    title: 'Defter',
+    path: '/notebook',
+    menu: 'Menü › Defter › Defter',
+    module: 'notebook',
+    summary: 'Aralıklı tekrar takvimin ve çalışırken takıldığın yerlerin kaydı.',
+    howTo: ['Takıldığın bir yeri “Yeni madde ekle” ile yazarsın; çözülünce çözülenlere geçer.'],
+  },
+  {
+    id: 'courses',
+    title: 'Dersler',
+    path: '/courses',
+    menu: 'Menü › Defter › Dersler',
+    summary: 'Her dersin konuları izlence sırasıyla, sınavları ve çalışma süresi.',
+    howTo: [
+      'Bir derse tıkla: konular hafta hafta, sınavlar kartında sınav eklersin.',
+      'Bir sınava tıklayınca sınav sayfası açılır; kapsadığı konuları orada seçersin.',
+      `Yeni ders izlence yükleyerek eklenir (Ayarlar › İzlence yükle, ${settings('syllabus')}).`,
+    ],
+  },
+  {
+    id: 'review-radar',
+    title: 'Tekrar radarı',
+    path: '/review-radar',
+    menu: 'Menü › Defter › Tekrar radarı',
+    module: 'review_radar',
+    summary: 'Unutulmak üzere olan konular; tekrar günü gelen konunun görevi o gün Bugün’e düşer.',
+    howTo: ['Bir konuya tıklayınca son çalışmanı ve tekrar geçmişini görürsün.'],
+  },
+  {
+    id: 'progress',
+    title: 'Gidişat',
+    path: '/progress',
+    menu: 'Menü › Defter › Gidişat',
+    summary: 'Her ders için kaç konunun bittiği ve son haftaların hızıyla sınava yetişip yetişmediğin.',
+    howTo: ['Yeterli veri yoksa tahmin uydurulmaz; birkaç hafta çalıştıkça dolar.'],
+  },
+  {
+    id: 'settings',
+    title: 'Ayarlar',
+    path: '/settings',
+    menu: 'Menü › en alttaki Ayarlar (ya da sağ üstteki hesap menüsü › Ayarlar)',
+    summary: 'Hesap, bölümler, izlence, dönem haftası, ders programı, günlük kapasite, yapay zekâ ve bağlantılar.',
+    howTo: [
+      `“Kullandığın bölümler” (${settings('modules')}): kullanmadığın bölümü kapatınca menüden kalkar; verilerin silinmez.`,
+      `“İzlence yükle” (${settings('syllabus')}): dersin PDF izlencesi; konular ve sınav tarihleri kendiliğinden çıkar.`,
+      `“Dönem haftası” (${settings('termWeek')}): dönemin kaçıncı haftasındasın.`,
+      `“Sabit program ve gün penceresi” (${settings('classSchedule')}): haftalık ders saatlerin.`,
+      `“Günlük çalışma kapasiten” (${settings('capacity')}): her gün en fazla ne kadar çalışacağın.`,
+      `“Yapay zekâ anahtarı” (${settings('aiKey')}): kendi OpenRouter anahtarın; kartta nasıl alınacağı adım adım yazar.`,
+      '“Hesap” kartında “Şifreyi değiştir”; “Verilerin ve hesabın” kartından bütün verini indirir ya da hesabını silersin.',
+    ],
+  },
+];
+
+export interface GuideFaqItem {
+  question: string;
+  answer: string;
+}
+
+/** Questions students ask often, with the answer the app gives. */
+export const GUIDE_FAQ: readonly GuideFaqItem[] = [
+  {
+    question: 'Nereden başlamalıyım?',
+    answer:
+      'Kurulum sayfasındaki sırayla (/kurulum): yapay zekâ anahtarını ekle, izlenceni yükle, sınav tarihlerini kontrol et, dönem haftasını ve ders programını gir, sonra asistana ilk haftanı planlat (Bugün’deki “Asistanla planla”). Her gün Bugün’deki görevleri yap, günün sonunda değerlendirme yaz.',
+  },
+  {
+    question: 'Uygulama nasıl işliyor?',
+    answer:
+      'İzlence dersleri ve konuları verir → plan konuları günlere dağıtır → sen Bugün’deki görevleri çalışırsın → günlük değerlendirmede ne olduğunu yazarsın → plan buna göre kendini düzeltir.',
+  },
+  {
+    question: 'Asistan neler yapabilir?',
+    answer:
+      'Ders sorularını cevaplar, eklediğin PDF ve fotoğrafları okur, haftanı planlar, görev ekler ya da taşır (izin düğmesi açıksa), çalışma kâğıdı ve test hazırlar, web’de araştırır. Her değişiklik önce önizleme kartı olarak gelir; “Uygula”ya basmadan hiçbir şey değişmez.',
+  },
+  {
+    question: 'Ders nasıl eklenir?',
+    answer: 'Ayarlar › İzlence yükle’den dersin PDF izlencesini seç; ders, haftalık konular ve sınav tarihleri kendiliğinden çıkar.',
+  },
+  {
+    question: 'Bir bölümü nasıl kapatırım ya da açarım?',
+    answer: 'Ayarlar › Kullandığın bölümler. Kapattığın bölüm menüden kalkar; verilerin silinmez, istediğin zaman geri açarsın.',
+  },
+  {
+    question: 'Yanlış bir planı ya da değerlendirmeyi nasıl geri alırım?',
+    answer: 'Geçmiş sayfasında “Planlar” ya da “Değerlendirmeler” sekmesinden geri al. Asistanın yaptığı bir değişiklik kendi kartından da geri alınır.',
+  },
+  {
+    question: 'Sınav ekledim ama konuları bağlanmadı.',
+    answer: 'Sınavın sayfasını aç (Dersler › ders › sınav) ve kapsadığı konuları seç. Günlük değerlendirmeye “vize 1 ilk beş haftayı kapsıyor” yazmak da olur.',
+  },
+  {
+    question: 'Yapay zekâ anahtarını nereden alırım?',
+    answer:
+      'openrouter.ai’de hesap aç, Keys sayfasında yeni bir anahtar oluştur (sk-or- ile başlar, yalnızca bir kez gösterilir) ve Ayarlar › Yapay zekâ anahtarı’na yapıştır. Masraf senin OpenRouter hesabından düşer; ücretsiz modeller için de bir anahtar gerekir.',
+  },
+  {
+    question: 'Anahtar girmezsem ne olur?',
+    answer:
+      'Tekrar’ın içindeki yapay zekâ işleri (izlence okuma, plan, değerlendirme, Asistan, Rehber) çalışmaz. Tekrar’ı kendi yapay zekâ aboneliğinle (Claude, ChatGPT) Dış Asistan üzerinden kullanabilirsin; Ayarlar › Dış yapay zekâ bağlantıları (MCP).',
+  },
+  {
+    question: 'Şifremi unuttum.',
+    answer: 'Giriş ekranında “Şifremi unuttum”a bas; e-postana gelen bağlantıyla yeni şifre belirlersin. Giriş yapmışken Ayarlar › Hesap › “Şifreyi değiştir”.',
+  },
+  {
+    question: 'Bir şey bozuk ya da bir önerim var.',
+    answer: 'Sağ üstteki hesap menüsü › “Bir şey mi ters gitti?”. Kısa bir not yaz; bulunduğun sayfa notla birlikte gider.',
+  },
+  {
+    question: 'Bir günü boşaltmak ya da işleri ertelemek istiyorum.',
+    answer: 'Günlük değerlendirmeye yaz (“cumadan pazartesiye kadar yokum”) ya da asistanda / menüsünden “Günü boşalt”. Geciken işler için Bugün’ün üstündeki “… geciken” düğmesi.',
+  },
+];
+
+/** A page is there unless its part of the app is hidden. */
+export function guidePageShown(page: GuidePage, hidden: readonly string[]): boolean {
+  return !page.module || !hidden.includes(page.module);
+}
+
+const DYNAMIC_PAGE = /^\/(tasks|topics|exams|courses|assistant|files|documents|quizzes|notes|projects)\/[^/]+/;
+
+/** The page a pathname is on, for "bu sayfa ne işe yarıyor"; null for an address the guide does not know. */
+export function guidePageFor(pathname: string): GuidePage | null {
+  const clean = pathname.split(/[?#]/)[0] || '/';
+  const dynamic = DYNAMIC_PAGE.exec(clean)?.[1];
+  const byId = (id: string) => GUIDE_PAGES.find((page) => page.id === id) ?? null;
+  switch (dynamic) {
+    case 'tasks':
+      return byId('task');
+    case 'topics':
+    case 'exams':
+    case 'courses':
+      return byId('courses');
+    case 'assistant':
+    case 'documents':
+    case 'quizzes':
+      return byId('assistant');
+    case 'files':
+      return byId('files');
+    case 'notes':
+      return byId('notes');
+    case 'projects':
+      return clean.startsWith('/projects/day') ? byId('day') : byId('projects');
+  }
+  if (clean === '/') return byId('today');
+  // The longest path the address starts with: /mas/weekly is MAS, /cards/review is Kartlar.
+  return (
+    [...GUIDE_PAGES]
+      .filter((page) => page.path !== '/' && (clean === page.path || clean.startsWith(`${page.path}/`)))
+      .sort((a, b) => b.path.length - a.path.length)[0] ?? null
+  );
+}
+
+/**
+ * The guide as Rehber reads it, for this student: the parts they hid (and
+ * where they are turned back on), every page they have, and the common
+ * questions.
+ */
+export function guideText(hidden: readonly string[]): string {
+  const pages = GUIDE_PAGES.filter((page) => guidePageShown(page, hidden));
+  const off = GUIDE_PAGES.filter((page) => !guidePageShown(page, hidden));
+  return [
+    'BÖLÜMLER',
+    off.length === 0
+      ? 'Bütün bölümler açık.'
+      : `Bu öğrencinin kapattığı sayfalar: ${off.map((page) => page.title).join(', ')}. Açmak için Ayarlar › Kullandığın bölümler (${settings('modules')}).`,
+    '',
+    'SAYFALAR',
+    ...pages.flatMap((page) => [
+      `## ${page.title} — ${page.menu}${page.id === 'task' ? '' : ` — ${page.path}`}`,
+      page.summary,
+      ...page.howTo.map((line) => `- ${line}`),
+    ]),
+    '',
+    'SIK SORULANLAR',
+    ...GUIDE_FAQ.flatMap((item) => [`S: ${item.question}`, `C: ${item.answer}`]),
+  ].join('\n');
+}

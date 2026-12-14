@@ -183,11 +183,13 @@ export function useAssistantPage(composerRef: RefObject<ComposerHandle | null>) 
   const askRefs = searchParams.getAll('ref').join(',');
   const askNeeds = searchParams.get('needs');
   const askSend = searchParams.get('send') === '1';
+  // Rehber ("?" in the top bar, "Rehber" in the account menu): the question goes to the app's guide.
+  const askGuide = searchParams.get('intent') === 'guide';
   const handledAsk = useRef<string | null>(null);
   useEffect(() => {
-    if (!askText) return;
+    if (!askText && !askGuide) return;
     if (askRefs && !mentionables.data) return;
-    const key = `${askText}|${askRefs}|${askNeeds ?? ''}|${askSend ? 'send' : ''}`;
+    const key = `${askText ?? ''}|${askRefs}|${askNeeds ?? ''}|${askSend ? 'send' : ''}|${askGuide ? 'guide' : ''}`;
     if (handledAsk.current === key) return;
     handledAsk.current = key;
     // Asked from a quiz or a document over the chat: the chat comes forward.
@@ -200,10 +202,17 @@ export function useAssistantPage(composerRef: RefObject<ComposerHandle | null>) 
       : [];
     const needs = askNeeds === 'files' || askNeeds === 'web' || askNeeds === 'write' ? askNeeds : null;
     void resolveRefs(entries, mentionables.data).then((refs) => {
-      composerRef.current?.prefill({ text: askText, refs, needs, send: askSend, nonce: Date.now() });
+      composerRef.current?.prefill({
+        text: askText ?? '',
+        refs,
+        needs,
+        send: askSend && (askText ?? '').trim().length > 0,
+        ...(askGuide ? { intent: 'guide' as const } : {}),
+        nonce: Date.now(),
+      });
       setSearchParams({}, { replace: true });
     });
-  }, [askText, askRefs, askNeeds, askSend, mentionables.data, composerRef, setSearchParams]);
+  }, [askText, askRefs, askNeeds, askSend, askGuide, mentionables.data, composerRef, setSearchParams]);
 
   // "Asistanla çalış" on a task's page: a new conversation with the task's chip in the box, kept with the task.
   const askTask = searchParams.get('task');

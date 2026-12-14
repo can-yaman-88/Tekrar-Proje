@@ -1,4 +1,4 @@
-import { assertEquals } from 'jsr:@std/assert@1';
+import { assert, assertEquals } from 'jsr:@std/assert@1';
 import {
   NO_SETUP_FACTS,
   parseSetupFacts,
@@ -6,6 +6,7 @@ import {
   SETUP_STEP_IDS,
   SETUP_STEPS,
   setupProgress,
+  setupPromptLines,
   setupShown,
   withSkip,
 } from './setup-guide.ts';
@@ -57,4 +58,15 @@ Deno.test('skipping and taking a skip back', () => {
   assertEquals(state.skipped, ['capacity']);
   assertEquals(withSkip(state, 'capacity', true).skipped, ['capacity']);
   assertEquals(withSkip(state, 'capacity', false).skipped, []);
+});
+
+Deno.test('Rehber reads the steps and the next one', () => {
+  const lines = setupPromptLines(setupProgress({ ...NO_SETUP_FACTS, aiKey: true }, { skipped: ['exams'], closedAt: null }), {
+    skipped: ['exams'],
+    closedAt: null,
+  });
+  assertEquals(lines[0], 'kurulum listesi: 2/9 adım bitti');
+  assertEquals(lines[1], '- Yapay zekâ anahtarını ekle (Ayarlar › Yapay zekâ anahtarı): yapıldı');
+  assert(lines.some((line) => line.endsWith(': atlandı')));
+  assertEquals(lines.at(-1), `sıradaki adım: ${SETUP_STEPS[1]!.title}`);
 });

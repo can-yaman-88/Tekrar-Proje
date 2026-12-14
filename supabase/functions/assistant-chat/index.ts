@@ -34,6 +34,7 @@ import {
   AssistantRequestSchema,
   type AssistantStartersResponse,
   type AssistantTurnResponse,
+  DEFAULT_ASSISTANT_CAPABILITIES,
   type ExamScopeAnswer,
   type ExamScopePickerCard,
 } from '../_shared/contracts/assistant.contract.ts';
@@ -50,6 +51,7 @@ import { abandonLiveAnswers, AnswerWriter } from './answer.ts';
 import { addQuizCards, addQuizMistakes, previewArtifact, recordQuizResult, saveArtifact, updateArtifact } from './artifacts.ts';
 import { cardAction } from './cards.ts';
 import { ConversationRepository, type MessageRow } from './conversation.ts';
+import { intentOf } from './guide.ts';
 import { describeCanvas, type HistoryTurn } from './prompt.ts';
 import { loadStarters } from './starters.ts';
 import { refreshMcpServer } from './tools/mcp.ts';
@@ -183,18 +185,22 @@ Deno.serve(
           throw new HttpError('bad_request', 'Bir soru ancak bir cevabın ardından gelebilir.');
         }
         const picker = body.examScopeAnswer ? await pickerFor(conversation, thread.id, body.examScopeAnswer) : null;
+        // Rehber reads only: none of the toggles, nor the student's state.
+        const intent = intentOf(branch, body.intent);
+        const capabilities = intent === 'guide' ? DEFAULT_ASSISTANT_CAPABILITIES : body.capabilities;
+        const sendState = intent === 'guide' ? false : body.sendState;
 
         const questionId = await conversation.insertQuestion({
           threadId: thread.id,
           parentId: body.parentId,
           text: body.text,
-          intent: body.intent,
+          intent,
           refs: body.contextRefs,
-          capabilities: body.capabilities,
+          capabilities,
         });
         const files = await conversation.attachFiles(questionId, body.fileIds, body.textOnlyFileIds);
         const earlierFiles = await conversation.filesOf(branch.filter((m) => m.role === 'user').map((m) => m.id));
-        const answerId = await conversation.insertAnswer({ threadId: thread.id, questionId, intent: body.intent });
+        const answerId = await conversation.insertAnswer({ threadId: thread.id, questionId, intent });
         log.info('question', { threadId: thread.id, questionId, files: files.length, refs: body.contextRefs.length });
 
         return respondTurn(deps(withChoice(settings, [body.model, thread.llmModel], [body.effort, thread.llmEffort])), {
@@ -203,10 +209,10 @@ Deno.serve(
           questionId,
           answerId,
           question: body.text,
-          intent: body.intent,
+          intent,
           refs: body.contextRefs,
-          capabilities: body.capabilities,
-          sendState: body.sendState,
+          capabilities,
+          sendState,
           today: body.today,
           history: await historyOf(conversation, branch),
           files,

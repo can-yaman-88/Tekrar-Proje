@@ -5,7 +5,7 @@ import { NotePickerDialog } from './NotePickerDialog';
 import { REF_VISUAL, sizeLabel } from '@entities/assistant';
 import { cn } from '@shared/lib/cn';
 import { Spinner } from '@shared/ui';
-import { ArrowUp, Brain, FileText, FolderOpen, ImageIcon, Paperclip, ScanText, Square, StickyNote, Type, X } from 'lucide-react';
+import { ArrowUp, Brain, CircleHelp, FileText, FolderOpen, ImageIcon, Paperclip, ScanText, Square, StickyNote, Type, X } from 'lucide-react';
 import { forwardRef, useEffect, useImperativeHandle, useLayoutEffect } from 'react';
 import { type ComposerDraft, type ComposerPrefill, MAX_QUESTION_CHARS, useComposer } from '../model/useComposer';
 import { CapabilityBar } from './CapabilityBar';
@@ -84,8 +84,20 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           composer.dragging ? 'border-primary ring-4 ring-primary/15' : 'border-border focus-within:border-primary/60',
         )}
       >
-        {composer.intent === 'feynman' || composer.refs.length > 0 || composer.files.length > 0 ? (
+        {composer.intent !== 'chat' || composer.refs.length > 0 || composer.files.length > 0 ? (
           <div className="flex flex-wrap gap-1.5 px-3 pt-3">
+            {composer.intent === 'guide' ? (
+              <span
+                title="Rehber uygulamanın kullanımını anlatır; hiçbir şeyi değiştirmez."
+                className="inline-flex h-7 items-center gap-1.5 rounded-full bg-primary-muted pr-1 pl-2.5 text-xs font-medium text-primary"
+              >
+                <CircleHelp className="size-3.5" aria-hidden />
+                Rehber
+                <button type="button" aria-label="Rehber’i kaldır" onClick={composer.clearIntent} className="rounded-full p-0.5 hover:bg-primary/10">
+                  <X className="size-3" aria-hidden />
+                </button>
+              </span>
+            ) : null}
             {composer.intent === 'feynman' ? (
               <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-primary-muted pr-1 pl-2.5 text-xs font-medium text-primary">
                 <Brain className="size-3.5" aria-hidden />

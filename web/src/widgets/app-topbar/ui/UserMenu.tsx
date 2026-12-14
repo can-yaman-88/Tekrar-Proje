@@ -1,9 +1,9 @@
 import { selectUserEmail, useSessionStore } from '@entities/session';
 import { useSignOut } from '@features/auth';
 import { FeedbackDialog } from '@features/feedback';
-import { paths } from '@shared/config';
+import { guidePath, paths } from '@shared/config';
 import { Avatar, Menu, MenuItem, MenuLabel, MenuSeparator } from '@shared/ui';
-import { ChevronDown, LogOut, MessageSquareWarning, Settings } from 'lucide-react';
+import { ChevronDown, CircleHelp, LogOut, MessageSquareWarning, Settings } from 'lucide-react';
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
@@ -37,6 +37,9 @@ export function UserMenu() {
         <MenuSeparator />
         <MenuItem icon={Settings} onSelect={() => void navigate(paths.settings)}>
           Ayarlar
+        </MenuItem>
+        <MenuItem icon={CircleHelp} onSelect={() => void navigate(guidePath())}>
+          Rehber’e sor
         </MenuItem>
         <MenuItem icon={MessageSquareWarning} onSelect={() => setFeedbackOpen(true)}>
           Bir şey mi ters gitti?

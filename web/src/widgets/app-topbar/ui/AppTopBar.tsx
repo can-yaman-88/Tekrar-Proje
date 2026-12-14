@@ -4,11 +4,11 @@ import { SkinToggleButton, ThemeToggleButton } from '@features/theme-switch';
 import { formatLongDate, useToday } from '@shared/lib/date';
 import { useIsOnline } from '@shared/lib/network';
 import { useRouteTitle } from '@shared/lib/router';
-import { paths } from '@shared/config';
+import { guidePath, paths } from '@shared/config';
 import { openPalette } from '@shared/lib/palette';
 import { Badge, buttonStyles, IconButton } from '@shared/ui';
-import { Menu as MenuIcon, MessageSquareReply, NotebookPen, Search, WifiOff } from 'lucide-react';
-import { Link, useLocation } from 'react-router';
+import { CircleHelp, Menu as MenuIcon, MessageSquareReply, NotebookPen, Search, WifiOff } from 'lucide-react';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { RunningTimerPill } from './RunningTimerPill';
 import { UserMenu } from './UserMenu';
 
@@ -17,11 +17,18 @@ export interface AppTopBarProps {
   onOpenNav: () => void;
 }
 
+/** The "?" button's question: Rehber reads which page the student is on from it. */
+function guideQuestion(title: string | null, pathname: string): string {
+  const page = title ? `“${title}” sayfasındayım (${pathname})` : `${pathname} adresindeyim`;
+  return `${page}. Bu sayfa ne işe yarıyor, burada neler yapabilirim?`;
+}
+
 export function AppTopBar({ onOpenNav }: AppTopBarProps) {
   const title = useRouteTitle();
   const today = useToday();
   const isOnline = useIsOnline();
   const { pathname } = useLocation();
+  const navigate = useNavigate();
   const userId = useSessionStore(selectUserId);
   const questions = useStudentQuestions(userId !== null);
   const openQuestions = (questions.data ?? []).filter((row) => row.answeredAt === null);
@@ -74,6 +81,11 @@ export function AppTopBar({ onOpenNav }: AppTopBarProps) {
         {formatLongDate(today)}
       </time>
       <div className="flex items-center gap-1">
+        <IconButton
+          icon={CircleHelp}
+          label="Rehber: bu sayfa ne işe yarıyor?"
+          onClick={() => void navigate(guidePath(guideQuestion(title, pathname), { send: true }))}
+        />
         <SkinToggleButton />
         <ThemeToggleButton />
         <UserMenu />

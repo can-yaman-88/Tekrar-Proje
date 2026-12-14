@@ -232,3 +232,15 @@ export function withSkip(state: SetupGuideState, id: SetupStepId, skip: boolean)
   const skipped = state.skipped.filter((step) => step !== id);
   return { ...state, skipped: skip ? [...skipped, id] : skipped };
 }
+
+/** The student's first steps as Rehber reads them (assistant-chat/guide.ts): where they are, what is next. */
+export function setupPromptLines(progress: SetupProgress, state: SetupGuideState): string[] {
+  const mark: Record<SetupStepStatus, string> = { done: 'yapıldı', skipped: 'atlandı', open: 'yapılmadı' };
+  return [
+    `kurulum listesi: ${progress.finished}/${progress.total} adım bitti` +
+      (state.closedAt !== null ? ', öğrenci listeyi kapattı (Ayarlar › Hesap › Kurulum ile açılır)' : '') +
+      (progress.complete ? ', hepsi bitti' : ''),
+    ...progress.steps.map((step) => `- ${step.title} (${step.where}): ${mark[step.status]}`),
+    progress.next ? `sıradaki adım: ${progress.next.title}` : 'sıradaki adım: yok',
+  ];
+}

@@ -16,6 +16,7 @@ export {
   examPath,
   filePath,
   filesPath,
+  guidePath,
   masMonthPath,
   masWeekPath,
   notebookPath,

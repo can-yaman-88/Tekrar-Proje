@@ -8,6 +8,7 @@ import {
   Brain,
   ChevronLeft,
   ChevronRight,
+  CircleHelp,
   ClipboardCheck,
   Copy,
   FileText,
@@ -101,11 +102,16 @@ export function QuestionBubble({
   const actions = useChatActions();
   return (
     <div className="group flex flex-col items-end gap-1.5">
-      {message.intent === 'feynman' || message.contextRefs.length > 0 || files.length > 0 ? (
+      {message.intent !== 'chat' || message.contextRefs.length > 0 || files.length > 0 ? (
         <div className="flex max-w-[85%] flex-wrap justify-end gap-1">
           {message.intent === 'feynman' ? (
             <span className="inline-flex h-6 items-center gap-1 rounded-full bg-primary-muted px-2 text-[11px] font-medium text-primary">
               <Brain className="size-3" aria-hidden /> Feynman kontrolü
+            </span>
+          ) : null}
+          {message.intent === 'guide' ? (
+            <span className="inline-flex h-6 items-center gap-1 rounded-full bg-primary-muted px-2 text-[11px] font-medium text-primary">
+              <CircleHelp className="size-3" aria-hidden /> Rehber
             </span>
           ) : null}
           {message.contextRefs.map((ref) => {

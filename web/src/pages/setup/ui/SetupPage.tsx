@@ -1,7 +1,8 @@
 import type { SetupStepView } from '@domain/setup-guide';
+import { guidePath } from '@shared/config';
 import { cn } from '@shared/lib/cn';
 import { Badge, Button, buttonStyles, Card, CardHeader, Page, ProgressBar, Skeleton } from '@shared/ui';
-import { ArrowRight, CircleCheck, ListChecks, SkipForward, Undo2 } from 'lucide-react';
+import { ArrowRight, CircleCheck, CircleHelp, ListChecks, SkipForward, Undo2 } from 'lucide-react';
 import { Link } from 'react-router';
 import { LOOP, STEP_ACTIONS, useSetupPage } from '../model/useSetupPage';
 
@@ -19,6 +20,12 @@ export function SetupPage() {
       title="Kurulum"
       description="Uygulamayı kendine göre kurmanın kısa yolu. Adımlar sen yaptıkça kendiliğinden işaretlenir."
       width="narrow"
+      actions={
+        <Link to={guidePath()} className={buttonStyles({ variant: 'secondary', size: 'sm' })} title="Uygulamayla ilgili ne sorarsan">
+          <CircleHelp className="size-3.5" aria-hidden />
+          Rehber’e sor
+        </Link>
+      }
     >
       <div className="space-y-6">
         <ol className="grid grid-cols-2 gap-2 sm:grid-cols-5" aria-label="Uygulama nasıl işler">
