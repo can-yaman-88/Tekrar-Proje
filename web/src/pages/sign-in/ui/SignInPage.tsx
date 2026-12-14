@@ -1,8 +1,10 @@
 import { AuthForm, useAuthForm } from '@features/auth';
 import { SkinToggleButton, ThemeToggleButton } from '@features/theme-switch';
+import { paths } from '@shared/config';
 import { useDocumentTitle } from '@shared/lib/router';
 import { Logo } from '@shared/ui';
 import { BookOpenCheck, CalendarRange, MessageSquareText, type LucideIcon } from 'lucide-react';
+import { Link } from 'react-router';
 
 const HIGHLIGHTS: { icon: LucideIcon; title: string; text: string }[] = [
   {
@@ -73,6 +75,13 @@ export function SignInPage() {
         <div className="flex flex-1 items-center justify-center px-4 pb-16 sm:px-6">
           <div className="w-full max-w-sm">
             <AuthForm form={form} />
+            <p className="mt-6 text-center text-xs text-fg-subtle">
+              Verilerinin nasıl işlendiğini{' '}
+              <Link to={paths.privacy} className="underline underline-offset-2 hover:text-fg">
+                Aydınlatma Metni
+              </Link>
+              'nde okuyabilirsin.
+            </p>
           </div>
         </div>
       </main>

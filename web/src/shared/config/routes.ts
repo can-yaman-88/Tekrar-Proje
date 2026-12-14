@@ -5,6 +5,8 @@
 export const paths = {
   home: '/',
   signIn: '/sign-in',
+  /** Aydınlatma metni: open to everyone, signed in or not. */
+  privacy: '/gizlilik',
   week: '/week',
   weekShape: '/week/shape',
   checkIn: '/check-in',

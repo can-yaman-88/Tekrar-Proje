@@ -6089,6 +6089,13 @@ export type Database = {
         Args: { p_from_ids: string[]; p_into_id: string; p_user: string }
         Returns: Json
       }
+      account_storage_objects: {
+        Args: { p_user_id: string }
+        Returns: {
+          bucket: string
+          path: string
+        }[]
+      }
       admin_error_digest: { Args: { p_days?: number }; Returns: Json }
       admin_error_group_reports: {
         Args: { p_fingerprint: string; p_limit?: number }
@@ -6433,6 +6440,7 @@ export type Database = {
         Args: { p_kind: string; p_location: string; p_source: string }
         Returns: string
       }
+      export_my_data: { Args: { p_table?: string }; Returns: Json }
       file_checkin_attachments: {
         Args: { p_daily_log_id: string; p_filings?: Json; p_user_id: string }
         Returns: Json
