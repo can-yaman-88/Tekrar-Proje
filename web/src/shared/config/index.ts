@@ -30,11 +30,14 @@ export {
   projectsDayPath,
   quizPath,
   routePatterns,
+  SETTINGS_SECTIONS,
+  settingsPath,
   taskPath,
   topicPath,
   type AppPath,
   type AskRef,
   type AutomationTab,
+  type SettingsSection,
 } from './routes';
 
 export {

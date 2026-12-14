@@ -4662,6 +4662,7 @@ export type Database = {
           quiz_settings: Json
           review_push_hour: number | null
           review_push_sent_on: string | null
+          setup_guide: Json
           timezone: string
           updated_at: string
         }
@@ -4688,6 +4689,7 @@ export type Database = {
           quiz_settings?: Json
           review_push_hour?: number | null
           review_push_sent_on?: string | null
+          setup_guide?: Json
           timezone?: string
           updated_at?: string
         }
@@ -4714,6 +4716,7 @@ export type Database = {
           quiz_settings?: Json
           review_push_hour?: number | null
           review_push_sent_on?: string | null
+          setup_guide?: Json
           timezone?: string
           updated_at?: string
         }
@@ -6910,6 +6913,8 @@ export type Database = {
         Args: { p_in_cycle: boolean; p_topic_ids: string[] }
         Returns: Json
       }
+      setup_guide_valid: { Args: { p: Json }; Returns: boolean }
+      setup_progress: { Args: never; Returns: Json }
       signup_domains: { Args: never; Returns: string[] }
       skip_tasks: { Args: { p_task_ids: string[] }; Returns: number }
       sm2_after_loop: {

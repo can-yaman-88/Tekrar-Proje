@@ -245,6 +245,11 @@ export const router = createBrowserRouter([
                     handle: titled('Ayarlar'),
                     lazy: lazyPage(() => import('@pages/settings'), 'SettingsPage'),
                   },
+                  {
+                    path: paths.setup,
+                    handle: titled('Kurulum'),
+                    lazy: lazyPage(() => import('@pages/setup'), 'SetupPage'),
+                  },
 
                   // Already in the main bundle: the error boundary shows it for a 404 too.
                   { path: '*', handle: titled('Sayfa bulunamadı'), Component: NotFoundPage },

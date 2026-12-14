@@ -1,10 +1,11 @@
 import { usePendingApprovals, useStudentQuestions } from '@entities/outside-ai';
 import { useHiddenModules } from '@entities/profile';
 import { selectUserEmail, selectUserId, useSessionStore } from '@entities/session';
+import { useSetupGuide } from '@entities/setup-guide';
 import { isHiddenPath, paths } from '@shared/config';
 import { cn } from '@shared/lib/cn';
 import { Avatar, IconButton, Logo } from '@shared/ui';
-import { PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
+import { ListChecks, PanelLeftClose, PanelLeftOpen, X } from 'lucide-react';
 import { Link } from 'react-router';
 import { FOOTER_NAV, MAIN_NAV } from '../model/navigation';
 import { SidebarLink } from './SidebarLink';
@@ -32,6 +33,9 @@ export function SidebarContent({ collapsed, onToggleCollapsed, onClose }: Sideba
     ...section,
     items: section.items.filter((item) => !isHiddenPath(item.to, hidden)),
   })).filter((section) => section.items.length > 0);
+  // Kurulum sits on top until every first step is done or skipped (or the list is closed).
+  const setup = useSetupGuide();
+  const setupLeft = setup.shown && setup.progress ? setup.progress.total - setup.progress.finished : 0;
 
   return (
     <div className="flex h-full flex-col">
@@ -43,6 +47,19 @@ export function SidebarContent({ collapsed, onToggleCollapsed, onClose }: Sideba
       </div>
 
       <nav aria-label="Ana gezinme" className={cn('flex-1 overflow-y-auto px-3 py-2', collapsed && 'px-2')}>
+        {setupLeft > 0 ? (
+          <ul className="mb-4">
+            <li>
+              <SidebarLink
+                item={{ to: paths.setup, label: 'Kurulum', icon: ListChecks }}
+                collapsed={collapsed}
+                onNavigate={onClose}
+                badge={setupLeft}
+                badgeLabel="adım kaldı"
+              />
+            </li>
+          </ul>
+        ) : null}
         {sections.map((section) => (
           <div key={section.title} className="mb-4">
             {collapsed ? (

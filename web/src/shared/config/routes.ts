@@ -39,6 +39,8 @@ export const paths = {
   oauthConsent: '/oauth/consent',
   /** Where a password-reset link lands, signed in for the moment it takes to pick a new password. */
   resetPassword: '/reset-password',
+  /** Kurulum: the first steps, ticked by what the student does in the app. */
+  setup: '/kurulum',
 } as const;
 
 export type AppPath = (typeof paths)[keyof typeof paths];
@@ -224,3 +226,16 @@ export const projectPagePath = (projectId: string, pageId: string): string =>
 /** The day's board with the backlog dialog open. */
 export const backlogPath = '/?backlog=open';
 
+
+/** The Ayarlar cards other screens link to, by the id their wrapper carries. */
+export const SETTINGS_SECTIONS = {
+  syllabus: 'izlence',
+  termWeek: 'donem-haftasi',
+  classSchedule: 'ders-programi',
+  capacity: 'kapasite',
+  aiKey: 'yapay-zeka-anahtari',
+} as const;
+export type SettingsSection = keyof typeof SETTINGS_SECTIONS;
+
+/** Ayarlar, scrolled to one of its cards. */
+export const settingsPath = (section: SettingsSection): string => `${paths.settings}#${SETTINGS_SECTIONS[section]}`;

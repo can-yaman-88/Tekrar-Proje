@@ -14,6 +14,7 @@ import { SyllabusUploadCard } from '@features/syllabus-upload';
 import { TermWeekCard } from '@features/term-week';
 import { TimezoneCard } from '@features/timezone';
 import { AutoPlanCard } from '@features/weekly-plan';
+import { SETTINGS_SECTIONS } from '@shared/config';
 import { useToday } from '@shared/lib/date';
 import { Page } from '@shared/ui';
 import { useEffect } from 'react';
@@ -53,21 +54,31 @@ export function SettingsPage() {
         <ModuleSwitchesCard />
         <AutoPlanCard />
 
-        <SyllabusUploadCard
-          upload={vm.syllabus}
-          uploads={vm.uploads.data ?? []}
-          isLoadingUploads={vm.uploads.isPending}
-          onRemove={vm.onRemoveUpload}
-          removingId={vm.removingUploadId}
-        />
+        <div id={SETTINGS_SECTIONS.syllabus} className="scroll-mt-4">
+          <SyllabusUploadCard
+            upload={vm.syllabus}
+            uploads={vm.uploads.data ?? []}
+            isLoadingUploads={vm.uploads.isPending}
+            onRemove={vm.onRemoveUpload}
+            removingId={vm.removingUploadId}
+          />
+        </div>
         <CoursesCard courses={vm.courses.data} isLoading={vm.courses.isPending} today={today} />
-        <TermWeekCard term={vm.term} />
+        <div id={SETTINGS_SECTIONS.termWeek} className="scroll-mt-4">
+          <TermWeekCard term={vm.term} />
+        </div>
 
         <SessionForm form={vm.editor} courses={vm.courses.data ?? []} />
-        <ClassScheduleCard editor={vm.editor} />
-        <CapacityCard capacity={vm.capacity} />
+        <div id={SETTINGS_SECTIONS.classSchedule} className="scroll-mt-4">
+          <ClassScheduleCard editor={vm.editor} />
+        </div>
+        <div id={SETTINGS_SECTIONS.capacity} className="scroll-mt-4">
+          <CapacityCard capacity={vm.capacity} />
+        </div>
 
-        <LlmApiKeyCard apiKey={vm.apiKey} />
+        <div id={SETTINGS_SECTIONS.aiKey} className="scroll-mt-4">
+          <LlmApiKeyCard apiKey={vm.apiKey} />
+        </div>
         <LlmModelCard settings={vm.llmModel} />
         <AutoSaveExamsCard />
         <QuizSettingsCard />

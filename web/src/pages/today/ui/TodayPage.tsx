@@ -1,4 +1,5 @@
 import { ClaudeQuestionsCard } from '@entities/outside-ai';
+import { useSetupGuide } from '@entities/setup-guide';
 import { ConfidenceDialog } from '@entities/topic';
 import { TaskCardSkeleton } from '@entities/task';
 import { LmsInboxStrip } from '@features/lms-inbox';
@@ -10,7 +11,7 @@ import { Button, buttonStyles, Callout, Card, CardHeader, EmptyState, ErrorState
 import { ExamCountdown } from '@widgets/exam-countdown';
 import { TaskGroupFilter } from '@widgets/task-group-filter';
 import { TaskSections } from '@widgets/task-sections';
-import { ChevronDown, ChevronUp, Gauge, History, NotebookPen, Sparkles } from 'lucide-react';
+import { ChevronDown, ChevronUp, Gauge, History, ListChecks, NotebookPen, Sparkles } from 'lucide-react';
 import { Link } from 'react-router';
 import { useTodayPage } from '../model/useTodayPage';
 import { BacklogPanel } from './BacklogPanel';
@@ -19,6 +20,7 @@ import { TodayCards } from './TodayCards';
 
 export function TodayPage() {
   const vm = useTodayPage();
+  const setup = useSetupGuide();
 
   if (vm.state.kind === 'error') {
     return (
@@ -67,6 +69,22 @@ export function TodayPage() {
                 {vm.header.done}/{vm.header.total} tamam
               </span>
             </div>
+          ) : null}
+
+          {/* The first steps, until they are all done or skipped. */}
+          {setup.shown && setup.progress?.next ? (
+            <Callout
+              tone="info"
+              title={`Kurulum: ${setup.progress.total} adımdan ${setup.progress.finished} tanesi bitti`}
+              actions={
+                <Link to={paths.setup} className={buttonStyles({ variant: 'secondary', size: 'sm' })}>
+                  <ListChecks className="size-4" aria-hidden />
+                  Devam et
+                </Link>
+              }
+            >
+              <p>Sıradaki: {setup.progress.next.title}.</p>
+            </Callout>
           ) : null}
 
           {vm.catchUp ? (
