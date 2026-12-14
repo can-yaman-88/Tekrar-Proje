@@ -4,6 +4,16 @@ Mühendislik öğrencileri için çalışma planlayıcısı. İzlence (syllabus)
 haftalık konuları ve sınav tarihlerini çıkarır; haftalık görev planı üretir; her akşam
 yazdığın serbest metinden ne yaptığını anlayıp planı günceller.
 
+**Açık kaynak ve ücretsiz.** Tekrar'ın yapay zekâ özellikleri her öğrencinin kendi anahtarıyla
+çalışır; Claude ya da ChatGPT üyeliği olan öğrenci onu dış yapay zekâ olarak bağlayıp ek ücret
+ödemeden kullanabilir.
+
+- **Katkı vermek istiyorsan:** [CONTRIBUTING.md](CONTRIBUTING.md)
+- **Güvenlik açığı bildirmek için:** [SECURITY.md](SECURITY.md)
+- **Lisans:** [GNU AGPL-3.0](LICENSE). Tekrar'ı alıp değiştirebilir ve yayınlayabilirsin;
+  değiştirdiğin bir kopyayı internette başkalarına kullandırırsan değişikliklerini de aynı
+  lisansla açman gerekir.
+
 ## Ne nerede
 
 | Katman | Yer |
