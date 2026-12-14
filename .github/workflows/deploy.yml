@@ -12,9 +12,11 @@
 # atlanır, projedeki mevcut değer korunur):
 #   LLM_PROVIDER LLM_MODEL LLM_TIMEOUT_MS OPENAI_API_KEY OPENROUTER_API_KEY
 #   GEMINI_API_KEY BRAVE_SEARCH_API_KEY TAVILY_API_KEY
-# Web'i Cloudflare Pages'e koymak için (yoksa derleme indirilebilir dosya olur):
-#   CLOUDFLARE_API_TOKEN CLOUDFLARE_ACCOUNT_ID ve repo değişkeni (Variables)
-#   CLOUDFLARE_PAGES_PROJECT (Cloudflare'de bir kez açılmış Pages projesinin adı)
+# Web'i kendi sunucuna göndermek için (yoksa derleme indirilebilir dosya olur):
+#   DEPLOY_SSH_KEY      yalnız yayın için açılmış, sınırlı bir SSH anahtarı (özel kısmı)
+#   DEPLOY_KNOWN_HOSTS  sunucunun SSH parmak izi (ssh-keyscan çıktısı)
+#   ve Variables sekmesinde DEPLOY_HOST, DEPLOY_USER (isteğe bağlı DEPLOY_PORT).
+# Sunucuda bir kez yapılacaklar ve risklerin karşılaştırması: docs/yayin.md
 name: Yayına al
 
 on:
@@ -103,7 +105,7 @@ jobs:
         run: rm -f supabase/functions/.env
 
   web:
-    name: Web (derleme · Cloudflare Pages)
+    name: Web (derleme · sunucuya gönderme)
     if: inputs.hedef != 'sunucu'
     runs-on: ubuntu-latest
     timeout-minutes: 20
@@ -114,9 +116,11 @@ jobs:
     env:
       VITE_SUPABASE_URL: ${{ secrets.VITE_SUPABASE_URL }}
       VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
-      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
-      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
-      CLOUDFLARE_PAGES_PROJECT: ${{ vars.CLOUDFLARE_PAGES_PROJECT }}
+      DEPLOY_SSH_KEY: ${{ secrets.DEPLOY_SSH_KEY }}
+      DEPLOY_KNOWN_HOSTS: ${{ secrets.DEPLOY_KNOWN_HOSTS }}
+      DEPLOY_HOST: ${{ vars.DEPLOY_HOST }}
+      DEPLOY_USER: ${{ vars.DEPLOY_USER }}
+      DEPLOY_PORT: ${{ vars.DEPLOY_PORT || '22' }}
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -144,9 +148,28 @@ jobs:
           name: tekrar-web
           path: web/dist
           retention-days: 7
-      - name: Cloudflare Pages'e yükle
-        if: inputs.hedef != 'deneme' && env.CLOUDFLARE_API_TOKEN != '' && env.CLOUDFLARE_PAGES_PROJECT != ''
-        run: npx --yes wrangler@4 pages deploy dist --project-name="$CLOUDFLARE_PAGES_PROJECT" --branch=main
-      - name: Yükleme yapılmadıysa söyle
-        if: inputs.hedef != 'deneme' && (env.CLOUDFLARE_API_TOKEN == '' || env.CLOUDFLARE_PAGES_PROJECT == '')
-        run: echo "::notice::Cloudflare sırları yok; derleme yalnız indirilebilir dosya (tekrar-web) olarak saklandı."
+      # Sunucudaki anahtar rrsync ile tek klasöre ve yalnız yazmaya kısıtlı;
+      # hedef yol ("./") o klasörün kendisidir. Parmak izi önceden verildiği
+      # için başka bir makineye yanlışlıkla bağlanılmaz.
+      - name: Sunucuya gönder
+        if: inputs.hedef != 'deneme' && env.DEPLOY_SSH_KEY != '' && env.DEPLOY_HOST != ''
+        run: |
+          set -euo pipefail
+          if [[ -z "$DEPLOY_KNOWN_HOSTS" || -z "$DEPLOY_USER" ]]; then
+            echo "::error::DEPLOY_KNOWN_HOSTS sırrı ve DEPLOY_USER değişkeni gerekli"
+            exit 1
+          fi
+          umask 077
+          mkdir -p ~/.ssh
+          printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/yayin
+          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          rsync -rlz --checksum --delete-after \
+            -e "ssh -i $HOME/.ssh/yayin -p $DEPLOY_PORT -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
+            dist/ "$DEPLOY_USER@$DEPLOY_HOST:./"
+          echo "::notice::Web derlemesi $DEPLOY_HOST sunucusuna gönderildi."
+      - name: Anahtarı sil
+        if: always()
+        run: rm -f ~/.ssh/yayin
+      - name: Gönderilmediyse söyle
+        if: inputs.hedef != 'deneme' && (env.DEPLOY_SSH_KEY == '' || env.DEPLOY_HOST == '')
+        run: echo "::notice::Sunucu ayarları yok; derleme yalnız indirilebilir dosya (tekrar-web) olarak saklandı."
