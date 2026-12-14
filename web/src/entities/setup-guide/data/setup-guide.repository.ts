@@ -42,7 +42,7 @@ export class SetupGuideRepository extends BaseRepository {
     const userId = await this.requireUserId();
     const { error } = await this.db
       .from('profiles')
-      .update({ setup_guide: { skipped: state.skipped, closedAt: state.closedAt } })
+      .update({ setup_guide: { skipped: state.skipped, closedAt: state.closedAt, welcomedAt: state.welcomedAt } })
       .eq('id', userId)
       .select('id')
       .single();

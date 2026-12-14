@@ -3,7 +3,7 @@ import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
 import { NO_SETUP_FACTS, setupProgress } from '../_shared/domain/setup-guide.ts';
 import { buildGuidePrompt, type GuideSetup, guideThreadTitle, intentOf } from './guide.ts';
 
-const state = { skipped: [], closedAt: null };
+const state = { skipped: [], closedAt: null, welcomedAt: null };
 const setup = (hidden: string[]): GuideSetup => ({ progress: setupProgress(NO_SETUP_FACTS, state), state, hidden });
 
 Deno.test('Rehber okur: kurulum, rehber ve soru', () => {

@@ -1,4 +1,5 @@
 import { useHiddenModules } from '@entities/profile';
+import { useSetupGuide } from '@entities/setup-guide';
 import { useAutoMistakeCards } from '@features/mistake-book';
 import { MODULES_SECTION_ID } from '@features/module-switches';
 import { moduleOfPath, paths } from '@shared/config';
@@ -12,7 +13,7 @@ import { OutsideAiLiveHost } from '@widgets/outside-ai-live';
 import { SessionDebriefHost } from '@widgets/session-debrief';
 import { useCallback, useState } from 'react';
 import { EyeOff } from 'lucide-react';
-import { Outlet, useLocation, useNavigate } from 'react-router';
+import { Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 
 /**
  * The desktop frame around every signed-in screen: the sidebar on the left,
@@ -25,6 +26,9 @@ export function AppShell() {
   useDocumentTitle(useRouteTitle());
   // "Otomatik kart": mistake-book entries waiting for their card are written in the background.
   useAutoMistakeCards();
+  // İlk kurulum sihirbazı: a new account sees the welcome once, before the app.
+  const guide = useSetupGuide();
+  if (guide.welcome) return <Navigate to={paths.welcome} replace />;
 
   // `relative` on the frame and on main: hidden labels (sr-only, absolute) far down a page stay inside the
   // scroller that shows them; otherwise they stretch the document and the whole window scrolls.

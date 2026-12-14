@@ -17,13 +17,7 @@ export const STEP_ACTIONS: Record<SetupStepId, { to: string; label: string }> = 
 };
 
 /** The study loop the app runs, in five words, for the page's top. */
-export const LOOP = [
-  { title: 'İzlence', text: 'Dersler, konular ve sınavlar' },
-  { title: 'Plan', text: 'Konular günlere dağılır' },
-  { title: 'Çalış', text: 'Bugün’deki görevler, sayaçla' },
-  { title: 'Değerlendir', text: 'Günün sonunda bir paragraf' },
-  { title: 'Düzelt', text: 'Plan kendini yeniden kurar' },
-] as const;
+export { SETUP_LOOP as LOOP } from '@domain/setup-guide';
 
 export function useSetupPage() {
   return useSetupGuide();

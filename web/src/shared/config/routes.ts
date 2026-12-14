@@ -41,6 +41,8 @@ export const paths = {
   resetPassword: '/reset-password',
   /** Kurulum: the first steps, ticked by what the student does in the app. */
   setup: '/kurulum',
+  /** İlk kurulum sihirbazı: a new account's three welcome screens, outside the app's frame. */
+  welcome: '/hos-geldin',
 } as const;
 
 export type AppPath = (typeof paths)[keyof typeof paths];

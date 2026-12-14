@@ -58,6 +58,11 @@ export interface SetupGuideState {
   skipped: SetupStepId[];
   /** When they closed the list; null while it is open. */
   closedAt: string | null;
+  /**
+   * When they went through the welcome (/hos-geldin, three short screens on
+   * a new account's first visit); null until then.
+   */
+  welcomedAt: string | null;
 }
 
 export interface SetupStepDefinition {
@@ -180,13 +185,17 @@ export function parseSetupFacts(raw: unknown): SetupFacts {
 
 /** profiles.setup_guide, read leniently: unknown steps are dropped, a broken value is an open list. */
 export function parseSetupGuide(raw: unknown): SetupGuideState {
-  if (!isRecord(raw)) return { skipped: [], closedAt: null };
+  if (!isRecord(raw)) return { skipped: [], closedAt: null, welcomedAt: null };
   const skipped = Array.isArray(raw.skipped) ? [...new Set(raw.skipped.filter(isSetupStepId))] : [];
-  return { skipped, closedAt: typeof raw.closedAt === 'string' ? raw.closedAt : null };
+  return {
+    skipped,
+    closedAt: typeof raw.closedAt === 'string' ? raw.closedAt : null,
+    welcomedAt: typeof raw.welcomedAt === 'string' ? raw.welcomedAt : null,
+  };
 }
 
 /** A database from before the list: nothing to show, the student is past it. */
-export const CLOSED_SETUP_GUIDE: SetupGuideState = { skipped: [], closedAt: 'legacy' };
+export const CLOSED_SETUP_GUIDE: SetupGuideState = { skipped: [], closedAt: 'legacy', welcomedAt: 'legacy' };
 
 export type SetupStepStatus = 'done' | 'skipped' | 'open';
 
@@ -226,6 +235,24 @@ export function setupProgress(facts: SetupFacts, state: SetupGuideState): SetupP
 export function setupShown(progress: SetupProgress, state: SetupGuideState): boolean {
   return state.closedAt === null && !progress.complete;
 }
+
+/**
+ * The welcome opens once, before the app, on an account that has neither
+ * gone through it nor closed the list (everyone already using the app had
+ * the list closed for them).
+ */
+export function welcomeShown(state: SetupGuideState): boolean {
+  return state.welcomedAt === null && state.closedAt === null;
+}
+
+/** The study loop the app runs, in five words: on the welcome and on Kurulum. */
+export const SETUP_LOOP = [
+  { title: 'İzlence', text: 'Dersler, konular ve sınavlar' },
+  { title: 'Plan', text: 'Konular günlere dağılır' },
+  { title: 'Çalış', text: 'Bugün’deki görevler, sayaçla' },
+  { title: 'Değerlendir', text: 'Günün sonunda bir paragraf' },
+  { title: 'Düzelt', text: 'Plan kendini yeniden kurar' },
+] as const;
 
 /** Skipping a step, or taking a skip back: the new state to save. */
 export function withSkip(state: SetupGuideState, id: SetupStepId, skip: boolean): SetupGuideState {

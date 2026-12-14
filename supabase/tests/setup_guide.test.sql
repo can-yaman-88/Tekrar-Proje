@@ -6,7 +6,7 @@
 -- the student can skip steps and close the list on their own row only, and
 -- that a broken list is refused.
 begin;
-select plan(9);
+select plan(11);
 
 create extension if not exists pgtap with schema extensions;
 
@@ -71,6 +71,23 @@ select throws_ok(
   '23514',
   null,
   'a broken list is refused'
+);
+
+update public.profiles
+   set setup_guide = setup_guide || jsonb_build_object('welcomedAt', '2026-12-14T09:00:00Z')
+ where id = 'aaaaaaaa-0000-4000-8000-0000000050a1';
+select is(
+  (select setup_guide ->> 'welcomedAt' from public.profiles where id = 'aaaaaaaa-0000-4000-8000-0000000050a1'),
+  '2026-12-14T09:00:00Z',
+  'the welcome is marked as seen'
+);
+
+select throws_ok(
+  $$update public.profiles set setup_guide = '{"welcomedAt": 5}'::jsonb
+     where id = 'aaaaaaaa-0000-4000-8000-0000000050a1'$$,
+  '23514',
+  null,
+  'a broken welcome mark is refused'
 );
 
 update public.profiles set setup_guide = '{"skipped": ["exams"]}'::jsonb

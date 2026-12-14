@@ -4,6 +4,7 @@ import {
   type SetupStepId,
   setupProgress,
   setupShown,
+  welcomeShown,
   withSkip,
 } from '@domain/setup-guide';
 import { describeError } from '@shared/lib/errors';
@@ -22,11 +23,15 @@ export interface SetupGuideModel {
   state: SetupGuideState | null;
   /** On the menu and on Bugün: not complete, not closed. */
   shown: boolean;
+  /** The welcome (/hos-geldin) is still to be seen: a new account's first visit. */
+  welcome: boolean;
   isSaving: boolean;
   skip: (id: SetupStepId) => void;
   unskip: (id: SetupStepId) => void;
   close: () => void;
   reopen: () => void;
+  /** Through the welcome, or past it; resolves once saved. */
+  markWelcomed: () => Promise<void>;
 }
 
 /**
@@ -68,10 +73,14 @@ export function useSetupGuide(): SetupGuideModel {
     progress,
     state,
     shown: progress !== null && state !== null && setupShown(progress, state),
+    welcome: state !== null && welcomeShown(state),
     isSaving: save.isPending,
     skip: (id) => change((current) => withSkip(current, id, true)),
     unskip: (id) => change((current) => withSkip(current, id, false)),
     close: () => change((current) => ({ ...current, closedAt: new Date().toISOString() })),
     reopen: () => change((current) => ({ ...current, closedAt: null })),
+    markWelcomed: async () => {
+      if (state) await save.mutateAsync({ ...state, welcomedAt: new Date().toISOString() });
+    },
   };
 }
