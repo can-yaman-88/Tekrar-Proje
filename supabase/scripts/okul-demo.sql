@@ -183,7 +183,7 @@ begin
           estimated_minutes, due_date, status, completed_at, source
         ) values (
           v_demo_ids[v_student.n], v_topic_id, 'concept_review', v_topic.title || ': konu tekrarı',
-          null, null, null, 30, v_today + v_day, 'completed',
+          null, 0, null, 30, v_today + v_day, 'completed',
           ((v_today + v_day)::timestamp + time '20:30') at time zone 'Europe/Istanbul', 'ai_weekly_plan'
         );
 
