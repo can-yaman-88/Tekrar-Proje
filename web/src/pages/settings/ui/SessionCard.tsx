@@ -1,5 +1,5 @@
 import { useSignOut } from '@features/auth';
-import { APP_VERSION } from '@shared/config';
+import { APP_VERSION, SOURCE_CODE_URL } from '@shared/config';
 import { Button, Card, CardHeader } from '@shared/ui';
 import { LogOut, ShieldCheck } from 'lucide-react';
 
@@ -18,6 +18,12 @@ export function SessionCard() {
         }
         className="flex-wrap pb-5"
       />
+      <p className="px-5 pb-5 text-[13px] text-fg-muted">
+        Tekrar açık kaynaktır ve GNU AGPL-3.0 lisansıyla dağıtılır.{' '}
+        <a href={SOURCE_CODE_URL} target="_blank" rel="noreferrer" className="text-primary underline-offset-2 hover:underline">
+          Kaynak kodu
+        </a>
+      </p>
     </Card>
   );
 }

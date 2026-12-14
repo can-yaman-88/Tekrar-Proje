@@ -64,5 +64,6 @@
     "apk": "bash scripts/build-apk.sh",
     "apk:local": "bash scripts/build-apk.sh --local"
   },
-  "private": true
+  "private": true,
+  "license": "AGPL-3.0-or-later"
 }

@@ -55,3 +55,9 @@ supabase/functions/.env
 # Firebase config for Android push (per-developer, passed via GOOGLE_SERVICES_JSON)
 google-services.json
 GoogleService-Info.plist
+
+# A symlink, not a folder: "node_modules/" above does not match it
+web/node_modules
+
+# Supabase CLI state (project ref, versions)
+supabase/.temp/
