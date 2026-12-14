@@ -13,6 +13,7 @@ describe('toLiveEvent', () => {
         status: 'running',
         invalidate: ['tasks', 'nonsense'],
         canvas: 'quiz',
+        tool: 'preview_plan',
         created_at: '2026-11-03T10:00:00Z',
       }),
     ).toEqual({
@@ -24,8 +25,13 @@ describe('toLiveEvent', () => {
       status: 'running',
       invalidate: ['tasks'],
       canvas: 'quiz',
+      tool: 'preview_plan',
       createdAt: '2026-11-03T10:00:00Z',
     });
+  });
+
+  it('reads an older row without a tool', () => {
+    expect(toLiveEvent({ id: 8, thread_id: 't1', label: 'Okudu', tool: '' })?.tool).toBeNull();
   });
 
   it('drops a row it cannot read', () => {

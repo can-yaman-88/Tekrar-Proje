@@ -146,9 +146,15 @@ export const capabilitiesOf = (connection: ConnectionRow): AssistantCapabilities
   mcp: false,
 });
 
-/** The live canvas in the web app, when its address is known. */
+/**
+ * Where the student follows this conversation in the web app, when its address
+ * is known: the Dış Asistan page's readable, step-by-step log of it (which
+ * replaced the old live canvas link to the assistant chat).
+ */
 export function liveUrl(env: Pick<Env, 'TEKRAR_WEB_URL'>, threadId: string): string | null {
-  return env.TEKRAR_WEB_URL ? `${env.TEKRAR_WEB_URL.replace(/\/+$/, '')}/assistant/${threadId}` : null;
+  return env.TEKRAR_WEB_URL
+    ? `${env.TEKRAR_WEB_URL.replace(/\/+$/, '')}/dis-asistan?konusma=${encodeURIComponent(threadId)}`
+    : null;
 }
 
 async function userToday(service: TypedClient, userId: string): Promise<IsoDate> {
@@ -395,7 +401,7 @@ export async function runCall(
             ...(answer.canvas ? [renderCanvas(answer.canvas)] : []),
           ];
           const link = answerId ? liveUrl(env, threadId) : null;
-          const text = [outcome.text.trim(), ...shown, ...(link ? [`Tekrar'da canlı: ${link}`] : [])]
+          const text = [outcome.text.trim(), ...shown, ...(link ? [`Tekrar'da adım adım: ${link}`] : [])]
             .filter(Boolean)
             .join('\n\n');
 

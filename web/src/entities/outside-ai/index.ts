@@ -48,8 +48,10 @@ export {
 } from './data/outside-log.repository';
 export {
   ageText,
+  canvasTarget,
   clientsOf,
   collapseLog,
+  conversationLog,
   dayTitle,
   DEFAULT_LOG_FILTER,
   durationText,
@@ -68,6 +70,7 @@ export {
   type OutsideLogSort,
   type OutsideLogStatus,
   type OutsideLogStatusFilter,
+  type OutsideConversation,
   type OutsideLogSummary,
   OUTSIDE_TOOL_KIND_LABEL,
   type OutsideToolKind,

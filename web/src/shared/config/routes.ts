@@ -60,6 +60,11 @@ export const taskPath = (taskId: string): string => `/tasks/${encodeURIComponent
 export const topicPath = (topicId: string): string => `/topics/${encodeURIComponent(topicId)}`;
 export const examPath = (examId: string): string => `/exams/${encodeURIComponent(examId)}`;
 export const assistantThreadPath = (threadId: string): string => `/assistant/${encodeURIComponent(threadId)}`;
+/** The query parameter of the Dış Asistan page that follows one outside AI conversation. */
+export const OUTSIDE_CONVERSATION_PARAM = 'konusma';
+/** Dış Asistan, following one outside AI conversation: the readable log that replaced the live canvas. */
+export const outsideConversationPath = (threadId: string): string =>
+  `/dis-asistan?${OUTSIDE_CONVERSATION_PARAM}=${encodeURIComponent(threadId)}`;
 export const coursePath = (courseId: string): string => `/courses/${encodeURIComponent(courseId)}`;
 /** A file of the library on its own page. */
 export const filePath = (fileId: string): string => `/files/${encodeURIComponent(fileId)}`;

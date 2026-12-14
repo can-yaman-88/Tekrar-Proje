@@ -1,15 +1,27 @@
 import { assistantKeys, refreshChanged } from '@entities/assistant';
-import { OutsideAiDialogHost, type OutsideLiveEvent, outsideAiKeys, useOutsideConnections, useOutsideLiveEvents } from '@entities/outside-ai';
+import {
+  OutsideAiDialogHost,
+  type OutsideLiveEvent,
+  outsideAiKeys,
+  readableDetail,
+  toolInfo,
+  useOutsideConnections,
+  useOutsideLiveEvents,
+} from '@entities/outside-ai';
 import { selectUserId, useSessionStore } from '@entities/session';
-import { assistantThreadPath, paths } from '@shared/config';
+import { OUTSIDE_CONVERSATION_PARAM, outsideConversationPath, paths } from '@shared/config';
 import { isBoolean, localStore } from '@shared/lib/storage';
 import { Spinner } from '@shared/ui';
 import { useQueryClient } from '@tanstack/react-query';
-import { CircleAlert, MonitorPlay, Plug, X } from 'lucide-react';
+import { CircleAlert, Plug, ScrollText, X } from 'lucide-react';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
-/** "Takip et": the tab parked on the assistant follows the outside AI to the conversation it writes. */
+/**
+ * "Takip": a Dış Asistan tab that is following one conversation moves on to
+ * the next one the outside AI starts, so a tab left open beside the AI's chat
+ * always shows what it is doing now.
+ */
 const FOLLOW_KEY = 'tekrar.outside-ai.follow';
 /** A finished line stays this long. */
 const DONE_VISIBLE_MS = 12_000;
@@ -17,21 +29,20 @@ const DONE_VISIBLE_MS = 12_000;
 const CANVAS_WORD = { material: 'bir belge', quiz: 'bir sınav', feynman_review: 'bir Feynman kontrolü', research_report: 'bir rapor' } as const;
 
 /**
- * The live canvas, on every screen: when an outside AI (Claude, ChatGPT…
- * over MCP) does something in Tekrar, the screens it changed refresh at once
- * and a line says what it did, with the way to the conversation it is
- * writing. A tab left on the assistant page follows it there by itself — the
- * second screen beside the AI's chat.
+ * The live line, on every screen: when an outside AI (Claude, ChatGPT… over
+ * MCP) does something in Tekrar, the screens it changed refresh at once and a
+ * line says, in plain words, what it did, with the way to that conversation's
+ * log on the Dış Asistan page (which replaced the old live canvas).
  */
 export function OutsideAiLiveHost() {
   const userId = useSessionStore(selectUserId);
   const queryClient = useQueryClient();
   const navigate = useNavigate();
   const location = useLocation();
-  const where = useRef(location.pathname);
+  const where = useRef({ path: location.pathname, search: location.search });
   useEffect(() => {
-    where.current = location.pathname;
-  }, [location.pathname]);
+    where.current = { path: location.pathname, search: location.search };
+  }, [location.pathname, location.search]);
   const [follow, setFollow] = useState(() => localStore.get(FOLLOW_KEY, true, isBoolean));
   const following = useRef(follow);
   useEffect(() => {
@@ -46,10 +57,11 @@ export function OutsideAiLiveHost() {
       void queryClient.invalidateQueries({ queryKey: ['assistant', 'threads'] });
       void queryClient.invalidateQueries({ queryKey: outsideAiKeys.all });
       if (next.status !== 'running') void refreshChanged(queryClient, next.invalidate);
-      const threadPath = assistantThreadPath(next.threadId);
-      // Parked on the assistant: the tab goes to the conversation as soon as there is something to see.
-      if (following.current && next.messageId && where.current.startsWith(paths.assistant) && where.current !== threadPath) {
-        navigate(threadPath);
+      // A Dış Asistan tab following a conversation moves on to the one the AI is working in now.
+      const { path, search } = where.current;
+      const watching = path === paths.outsideAssistant ? new URLSearchParams(search).get(OUTSIDE_CONVERSATION_PARAM) : null;
+      if (following.current && watching && watching !== next.threadId) {
+        navigate(outsideConversationPath(next.threadId), { replace: true });
       }
       setEvent(next);
     },
@@ -65,9 +77,9 @@ export function OutsideAiLiveHost() {
     return () => clearTimeout(timer);
   }, [event]);
 
-  const threadPath = event ? assistantThreadPath(event.threadId) : null;
-  // On the conversation itself the page shows it all, live.
-  const pill = event && location.pathname !== threadPath ? event : null;
+  const logPath = event ? outsideConversationPath(event.threadId) : null;
+  // The Dış Asistan page shows it all, live.
+  const pill = event && location.pathname !== paths.outsideAssistant ? event : null;
 
   // The tree keeps its shape whether a line shows or not: the dialog below must never be mounted anew
   // while it is sending (it would send the hand-off twice).
@@ -75,7 +87,7 @@ export function OutsideAiLiveHost() {
     <>
       {/* The one "Dış yapay zekâyla çalış" dialog of the app, for every 🔌 button and menu item. */}
       <OutsideAiDialogHost />
-      {pill && threadPath ? <LiveLine event={pill} onOpen={() => navigate(threadPath)} follow={follow} onFollow={setFollow} onClose={() => setEvent(null)} /> : null}
+      {pill && logPath ? <LiveLine event={pill} onOpen={() => navigate(logPath)} follow={follow} onFollow={setFollow} onClose={() => setEvent(null)} /> : null}
     </>
   );
 }
@@ -94,6 +106,8 @@ function LiveLine({
   onClose: () => void;
 }) {
   const opened = event.canvas && event.status === 'done' ? ` · ${CANVAS_WORD[event.canvas]} açtı` : '';
+  // The server's line, without Markdown or handle brackets; the tool's plain name when there is no line.
+  const said = readableDetail(event.label) ?? toolInfo(event.tool)?.title ?? 'Bir işlem yaptı';
   return (
     <div
       role="status"
@@ -111,7 +125,7 @@ function LiveLine({
         <span className="font-semibold">{event.client}</span>
         <span className="text-fg-muted"> · </span>
         <span className="line-clamp-2">
-          {event.label}
+          {said}
           {opened}
           {event.status === 'running' ? '…' : ''}
         </span>
@@ -121,10 +135,10 @@ function LiveLine({
         onClick={onOpen}
         className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary-muted px-2.5 py-1 text-xs font-medium text-primary hover:bg-primary hover:text-on-primary"
       >
-        <MonitorPlay className="size-3.5" aria-hidden />
-        Canlı tuval
+        <ScrollText className="size-3.5" aria-hidden />
+        Günlüğü aç
       </button>
-      <label className="flex shrink-0 cursor-pointer items-center gap-1 px-1 text-[11px] text-fg-subtle" title="Asistan sayfasında beklerken yapay zekânın sohbetine kendiliğinden geç">
+      <label className="flex shrink-0 cursor-pointer items-center gap-1 px-1 text-[11px] text-fg-subtle" title="Dış Asistan'da bir konuşmayı izlerken yapay zekâ yeni konuşmaya geçince sen de kendiliğinden geç">
         <input type="checkbox" className="size-3.5 accent-primary" checked={follow} onChange={(change) => onFollow(change.target.checked)} />
         Takip
       </label>

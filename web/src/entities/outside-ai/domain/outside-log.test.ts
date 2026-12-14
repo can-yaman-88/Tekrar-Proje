@@ -1,7 +1,9 @@
 import type { AssistantCard } from '@contracts/assistant.contract';
 import { describe, expect, it } from 'vitest';
 import {
+  canvasTarget,
   collapseLog,
+  conversationLog,
   DEFAULT_LOG_FILTER,
   durationText,
   filterLog,
@@ -259,5 +261,41 @@ describe('toLogRow', () => {
       client: 'Dış yapay zekâ',
     });
     expect(toLogRow({ id: 'x', label: 'x', created_at: at(TODAY) })).toBeNull();
+  });
+});
+
+describe('conversationLog', () => {
+  it('reads one conversation as its steps in order, and says whether it is still working', () => {
+    const entries = collapseLog([
+      row({ callId: 'c3', threadId: 't9', tool: 'get_state', createdAt: at(TODAY, 12, 0) }),
+      row({ callId: 'c4', threadId: 't9', tool: 'preview_plan', status: 'running', createdAt: at(TODAY, 12, 5) }),
+      row({ callId: 'c5', threadId: 'other', tool: 'get_state', createdAt: at(TODAY, 12, 1) }),
+    ]);
+    const conversation = conversationLog(entries, 't9');
+    expect(conversation.entries.map((entry) => entry.tool)).toEqual(['get_state', 'preview_plan']);
+    expect(conversation.running).toBe(true);
+    expect(conversation.startedAt).toBe(at(TODAY, 12, 0));
+    expect(conversation.client).toBe('Claude');
+  });
+
+  it('is empty, not missing, for a conversation the log does not hold yet', () => {
+    const conversation = conversationLog([], 'tx');
+    expect(conversation.entries).toEqual([]);
+    expect(conversation.running).toBe(false);
+    expect(conversation.startedAt).toBeNull();
+  });
+});
+
+describe('canvasTarget', () => {
+  it('points a quiz to its quiz page and a material or report to its document page', () => {
+    expect(canvasTarget({ canvas: 'quiz', messageId: 'm1' })?.kind).toBe('quiz');
+    expect(canvasTarget({ canvas: 'material', messageId: 'm1' })?.kind).toBe('document');
+    expect(canvasTarget({ canvas: 'research_report', messageId: 'm1' })?.label).toBe('Raporu aç');
+  });
+
+  it('has nowhere to point without an answer or for a Feynman check', () => {
+    expect(canvasTarget({ canvas: 'quiz', messageId: null })).toBeNull();
+    expect(canvasTarget({ canvas: 'feynman_review', messageId: 'm1' })).toBeNull();
+    expect(canvasTarget({ canvas: null, messageId: 'm1' })).toBeNull();
   });
 });

@@ -6,11 +6,12 @@ import { DocumentPeek } from '@features/document-edit';
 import { AssistantCanvas, QuizPeek } from '@widgets/assistant-canvas';
 import { ConversationView, StarterCards } from '@widgets/assistant-chat';
 import { MemoryDrawer } from '@widgets/assistant-memory';
+import { outsideConversationPath } from '@shared/config';
 import { cn } from '@shared/lib/cn';
 import { Badge, ErrorState, IconButton, Spinner } from '@shared/ui';
 import { CircleCheck, GitBranch, Paperclip, Plug, X } from 'lucide-react';
 import { useRef } from 'react';
-import { useSearchParams } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useAssistantPage } from '../model/useAssistantPage';
 import { useThreadsPanel } from '../model/useThreadsPanel';
 import { ClaudeBoardPanel } from './ClaudeBoardPanel';
@@ -180,9 +181,14 @@ export function AssistantPage() {
                 <div className="flex items-center gap-2 rounded-lg bg-primary-muted px-3 py-1.5 text-xs text-primary">
                   <Plug className="size-3.5 shrink-0" aria-hidden />
                   <span className="min-w-0 flex-1">
-                    Bu sohbeti <span className="font-semibold">{vm.thread.outsideClient}</span> MCP ile yürütüyor: yaptığı her şey burada canlı
-                    belirir, kartlardaki düğmeler çalışır. Buraya yazarsan Tekrar'ın kendi asistanı cevaplar.
+                    Bu sohbeti <span className="font-semibold">{vm.thread.outsideClient}</span> MCP ile yürütüyor; kartlardaki düğmeler burada da
+                    çalışır. Buraya yazarsan Tekrar'ın kendi asistanı cevaplar.
                   </span>
+                  {vm.threadId ? (
+                    <Link to={outsideConversationPath(vm.threadId)} className="shrink-0 font-medium hover:underline">
+                      Adım adım günlük
+                    </Link>
+                  ) : null}
                 </div>
               ) : null}
               {vm.editing ? (

@@ -15,6 +15,8 @@ export interface OutsideLiveEvent {
   invalidate: AssistantInvalidation[];
   /** What it opened on the canvas, if anything. */
   canvas: CanvasArtifact['kind'] | null;
+  /** The MCP tool it called (get_state, preview_plan…), when the server says. */
+  tool: string | null;
   createdAt: string;
 }
 
@@ -40,12 +42,13 @@ export function toLiveEvent(row: Record<string, unknown>): OutsideLiveEvent | nu
     status,
     invalidate,
     canvas,
+    tool: typeof row.tool === 'string' && row.tool !== '' ? row.tool : null,
     createdAt: typeof row.created_at === 'string' ? row.created_at : new Date().toISOString(),
   };
 }
 
 /**
- * The live canvas's wire: every tool call an outside AI makes is a row of
+ * The live wire of the Dış Asistan log: every tool call an outside AI makes is a row of
  * mcp_live_events, and Realtime brings it to this tab the moment it is
  * written (row level security: only the student's own).
  */
