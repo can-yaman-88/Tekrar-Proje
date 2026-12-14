@@ -43,7 +43,7 @@ export function useLlmApiKey() {
 
   const onClear = useCallback(() => {
     clear.mutate(undefined, {
-      onSuccess: () => showToast('Anahtar silindi; sunucudaki varsayılan anahtara dönüldü.', 'success'),
+      onSuccess: () => showToast('Anahtar silindi.', 'success'),
       onError: (error) => showToast(describeError(error).message, 'danger'),
     });
   }, [clear]);

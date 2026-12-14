@@ -24,6 +24,32 @@ const PROJECT_KEY: Record<Env['LLM_PROVIDER'], (env: Env) => string | undefined>
   gemini: (env) => env.GEMINI_API_KEY,
 };
 
+const PROVIDER_WORD: Record<Env['LLM_PROVIDER'], string> = { openai: 'OpenAI', openrouter: 'OpenRouter', gemini: 'Gemini' };
+
+/** The deployment's own key for its provider, if it has one. */
+export function projectKey(env: Env): string | null {
+  return PROJECT_KEY[env.LLM_PROVIDER](env)?.trim() || null;
+}
+
+/**
+ * The accounts LLM_PROJECT_KEY_USERS lets use the deployment's key; null when
+ * it is unset (everyone may).
+ */
+export function projectKeyUsers(env: Pick<Env, 'LLM_PROJECT_KEY_USERS'>): ReadonlySet<string> | null {
+  if (env.LLM_PROJECT_KEY_USERS === undefined) return null;
+  return new Set(
+    env.LLM_PROJECT_KEY_USERS.split(',')
+      .map((id) => id.trim().toLowerCase())
+      .filter((id) => id.length > 0),
+  );
+}
+
+/** Whether this account may fall back on the deployment's key. */
+export function mayUseProjectKey(env: Pick<Env, 'LLM_PROJECT_KEY_USERS'>, userId: string): boolean {
+  const users = projectKeyUsers(env);
+  return users === null || users.has(userId.trim().toLowerCase());
+}
+
 /**
  * `modelOverride` and `apiKeyOverride` are the student's own settings; both
  * fall back to the deployment's. A deployment may legitimately ship without a
@@ -46,10 +72,13 @@ export function createLlmProvider(
   effort?: ReasoningEffort | null,
 ): LlmProvider {
   const model = resolveModel(env, modelOverride);
-  const apiKey = apiKeyOverride?.trim() || PROJECT_KEY[env.LLM_PROVIDER](env) || '';
+  // With LLM_PROJECT_KEY_USERS set, the deployment's key is never taken here: readUserLlmSettings
+  // has already handed it over as the key of the accounts allowed to use it.
+  const fallback = projectKeyUsers(env) === null ? projectKey(env) : null;
+  const apiKey = apiKeyOverride?.trim() || fallback || '';
   if (!apiKey) {
     throw new LlmError('refused', `no api key configured for ${env.LLM_PROVIDER}`, {
-      hint: 'Yapay zekâ anahtarı tanımlı değil. Ayarlar → Yapay zekâ modeli bölümünden OpenRouter anahtarını gir.',
+      hint: `Tekrar'ın yapay zekâ özellikleri senin kendi anahtarınla çalışır. Ayarlar → Yapay zekâ anahtarı bölümünden ${PROVIDER_WORD[env.LLM_PROVIDER]} anahtarını gir.`,
     });
   }
 
