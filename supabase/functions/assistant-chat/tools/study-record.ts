@@ -83,6 +83,8 @@ export interface StudyRecord {
    * "nothing left" (bug report H9).
    */
   uncountedTopics?: Readonly<Record<string, { count: number; weekless: number }>>;
+  /** Days with a budget of their own ("17–20 Aralık 60 dk"), standing (H6). */
+  dateBudgets?: Readonly<Record<IsoDate, number>>;
 }
 
 /** "6 konu sayılmadı (6 tanesinin haftası yok, döngü dışında)." — or null when every topic counts. */
@@ -105,9 +107,12 @@ export function containerIds(tasks: readonly RecordTask[]): Set<string> {
   return new Set(tasks.flatMap((task) => (task.parentTaskId === null ? [] : [task.parentTaskId])));
 }
 
-/** A day's budget as the planners see it: a closed day is worth nothing. */
-export function budgetOn(capacity: CapacityProfile, date: IsoDate): number {
-  return capacity.minutesByWeekday[isoWeekday(date)] ?? 0;
+/**
+ * A day's budget as the planners see it: the day's own number when the
+ * student gave one (H6), otherwise its weekday's; a closed day is worth nothing.
+ */
+export function budgetOn(capacity: CapacityProfile, date: IsoDate, dateBudgets?: Readonly<Record<IsoDate, number>>): number {
+  return dateBudgets?.[date] ?? capacity.minutesByWeekday[isoWeekday(date)] ?? 0;
 }
 
 /**
@@ -148,7 +153,7 @@ export function capacityDays(record: StudyRecord, from: IsoDate, to: IsoDate): T
   for (let date = from; date <= to; date = addDays(date, 1)) {
     days.push({
       date,
-      capacityMinutes: budgetOn(record.capacity, date),
+      capacityMinutes: budgetOn(record.capacity, date, record.dateBudgets),
       plannedMinutes: planned.get(date) ?? 0,
       actualMinutes: date > record.today ? 0 : (studied.get(date) ?? 0),
     });
@@ -337,7 +342,7 @@ export function freeMinutesPerDay(record: StudyRecord, until: IsoDate): number {
   let total = 0;
   let days = 0;
   for (let date = record.today; date < until; date = addDays(date, 1)) {
-    total += Math.max(0, budgetOn(record.capacity, date) - (openPlanned.get(date) ?? 0));
+    total += Math.max(0, budgetOn(record.capacity, date, record.dateBudgets) - (openPlanned.get(date) ?? 0));
     days++;
   }
   return days === 0 ? 0 : Math.round(total / days);
@@ -415,6 +420,6 @@ export function workload(record: StudyRecord, until: IsoDate): {
     .sort((a, b) => a.task.dueDate.localeCompare(b.task.dueDate) || a.task.title.localeCompare(b.task.title, 'tr'));
   const workMinutes = items.reduce((sum, item) => sum + item.minutes, 0);
   let freeMinutes = 0;
-  for (let date = record.today; date <= until; date = addDays(date, 1)) freeMinutes += budgetOn(record.capacity, date);
+  for (let date = record.today; date <= until; date = addDays(date, 1)) freeMinutes += budgetOn(record.capacity, date, record.dateBudgets);
   return { items, workMinutes, freeMinutes, gapMinutes: workMinutes - freeMinutes };
 }

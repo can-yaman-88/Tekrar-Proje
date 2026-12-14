@@ -64,6 +64,8 @@ const extraction = (over: Partial<CheckinExtraction>): CheckinExtraction => ({
   dayClearances: [],
   reopenedWeekdays: [],
   capacityWaivers: [],
+  capacityWaiverRemovals: [],
+  dayBudgets: [],
   dayLoads: [],
   courseHolds: [],
   dayTargets: [],
@@ -312,6 +314,20 @@ Deno.test('önceki bir değerlendirmenin kaldırdığı sınır sonraki değerle
   });
   assertEquals(plan.taskMoves, [{ task_id: 't-mine', due_date: TODAY }]);
   assertEquals(plan.capacityWaiver, null);
+});
+
+Deno.test('H6: geri alınan kapasite muafiyeti günü yeniden sınıra bağlar', () => {
+  const plan = planCheckinEffects({
+    logDate: TODAY,
+    tasks: busyDay,
+    topics: [topic('k1')],
+    extraction: extraction({ ...moveMineToToday, capacityWaiverRemovals: [{ daysAhead: 0, untilDaysAhead: null }] }),
+    uncappedDates: [TODAY],
+  });
+  assertEquals(plan.unwaivedDates, [TODAY]);
+  assertEquals(dayOf(plan, 't-mine', THURSDAY), TODAY);
+  assert(dayOf(plan, 't-today', TODAY) !== TODAY);
+  assert(plan.notes.some((note) => note.includes('kapasite sınırı yeniden geçerli')));
 });
 
 Deno.test('sınırı kaldırılan gün, başka günlerin taşan işini de almaz', () => {

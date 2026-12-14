@@ -19,7 +19,7 @@ const VIEWS: readonly SegmentOption<WeekView>[] = [
 export function WeekPage() {
   const vm = useWeekPage();
   const [shapeOpen, setShapeOpen] = useState(false);
-  const viewProps = { days: vm.days, weekStart: vm.weekStart, isLoading: vm.isLoading, onToggle: vm.onToggle, pendingId: vm.pendingId };
+  const viewProps = { days: vm.days, weekStart: vm.weekStart, isLoading: vm.isLoading, onToggle: vm.onToggle, pendingId: vm.pendingId, onSetBudget: vm.onSetBudget, budgetPending: vm.budgetPending };
 
   return (
     <Page

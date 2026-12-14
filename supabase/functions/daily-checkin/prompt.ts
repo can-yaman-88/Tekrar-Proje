@@ -181,10 +181,13 @@ const PLAN_RULES = `1. REMOVALS — the student can ask for work to disappear: "
    task counts as ONE however many steps it has, and its steps are not counted beside it.
    Only when a number is actually stated — "hafif olsun" is not a number. Emptying the day is
    dayClearances; this field never empties a day.
-7. HOW MUCH TIME A DAY HAS → dayLoads. "Yarın sadece 1 saatim var" = minutes 60; "önümüzdeki 3 gün
-   çok yoğunum, planı hafiflet" = daysAhead 0, untilDaysAhead 2, minutes null. Write a number only
-   when they say one; "hafif olsun" is null and the app decides. No time at all is dayClearances,
-   and a number of TASKS is dayTargets.
+7. HOW MUCH TIME A DAY HAS. A stated number of minutes for dates → dayBudgets: "yarın sadece 1 saatim
+   var" = daysAhead 1, minutes 60; "17–20 Aralık günde 60 dk" = that stretch, minutes 60. It is saved for
+   those dates, every planner and the board use it from then on, and today's extra work moves off now.
+   "O günler normal bütçeye dönsün" = dayBudgets with minutes null. No number → dayLoads: "önümüzdeki 3
+   gün çok yoğunum, planı hafiflet" = daysAhead 0, untilDaysAhead 2, minutes null; "hafif olsun" is
+   dayLoads null and the app decides. No time at all is dayClearances, and a number of TASKS is
+   dayTargets.
 8. COURSES ON HOLD → courseHolds. "Bu hafta kimyayı dondur" = pause; "yarın sadece fiziğe
    çalışacağım", "bu hafta yalnızca vizelere odaklanacağım" = only, with the courses they WILL study.
    The stretch runs fromDaysAhead to untilDaysAhead ("bu hafta" ends on the coming Pazar).
@@ -233,6 +236,8 @@ const PLAN_RULES = `1. REMOVALS — the student can ask for work to disappear: "
    "bu hafta kapasiteye takılma": the days they name — "bu hafta" runs to the coming Pazar — or, when
    they name none, the days this message puts or moves work onto (today when unsure). On those days
    the app stops moving work off for being full. A busy day ("yoğun olsun") alone is not this.
+   Taking it back — "o günlerde sınır yine geçerli olsun", "kapasite muafiyetini kaldır" — is
+   capacityWaiverRemovals for the days they name.
 21. QUESTIONS → infoRequests. "Yarın ne var?", "bu hafta ne kadar işim kaldı?", "vizeye kaç gün
    var?", "nerelerde zayıfım?". Classify the question only — the app writes the answer.
 22. ${UNTRUSTED}`;
@@ -568,7 +573,7 @@ function daysBlock(state: CommandState, logDate: IsoDate): string[] {
     ...state.days.map((day) =>
       line(
         dayRef(day.date, logDate),
-        day.budgetMinutes === 0 ? 'kapalı gün' : day.budgetMinutes,
+        day.budgetMinutes === 0 ? (day.ownBudget ? '0 (güne özel)' : 'kapalı gün') : day.ownBudget ? `${day.budgetMinutes} (güne özel)` : day.budgetMinutes,
         day.plannedMinutes,
         day.uncapped ? 'sınır kaldırıldı' : Math.max(0, day.budgetMinutes - day.plannedMinutes),
       ),

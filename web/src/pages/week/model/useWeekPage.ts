@@ -1,9 +1,11 @@
 import { useCapacityBudget } from '@features/capacity';
+import { useDayBudgets, useSetDayBudget } from '@entities/day-budget';
 import { isMixedSet, useWeekWork } from '@entities/task';
 import { useMixedSet } from '@features/mixed-set';
 import { useToggleTaskStatus } from '@features/task-toggle-status';
 import { addDays, formatLongDate, formatMinutes, isoWeekday, useToday, weekStartOf } from '@shared/lib/date';
 import { describeError } from '@shared/lib/errors';
+import { showToast } from '@shared/lib/toast';
 import { localStore } from '@shared/lib/storage';
 import type { TaskGroupFilterValue } from '@widgets/task-group-filter';
 import { useCallback, useMemo, useState } from 'react';
@@ -31,6 +33,8 @@ const offsetLabel = (offset: number): string => {
 
 export interface WeekDayView extends WeekDay {
   load: DayLoad;
+  /** The day's own budget in minutes when the student set one (H6); null when the weekday's usual number holds. */
+  ownBudget: number | null;
 }
 
 /** The whole week at a glance: which day carries what, how full each day is, filtered by label. */
@@ -47,23 +51,47 @@ export function useWeekPage() {
   const capacity = useCapacityBudget();
   const toggleStatus = useToggleTaskStatus();
   const mixedSet = useMixedSet();
+  const dayBudgets = useDayBudgets(weekStart, weekEnd);
+  const setDayBudget = useSetDayBudget();
 
   const tasks = useMemo(() => query.data ?? [], [query.data]);
   const board = useMemo(() => buildWeekBoard(tasks, weekStart, today, filter), [filter, tasks, today, weekStart]);
   const taskById = useMemo(() => new Map(tasks.map((task) => [task.id, task])), [tasks]);
 
   // The planner's own budget for each day; only comparable with the whole day's work.
+  // A day's own budget (H6) replaces the weekday's number, as it does for the planners.
   const { isReady, budgetByWeekday, reservedByDate } = capacity;
+  const ownBudgets = dayBudgets.data;
   const days = useMemo(
     (): WeekDayView[] =>
       board.days.map((day) => {
-        const budget =
-          isReady && filter === 'all'
-            ? Math.max(0, (budgetByWeekday[isoWeekday(day.date)] ?? 0) - (reservedByDate[day.date] ?? 0))
-            : null;
-        return { ...day, load: dayLoad(day, budget) };
+        const own = ownBudgets?.[day.date];
+        const usual = Math.max(0, (budgetByWeekday[isoWeekday(day.date)] ?? 0) - (reservedByDate[day.date] ?? 0));
+        const budget = filter !== 'all' ? null : own !== undefined ? own : isReady ? usual : null;
+        return { ...day, load: dayLoad(day, budget), ownBudget: own ?? null };
       }),
-    [board.days, budgetByWeekday, filter, isReady, reservedByDate],
+    [board.days, budgetByWeekday, filter, isReady, ownBudgets, reservedByDate],
+  );
+
+  const { mutate: saveDayBudget } = setDayBudget;
+  const onSetBudget = useCallback(
+    (date: string, minutes: number | null) =>
+      saveDayBudget(
+        { day: date, minutes },
+        {
+          onSuccess: () =>
+            showToast(
+              minutes === null
+                ? 'Günün olağan bütçesi geri geldi.'
+                : minutes === 0
+                  ? 'Bu gün çalışma yok olarak kaydedildi; planlar bu günü boş bırakır.'
+                  : `Bu günün bütçesi ${formatMinutes(minutes)} olarak kaydedildi; planlar bunu kullanır.`,
+              'success',
+            ),
+          onError: (error) => showToast(describeError(error).message, 'danger'),
+        },
+      ),
+    [saveDayBudget],
   );
 
   const { toggle } = toggleStatus;
@@ -110,6 +138,8 @@ export function useWeekPage() {
     days,
     isEmpty: board.total === 0,
     onToggle,
+    onSetBudget,
+    budgetPending: setDayBudget.isPending,
     pendingId: toggleStatus.pendingTaskId,
     rating: toggleStatus.rating,
     mixedSet,

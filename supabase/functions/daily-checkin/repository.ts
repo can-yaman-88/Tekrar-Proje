@@ -26,6 +26,13 @@ import {
 import { readSideLoad, type SideTask } from '../_shared/mas-load.ts';
 import { addDays, DEFAULT_TIMEZONE, isoWeekday } from '../_shared/domain/dates.ts';
 import { plannedMinutesByDay } from '../_shared/domain/day-work.ts';
+import {
+  DAY_CAPACITY_SELECT,
+  type DayCapacityRow,
+  dateBudgets as resolveDateBudgets,
+  toDayCapacityChanges,
+  waivedDays,
+} from '../_shared/domain/day-budgets.ts';
 import { CRAM_WINDOW_DAYS } from '../_shared/domain/cram-plan.ts';
 import { effectiveLoopSteps, loopStepState, loopStepsOf, REVIEW_TASK } from '../_shared/domain/study-loop.ts';
 import type { ExamFormat, ExamPointTableEntry } from '../_shared/contracts/daily-checkin.contract.ts';
@@ -180,6 +187,8 @@ export interface CapacityContext {
   uncappedDates: IsoDate[];
   /** MAS deep work and timed routines on the coming days (read-only): deducted from study budget. */
   sideReservedByDate: Record<IsoDate, number>;
+  /** Days with a budget of their own ("17–20 Aralık 60 dk"), standing: it replaces the weekday's number (H6). */
+  dateBudgets?: Record<IsoDate, number>;
   /** Standing plan directive: warn when placing a new topic on the eve of its course's exam (2.8). */
   noNewTopicBeforeExam?: boolean;
   /** The student's IANA time zone (profiles.timezone): finished work counts on its local day. */
@@ -435,7 +444,7 @@ export class CheckinRepository {
    */
   async loadCapacity(logDate: IsoDate): Promise<CapacityContext> {
     const historyStart = addDays(logDate, -LOOKBACK_WEEKS * 7);
-    const [finishedResult, sessionsResult, timerResult, looseTimerResult, profileResult, waiversResult, directivesResult] =
+    const [finishedResult, sessionsResult, timerResult, looseTimerResult, profileResult, waiversResult, directivesResult, dayChangesResult] =
       await Promise.all([
       this.user
         .from('tasks')
@@ -474,7 +483,7 @@ export class CheckinRepository {
       // Limits lifted by reports that stand: an undone report gives its days back.
       this.user
         .from('daily_logs')
-        .select('capacity_free_from, capacity_free_until')
+        .select('capacity_free_from, capacity_free_until, created_at')
         .eq('status', 'succeeded')
         .is('reverted_at', null)
         .gte('capacity_free_until', logDate)
@@ -484,7 +493,17 @@ export class CheckinRepository {
         .from('plan_standing_directives')
         .select('directives')
         .order('created_at', { ascending: true }),
+      // A day's own budget and waivers taken back (H6).
+      this.user
+        .from('day_capacity_changes')
+        .select(DAY_CAPACITY_SELECT)
+        .gte('day', logDate)
+        .lte('day', addDays(logDate, COMMAND_MAX_DAYS))
+        .order('created_at', { ascending: true })
+        .limit(2000),
     ]);
+    if (dayChangesResult.error) throw dbError('load day budgets', dayChangesResult.error);
+    const dayChanges = toDayCapacityChanges(dayChangesResult.data as unknown as DayCapacityRow[]);
 
     if (finishedResult.error) throw dbError('load finished tasks', finishedResult.error);
     if (waiversResult.error) throw dbError('load capacity waivers', waiversResult.error);
@@ -535,13 +554,15 @@ export class CheckinRepository {
       overrides: parseCapacityOverrides(profileResult.data?.capacity_overrides),
     });
 
-    const uncappedDates = new Set<IsoDate>();
-    for (const waiver of waiversResult.data) {
-      if (waiver.capacity_free_from === null || waiver.capacity_free_until === null) continue;
-      for (let day = waiver.capacity_free_from; day <= waiver.capacity_free_until; day = addDays(day, 1)) {
-        if (day >= logDate) uncappedDates.add(day);
-      }
-    }
+    const uncappedDates = waivedDays(
+      waiversResult.data.flatMap((waiver) =>
+        waiver.capacity_free_from === null || waiver.capacity_free_until === null
+          ? []
+          : [{ from: waiver.capacity_free_from, until: waiver.capacity_free_until, createdAt: waiver.created_at }],
+      ),
+      dayChanges,
+      logDate,
+    );
 
     // A closed day is worth nothing, whatever the history says about it.
     return {
@@ -550,6 +571,7 @@ export class CheckinRepository {
       blockedWeekdays,
       uncappedDates: [...uncappedDates].sort(),
       sideReservedByDate: sideWorkReservations(side.tasks, logDate, sideWindowEnd),
+      dateBudgets: resolveDateBudgets(dayChanges),
       noNewTopicBeforeExam,
       timeZone,
     };
@@ -675,14 +697,21 @@ export class CheckinRepository {
       const source = capacity.capacitySources?.[weekday] ?? (closed.has(weekday) ? 'blocked' : 'default');
       const busySchedule = scheduleBusyMinutesOnDate(scheduleBlocks, scheduleExceptions, date);
       const afterSchedule = planningBudget({ minutes: rawMinutes, source }, busySchedule);
+      const own = capacity.dateBudgets?.[date];
       return {
         date,
-        // What the day's study budget leaves once attending schedule blocks and MAS deep work/timed routines are taken off.
-        budgetMinutes: closed.has(weekday)
-          ? 0
-          : academicBudget(afterSchedule, capacity.sideReservedByDate[date] ?? 0),
+        // The day's own budget when the student gave one (H6); otherwise what the
+        // weekday's budget leaves once attending schedule blocks and MAS deep
+        // work/timed routines are taken off.
+        budgetMinutes:
+          own !== undefined
+            ? own
+            : closed.has(weekday)
+              ? 0
+              : academicBudget(afterSchedule, capacity.sideReservedByDate[date] ?? 0),
         plannedMinutes: planned.get(date) ?? 0,
         uncapped: capacity.uncappedDates.includes(date),
+        ...(own !== undefined ? { ownBudget: true } : {}),
       };
     });
 
@@ -897,7 +926,13 @@ export class CheckinRepository {
    * The answer the student saw, and the stretch this report lifted the
    * capacity limit for — kept on the report, so undoing it gives the limit back.
    */
-  async saveResult(dailyLogId: string, result: DailyCheckinResponse, waiver: CapacityWaiver | null): Promise<void> {
+  async saveResult(
+    dailyLogId: string,
+    result: DailyCheckinResponse,
+    waiver: CapacityWaiver | null,
+    days?: { dateBudgetChanges?: readonly { date: IsoDate; minutes: number | null }[]; unwaivedDates?: readonly IsoDate[] },
+  ): Promise<void> {
+    await this.saveDayCapacityChanges(dailyLogId, days);
     const { error } = await this.service
       .from('daily_logs')
       .update({
@@ -908,6 +943,35 @@ export class CheckinRepository {
       .eq('id', dailyLogId)
       .eq('user_id', this.userId);
     if (error) console.warn(JSON.stringify({ event: 'checkin_result_save_failed', message: error.message }));
+  }
+
+  /**
+   * A day's own budget and waivers taken back (H6), kept on this report:
+   * undoing it gives the days back, as with a capacity waiver.
+   */
+  async saveDayCapacityChanges(
+    dailyLogId: string,
+    days?: { dateBudgetChanges?: readonly { date: IsoDate; minutes: number | null }[]; unwaivedDates?: readonly IsoDate[] },
+  ): Promise<void> {
+    const rows = [
+      ...(days?.dateBudgetChanges ?? []).map((change) => ({
+        user_id: this.userId,
+        day: change.date,
+        kind: 'budget',
+        minutes: change.minutes,
+        daily_log_id: dailyLogId,
+      })),
+      ...(days?.unwaivedDates ?? []).map((date) => ({
+        user_id: this.userId,
+        day: date,
+        kind: 'unwaive',
+        minutes: null,
+        daily_log_id: dailyLogId,
+      })),
+    ];
+    if (rows.length === 0) return;
+    const { error } = await this.service.from('day_capacity_changes').insert(rows);
+    if (error) console.warn(JSON.stringify({ event: 'checkin_day_capacity_save_failed', message: error.message }));
   }
 
   /** Downloads every file attached to this check-in from the private bucket. */

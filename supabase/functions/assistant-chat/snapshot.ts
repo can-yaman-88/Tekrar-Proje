@@ -667,13 +667,19 @@ export class SnapshotRepository {
         const source = capacityRes.capacitySources?.[weekday] ?? (closed.has(weekday) ? 'blocked' : 'default');
         const busySchedule = scheduleBusyMinutesOnDate(scheduleBlocks, scheduleExceptions, date);
         const afterSchedule = planningBudget({ minutes: rawMinutes, source }, busySchedule);
+        // A day's own budget wins over its weekday's (H6), as in every planner.
+        const own = capacityRes.dateBudgets?.[date];
         return {
           date,
-          budgetMinutes: closed.has(weekday)
-            ? 0
-            : academicBudget(afterSchedule, capacityRes.sideReservedByDate[date] ?? 0),
+          budgetMinutes:
+            own !== undefined
+              ? own
+              : closed.has(weekday)
+                ? 0
+                : academicBudget(afterSchedule, capacityRes.sideReservedByDate[date] ?? 0),
           plannedMinutes: planned.get(date) ?? 0,
           uncapped: capacityRes.uncappedDates.includes(date),
+          ...(own !== undefined ? { ownBudget: true } : {}),
         };
       });
     }

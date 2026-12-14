@@ -17,6 +17,7 @@ import {
 import type { IsoDate, TaskType } from '../../_shared/contracts/enums.contract.ts';
 import { formatWeakSpotTagLines, roundPoints } from '../../_shared/domain/attempts.ts';
 import { localDateIn, LOOKBACK_WEEKS, parseCapacityOverrides, resolveCapacity } from '../../_shared/domain/capacity.ts';
+import { DAY_CAPACITY_SELECT, type DayCapacityRow, dateBudgets, toDayCapacityChanges } from '../../_shared/domain/day-budgets.ts';
 import { readSideLoad } from '../../_shared/mas-load.ts';
 import { addDays, diffInDays } from '../../_shared/domain/dates.ts';
 import { aggregatePatternAccuracy, type PatternOutcomeSample, type PatternStatSource } from '../../_shared/domain/patterns.ts';
@@ -117,7 +118,7 @@ export function forgetStudyRecord(ctx: ToolContext): void {
 export async function loadStudyRecord(ctx: Pick<ToolContext, 'user' | 'userId' | 'today'>): Promise<StudyRecord> {
   const { user, userId, today } = ctx;
   const since = addDays(today, -Math.max(MAX_DAYS, LOOKBACK_WEEKS * 7) - 1);
-  const [profile, tasks, taskClock, focusClock, topics, courses, exams, links, mistakes] = await Promise.all([
+  const [profile, tasks, taskClock, focusClock, topics, courses, exams, links, mistakes, dayChanges] = await Promise.all([
     user.from('profiles').select('timezone, blocked_weekdays, capacity_overrides').eq('id', userId).maybeSingle(),
     loadAllTasks(ctx),
     user
@@ -141,6 +142,14 @@ export async function loadStudyRecord(ctx: Pick<ToolContext, 'user' | 'userId' |
     user.from('exams').select('id, course_id, title, exam_date').gte('exam_date', addDays(today, -30)).order('exam_date'),
     user.from('exam_topics').select('exam_id, topic_id'),
     user.from('topic_mistakes').select('id, topic_id, body').is('resolved_at', null).limit(400),
+    // A day's own budget (H6): the days the record looks back on and ahead to.
+    user
+      .from('day_capacity_changes')
+      .select(DAY_CAPACITY_SELECT)
+      .gte('day', since)
+      .lte('day', addDays(today, 60))
+      .order('created_at', { ascending: true })
+      .limit(5000),
   ]);
   if (profile.error) throw dbError('load profile', profile.error);
   if (taskClock.error) throw dbError('load task sessions', taskClock.error);
@@ -258,6 +267,7 @@ export async function loadStudyRecord(ctx: Pick<ToolContext, 'user' | 'userId' |
     today,
     timeZone,
     capacity,
+    dateBudgets: dayChanges.error ? {} : dateBudgets(toDayCapacityChanges(dayChanges.data as unknown as DayCapacityRow[])),
     tasks,
     sessions,
     uncountedTopics: uncountedByCourse(

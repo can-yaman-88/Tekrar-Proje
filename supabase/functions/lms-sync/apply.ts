@@ -245,7 +245,7 @@ export async function applyEvents(
       scheduledReviews: [],
       unmatchedMentions: [],
     };
-    await repo.saveResult(claimed.id, body, plan.capacityWaiver);
+    await repo.saveResult(claimed.id, body, plan.capacityWaiver, plan);
 
     return {
       dailyLogId: claimed.id,

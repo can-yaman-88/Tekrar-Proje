@@ -4,7 +4,7 @@
 // counting to it; and the student, twice — in the list of what the report was
 // read as, and in the answers to what they asked.
 import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
-import { diffInDays, isoWeekday } from '../_shared/domain/dates.ts';
+import { addDays, diffInDays, isoWeekday } from '../_shared/domain/dates.ts';
 
 const WEEKDAY_TR = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
 const MONTH_TR = ['Oca', 'Şub', 'Mar', 'Nis', 'May', 'Haz', 'Tem', 'Ağu', 'Eyl', 'Eki', 'Kas', 'Ara'];
@@ -32,6 +32,21 @@ export function relativeDay(date: IsoDate, logDate: IsoDate): string {
     default:
       return dayName(date);
   }
+}
+
+/**
+ * Days as runs: "Perşembe 17 Ara – Pazar 20 Ara", "Salı 15 Ara, Perşembe 17 Ara".
+ * Consecutive days are joined into one stretch.
+ */
+export function dayStretchLabel(dates: readonly IsoDate[]): string {
+  const sorted = [...new Set(dates)].sort();
+  const runs: [IsoDate, IsoDate][] = [];
+  for (const date of sorted) {
+    const last = runs.at(-1);
+    if (last && addDays(last[1], 1) === date) last[1] = date;
+    else runs.push([date, date]);
+  }
+  return runs.map(([from, until]) => (from === until ? dayName(from) : `${dayName(from)} – ${dayName(until)}`)).join(', ');
 }
 
 /** "~45 dk", "~2 sa", "~1 sa 30 dk". */

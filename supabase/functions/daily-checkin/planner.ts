@@ -50,7 +50,7 @@ import {
   startAfterLoop,
   WEAK_ACCURACY,
 } from '../_shared/domain/spaced-repetition.ts';
-import { relativeDay, weekdayName } from './format.ts';
+import { dayStretchLabel, relativeDay, weekdayName } from './format.ts';
 
 export interface CandidateTask {
   id: string;
@@ -144,6 +144,8 @@ export interface CommandDay {
   plannedMinutes: number;
   /** An earlier report lifted this day's limit ("kapasiteyi aşabilirsin"). */
   uncapped: boolean;
+  /** The budget is the day's own ("17–20 Aralık 60 dk"), not its weekday's (H6). */
+  ownBudget?: boolean;
 }
 
 /**
@@ -569,6 +571,13 @@ export interface CheckinPlan {
   stepReasons: Readonly<Record<string, string>>;
   /** The stretch this report lifted the capacity limit for; saved with it, gone if it is undone. */
   capacityWaiver: CapacityWaiver | null;
+  /**
+   * Lasting budgets this report sets for dates (H6): minutes, or null to give
+   * the day its weekday's number back. Saved with the report, gone if it is undone.
+   */
+  dateBudgetChanges: { date: IsoDate; minutes: number | null }[];
+  /** Days an earlier "kapasiteyi aşabilirsin" no longer covers, from this report on (H6). */
+  unwaivedDates: IsoDate[];
   unmatchedMentions: string[];
   /** Ids the model returned that were not in the candidate lists (hallucinations). */
   droppedReferences: number;
@@ -601,6 +610,8 @@ export interface PlanInput {
   commandState?: CommandState | null;
   /** Days earlier reports lifted the capacity limit for. */
   uncappedDates?: readonly IsoDate[];
+  /** Days with a lasting budget of their own (H6): it replaces the weekday's number. */
+  dateBudgets?: Readonly<Record<IsoDate, number>>;
   /**
    * MAS deep work on the coming days (read-only). It comes off a day's usual
    * budget; a number the student gave for that day ("yarın 1 saatim var") is
@@ -792,6 +803,8 @@ const MAX_DAY_TARGETS = 7;
 const MAX_MAIN_TASKS_PER_DAY = 12;
 const MAX_BULK_OUTCOMES = 7;
 const MAX_DAY_LOADS = 7;
+/** A lasting day budget or a waiver removal covers at most a month in one go. */
+const DAY_BUDGET_STRETCH = 31;
 const MAX_HOLDS = 5;
 const MAX_QUESTIONS = 6;
 /**
@@ -950,6 +963,7 @@ export function planCheckinEffects({
   cramContexts = [],
   commandState = null,
   uncappedDates = [],
+  dateBudgets = {},
   attachments = [],
   sideReservedByDate = {},
   mixedSetRequests = [],
@@ -1076,6 +1090,26 @@ export function planCheckinEffects({
   const uncapped = new Set<IsoDate>(uncappedDates);
   if (capacityWaiver !== null) {
     for (let day = capacityWaiver.from; day <= capacityWaiver.until; day = addDays(day, 1)) uncapped.add(day);
+  }
+  // "Aşma iznini kaldır": the limit holds again on those days (H6). Said in
+  // the same report as a waiver, the removal wins for the days it names.
+  const unwaivedDates: IsoDate[] = [];
+  for (const removal of extraction.capacityWaiverRemovals.slice(0, MAX_WAIVERS)) {
+    if (!Number.isFinite(removal.daysAhead)) continue;
+    const first = Math.min(COMMAND_MAX_DAYS - 1, Math.max(0, Math.round(removal.daysAhead)));
+    const last =
+      removal.untilDaysAhead === null || !Number.isFinite(removal.untilDaysAhead)
+        ? first
+        : Math.min(first + DAY_BUDGET_STRETCH - 1, COMMAND_MAX_DAYS - 1, Math.max(first, Math.round(removal.untilDaysAhead)));
+    for (let ahead = first; ahead <= last; ahead++) {
+      const day = addDays(logDate, ahead);
+      if (unwaivedDates.includes(day)) continue;
+      unwaivedDates.push(day);
+      uncapped.delete(day);
+    }
+  }
+  if (unwaivedDates.length > 0) {
+    notes.push(`${dayStretchLabel(unwaivedDates)}: kapasite sınırı yeniden geçerli.`);
   }
 
   const recordQuality = (topicId: string, quality: RecallQuality, day: IsoDate, detail: ReviewDetail = NO_DETAIL) => {
@@ -2892,6 +2926,7 @@ export function planCheckinEffects({
       examDate: exam.examDate,
       topics: context.topics,
       capacityByWeekday,
+      dateBudgets,
       committedByDate: context.committedByDate,
     });
     notes.push(...cram.notes);
@@ -3167,6 +3202,45 @@ export function planCheckinEffects({
     }
   }
 
+  // "17–20 Aralık günde 1 saatim var": a budget that stays (H6). It moves
+  // what no longer fits now, like dayLoads, and is saved so every later plan,
+  // the board and the day list keep using it. null gives the day back.
+  const dateBudgetChanges: { date: IsoDate; minutes: number | null }[] = [];
+  const storedBudget = new Map<IsoDate, number>(Object.entries(dateBudgets));
+  for (const budget of extraction.dayBudgets.slice(0, MAX_DAY_LOADS)) {
+    if (!Number.isFinite(budget.daysAhead)) continue;
+    const first = Math.min(COMMAND_MAX_DAYS - 1, Math.max(0, Math.round(budget.daysAhead)));
+    const last =
+      budget.untilDaysAhead === null || !Number.isFinite(budget.untilDaysAhead)
+        ? first
+        : Math.min(first + DAY_BUDGET_STRETCH - 1, COMMAND_MAX_DAYS - 1, Math.max(first, Math.round(budget.untilDaysAhead)));
+    const minutes =
+      budget.minutes === null || !Number.isFinite(budget.minutes)
+        ? null
+        : Math.min(600, Math.max(0, Math.round(budget.minutes)));
+    for (let ahead = first; ahead <= last; ahead++) {
+      const date = addDays(logDate, ahead);
+      const seen = dateBudgetChanges.findIndex((change) => change.date === date);
+      if (seen >= 0) dateBudgetChanges.splice(seen, 1);
+      dateBudgetChanges.push({ date, minutes });
+      if (minutes === null) {
+        storedBudget.delete(date);
+        budgetByDate.delete(date);
+      } else {
+        storedBudget.set(date, minutes);
+        budgetByDate.set(date, minutes);
+      }
+    }
+  }
+  for (const minutes of new Set(dateBudgetChanges.map((change) => change.minutes))) {
+    const days = dateBudgetChanges.filter((change) => change.minutes === minutes).map((change) => change.date);
+    notes.push(
+      minutes === null
+        ? `${dayStretchLabel(days)}: güne özel bütçe kaldırıldı, haftanın o gününün olağan bütçesi geçerli.`
+        : `${dayStretchLabel(days)}: günlük bütçe ${minutes} dk olarak kaydedildi; planlar ve pano bunu kullanır.`,
+    );
+  }
+
   const moveByTaskId = new Map<string, IsoDate>();
   const moveMeta: Record<string, MoveMeta> = {};
   const recordMove = (taskId: string, to: IsoDate, meta: MoveMeta): void => {
@@ -3196,7 +3270,7 @@ export function planCheckinEffects({
   /** Days whose budget MAS deep work narrowed while this report placed work: said out loud at the end. */
   const narrowedBySide = new Map<IsoDate, number>();
   const capacityOn = (date: IsoDate): number => {
-    const own = budgetByDate.get(date);
+    const own = budgetByDate.get(date) ?? storedBudget.get(date);
     if (own !== undefined) return own;
     const usual = capacityByWeekday?.[isoWeekday(date)] ?? DEFAULT_DAILY_CAPACITY;
     const side = Math.max(0, sideReservedByDate[date] ?? 0);
@@ -4026,10 +4100,9 @@ export function planCheckinEffects({
     const known = commandState?.days.find((d) => d.date === date);
     if (!known || uncapped.has(date) || extra <= 0) continue;
     const total = known.plannedMinutes + (netChange.get(date) ?? 0);
-    if (total > known.budgetMinutes) {
-      notes.push(
-        `${relativeDay(date, logDate)} için planlı iş ${total} dk oldu; o günün bütçesi ${known.budgetMinutes} dk.`,
-      );
+    const budget = dateBudgetChanges.find((change) => change.date === date)?.minutes ?? known.budgetMinutes;
+    if (total > budget) {
+      notes.push(`${relativeDay(date, logDate)} için planlı iş ${total} dk oldu; o günün bütçesi ${budget} dk.`);
     }
   }
 
@@ -4089,6 +4162,8 @@ export function planCheckinEffects({
     questions,
     stepReasons,
     capacityWaiver,
+    dateBudgetChanges,
+    unwaivedDates: unwaivedDates.sort(),
     notes: [...new Set(notes)],
     unmatchedMentions: extraction.unmatchedMentions
       .slice(0, MAX_MENTIONS)

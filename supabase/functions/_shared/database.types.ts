@@ -2119,6 +2119,51 @@ export type Database = {
           },
         ]
       }
+      day_capacity_changes: {
+        Row: {
+          created_at: string
+          daily_log_id: string | null
+          day: string
+          id: string
+          kind: string
+          minutes: number | null
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          daily_log_id?: string | null
+          day: string
+          id?: string
+          kind: string
+          minutes?: number | null
+          user_id?: string
+        }
+        Update: {
+          created_at?: string
+          daily_log_id?: string | null
+          day?: string
+          id?: string
+          kind?: string
+          minutes?: number | null
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "day_capacity_changes_daily_log_id_fkey"
+            columns: ["daily_log_id"]
+            isOneToOne: false
+            referencedRelation: "daily_logs"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "day_capacity_changes_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       deleted_code_tombstones: {
         Row: {
           deleted_at: string

@@ -90,8 +90,11 @@ for (const [name, schema] of Object.entries(WIRE_SCHEMAS)) {
       true,
       `${name} is ${size.depth} levels deep; the guard allows 14, so the margin is nearly gone`,
     );
+    // Revisited 14 Dec 2026 (H6): the check-in schemas sat at ~790–800 nodes and
+    // a day's own budget plus taking a waiver back added ~50. 900 still leaves a
+    // quarter of the guard's 1200 free.
     assertEquals(
-      size.nodes <= 800,
+      size.nodes <= 900,
       true,
       `${name} has ${size.nodes} nodes; the guard allows 1200, so the margin is nearly gone`,
     );

@@ -5,6 +5,7 @@ import { Badge, Skeleton } from '@shared/ui';
 import { Check, ChevronDown } from 'lucide-react';
 import { useEffect, useRef, useState } from 'react';
 import type { WeekDayView } from '../model/useWeekPage';
+import { DayBudgetMenu } from './DayBudgetMenu';
 import { DayLoadBar } from './DayLoadBar';
 import { BoardTaskRow, ListTaskRow } from './WeekTaskRow';
 
@@ -14,7 +15,26 @@ export interface WeekViewProps {
   isLoading: boolean;
   onToggle: (taskId: string) => void;
   pendingId: string | null;
+  /** Saves a day's own budget (H6); null goes back to the weekday's usual number. */
+  onSetBudget?: (date: IsoDate, minutes: number | null) => void;
+  budgetPending?: boolean;
   className?: string;
+}
+
+/** Today and the days after it take a budget of their own; past days are settled. */
+function BudgetControl({ day, onSetBudget, budgetPending }: { day: WeekDayView } & Pick<WeekViewProps, 'onSetBudget' | 'budgetPending'>) {
+  if (!onSetBudget || day.isPast) return null;
+  return <DayBudgetMenu date={day.date} dayLabel={dayLong(day.date)} ownBudget={day.ownBudget} disabled={budgetPending} onSetBudget={onSetBudget} />;
+}
+
+/** "(güne özel)" next to a day's load when its budget is its own. */
+function OwnBudgetTag({ day }: { day: WeekDayView }) {
+  if (day.ownBudget === null) return null;
+  return (
+    <span className="shrink-0 text-[11px] text-primary" title="Bu güne özel bütçe">
+      güne özel
+    </span>
+  );
 }
 
 const noon = (date: IsoDate) => new Date(`${date}T12:00:00`);
@@ -42,7 +62,7 @@ function LoadLabel({ day, className }: { day: WeekDayView; className?: string })
  * Pano: the seven days side by side, all in sight on a wide screen. When the
  * window is narrower the row scrolls sideways, starting at today.
  */
-export function WeekBoardView({ days, weekStart, isLoading, onToggle, pendingId, className }: WeekViewProps) {
+export function WeekBoardView({ days, weekStart, isLoading, onToggle, pendingId, onSetBudget, budgetPending, className }: WeekViewProps) {
   const scroller = useRef<HTMLDivElement>(null);
   useEffect(() => {
     const element = scroller.current;
@@ -72,11 +92,14 @@ export function WeekBoardView({ days, weekStart, isLoading, onToggle, pendingId,
                     {weekday}
                   </span>
                   <span className={cn('text-lg leading-none font-semibold tabular-nums', day.isToday ? 'text-primary' : 'text-fg')}>{number}</span>
-                  {day.items.length > 0 ? (
-                    <span className="ml-auto text-[11px] text-fg-muted tabular-nums" title={`${day.doneCount}/${day.items.length} tamam`}>
-                      {day.doneCount}/{day.items.length}
-                    </span>
-                  ) : null}
+                  <span className="ml-auto flex items-center gap-1">
+                    {day.items.length > 0 ? (
+                      <span className="text-[11px] text-fg-muted tabular-nums" title={`${day.doneCount}/${day.items.length} tamam`}>
+                        {day.doneCount}/{day.items.length}
+                      </span>
+                    ) : null}
+                    <BudgetControl day={day} onSetBudget={onSetBudget} budgetPending={budgetPending} />
+                  </span>
                 </div>
                 <DayLoadBar load={day.load} />
                 <p className="flex h-4 gap-1.5 text-[11px] tabular-nums" title={day.load.label ?? undefined}>
@@ -87,6 +110,9 @@ export function WeekBoardView({ days, weekStart, isLoading, onToggle, pendingId,
                     </span>
                   ) : null}
                 </p>
+                {day.ownBudget !== null ? (
+                  <p className="text-[11px] text-primary">güne özel bütçe</p>
+                ) : null}
               </header>
               {isLoading ? (
                 <div className="space-y-1.5">
@@ -116,17 +142,32 @@ export function WeekBoardView({ days, weekStart, isLoading, onToggle, pendingId,
  * Liste: the days one under another, each task on a line of its own. A past
  * day whose work is all done folds to its heading.
  */
-export function WeekListView({ days, isLoading, onToggle, pendingId, className }: WeekViewProps) {
+export function WeekListView({ days, isLoading, onToggle, pendingId, onSetBudget, budgetPending, className }: WeekViewProps) {
   return (
     <div className={cn('space-y-5', className)}>
       {days.map((day) => (
-        <ListDay key={day.date} day={day} isLoading={isLoading} onToggle={onToggle} pendingId={pendingId} />
+        <ListDay
+          key={day.date}
+          day={day}
+          isLoading={isLoading}
+          onToggle={onToggle}
+          pendingId={pendingId}
+          onSetBudget={onSetBudget}
+          budgetPending={budgetPending}
+        />
       ))}
     </div>
   );
 }
 
-function ListDay({ day, isLoading, onToggle, pendingId }: { day: WeekDayView } & Pick<WeekViewProps, 'isLoading' | 'onToggle' | 'pendingId'>) {
+function ListDay({
+  day,
+  isLoading,
+  onToggle,
+  pendingId,
+  onSetBudget,
+  budgetPending,
+}: { day: WeekDayView } & Pick<WeekViewProps, 'isLoading' | 'onToggle' | 'pendingId' | 'onSetBudget' | 'budgetPending'>) {
   const settled = day.isPast && day.items.length > 0 && day.doneCount === day.items.length;
   const [unfolded, setUnfolded] = useState(false);
   const open = !settled || unfolded;
@@ -158,8 +199,10 @@ function ListDay({ day, isLoading, onToggle, pendingId }: { day: WeekDayView } &
           </span>
         ) : null}
         <div className="ml-auto flex min-w-0 items-center gap-2.5 text-xs">
+          <OwnBudgetTag day={day} />
           <LoadLabel day={day} />
           {empty && !day.load.label ? null : <DayLoadBar load={day.load} className="w-16 shrink-0 sm:w-28" />}
+          <BudgetControl day={day} onSetBudget={onSetBudget} budgetPending={budgetPending} />
         </div>
       </header>
       {isLoading ? (

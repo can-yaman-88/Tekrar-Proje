@@ -26,6 +26,7 @@ import {
   shortTime,
 } from '../_shared/domain/schedule.ts';
 import { readSideLoad } from '../_shared/mas-load.ts';
+import { DAY_CAPACITY_SELECT, type DayCapacityRow, dateBudgets, toDayCapacityChanges } from '../_shared/domain/day-budgets.ts';
 import { readDirectives } from './directives.ts';
 import type { ClassLoad, CourseClassDays, PlanCommitment, PlanExam, PlanSlot, PlanTopic } from './planner.ts';
 
@@ -53,6 +54,8 @@ export interface PlanContext {
   courseClassDays: CourseClassDays;
   /** Minutes the student tends to manage on each weekday, and where each number came from. */
   capacity: CapacityProfile;
+  /** The week's days that have a budget of their own (H6): it replaces the weekday's number. */
+  dateBudgets: Record<IsoDate, number>;
   /** Homework with its own deadline, which the plan has to make room for. */
   commitments: PlanCommitment[];
   /** Monday of week 1 per course — its own, or the semester's shared one. */
@@ -415,6 +418,15 @@ export class WeeklyPlanRepository {
       to: weekEnd,
       timeZone,
     });
+    const dayChanges = await this.service
+      .from('day_capacity_changes')
+      .select(DAY_CAPACITY_SELECT)
+      .eq('user_id', this.userId)
+      .gte('day', weekStart)
+      .lte('day', weekEnd)
+      .order('created_at', { ascending: true });
+    if (dayChanges.error) throw dbError('load day budgets', dayChanges.error);
+    const weekDateBudgets = dateBudgets(toDayCapacityChanges(dayChanges.data as unknown as DayCapacityRow[]));
     const capacity = resolveCapacity({
       today: weekStart,
       sideWork: side.sideWork,
@@ -493,6 +505,7 @@ export class WeeklyPlanRepository {
       classLoad,
       courseClassDays,
       capacity,
+      dateBudgets: weekDateBudgets,
       commitments,
       courses: coursesResult.data.map((course) => ({ id: course.id, label: courseLabel(course), name: course.name })),
       removable: { ids: removableIds, tasks: await this.describeTasks(removableIds) },

@@ -136,6 +136,8 @@ export interface PlanInput {
   courseClassDays?: CourseClassDays;
   /** Minutes of study per ISO weekday, learned from what the student finishes. */
   capacityByWeekday?: Readonly<Record<number, number>>;
+  /** Days with a lasting budget of their own ("17–20 Aralık 60 dk", H6): it wins over everything but the daily ceiling. */
+  dateBudgets?: Readonly<Record<IsoDate, number>>;
   /**
    * Where each weekday's number came from. A learned or hand-set budget is the
    * student's real day, classes included, so class hours are not taken off it
@@ -449,6 +451,7 @@ export function planWeek({
   classLoad,
   courseClassDays,
   capacityByWeekday,
+  dateBudgets = {},
   capacitySources,
   blockedWeekdays = [],
   termStartByCourse = {},
@@ -549,6 +552,8 @@ export function planWeek({
   const closed = new Set(blockedWeekdays);
   const budgetOf = new Map(d.dayBudgets.map((budget) => [budget.weekday, budget]));
   const isClosed = (day: IsoDate) => {
+    const ownDay = dateBudgets[day];
+    if (ownDay !== undefined) return ownDay <= 0;
     const weekday = isoWeekday(day);
     if (d.closedWeekdays.includes(weekday)) return true;
     if ((budgetOf.get(weekday)?.minutes ?? 0) > 0) return false;
@@ -580,7 +585,10 @@ export function planWeek({
       const weekday = isoWeekday(day);
       const own = budgetOf.get(weekday);
       let budget: number;
-      if (own?.minutes != null) {
+      const ownDay = dateBudgets[day];
+      if (ownDay !== undefined) {
+        budget = ownDay;
+      } else if (own?.minutes != null) {
         budget = own.minutes;
       } else {
         const minutes = capacityByWeekday?.[weekday] ?? fallbackCapacity;

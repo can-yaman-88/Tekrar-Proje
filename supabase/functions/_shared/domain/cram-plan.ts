@@ -217,6 +217,8 @@ export interface CramPlanInput {
   topics: readonly CramTopic[];
   /** Minutes available per ISO weekday, as learned from real study. */
   capacityByWeekday?: Readonly<Record<number, number>>;
+  /** Days with a budget of their own ("17–20 Aralık 60 dk", H6): they replace the weekday's number. */
+  dateBudgets?: Readonly<Record<IsoDate, number>>;
   /**
    * Minutes already on each day from other work: other courses' plans,
    * homework. The sprint fills what is left instead of planning every evening
@@ -230,6 +232,7 @@ export function buildCramPlan({
   examDate,
   topics,
   capacityByWeekday,
+  dateBudgets = {},
   committedByDate = {},
 }: CramPlanInput): CramPlan {
   const notes: string[] = [];
@@ -251,7 +254,7 @@ export function buildCramPlan({
 
   const budget = new Map<IsoDate, number>(
     dates.map((date) => {
-      const learned = capacityByWeekday?.[isoWeekday(date)] ?? DEFAULT_DAILY_CAPACITY;
+      const learned = dateBudgets[date] ?? capacityByWeekday?.[isoWeekday(date)] ?? DEFAULT_DAILY_CAPACITY;
       // A day the student closed stays closed, sprint or not; it used to be
       // floored back up to half an hour.
       if (learned <= 0) return [date, 0];

@@ -209,6 +209,8 @@ Deno.serve(
         extraction.courseHolds.length > 0 ||
         extraction.reopenedWeekdays.length > 0 ||
         extraction.capacityWaivers.length > 0 ||
+        extraction.capacityWaiverRemovals.length > 0 ||
+        extraction.dayBudgets.length > 0 ||
         planExamIds.length > 0 ||
         extraction.bulkOutcomes.some((bulk) => bulk.outcome === 'not_attempted');
       const capacity = needsCapacity ? await repo.loadCapacity(claimed.logDate) : null;
@@ -221,6 +223,7 @@ Deno.serve(
         blockedWeekdays: capacity?.blockedWeekdays,
         uncappedDates: capacity?.uncappedDates ?? state?.days.filter((day) => day.uncapped).map((day) => day.date),
         sideReservedByDate: capacity?.sideReservedByDate,
+        dateBudgets: capacity?.dateBudgets,
         noNewTopicBeforeExam: capacity?.noNewTopicBeforeExam,
         examTopicIds,
         cramContexts: cram.contexts,
@@ -277,7 +280,7 @@ Deno.serve(
         })),
         unmatchedMentions: plan.unmatchedMentions,
       };
-      await repo.saveResult(claimed.id, body, plan.capacityWaiver);
+      await repo.saveResult(claimed.id, body, plan.capacityWaiver, plan);
       await logChangeEvent(service, {
         userId,
         actor: 'student',

@@ -453,6 +453,46 @@ export const CheckinExtractionSchema = z.object({
         'yok", "bu hafta kapasiteye takılma". The days they name; when they name none, the days this message ' +
         'puts or moves work onto. Empty otherwise — "yoğun bir gün olsun" alone is not this.',
     ),
+  capacityWaiverRemovals: z
+    .array(
+      z.object({
+        daysAhead: z.number().int().describe('First day, looked up in CALENDAR: 0 = the report day.'),
+        untilDaysAhead: z
+          .number()
+          .int()
+          .nullable()
+          .describe('Last day of a stretch; null for one day.'),
+      }),
+    )
+    .describe(
+      'Days an earlier "kapasiteyi aşabilirsin" should no longer cover: "o günlerde kapasite sınırı yine ' +
+        'geçerli olsun", "aşma iznini kaldır". The limit holds again on those days. Empty otherwise.',
+    ),
+  dayBudgets: z
+    .array(
+      z.object({
+        daysAhead: z.number().int().describe('The day, counted from REPORT DATE (0 = the report day).'),
+        untilDaysAhead: z
+          .number()
+          .int()
+          .nullable()
+          .describe('Last day of a stretch ("17–20 Aralık" from the 17th = through the 20th); null for one day.'),
+        minutes: z
+          .number()
+          .int()
+          .nullable()
+          .describe(
+            'Minutes the student has on each of those days (0–600): "17–20 Aralık günde 1 saatim var" = 60. ' +
+              'null takes a day\'s own number away, so its weekday\'s usual budget applies again ' +
+              '("o günün özel bütçesini kaldır").',
+          ),
+      }),
+    )
+    .describe(
+      'A LASTING budget for named dates: every plan, the board and the day list use it until it is changed. ' +
+        'Work that no longer fits is moved now as with dayLoads. Use it whenever the student gives a number of ' +
+        'minutes or hours for particular dates; dayLoads is only for "hafiflet" without a number.',
+    ),
   dayLoads: z
     .array(
       z.object({
@@ -938,7 +978,9 @@ export const CheckinPlanSchema = z.object({
   dayClearances: field.dayClearances,
   reopenedWeekdays: field.reopenedWeekdays,
   capacityWaivers: field.capacityWaivers,
+  capacityWaiverRemovals: field.capacityWaiverRemovals,
   dayLoads: field.dayLoads,
+  dayBudgets: field.dayBudgets,
   courseHolds: field.courseHolds,
   dayTargets: field.dayTargets,
   taskReschedules: field.taskReschedules,

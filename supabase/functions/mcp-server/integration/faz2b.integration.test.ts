@@ -633,6 +633,8 @@ Deno.test({
           dayClearances: [],
           reopenedWeekdays: [],
           capacityWaivers: [],
+          capacityWaiverRemovals: [],
+          dayBudgets: [],
           dayLoads: [],
           courseHolds: [],
           dayTargets: [],

@@ -557,6 +557,7 @@ async function planFor(
     blockedWeekdays: capacity.blockedWeekdays,
     uncappedDates: capacity.uncappedDates,
     sideReservedByDate: capacity.sideReservedByDate,
+    dateBudgets: capacity.dateBudgets,
     cramContexts: cram.contexts,
     commandState,
     mixedSetRequests: ask.mixedSetRequests,
@@ -773,7 +774,7 @@ export async function applyRun(
       scheduledReviews: [],
       unmatchedMentions: [],
     };
-    await repo.saveResult(claimed.id, body, run.plan.capacityWaiver);
+    await repo.saveResult(claimed.id, body, run.plan.capacityWaiver, run.plan);
     const logTime =
       changes.logTimeItems && changes.logTimeItems.length > 0
         ? await applyLogTimeItems(deps, claimed.id, reportDate, changes.logTimeItems, run.tasks)
@@ -812,6 +813,9 @@ export function planChangesAnything(plan: CheckinPlan): boolean {
       plan.reopenWeekdays.length +
       plan.examLinks.length +
       plan.attachmentFilings.length >
-      0 || plan.capacityWaiver !== null
+      0 ||
+    plan.capacityWaiver !== null ||
+    plan.dateBudgetChanges.length > 0 ||
+    plan.unwaivedDates.length > 0
   );
 }

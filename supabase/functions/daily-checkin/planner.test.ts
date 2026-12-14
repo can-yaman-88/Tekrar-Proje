@@ -1,4 +1,4 @@
-import { assertEquals } from 'jsr:@std/assert@1';
+import { assert, assertEquals } from 'jsr:@std/assert@1';
 import type { CheckinExtraction } from '../_shared/contracts/daily-checkin.contract.ts';
 import { type CandidateTask, type CandidateTopic, planCheckinEffects } from './planner.ts';
 
@@ -61,6 +61,8 @@ const extraction = (over: Partial<CheckinExtraction>): CheckinExtraction => ({
   dayClearances: [],
   reopenedWeekdays: [],
   capacityWaivers: [],
+  capacityWaiverRemovals: [],
+  dayBudgets: [],
   dayLoads: [],
   courseHolds: [],
   dayTargets: [],
@@ -1815,6 +1817,55 @@ Deno.test('"yarın sadece 1 saatim var": döngünün başı kalır, sınav önce
   assertEquals(plan.taskMoves.map((m) => m.task_id).sort(), ['p', 'q']);
   assertEquals(plan.taskMoves.every((m) => m.due_date > TUESDAY), true);
   assertEquals(plan.schedule.dayBudgets, [{ date: TUESDAY, minutes: 60 }]);
+});
+
+Deno.test('H6: "yarın günde 60 dk" güne özel bütçe olarak kaydedilir ve iş bugünden taşınır', () => {
+  const plan = planCheckinEffects({
+    logDate: TODAY,
+    tasks: [
+      ...learningCard('L', 'top-truss', TUESDAY),
+      task('q', 'top-gauss', { dueDate: TUESDAY, type: 'quiz', estimatedMinutes: 30 }),
+      task('p', 'top-carnot', { dueDate: TUESDAY, estimatedMinutes: 30 }),
+    ],
+    topics,
+    capacityByWeekday: WIDE,
+    extraction: extraction({ dayBudgets: [{ daysAhead: 1, untilDaysAhead: null, minutes: 60 }] }),
+  });
+
+  assertEquals(plan.dateBudgetChanges, [{ date: TUESDAY, minutes: 60 }]);
+  assertEquals(plan.taskMoves.map((m) => m.task_id).sort(), ['p', 'q']);
+  assertEquals(plan.taskMoves.every((m) => m.due_date > TUESDAY), true);
+  assert(plan.notes.some((note) => note.includes('günlük bütçe 1 sa') || note.includes('günlük bütçe 60 dk')));
+});
+
+Deno.test('H6: kaydedilmiş güne özel bütçe yeni iş yerleştirirken de geçerli', () => {
+  const plan = planCheckinEffects({
+    logDate: TODAY,
+    tasks: [task('p', 'top-carnot', { dueDate: TODAY, estimatedMinutes: 50 })],
+    topics,
+    capacityByWeekday: WIDE,
+    dateBudgets: { [TUESDAY]: 30 },
+    extraction: extraction({ taskReschedules: [{ taskId: 'p', dueInDays: 1 }] }),
+  });
+  // Moved by name, so it lands on Tuesday; the day's stored 30 minutes show in the warning.
+  assertEquals(plan.taskMoves, [{ task_id: 'p', due_date: TUESDAY }]);
+  assertEquals(plan.dateBudgetChanges, []);
+});
+
+Deno.test('H6: "o gün normal bütçeye dönsün" güne özel bütçeyi kaldırır', () => {
+  const plan = planCheckinEffects({
+    logDate: TODAY,
+    tasks: [],
+    topics,
+    capacityByWeekday: WIDE,
+    dateBudgets: { [TUESDAY]: 60, '2026-10-07': 60 },
+    extraction: extraction({ dayBudgets: [{ daysAhead: 1, untilDaysAhead: 2, minutes: null }] }),
+  });
+  assertEquals(plan.dateBudgetChanges, [
+    { date: TUESDAY, minutes: null },
+    { date: '2026-10-07', minutes: null },
+  ]);
+  assert(plan.notes.some((note) => note.includes('olağan bütçesi geçerli')));
 });
 
 Deno.test('"hafif olsun" sayı söylemez: gün her zamankinin yarısını alır', () => {

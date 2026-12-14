@@ -53,6 +53,8 @@ const extraction = (over: Partial<CheckinExtraction>): CheckinExtraction => ({
   dayClearances: [],
   reopenedWeekdays: [],
   capacityWaivers: [],
+  capacityWaiverRemovals: [],
+  dayBudgets: [],
   dayLoads: [],
   courseHolds: [],
   dayTargets: [],

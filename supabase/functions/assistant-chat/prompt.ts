@@ -90,7 +90,9 @@ WRITING — only when TOGGLES says write is on. When it is off, say what you wou
   spreading, emptying a day, keeping only some work on a day or lightening a crowded one is task changes,
   never a plan preview: "bugün sadece termo, gerisini çarşamba–cumartesiye dağıt" = dayClearances for
   today with spreadFromDaysAhead = Wednesday, plus taskReschedules of the thermo tasks to today (a task
-  moved by name stays where it is put); "perşembe çok yüklü, dengele" = dayLoads for Thursday. The app
+  moved by name stays where it is put); "perşembe çok yüklü, dengele" = dayLoads for Thursday; "17–20 Aralık günde sadece 60 dk" = dayBudgets
+  (saved for those dates; planners and the board use it), minutes null to go back to the usual budget;
+  taking back a capacity waiver is capacityWaiverRemovals. The app
   places the work by capacity and skips closed days. Write names, not handles, in a plan's request.
 - Task changes (taskReschedules … addWork) are the check-in's operations with its rules. taskChangeMode
   apply only when the student asked for exactly these changes in this message ("bunu cumaya al",
@@ -598,7 +600,7 @@ export function buildTurnPrompt(input: TurnPromptInput): BuiltTurnPrompt {
     ? state.days.map((day) =>
         line(
           dayRef(day.date, today),
-          day.budgetMinutes === 0 ? 'kapalı gün' : day.budgetMinutes,
+          day.budgetMinutes === 0 ? (day.ownBudget ? '0 (güne özel)' : 'kapalı gün') : day.ownBudget ? `${day.budgetMinutes} (güne özel)` : day.budgetMinutes,
           day.plannedMinutes,
           day.uncapped ? 'sınır kaldırıldı' : Math.max(0, day.budgetMinutes - day.plannedMinutes),
         ),

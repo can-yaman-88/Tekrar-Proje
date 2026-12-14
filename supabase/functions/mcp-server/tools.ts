@@ -786,8 +786,36 @@ const McpCapacityWaiversSchema = z.array(
     daysAhead: z.number().int().optional().describe('First day offset (0 = today). Omit when `date` is provided.'),
     date: isoDateOpt,
     untilDaysAhead: z.number().int().nullable().optional().default(null),
+    untilDate: isoDateOpt.describe('Last day as YYYY-MM-DD, instead of untilDaysAhead.'),
+    remove: z
+      .boolean()
+      .optional()
+      .default(false)
+      .describe('true takes back an earlier waiver on these days: the capacity limit holds there again (H6).'),
   }),
 );
+
+const McpDayBudgetsSchema = z
+  .array(
+    z.object({
+      daysAhead: z.number().int().optional().describe('First day offset (0 = today). Omit when `date` is provided.'),
+      date: isoDateOpt,
+      untilDaysAhead: z.number().int().nullable().optional().default(null).describe('Last day offset of a stretch; null = one day.'),
+      untilDate: isoDateOpt.describe('Last day as YYYY-MM-DD, instead of untilDaysAhead.'),
+      minutes: z
+        .number()
+        .int()
+        .min(0)
+        .max(600)
+        .nullable()
+        .describe('Study minutes on each of those days (0–600). null removes the day\'s own budget: its weekday\'s usual number applies again.'),
+    }),
+  )
+  .describe(
+    'A LASTING budget for named dates ("17–20 Aralık günde 60 dk"): every planner, get_state DAYS, read_telemetry ' +
+      'and the board use it until changed; work that no longer fits is moved now. At most 31 days per item, ' +
+      'within 59 days of today. dayLoads only lightens days once.',
+  );
 
 const McpStepMovesSchema = z
   .array(
@@ -906,7 +934,7 @@ const changeTasks = tool({
     "Change the student's schedule through Tekrar's deterministic check-in planner: move (taskReschedules / stepMoves), remove " +
     '(taskRemovals — keepLoop defaults to true: a done step stays done, an undone step becomes "skipped", which is NOT done; optional suppressUntil suppresses due reviews), edit fields or topic link ' +
     '(taskEdits: title, estimateMinutes, note, topic K…|"none"), add non-loop custom work (customWork: homework/lab_report/reading/project/other), ' +
-    'clear days (dayClearances), lighten crowded days (dayLoads), waive capacity (capacityWaivers), hold a course with balanced spread ' +
+    'clear days (dayClearances), lighten crowded days once (dayLoads), set a lasting budget for dates (dayBudgets; minutes null removes it), waive capacity or take a waiver back (capacityWaivers, remove: true), hold a course with balanced spread ' +
     '(courseHolds), split a task (taskBreakdowns), spread backlog (backlogActions), set priorities, pin/unpin tasks (pins), and add ' +
     'named loop work (addWork — in MCP includePrerequisites defaults to false; finished-loop topics accept extra tasks). Warns when ' +
     'noNewTopicBeforeExam standing rule is violated. Supports mode "dry_run" (exact TaskDiff, zero writes, no card), "propose" (preview card), ' +
@@ -917,13 +945,14 @@ const changeTasks = tool({
       .enum(['apply', 'propose', 'dry_run'])
       .describe('apply: persist now (undoable card). propose: preview card the student applies. dry_run: exact TaskDiff with zero writes and no card.'),
     label: z.string().min(2).max(120).describe('Short Turkish title for the change set ("Geciken 6 işi 7 güne dağıt").'),
-    ...AssistantTaskChangesSchema.partial().shape,
+    ...AssistantTaskChangesSchema.omit({ capacityWaiverRemovals: true }).partial().shape,
     addWork: McpAddWorkSchema.optional(),
     taskReschedules: McpTaskReschedulesSchema.optional(),
     taskRemovals: McpTaskRemovalsSchema,
     dayClearances: McpDayClearancesSchema.optional(),
     dayLoads: McpDayLoadsSchema.optional(),
     capacityWaivers: McpCapacityWaiversSchema.optional(),
+    dayBudgets: McpDayBudgetsSchema.optional(),
     stepMoves: McpStepMovesSchema,
     pins: McpPinsSchema,
     taskEdits: McpTaskEditsSchema,
@@ -981,9 +1010,25 @@ const changeTasks = tool({
       untilDaysAhead: item.untilDaysAhead,
       minutes: item.minutes,
     }));
-    const capacityWaivers = (rawOps.capacityWaivers ?? []).map((item, i) => ({
+    const untilOffset = (item: { untilDaysAhead: number | null; untilDate?: string }, label: string): number | null =>
+      item.untilDate !== undefined
+        ? requireResolvedOffset({ date: item.untilDate, daysAhead: item.untilDaysAhead ?? undefined }, today, label)
+        : item.untilDaysAhead;
+    const waiverItems = (rawOps.capacityWaivers ?? []).map((item, i) => ({
+      remove: item.remove,
       daysAhead: requireResolvedOffset({ date: item.date, daysAhead: item.daysAhead }, today, `capacityWaivers[${i}]`),
-      untilDaysAhead: item.untilDaysAhead,
+      untilDaysAhead: untilOffset(item, `capacityWaivers[${i}].untilDate`),
+    }));
+    const capacityWaivers = waiverItems
+      .filter((item) => !item.remove)
+      .map(({ daysAhead, untilDaysAhead }) => ({ daysAhead, untilDaysAhead }));
+    const capacityWaiverRemovals = waiverItems
+      .filter((item) => item.remove)
+      .map(({ daysAhead, untilDaysAhead }) => ({ daysAhead, untilDaysAhead }));
+    const dayBudgets = (rawOps.dayBudgets ?? []).map((item, i) => ({
+      daysAhead: requireResolvedOffset({ date: item.date, daysAhead: item.daysAhead }, today, `dayBudgets[${i}]`),
+      untilDaysAhead: untilOffset(item, `dayBudgets[${i}].untilDate`),
+      minutes: item.minutes,
     }));
     const resolvedStepMoves = (stepMoves ?? []).map((item, i) => ({
       taskId: item.taskId,
@@ -1161,7 +1206,8 @@ const changeTasks = tool({
         taskReschedules.length +
         dayClearances.length +
         dayLoads.length +
-        capacityWaivers.length +
+        waiverItems.length +
+        dayBudgets.length +
         normalizedRemovals.length +
         (rawOps.courseHolds?.length ?? 0) +
         (rawOps.taskBreakdowns?.length ?? 0) +
@@ -1183,7 +1229,9 @@ const changeTasks = tool({
         taskRemovals: normalizedRemovals,
         dayClearances,
         dayLoads,
+        dayBudgets,
         capacityWaivers,
+        capacityWaiverRemovals,
         courseHolds: rawOps.courseHolds ?? [],
         taskBreakdowns: rawOps.taskBreakdowns ?? [],
         backlogActions: rawOps.backlogActions ?? [],

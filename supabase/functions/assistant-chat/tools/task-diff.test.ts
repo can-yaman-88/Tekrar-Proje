@@ -32,6 +32,8 @@ const EMPTY_PLAN: CheckinPlan = {
   reopenWeekdays: [],
   clearedDates: [],
   capacityWaiver: null,
+  dateBudgetChanges: [],
+  unwaivedDates: [],
   coveredDates: [],
   questions: [],
   reminders: [],

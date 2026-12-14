@@ -87,6 +87,8 @@ Deno.test('runCheckinExtraction runs parallel progress+plan readers for prose an
         dayClearances: [],
         reopenedWeekdays: [],
         capacityWaivers: [],
+        capacityWaiverRemovals: [],
+        dayBudgets: [],
         dayLoads: [],
         courseHolds: [],
         dayTargets: [],
