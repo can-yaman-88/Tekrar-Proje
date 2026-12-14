@@ -201,3 +201,32 @@ Deno.test('buildTaskDiff marks failed scored completions and invertDiffForUndo r
   assertEquals(undone[0]?.change, 'reopened');
   assertEquals(undone[0]?.reason, 'geri alındı');
 });
+
+Deno.test('a removed group lists its unfinished steps as side effects (bug report, extra observation)', () => {
+  const group = makeTask('grp', { title: 'Deneme sınavı', type: 'mock_exam' as CandidateTask['type'], dueDate: '2026-12-16' });
+  const open = makeTask('s1', { title: 'Bölüm 1', parentTaskId: 'grp', dueDate: '2026-12-16' });
+  const doneStep = makeTask('s2', { title: 'Bölüm 2', parentTaskId: 'grp', status: 'completed' });
+  const reported = makeTask('s3', { title: 'Bölüm 3', parentTaskId: 'grp' });
+  const other = makeTask('x', { title: 'Başka iş' });
+  const plan: CheckinPlan = {
+    ...EMPTY_PLAN,
+    taskRemovals: [{ task_id: 'grp', reason: 'gerek yok', keep_loop: true }],
+    taskUpdates: [
+      {
+        task_id: 's3',
+        new_status: 'completed',
+        completed_count: null,
+        confidence_level: null,
+        problems_solved: null,
+        correct_count: null,
+        score_passed: null,
+        note: null,
+      } as CheckinPlan['taskUpdates'][number],
+    ],
+  };
+  const diff = buildTaskDiff(plan, [group, open, doneStep, reported, other]);
+  const removed = diff.filter((row) => row.change === 'removed');
+  assertEquals(removed.map((row) => [row.task, row.cause]), [['grp', 'requested'], ['s1', 'side_effect']]);
+  assertEquals(removed[1]!.from, '2026-12-16');
+  assert(removed[1]!.reason?.includes('Deneme sınavı'));
+});

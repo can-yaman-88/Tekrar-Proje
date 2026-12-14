@@ -3,7 +3,7 @@
 // so dry_run followed by apply produces the exact same diff.
 import type { PlanDiffCard } from '../../_shared/contracts/assistant.contract.ts';
 import type { IsoDate } from '../../_shared/contracts/enums.contract.ts';
-import type { CandidateTask, CheckinPlan } from '../../daily-checkin/planner.ts';
+import { type CandidateTask, type CheckinPlan, removalCascade } from '../../daily-checkin/planner.ts';
 import type { ThreadHandles } from '../handles.ts';
 
 export type TaskDiffChange =
@@ -62,6 +62,7 @@ export function buildTaskDiff(
       ...plan.taskEdits.map((edit) => edit.task_id),
       ...plan.priorities.map((priority) => priority.task_id),
       ...plan.pins.map((pin) => pin.task_id),
+      ...[...removalCascade(plan.taskRemovals, beforeTasks).values()].flat(),
     ]);
     for (const task of beforeTasks) if (named.has(task.id)) handles.of('T', task.id);
   }
@@ -111,7 +112,12 @@ export function buildTaskDiff(
     });
   }
 
-  // 3. Removals.
+  // 3. Removals. A removed group takes its unfinished steps with it
+  // (apply_checkin_edits 6a/6c), so they are listed too, as side effects.
+  const finishedNow = new Set(
+    plan.taskUpdates.filter((upd) => upd.new_status === 'completed').map((upd) => upd.task_id),
+  );
+  const cascade = removalCascade(plan.taskRemovals, beforeTasks);
   for (const rem of plan.taskRemovals) {
     const before = beforeById.get(rem.task_id);
     diff.push({
@@ -122,6 +128,19 @@ export function buildTaskDiff(
       cause: 'requested',
       ...(rem.reason ? { reason: rem.reason } : {}),
     });
+    for (const stepId of cascade.get(rem.task_id) ?? []) {
+      if (finishedNow.has(stepId)) continue;
+      const step = beforeById.get(stepId);
+      if (!step) continue;
+      diff.push({
+        task: refExisting(stepId),
+        title: step.title,
+        change: 'removed',
+        from: step.dueDate,
+        cause: 'side_effect',
+        reason: `${before?.title ?? 'grup'} silindiği için`,
+      });
+    }
   }
 
   // 4. Status & score updates (completed / reopened / edited).

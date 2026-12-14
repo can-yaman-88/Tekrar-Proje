@@ -852,6 +852,31 @@ function outcomeForScore(percent: number): 1 | 2 | 3 | 4 | 5 {
  * replaced by a fresh task with a day of its own.
  */
 const MOVABLE_STATUSES: ReadonlySet<TaskStatus> = new Set<TaskStatus>(['pending', 'in_progress']);
+
+/**
+ * Steps that go with a removed group. Removing a parent (a mixed set such as
+ * a mock_exam, or a loop container) also deletes or sets aside every child
+ * step that is not finished (apply_checkin_edits 6a/6c); finished steps stay.
+ * Returns those child ids per removed parent, so previews and budgets show the
+ * same thing apply does. Steps that are themselves in the removal list are left
+ * out. Bug report, extra observation: a dry_run of a group removal showed only
+ * the group row.
+ */
+export function removalCascade(
+  removals: readonly Pick<TaskRemovalRow, 'task_id'>[],
+  tasks: readonly Pick<CandidateTask, 'id' | 'parentTaskId' | 'status'>[],
+): Map<string, string[]> {
+  const named = new Set(removals.map((removal) => removal.task_id));
+  const cascade = new Map<string, string[]>();
+  for (const task of tasks) {
+    if (!task.parentTaskId || !named.has(task.parentTaskId) || named.has(task.id)) continue;
+    if (task.status === 'completed' || task.status === 'skipped') continue;
+    const list = cascade.get(task.parentTaskId) ?? [];
+    list.push(task.id);
+    cascade.set(task.parentTaskId, list);
+  }
+  return cascade;
+}
 /** A task with no estimate still takes time; the same assumption the spread makes. */
 const ASSUMED_TASK_MINUTES = 30;
 
@@ -3986,8 +4011,9 @@ export function planCheckinEffects({
     if (!task || containers.has(task.id) || !MOVABLE_STATUSES.has(task.status)) return null;
     return { day: task.dueDate, minutes: task.estimatedMinutes ?? 0 };
   };
-  for (const removal of taskRemovals) {
-    const work = openMinutes(removal.task_id);
+  const removedSteps = [...removalCascade(taskRemovals, tasks).values()].flat();
+  for (const taskId of [...taskRemovals.map((removal) => removal.task_id), ...removedSteps]) {
+    const work = openMinutes(taskId);
     if (work) shift(work.day, -work.minutes);
   }
   for (const move of taskMoves) {

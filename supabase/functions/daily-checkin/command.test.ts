@@ -523,3 +523,15 @@ Deno.test('bütçe uyarısı aynı çağrıda silinen ve taşınan işi hesaba k
   const movedIn = run(topics, loops, { studySteps: steps, taskReschedules: [{ taskId: 't-persembe', dueInDays: 0 }] }, [thursday60], 0);
   assert(movedIn.notes.some((note) => note.includes('bugün için planlı iş 170 dk')));
 });
+
+Deno.test('silinen grubun açık adımları bütçe uyarısında düşülür (ek gözlem)', () => {
+  const steps = [step('k1', 'concept_note'), step('k1', 'feynman'), step('k2', 'concept_note'), step('k2', 'feynman')];
+  const topics = [topic('k1'), topic('k2'), topic('k3')];
+  const loops = { k1: untouched, k2: untouched };
+  // Bugün 60 dk'lık deneme grubu: kabın kendisi 0 sayılır, iki açık adımı 30+30.
+  const group = task('t-grup', 'k3', { dueDate: TODAY, estimatedMinutes: 60 });
+  const partA = task('t-a', 'k3', { dueDate: TODAY, estimatedMinutes: 30, parentTaskId: 't-grup' });
+  const partB = task('t-b', 'k3', { dueDate: TODAY, estimatedMinutes: 30, parentTaskId: 't-grup' });
+  const removed = run(topics, loops, { studySteps: steps, taskRemovals: [{ taskId: 't-grup', reason: 'gerek yok' }] }, [group, partA, partB], 60);
+  assertEquals(removed.notes.some((note) => note.includes('planlı iş')), false);
+});
