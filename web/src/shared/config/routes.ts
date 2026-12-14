@@ -37,6 +37,8 @@ export const paths = {
   notesGraph: '/notes/graph',
   /** Supabase Auth's OAuth server sends the student here when an outside AI asks to connect (MCP). */
   oauthConsent: '/oauth/consent',
+  /** Where a password-reset link lands, signed in for the moment it takes to pick a new password. */
+  resetPassword: '/reset-password',
 } as const;
 
 export type AppPath = (typeof paths)[keyof typeof paths];

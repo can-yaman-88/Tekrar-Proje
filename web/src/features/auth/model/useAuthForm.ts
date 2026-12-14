@@ -42,6 +42,8 @@ export function useAuthForm() {
       setMode((m) => (m === 'signIn' ? 'signUp' : 'signIn'));
     },
     register: form.register,
+    /** What is typed in the address box, so "Şifremi unuttum" can start from it. */
+    email,
     errors: {
       email: form.formState.errors.email?.message ?? null,
       password: form.formState.errors.password?.message ?? null,

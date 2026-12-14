@@ -18,6 +18,8 @@ const MESSAGES: { match: RegExp; message: string }[] = [
   { match: /weak password|pwned|leaked/i, message: 'Bu şifre çok zayıf ya da sızdırılmış bir listede. Başka bir şifre seç.' },
   { match: /email rate limit|over_email_send_rate_limit/i, message: 'Çok fazla e-posta gönderildi. Biraz bekle.' },
   { match: /signups not allowed|signup is disabled/i, message: 'Bu projede yeni kayıt kapalı.' },
+  { match: /should be different from the old password|same_password/i, message: 'Yeni şifre eskisiyle aynı olamaz.' },
+  { match: /auth session missing|session_not_found|refresh token/i, message: 'Bağlantının süresi dolmuş. Giriş ekranından yeni bir şifre bağlantısı iste.' },
 ];
 
 const translate = (message: string): string =>
@@ -43,13 +45,35 @@ export async function authenticate(mode: AuthMode, { email, password }: Credenti
   if (mode === 'signUp' && /signup_domain_not_allowed|database error saving new user/i.test(error.message)) {
     throw new AppError('validation', SCHOOL_ONLY, { cause: error });
   }
+  throw authError(error);
+}
+
+function authError(error: { message: string; status?: number }): AppError {
   if (error.status === 429) {
-    throw new AppError('rate_limited', 'Çok fazla deneme. Biraz sonra tekrar dene.', { cause: error });
+    return new AppError('rate_limited', 'Çok fazla deneme. Biraz sonra tekrar dene.', { cause: error });
   }
   if (error.status !== undefined && error.status >= 400 && error.status < 500) {
-    throw new AppError('validation', translate(error.message), { cause: error });
+    return new AppError('validation', translate(error.message), { cause: error });
   }
-  throw toAppError(error);
+  return toAppError(error);
+}
+
+/**
+ * "Şifremi unuttum": Supabase mails a one-time link that brings the student
+ * back to the new-password page. It answers the same whether or not the
+ * address has an account, so the form never tells a stranger who is signed up.
+ */
+export async function requestPasswordReset(email: string): Promise<void> {
+  const { error } = await supabase.auth.resetPasswordForEmail(email, {
+    redirectTo: `${window.location.origin}${paths.resetPassword}`,
+  });
+  if (error) throw authError(error);
+}
+
+/** Sets the signed-in student's password: after a reset link, or from Settings. */
+export async function updatePassword(password: string): Promise<void> {
+  const { error } = await supabase.auth.updateUser({ password });
+  if (error) throw authError(error);
 }
 
 export async function signOut(): Promise<void> {

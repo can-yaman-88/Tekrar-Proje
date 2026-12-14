@@ -1,10 +1,11 @@
-import { AuthForm, useAuthForm } from '@features/auth';
+import { AuthForm, expiredLinkIn, ForgotPasswordForm, useAuthForm, useForgotPassword } from '@features/auth';
 import { SkinToggleButton, ThemeToggleButton } from '@features/theme-switch';
 import { paths } from '@shared/config';
 import { useDocumentTitle } from '@shared/lib/router';
-import { Logo } from '@shared/ui';
+import { Callout, Logo } from '@shared/ui';
 import { BookOpenCheck, CalendarRange, MessageSquareText, type LucideIcon } from 'lucide-react';
-import { Link } from 'react-router';
+import { useState } from 'react';
+import { Link, useLocation } from 'react-router';
 
 const HIGHLIGHTS: { icon: LucideIcon; title: string; text: string }[] = [
   {
@@ -24,9 +25,22 @@ const HIGHLIGHTS: { icon: LucideIcon; title: string; text: string }[] = [
   },
 ];
 
+/**
+ * An email link that has expired or was already used comes back with the
+ * reason in the address; the guard that sent the student here kept it.
+ */
+function useExpiredLink(): boolean {
+  const location = useLocation();
+  const from = (location.state as { from?: { hash?: unknown } } | null)?.from;
+  const hash = typeof from?.hash === 'string' && from.hash !== '' ? from.hash : location.hash;
+  return expiredLinkIn(hash);
+}
+
 export function SignInPage() {
   const form = useAuthForm();
-  useDocumentTitle(form.mode === 'signIn' ? 'Giriş yap' : 'Hesap oluştur');
+  const [forgot, setForgot] = useState(false);
+  const expiredLink = useExpiredLink();
+  useDocumentTitle(forgot ? 'Şifremi unuttum' : form.mode === 'signIn' ? 'Giriş yap' : 'Hesap oluştur');
 
   return (
     <div className="grid min-h-dvh lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
@@ -74,7 +88,17 @@ export function SignInPage() {
         </div>
         <div className="flex flex-1 items-center justify-center px-4 pb-16 sm:px-6">
           <div className="w-full max-w-sm">
-            <AuthForm form={form} />
+            {expiredLink ? (
+              <Callout tone="warning" title="Bağlantının süresi dolmuş" className="mb-6">
+                E-postadaki bağlantı ya eskimiş ya da daha önce kullanılmış. Şifre bağlantısıysa aşağıdan "Şifremi unuttum" ile
+                yenisini iste.
+              </Callout>
+            ) : null}
+            {forgot ? (
+              <ForgotFlow initialEmail={form.email} onBack={() => setForgot(false)} />
+            ) : (
+              <AuthForm form={form} onForgotPassword={() => setForgot(true)} />
+            )}
             <p className="mt-6 text-center text-xs text-fg-subtle">
               Verilerinin nasıl işlendiğini{' '}
               <Link to={paths.privacy} className="underline underline-offset-2 hover:text-fg">
@@ -87,4 +111,10 @@ export function SignInPage() {
       </main>
     </div>
   );
+}
+
+/** A component of its own so the reset form starts fresh, from what was typed, each time it opens. */
+function ForgotFlow({ initialEmail, onBack }: { initialEmail: string; onBack: () => void }) {
+  const form = useForgotPassword(initialEmail);
+  return <ForgotPasswordForm form={form} onBack={onBack} />;
 }

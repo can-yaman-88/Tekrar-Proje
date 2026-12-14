@@ -2,7 +2,7 @@ import { Button, PasswordField, TextField } from '@shared/ui';
 import { MailCheck } from 'lucide-react';
 import type { AuthFormController } from '../model/useAuthForm';
 
-export function AuthForm({ form }: { form: AuthFormController }) {
+export function AuthForm({ form, onForgotPassword }: { form: AuthFormController; onForgotPassword?: () => void }) {
   const isSignIn = form.mode === 'signIn';
 
   if (form.awaitingConfirmation) {
@@ -56,6 +56,15 @@ export function AuthForm({ form }: { form: AuthFormController }) {
         error={form.errors.password}
         {...form.register('password')}
       />
+      {isSignIn && onForgotPassword ? (
+        <button
+          type="button"
+          onClick={onForgotPassword}
+          className="-mt-2 self-end text-sm font-medium text-primary hover:underline"
+        >
+          Şifremi unuttum
+        </button>
+      ) : null}
 
       {form.submitError ? (
         <p role="alert" className="rounded-lg bg-danger-muted px-3 py-2 text-sm text-danger">

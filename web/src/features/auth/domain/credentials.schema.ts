@@ -6,6 +6,33 @@ export const CredentialsSchema = z.object({
 });
 
 export type Credentials = z.infer<typeof CredentialsSchema>;
+
+/** "Şifremi unuttum": only the address the link goes to. */
+export const ResetRequestSchema = CredentialsSchema.pick({ email: true });
+export type ResetRequest = z.infer<typeof ResetRequestSchema>;
+
+/** A new password, typed twice so a typo cannot lock the student out. */
+export const NewPasswordSchema = z
+  .object({
+    password: CredentialsSchema.shape.password,
+    repeat: z.string(),
+  })
+  .refine((values) => values.password === values.repeat, {
+    message: 'İki şifre aynı değil.',
+    path: ['repeat'],
+  });
+export type NewPassword = z.infer<typeof NewPasswordSchema>;
+
+/**
+ * Supabase sends an expired or already used email link back with the reason
+ * in the address (#error_code=otp_expired). The sign-in page reads it so the
+ * student learns why they are not signed in.
+ */
+export function expiredLinkIn(hash: string): boolean {
+  const params = new URLSearchParams(hash.replace(/^#/, ''));
+  const code = params.get('error_code') ?? '';
+  return code === 'otp_expired' || (params.get('error') === 'access_denied' && code !== '');
+}
 export type AuthMode = 'signIn' | 'signUp';
 
 /**

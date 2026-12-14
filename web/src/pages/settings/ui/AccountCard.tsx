@@ -1,7 +1,9 @@
 import { useProfile } from '@entities/profile';
 import { selectUserCreatedAt, selectUserEmail, useSessionStore } from '@entities/session';
+import { paths } from '@shared/config';
 import { APP_LOCALE } from '@shared/lib/date';
 import { Card, CardHeader, CardRow, Skeleton } from '@shared/ui';
+import { Link } from 'react-router';
 import { UserRound } from 'lucide-react';
 
 const formatJoined = (timestamp: string): string =>
@@ -25,6 +27,11 @@ export function AccountCard() {
           )}
         </CardRow>
         {createdAt ? <CardRow label="Katılma tarihi">{formatJoined(createdAt)}</CardRow> : null}
+        <CardRow label="Şifre">
+          <Link to={paths.resetPassword} className="font-medium text-primary hover:underline">
+            Şifreyi değiştir
+          </Link>
+        </CardRow>
       </dl>
     </Card>
   );

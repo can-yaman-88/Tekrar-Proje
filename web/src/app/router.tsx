@@ -41,6 +41,12 @@ export const router = createBrowserRouter([
             lazy: lazyPage(() => import('@pages/oauth-consent'), 'OAuthConsentPage'),
           },
           {
+            // The "Şifremi unuttum" link signs the student in for this one step; Settings links here too.
+            path: paths.resetPassword,
+            handle: titled('Yeni şifre'),
+            lazy: lazyPage(() => import('@pages/reset-password'), 'ResetPasswordPage'),
+          },
+          {
             element: <AppShell />,
             children: [
               {
