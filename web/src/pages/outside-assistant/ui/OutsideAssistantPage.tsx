@@ -8,6 +8,7 @@ import {
   OUTSIDE_TOOL_KIND_LABEL,
   type OutsideToolKind,
 } from '@entities/outside-ai';
+import { ClaudeBoardPanel } from '@widgets/claude-board';
 import { paths } from '@shared/config';
 import { cn } from '@shared/lib/cn';
 import {
@@ -40,7 +41,7 @@ import {
   X,
 } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useOutsideAssistantPage } from '../model/useOutsideAssistantPage';
 import { ConversationPanel } from './ConversationPanel';
 import { LogEntryItem } from './LogEntryItem';
@@ -74,6 +75,8 @@ function Stat({ label, value, tone }: { label: string; value: number; tone?: 'da
  */
 export function OutsideAssistantPage() {
   const vm = useOutsideAssistantPage();
+  const [searchParams] = useSearchParams();
+  const openBoard = searchParams.get('board') === '1';
   const [settingsOpen, setSettingsOpen] = useState(false);
   const [filtersOpen, setFiltersOpen] = useState(false);
   const [mobileTab, setMobileTab] = useState<'log' | 'pending'>('log');
@@ -364,6 +367,8 @@ export function OutsideAssistantPage() {
         <Stat label="Bugünkü hata" value={vm.todaySummary.failed} tone="danger" />
         <Stat label="Seni bekleyen" value={waitingCount} tone="primary" />
       </div>
+
+      <ClaudeBoardPanel defaultOpen={openBoard} className="mb-4" />
 
       <div className="mb-4 lg:hidden">
         <SegmentedControl<'log' | 'pending'>

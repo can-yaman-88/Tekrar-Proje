@@ -34,11 +34,12 @@ function BoardBody({ sections, markdown }: { sections: readonly ClaudeBoardSecti
 }
 
 /**
- * Single pinned "Claude panosu" at the top of the Assistant page: displays the
- * latest Markdown / sections written by Claude (set_board) and lets the student
- * inspect archived versions (claude_board_versions).
+ * The single pinned "Claude panosu" on the Dış Asistan page: the latest
+ * Markdown / sections an outside AI wrote with set_board, and its archived
+ * versions (claude_board_versions). The badge (v1, v2…) is how many times it
+ * was written.
  */
-export function ClaudeBoardPanel({ defaultOpen = false }: { defaultOpen?: boolean }) {
+export function ClaudeBoardPanel({ defaultOpen = false, className }: { defaultOpen?: boolean; className?: string }) {
   const boardQuery = useClaudeBoard();
   const [expandedChoice, setExpandedChoice] = useState<boolean | null>(null);
   const [showHistory, setShowHistory] = useState(false);
@@ -54,9 +55,9 @@ export function ClaudeBoardPanel({ defaultOpen = false }: { defaultOpen?: boolea
   return (
     <section
       aria-label="Claude panosu"
-      className="shrink-0 border-b border-border bg-surface-muted/40 px-3 py-2 sm:px-4"
+      className={cn('rounded-xl border border-border bg-surface-muted/40 px-3 py-2 sm:px-3.5', className)}
     >
-      <div className="mx-auto max-w-3xl">
+      <div>
         <div className="flex flex-wrap items-center gap-2">
           <button
             type="button"
@@ -68,7 +69,7 @@ export function ClaudeBoardPanel({ defaultOpen = false }: { defaultOpen?: boolea
               <StickyNote className="size-3.5" aria-hidden />
             </span>
             <span className="text-[13px] font-semibold text-fg">Claude panosu</span>
-            <Badge tone="primary">v{board.version}</Badge>
+            <Badge tone="primary">sürüm {board.version}</Badge>
             <span className="hidden truncate text-xs text-fg-subtle sm:inline">
               son güncelleme {seenLabel(board.updatedAt)}
             </span>

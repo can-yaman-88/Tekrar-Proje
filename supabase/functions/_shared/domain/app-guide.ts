@@ -101,7 +101,9 @@ export const GUIDE_PAGES: readonly GuidePage[] = [
     summary: 'Bağladığın yapay zekâların (Claude, ChatGPT…) Tekrar’da ne yaptığı ve senden onay bekleyenler.',
     howTo: [
       'Her satır bir dış yapay zekâ işidir; açınca adım adım ne yapıldığını görürsün.',
-      'Onay bekleyen kartlar en üstte durur; onaylar ya da reddedersin.',
+      'Günlük konuşmalara göre gruplanır; bir konuşmanın başlığına basınca içindeki işler açılır.',
+      'Onay bekleyen kartlar sağdaki “Bekleyen onaylar” sütunundadır (telefonda “Bekleyenler” sekmesi); onaylar ya da reddedersin.',
+      'En üstteki “Claude panosu”, bağladığın yapay zekânın senin için tuttuğu tek bir özet nottur; her güncellemede eski sürümü saklanır (“Sürümler”).',
       'Satırları süzebilir, silebilir, süresi geçenleri kendiliğinden sildirebilirsin (sayfanın ayarları).',
       `Bir yapay zekâyı bağlamak için Ayarlar › Dış yapay zekâ bağlantıları (MCP) (${settings('outsideAi')}).`,
     ],

@@ -894,7 +894,7 @@ export function mergeBoardUpdate(
 const setBoard = tool({
   name: 'set_board',
   description:
-    'Create or update the student\'s single pinned "Claude panosu" (shown on Tekrar\'s Assistant screen and linked from ' +
+    'Create or update the student\'s single pinned "Claude panosu" (shown on Tekrar\'s Dış Asistan screen and linked from ' +
     'Today). Supports full `markdown` and/or section-by-section updates via `sections` (e.g. id "today", "exams", ' +
     '"waiting_on_you"): untouched sections are preserved and every write automatically archives the previous version. ' +
     'Prefer this over posting repeated status messages with post_message.',

@@ -11,10 +11,9 @@ import { cn } from '@shared/lib/cn';
 import { Badge, ErrorState, IconButton, Spinner } from '@shared/ui';
 import { CircleCheck, GitBranch, Paperclip, Plug, X } from 'lucide-react';
 import { useRef } from 'react';
-import { Link, useSearchParams } from 'react-router';
+import { Link } from 'react-router';
 import { useAssistantPage } from '../model/useAssistantPage';
 import { useThreadsPanel } from '../model/useThreadsPanel';
-import { ClaudeBoardPanel } from './ClaudeBoardPanel';
 import { TelemetryBar } from './TelemetryBar';
 import { ThreadList, ThreadRail } from './ThreadList';
 
@@ -26,8 +25,6 @@ import { ThreadList, ThreadRail } from './ThreadList';
  */
 export function AssistantPage() {
   const composerRef = useRef<ComposerHandle>(null);
-  const [searchParams] = useSearchParams();
-  const openBoard = searchParams.get('board') === '1';
   const vm = useAssistantPage(composerRef);
   const panel = useThreadsPanel(vm.canvasOpen, vm.threadId);
   const handoffs = useOutsideHandoffs(vm.threadId !== null);
@@ -101,7 +98,6 @@ export function AssistantPage() {
             onOpenMemory={() => vm.openMemory('rules')}
             onToggleThreads={panel.toggleDrawer}
           />
-          <ClaudeBoardPanel defaultOpen={openBoard} />
           {activeHandoff?.status === 'done' ? (
             <div
               role="status"
