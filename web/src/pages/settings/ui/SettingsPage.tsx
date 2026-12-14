@@ -1,3 +1,4 @@
+import { AccountDataCard, useAccountData } from '@features/account-data';
 import { AgentSyncCard } from '@features/agent-sync';
 import { McpConnectionsCard } from '@features/assistant-mcp';
 import { OutsideAiConnectionsCard } from '@features/outside-ai-connections';
@@ -28,6 +29,7 @@ import { SessionCard } from './SessionCard';
 
 export function SettingsPage() {
   const vm = useSettingsPage();
+  const account = useAccountData();
   const today = useToday();
   // "Ayarlar → Dış yapay zekâ bağlantıları" from another screen: that card comes into view.
   const { hash } = useLocation();
@@ -75,6 +77,7 @@ export function SettingsPage() {
         <FocusTimerCard link={vm.focusTimer} />
         <ErrorDigestCard digest={vm.errorDigest} />
 
+        <AccountDataCard account={account} />
         <SessionCard />
       </div>
     </Page>

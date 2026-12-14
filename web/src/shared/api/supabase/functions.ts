@@ -15,6 +15,7 @@ export type EdgeFunctionName =
   | 'card-writer'
   | 'session-coach'
   | 'note-coach'
+  | 'delete-account'
   | 'mas-gmail-radar'
   | 'mas-manage'
   | 'lms-sync'

@@ -38,6 +38,10 @@ verify_jwt = true
 [functions.note-coach]
 verify_jwt = true
 
+# Hesabımı sil: the student's files, then the auth user (rows and Vault secrets follow by cascade).
+[functions.delete-account]
+verify_jwt = true
+
 # Okul radarı: the student's Moodle (key in Vault, updates through the check-in planner).
 [functions.lms-sync]
 verify_jwt = true

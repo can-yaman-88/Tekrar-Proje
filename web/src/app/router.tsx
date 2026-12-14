@@ -17,6 +17,12 @@ export const router = createBrowserRouter([
     hydrateFallbackElement: <FullPageLoader label="Yükleniyor…" />,
     children: [
       {
+        // The aydınlatma metni: open signed in or not.
+        path: paths.privacy,
+        handle: titled('Aydınlatma Metni'),
+        lazy: lazyPage(() => import('@pages/privacy'), 'PrivacyPage'),
+      },
+      {
         element: <GuestOnly />,
         children: [
           {
