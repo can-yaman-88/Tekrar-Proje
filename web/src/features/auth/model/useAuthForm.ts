@@ -1,10 +1,16 @@
 import { zodResolver } from '@hookform/resolvers/zod';
 import { describeError } from '@shared/lib/errors';
-import { useMutation } from '@tanstack/react-query';
+import { useMutation, useQuery } from '@tanstack/react-query';
 import { useState } from 'react';
-import { useForm } from 'react-hook-form';
-import { authenticate } from '../data/auth.api';
-import { CredentialsSchema, type AuthMode, type Credentials } from '../domain/credentials.schema';
+import { useForm, useWatch } from 'react-hook-form';
+import { authenticate, readSignupDomains } from '../data/auth.api';
+import {
+  CredentialsSchema,
+  emailOnSchoolDomain,
+  schoolDomainsText,
+  type AuthMode,
+  type Credentials,
+} from '../domain/credentials.schema';
 
 /** Where to go after signing in is the router's business: the guest-only route redirects once a session exists. */
 export function useAuthForm() {
@@ -13,6 +19,15 @@ export function useAuthForm() {
     resolver: zodResolver(CredentialsSchema),
     defaultValues: { email: '', password: '' },
   });
+  // Sign-up is open to school addresses only; the form says which before the student tries.
+  const domains = useQuery({
+    queryKey: ['auth', 'signup-domains'],
+    queryFn: readSignupDomains,
+    enabled: mode === 'signUp',
+    staleTime: 60 * 60_000,
+  });
+  const schoolDomains = domains.data ?? [];
+  const email = useWatch({ control: form.control, name: 'email' });
   const mutation = useMutation({
     // Signing in is never queued for later: it works now or says why not.
     networkMode: 'always',
@@ -32,6 +47,10 @@ export function useAuthForm() {
       password: form.formState.errors.password?.message ?? null,
     },
     submitError: mutation.error ? describeError(mutation.error).message : null,
+    /** On sign-up: which addresses may open an account; null when sign-up is open to all. */
+    schoolHint: mode === 'signUp' && schoolDomains.length > 0 ? `Kayıt okul e-postasıyla: ${schoolDomainsText(schoolDomains)}.` : null,
+    /** On sign-up: the typed address is not a school one (the server may still let a listed one in). */
+    outsideSchool: mode === 'signUp' && email.includes('@') && !emailOnSchoolDomain(email, schoolDomains),
     isSubmitting: mutation.isPending,
     awaitingConfirmation: mode === 'signUp' && mutation.data?.needsConfirmation === true,
     confirmationEmail: mutation.variables?.email ?? null,

@@ -41,6 +41,11 @@ export function AuthForm({ form }: { form: AuthFormController }) {
         inputMode="email"
         autoFocus
         placeholder="ad.soyad@universite.edu.tr"
+        hint={
+          form.outsideSchool
+            ? `Bu adres okul adresi gibi görünmüyor. ${form.schoolHint ?? ''}`.trim()
+            : (form.schoolHint ?? undefined)
+        }
         error={form.errors.email}
         {...form.register('email')}
       />
