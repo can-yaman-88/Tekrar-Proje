@@ -8,6 +8,7 @@ import {
   minutesPerFinishedTopic,
   type RecordTask,
   type StudyRecord,
+  uncountedNote,
   weakSpots,
   workload,
 } from './study-record.ts';
@@ -192,4 +193,13 @@ Deno.test('başlangıç kartları: en acil dördü, her biri gönderilecek soruy
 
 Deno.test('her şey yolundayken başlangıç kartı uydurulmaz', () => {
   assertEquals(chooseStarters(record(), { coursesWithoutTermStart: 0, lastCheckin: TODAY }), []);
+});
+
+Deno.test('döngü dışındaki ve haftası olmayan konular "sayılmadı" diye söylenir (H9)', () => {
+  const base = record({});
+  assertEquals(uncountedNote(base, COURSE), null);
+  const left = { ...base, uncountedTopics: { [COURSE]: { count: 6, weekless: 6 } } };
+  assertEquals(uncountedNote(left, COURSE), '6 konu sayılmadı (6 tanesinin haftası yok, çalışma döngüsünde değil).');
+  const someWeek = { ...base, uncountedTopics: { [COURSE]: { count: 2, weekless: 0 } } };
+  assertEquals(uncountedNote(someWeek, COURSE), '2 konu sayılmadı (çalışma döngüsünde değil).');
 });

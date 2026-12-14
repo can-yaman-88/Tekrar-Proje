@@ -126,7 +126,9 @@ export function buildCourseProgress(course: ProgressCourse, today: IsoDate): Cou
   const weeksLeft = Math.max(0.5, daysLeft / 7);
   const requiredPace = daysLeft < 0 ? null : remaining / weeksLeft;
 
-  const verdict = decideVerdict({ daysLeft, remaining, observedPace, requiredPace });
+  // Nothing counted is not "all ready": a course whose topics were all left
+  // out (no week, out of the loop) used to read "0/0 … hepsi hazır" (H9).
+  const verdict = inScope.length === 0 && daysLeft >= 0 ? 'unknown' : decideVerdict({ daysLeft, remaining, observedPace, requiredPace });
 
   return {
     courseId: course.courseId,
@@ -148,7 +150,9 @@ export function buildCourseProgress(course: ProgressCourse, today: IsoDate): Cou
     requiredPace,
     verdict,
     message:
-      verdictMessage({ verdict, daysLeft, remaining, observedPace, requiredPace, examTitle: exam.title }) +
+      (inScope.length === 0 && daysLeft >= 0
+        ? `${exam.title} ${daysLeft === 0 ? 'bugün' : `${daysLeft} gün sonra`}: kapsamda sayılan konu yok; hazır olup olmadığı bilinmiyor.`
+        : verdictMessage({ verdict, daysLeft, remaining, observedPace, requiredPace, examTitle: exam.title })) +
       // Without a stated scope the whole course is counted, which can make the
       // required pace look absurd. Say so rather than let the number mislead.
       (scopeIds === null && inScope.length > 0

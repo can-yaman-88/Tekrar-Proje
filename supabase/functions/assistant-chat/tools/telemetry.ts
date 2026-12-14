@@ -39,6 +39,7 @@ import {
   type StudyRecord,
   weakSpots,
   workload,
+  uncountedNote,
 } from './study-record.ts';
 import { formatStudyTime, type StudyTimeSession, summarizeStudyTime } from './study-time.ts';
 
@@ -259,6 +260,9 @@ export async function loadStudyRecord(ctx: Pick<ToolContext, 'user' | 'userId' |
     capacity,
     tasks,
     sessions,
+    uncountedTopics: uncountedByCourse(
+      topics.data.filter((row) => !row.in_study_cycle && !row.is_general && !row.not_covered && activeCourseIds.has(row.course_id)),
+    ),
     topics: topics.data
       .filter((row) => row.in_study_cycle && !row.is_general && activeCourseIds.has(row.course_id))
       .map((row) => ({
@@ -623,6 +627,17 @@ function examPaceView(ctx: ToolContext, record: StudyRecord, examId: string | nu
   };
 }
 
+/** Topics the record leaves out, per course: the "N konu sayılmadı" note. */
+function uncountedByCourse(rows: readonly { course_id: string; week_number: number | null }[]) {
+  const out: Record<string, { count: number; weekless: number }> = {};
+  for (const row of rows) {
+    const entry = (out[row.course_id] ??= { count: 0, weekless: 0 });
+    entry.count++;
+    if (row.week_number === null) entry.weekless++;
+  }
+  return out;
+}
+
 function overviewView(ctx: ToolContext, record: StudyRecord): ViewResult {
   const progress = courseProgress(record);
   const week = capacityDays(record, record.today, addDays(record.today, 6));
@@ -640,7 +655,8 @@ function overviewView(ctx: ToolContext, record: StudyRecord): ViewResult {
       return (
         `[${handle}] ${course.courseLabel}: ${course.finishedTopics}/${course.totalTopics} konu bitti` +
         `${course.startedTopics > 0 ? `, ${course.startedTopics} yarım` : ''}` +
-        `${course.accuracyPercent === null ? '' : `, isabet %${course.accuracyPercent}`}. ${course.message}`
+        `${course.accuracyPercent === null ? '' : `, isabet %${course.accuracyPercent}`}. ${course.message}` +
+        (uncountedNote(record, course.courseId) === null ? '' : ` ${uncountedNote(record, course.courseId)}`)
       );
     }),
     `Bu hafta: ${minutesLabel(week.reduce((s, d) => s + d.plannedMinutes, 0))} iş planlı, kapasite ${minutesLabel(week.reduce((s, d) => s + d.capacityMinutes, 0))}.`,
@@ -1011,6 +1027,7 @@ function courseView(ctx: ToolContext, record: StudyRecord, courseId: string | nu
   const exams = record.exams.filter((row) => row.courseId === course.id);
   const lines = [
     `[${ctx.handles.of('D', course.id)}] ${course.label}: ${progress?.message ?? ''}`,
+    ...(uncountedNote(record, course.id) === null ? [] : [uncountedNote(record, course.id)!]),
     ...exams.map(
       (row) =>
         `[${ctx.handles.of('S', row.id)}] ${row.title} | ${dayRef(row.examDate, record.today)} | ` +

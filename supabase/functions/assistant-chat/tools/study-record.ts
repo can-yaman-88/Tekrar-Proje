@@ -77,6 +77,20 @@ export interface StudyRecord {
   courses: readonly { id: string; label: string; rubricMd?: string | null; rubricUpdatedAt?: string | null }[];
   exams: readonly RecordExam[];
   openMistakes: readonly { id: string; topicId: string; body: string }[];
+  /**
+   * Per course: topics left out of `topics` (out of the study loop), and how
+   * many of them have no week. Said out loud so "0/0 konu" never reads as
+   * "nothing left" (bug report H9).
+   */
+  uncountedTopics?: Readonly<Record<string, { count: number; weekless: number }>>;
+}
+
+/** "6 konu sayılmadı (6 tanesinin haftası yok, döngü dışında)." — or null when every topic counts. */
+export function uncountedNote(record: StudyRecord, courseId: string): string | null {
+  const left = record.uncountedTopics?.[courseId];
+  if (!left || left.count === 0) return null;
+  const weekless = left.weekless > 0 ? `${left.weekless} tanesinin haftası yok, ` : '';
+  return `${left.count} konu sayılmadı (${weekless}çalışma döngüsünde değil).`;
 }
 
 const OPEN: ReadonlySet<TaskStatus> = new Set(['pending', 'in_progress']);

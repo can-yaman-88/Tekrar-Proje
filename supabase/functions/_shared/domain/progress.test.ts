@@ -164,3 +164,10 @@ Deno.test('konsept sayfası olmadan da Feynman ve sınavla biten döngü bitmiş
   );
   assertEquals(result.finishedTopics, 1);
 });
+
+Deno.test('sayılan konu yoksa "hepsi hazır" denmez, durum bilinmiyor olur (H9)', () => {
+  const result = buildCourseProgress(course({ nextExam: { title: 'Final', date: '2026-10-12', topicIds: [] } }), TODAY);
+  assertEquals(result.verdict, 'unknown');
+  assertEquals(result.message.includes('hepsi hazır'), false);
+  assertEquals(result.message.includes('kapsamda sayılan konu yok'), true);
+});
