@@ -2,7 +2,15 @@
 // each day is. No React, no Supabase.
 import type { IsoDate } from '@contracts/enums.contract';
 import { courseLabel } from '@entities/course';
-import { cardGroupsOf, toTaskCardModel, workMinutes, type Task, type TaskCardModel, type TaskGroup } from '@entities/task';
+import {
+  cardGroupsOf,
+  isMixedSet,
+  toTaskCardModel,
+  workMinutes,
+  type Task,
+  type TaskCardModel,
+  type TaskGroup,
+} from '@entities/task';
 import { workDayOf } from '@domain/day-work';
 import { addDays, formatMinutes, localDateOf } from '@shared/lib/date';
 
@@ -38,6 +46,35 @@ export interface WeekBoard {
 }
 
 const orderOf = (item: WeekItem): number => (item.card.isDone ? 2 : item.card.isUrgent ? 0 : 1);
+
+/** Loop work in the loop's own order; a topic's review after its loop. */
+const LOOP_RANK: Partial<Record<Task['type'], number>> = {
+  learning: 0,
+  concept_note: 0,
+  feynman: 1,
+  quiz: 2,
+  advanced_problems: 3,
+  spaced_review: 4,
+};
+
+/**
+ * Within a band (urgent / open / done): loop work first, by the topic's place
+ * in the syllabus (week, then position) and then by loop step; mixed sets
+ * after it, then everything else (homework, readings…). Ties keep the plan's
+ * own order. Bug report H8: a day used to read in the order rows were created.
+ */
+export function compareCards(a: Task, b: Task): number {
+  const kind = (task: Task) => (isMixedSet(task) ? 1 : LOOP_RANK[task.type] !== undefined && task.source !== 'homework' ? 0 : 2);
+  const syllabus = (task: Task) => [task.topic.weekNumber ?? Number.MAX_SAFE_INTEGER, task.topic.position ?? Number.MAX_SAFE_INTEGER];
+  const [weekA, posA] = syllabus(a);
+  const [weekB, posB] = syllabus(b);
+  return (
+    kind(a) - kind(b) ||
+    weekA! - weekB! ||
+    posA! - posB! ||
+    (LOOP_RANK[a.type] ?? 9) - (LOOP_RANK[b.type] ?? 9)
+  );
+}
 
 /** The day a task shows on: its due date while open, the local day it was finished once done. */
 export function boardDayOf(task: Pick<Task, 'id' | 'dueDate' | 'status' | 'completedAt' | 'parentTaskId'>): IsoDate {
@@ -108,6 +145,7 @@ export function buildWeekBoard(
     // A stable sort: within a band the plan's own order stays.
     const items = shown
       .filter((card) => dayOfTask(card) === date)
+      .sort(compareCards)
       .map(toItem)
       .sort((a, b) => orderOf(a) - orderOf(b));
     const done = items.filter((item) => item.card.isDone);

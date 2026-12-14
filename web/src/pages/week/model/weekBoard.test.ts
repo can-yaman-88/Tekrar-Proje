@@ -108,6 +108,35 @@ describe('hafta panosu', () => {
     expect(board.days[3]?.minutes).toBe(30);
   });
 
+  it('aynı bantta konu sırası (hafta, sıra), sonra döngü adımı; karışık set ve ödev en sonda (H8)', () => {
+    const week2 = { id: 'k2', title: 'Hafta 2', weekNumber: 2, position: 0 };
+    const week1b = { id: 'k1b', title: 'Hafta 1 ikinci', weekNumber: 1, position: 1 };
+    const week1a = { id: 'k1a', title: 'Hafta 1 ilk', weekNumber: 1, position: 0 };
+    const board = buildWeekBoard(
+      [
+        task('odev', { type: 'problem_set', source: 'homework', topic: week1a }),
+        task('set', { type: 'mock_exam', topic: week1a }),
+        task('k2-quiz', { type: 'quiz', topic: week2 }),
+        task('k1b-feynman', { type: 'feynman', topic: week1b }),
+        task('k1a-quiz', { type: 'quiz', topic: week1a }),
+        task('k1a-konsept', { type: 'concept_note', topic: week1a }),
+        task('k1b-konsept', { type: 'concept_note', topic: week1b }),
+      ],
+      WEEK,
+      WEEK,
+      'all',
+    );
+    expect(board.days[0]?.items.map((item) => item.card.id)).toEqual([
+      'k1a-konsept',
+      'k1a-quiz',
+      'k1b-konsept',
+      'k1b-feynman',
+      'k2-quiz',
+      'set',
+      'odev',
+    ]);
+  });
+
   it('günün içinde açık işler önce (acil en üstte), bitenler sonra', () => {
     const board = buildWeekBoard(
       [

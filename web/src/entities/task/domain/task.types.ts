@@ -52,7 +52,8 @@ export interface Task {
   completedAt: string | null;
   /** Why the weekly planner chose it; null for every other kind of task. */
   planReason: string | null;
-  topic: { id: string; title: string; isGeneral?: boolean };
+  /** weekNumber and position: the topic's place in the syllabus, for ordering a day's cards. */
+  topic: { id: string; title: string; isGeneral?: boolean; weekNumber?: number; position?: number };
   course: CourseRef;
   /** PDFs, photos and links added to this task (not its topic's others). */
   attachmentCount: number;
