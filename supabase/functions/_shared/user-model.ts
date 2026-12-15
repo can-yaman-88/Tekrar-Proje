@@ -69,13 +69,13 @@ export async function readUserApiKey(client: TypedClient, userId: string): Promi
 
 /**
  * The key this account's calls use. Its own comes first. With
- * LLM_PROJECT_KEY_USERS unset, a missing one is left to the provider, which
- * falls back on the deployment's key as before; with it set, only the listed
- * accounts get the deployment's key, and everyone else needs their own.
+ * LLM_PROJECT_KEY_USERS="*", a missing one is left to the provider, which
+ * falls back on the deployment's key; otherwise only the listed accounts get
+ * the deployment's key, and everyone else needs their own (security R-10).
  */
 export function keyFor(env: Env | null, userId: string, ownKey: string | null): string | null {
   if (ownKey) return ownKey;
-  if (env === null || projectKeyUsers(env) === null) return null;
+  if (env === null || projectKeyUsers(env) === 'everyone') return null;
   return mayUseProjectKey(env, userId) ? projectKey(env) : null;
 }
 

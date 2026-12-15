@@ -224,7 +224,11 @@ export async function transcribe(
   try {
     split = await splitPdf(file.bytes, maxPages);
   } catch {
-    // pdf-lib could not open it (an odd or protected file): the model gets it whole.
+    // pdf-lib could not open it (an odd or protected file): the model gets it
+    // whole, but only when it is no bigger than one part (security R-10).
+    if (file.bytes.byteLength > MAX_PART_BYTES) {
+      throw new Error('PDF açılamadı ve tek parça okunamayacak kadar büyük; taranamadı.');
+    }
     split = { parts: [{ bytes: file.bytes, firstPage: 1, pageCount: maxPages }], pages: 0 };
   }
   const reads = await inPool(split.parts, OCR_CONCURRENCY, (part) =>

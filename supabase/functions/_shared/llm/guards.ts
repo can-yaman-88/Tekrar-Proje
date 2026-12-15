@@ -100,6 +100,23 @@ export function promptAttribute(text: string, maxChars: number): string {
     .replace(/>/g, '›');
 }
 
+/**
+ * Security R-10: images and PDFs together, as base64 (about 30 MB of files).
+ * A PDF is split into parts of at most 12 MB, an image is at most 4 MB.
+ */
+export const MAX_ATTACHMENT_BASE64_CHARS = 40 * 1024 * 1024;
+
+/** Refuses a request whose attachments would make one oversized, paid call. */
+export function assertAttachmentSize(
+  parts: { images?: readonly { base64: string }[]; files?: readonly { base64: string }[] },
+  maxChars: number = MAX_ATTACHMENT_BASE64_CHARS,
+): void {
+  const total = [...(parts.images ?? []), ...(parts.files ?? [])].reduce((sum, part) => sum + part.base64.length, 0);
+  if (total > maxChars) {
+    throw new LlmError('invalid_output', `Attachments are ${total} base64 characters, over the ${maxChars} limit.`);
+  }
+}
+
 /** Last stop before the request leaves: a prompt that is too big never helps. */
 export function assertPromptSize(prompt: string, maxChars: number = MAX_PROMPT_CHARS): void {
   if (prompt.length > maxChars) {

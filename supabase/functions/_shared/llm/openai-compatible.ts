@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { effortFor, effortRank, type ModelReasoning, type ReasoningEffort } from '../domain/reasoning-effort.ts';
 import { LlmError } from '../errors.ts';
 import { postJsonWithRetry, THOUGHT_OUT_HINT } from './fetch-with-retry.ts';
-import { assertPromptSize } from './guards.ts';
+import { assertAttachmentSize, assertPromptSize } from './guards.ts';
 import { parseStructured, toStrictJsonSchema } from './json-schema.ts';
 import type { FilePart, ImagePart, LlmProvider, LlmProviderName, StructuredRequest, StructuredResult } from './provider.ts';
 
@@ -139,6 +139,7 @@ export class OpenAiCompatibleProvider implements LlmProvider {
 
   async generateStructured<T>(request: StructuredRequest<T>): Promise<StructuredResult<T>> {
     assertPromptSize(request.user);
+    assertAttachmentSize(request);
 
     const limit = Math.min(request.maxOutputTokens ?? this.options.maxOutputTokens, this.options.maxOutputTokens);
     // One budget for the answer: the 402 retry below spends what is left of it.

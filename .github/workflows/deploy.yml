@@ -12,6 +12,8 @@
 # atlanır, projedeki mevcut değer korunur):
 #   LLM_PROVIDER LLM_MODEL LLM_TIMEOUT_MS OPENAI_API_KEY OPENROUTER_API_KEY
 #   GEMINI_API_KEY BRAVE_SEARCH_API_KEY TAVILY_API_KEY
+#   LLM_PROJECT_KEY_USERS  sunucunun anahtarını kimler kullanabilir: hesap
+#                          kimlikleri virgülle, "*" herkes; boşsa kimse
 # Web'i kendi sunucuna göndermek için (yoksa derleme indirilebilir dosya olur):
 #   DEPLOY_SSH_KEY      yalnız yayın için açılmış, sınırlı bir SSH anahtarı (özel kısmı)
 #   DEPLOY_KNOWN_HOSTS  sunucunun SSH parmak izi (ssh-keyscan çıktısı)
@@ -80,13 +82,14 @@ jobs:
           OPENAI_API_KEY: ${{ secrets.OPENAI_API_KEY }}
           OPENROUTER_API_KEY: ${{ secrets.OPENROUTER_API_KEY }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          LLM_PROJECT_KEY_USERS: ${{ secrets.LLM_PROJECT_KEY_USERS }}
           BRAVE_SEARCH_API_KEY: ${{ secrets.BRAVE_SEARCH_API_KEY }}
           TAVILY_API_KEY: ${{ secrets.TAVILY_API_KEY }}
         run: |
           set -euo pipefail
           umask 077
           : > supabase/functions/.env
-          for name in LLM_PROVIDER LLM_MODEL LLM_TIMEOUT_MS OPENAI_API_KEY OPENROUTER_API_KEY GEMINI_API_KEY BRAVE_SEARCH_API_KEY TAVILY_API_KEY; do
+          for name in LLM_PROVIDER LLM_MODEL LLM_TIMEOUT_MS OPENAI_API_KEY OPENROUTER_API_KEY GEMINI_API_KEY LLM_PROJECT_KEY_USERS BRAVE_SEARCH_API_KEY TAVILY_API_KEY; do
             if [[ -n "${!name}" ]]; then
               printf '%s=%s\n' "$name" "${!name}" >> supabase/functions/.env
             fi

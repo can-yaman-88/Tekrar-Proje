@@ -2,7 +2,7 @@ import { z } from 'zod';
 import { effortRank, type ReasoningEffort } from '../domain/reasoning-effort.ts';
 import { LlmError } from '../errors.ts';
 import { postJsonWithRetry, THOUGHT_OUT_HINT } from './fetch-with-retry.ts';
-import { assertPromptSize } from './guards.ts';
+import { assertAttachmentSize, assertPromptSize } from './guards.ts';
 import { parseStructured, toStrictJsonSchema } from './json-schema.ts';
 import type { LlmProvider, StructuredRequest, StructuredResult } from './provider.ts';
 
@@ -58,6 +58,7 @@ export class GeminiProvider implements LlmProvider {
 
   async generateStructured<T>(request: StructuredRequest<T>): Promise<StructuredResult<T>> {
     assertPromptSize(request.user);
+    assertAttachmentSize(request);
 
     const deadline = Date.now() + this.timeoutMs;
     const thinking = thinkingConfig(this.model, this.effort);

@@ -32,13 +32,16 @@ export function projectKey(env: Env): string | null {
 }
 
 /**
- * The accounts LLM_PROJECT_KEY_USERS lets use the deployment's key; null when
- * it is unset (everyone may).
+ * The accounts LLM_PROJECT_KEY_USERS lets use the deployment's key.
+ * Security R-10: unset means nobody (each student brings their own key);
+ * "*" means everyone, the old behaviour, for a one-person deployment.
  */
-export function projectKeyUsers(env: Pick<Env, 'LLM_PROJECT_KEY_USERS'>): ReadonlySet<string> | null {
-  if (env.LLM_PROJECT_KEY_USERS === undefined) return null;
+export function projectKeyUsers(env: Pick<Env, 'LLM_PROJECT_KEY_USERS'>): ReadonlySet<string> | 'everyone' {
+  const raw = env.LLM_PROJECT_KEY_USERS?.trim();
+  if (raw === '*') return 'everyone';
+  if (!raw) return new Set();
   return new Set(
-    env.LLM_PROJECT_KEY_USERS.split(',')
+    raw.split(',')
       .map((id) => id.trim().toLowerCase())
       .filter((id) => id.length > 0),
   );
@@ -47,7 +50,7 @@ export function projectKeyUsers(env: Pick<Env, 'LLM_PROJECT_KEY_USERS'>): Readon
 /** Whether this account may fall back on the deployment's key. */
 export function mayUseProjectKey(env: Pick<Env, 'LLM_PROJECT_KEY_USERS'>, userId: string): boolean {
   const users = projectKeyUsers(env);
-  return users === null || users.has(userId.trim().toLowerCase());
+  return users === 'everyone' || users.has(userId.trim().toLowerCase());
 }
 
 /**
@@ -72,9 +75,9 @@ export function createLlmProvider(
   effort?: ReasoningEffort | null,
 ): LlmProvider {
   const model = resolveModel(env, modelOverride);
-  // With LLM_PROJECT_KEY_USERS set, the deployment's key is never taken here: readUserLlmSettings
-  // has already handed it over as the key of the accounts allowed to use it.
-  const fallback = projectKeyUsers(env) === null ? projectKey(env) : null;
+  // Only with LLM_PROJECT_KEY_USERS="*" is the deployment's key taken here; otherwise
+  // readUserLlmSettings has already handed it over to the accounts allowed to use it.
+  const fallback = projectKeyUsers(env) === 'everyone' ? projectKey(env) : null;
   const apiKey = apiKeyOverride?.trim() || fallback || '';
   if (!apiKey) {
     throw new LlmError('refused', `no api key configured for ${env.LLM_PROVIDER}`, {

@@ -20,8 +20,10 @@ Deno.test('listede olmayan öğrenci anahtarsızsa anahtarı olmaz', () => {
   assertEquals(keyFor(limited, STUDENT, null), null);
 });
 
-Deno.test('liste yoksa karar sağlayıcıya kalır (eski davranış)', () => {
-  const open = { LLM_PROVIDER: 'openrouter', OPENROUTER_API_KEY: 'sk-or-proje' } as Env;
-  assertEquals(keyFor(open, STUDENT, null), null);
+Deno.test('"*" ile karar sağlayıcıya kalır, liste yoksa anahtar yok (R-10)', () => {
+  const everyone = { LLM_PROVIDER: 'openrouter', OPENROUTER_API_KEY: 'sk-or-proje', LLM_PROJECT_KEY_USERS: '*' } as Env;
+  assertEquals(keyFor(everyone, STUDENT, null), null);
+  const unset = { LLM_PROVIDER: 'openrouter', OPENROUTER_API_KEY: 'sk-or-proje' } as Env;
+  assertEquals(keyFor(unset, OWNER, null), null);
   assertEquals(keyFor(null, STUDENT, null), null);
 });

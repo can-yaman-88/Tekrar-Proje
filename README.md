@@ -51,6 +51,9 @@ VITE_SUPABASE_ANON_KEY=...                        # npx supabase status
 LLM_PROVIDER=openrouter
 OPENROUTER_API_KEY=...
 LLM_MODEL=google/gemini-2.5-flash   # yapılandırılmış çıktı desteği şart
+# Sunucunun anahtarını kimler kullanabilir: hesap kimlikleri virgülle, "*" herkes.
+# Boşsa kimse: her öğrenci Ayarlar'dan kendi anahtarını girer (güvenlik R-10).
+LLM_PROJECT_KEY_USERS=<senin hesap kimliğin>
 # İsteğe bağlı — asistanın genel web araması. Yoksa Vikipedi + OpenAlex + arXiv (anahtarsız) kullanılır.
 BRAVE_SEARCH_API_KEY=...
 TAVILY_API_KEY=...

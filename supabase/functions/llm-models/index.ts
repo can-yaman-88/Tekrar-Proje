@@ -37,6 +37,7 @@ function explainFailure(raw: string): string {
   if (/invalid_output|failed validation|non-JSON/i.test(raw)) {
     return 'Model yapılandırılmış çıktı döndüremedi; bu uygulama için uygun değil.';
   }
+  if (raw.includes('model_not_listed')) return 'Bu model listede yok; listeden bir model seçip dene.';
   if (/refused|blocked/i.test(raw)) return 'Model isteği reddetti.';
   if (/unavailable|timeout|network/i.test(raw)) return 'Sağlayıcıya ulaşılamadı. Bağlantıyı ve modeli kontrol et.';
   return raw.slice(0, 200);
@@ -69,6 +70,8 @@ Deno.serve(
       const effort = testEffort === undefined ? settings.effort : testEffort;
       const startedAt = performance.now();
       try {
+        // Security R-10: only a model from the list is tried, never a made-up id.
+        if (!models.some((model) => model.id === test)) throw new Error('model_not_listed');
         const llm = createLlmProvider(env, test, settings.apiKey, effort);
         const { effortIgnored = false } = await llm.generateStructured({
           system: 'You answer with strict JSON only.',
