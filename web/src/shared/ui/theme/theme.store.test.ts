@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { readFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -169,6 +170,14 @@ describe('the first-paint script in index.html', () => {
   it('is there', () => {
     expect(script).toContain('tekrar.theme');
     expect(script).toContain('tekrar.skin');
+  });
+
+  // Security R-08: the server's content policy allows this one inline script
+  // by its hash. Change the script and the hash in the nginx block with it.
+  it('is the script the nginx content policy allows', () => {
+    const hash = createHash('sha256').update(script, 'utf8').digest('base64');
+    const conf = readFileSync(resolve(dirname(fileURLToPath(import.meta.url)), '../../../../../docs/guvenlik/nginx-guvenlik.conf'), 'utf8');
+    expect(conf, `docs/guvenlik/nginx-guvenlik.conf içinde 'sha256-${hash}' olmalı`).toContain(`'sha256-${hash}'`);
   });
 
   const stored = [null, '"system"', '"light"', '"dark"', '"blue"', '{broken'];

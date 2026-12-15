@@ -118,3 +118,10 @@ Yukarıdaki kısıtlamalarla o durumda bile yapılabilecek en kötü şey site k
 Supabase tarafı iki yolda da aynı: GitHub'da bir Supabase kişisel erişim anahtarı
 durur ve bu anahtar hesabındaki projelere erişebilir. Hesabında Tekrar dışında projeler
 varsa, Tekrar'ı ayrı bir Supabase hesabına almak bu riski küçültür.
+
+## Güvenlik başlıkları (nginx)
+
+Web sitesini sunan nginx, tarayıcıya güvenlik başlıkları da göndermeli
+(güvenlik raporu R-08). Hazır blok ve adımlar:
+[`docs/guvenlik/nginx-guvenlik.conf`](guvenlik/nginx-guvenlik.conf). Bunu
+GitHub'daki yayın düğmesi yapmaz; sunucuda bir kez sen eklersin.
