@@ -315,6 +315,7 @@ Deno.serve(
       }
 
       case 'card_action': {
+        await enforceRateLimit(service, userId, 'card_actions');
         const settings = await readUserLlmSettings(service, userId);
         const result = await cardAction(deps(settings), body);
         const response: AssistantCardActionResponse = {
@@ -337,6 +338,7 @@ Deno.serve(
       }
 
       case 'update_artifact': {
+        await enforceRateLimit(service, userId, 'card_actions');
         const response = await updateArtifact({ service, user: userClient, userId }, body);
         log.info('artifact_updated', { messageId: body.messageId, fields: Object.keys(body.changes) });
         return jsonResponse(response);
@@ -350,6 +352,7 @@ Deno.serve(
       }
 
       case 'quiz_result': {
+        await enforceRateLimit(service, userId, 'card_actions');
         const settings = await readUserLlmSettings(service, userId);
         const response = await recordQuizResult(
           {
@@ -387,6 +390,7 @@ Deno.serve(
       }
 
       case 'quiz_mistakes': {
+        await enforceRateLimit(service, userId, 'card_actions');
         const response = await addQuizMistakes({ service, user: userClient, userId }, body.messageId);
         log.info('quiz_mistakes', { messageId: body.messageId, mistakesAdded: response.mistakesAdded });
         return jsonResponse(response);

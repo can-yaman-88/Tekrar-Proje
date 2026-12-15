@@ -1398,7 +1398,10 @@ def generate_notes(images: list, filename: str, job: Job) -> str:
 
     log_info(f"Toplam base64 veri boyutu: {fmt_size(total_base64_bytes)}")
     if total_base64_bytes > LARGE_REQUEST_BYTES:
-        log_warn("İstek çok büyük; sağlayıcı sınırına takılabilir (daha az sayfalı PDF deneyin)")
+        # Güvenlik R-16: yalnızca uyarmak yetmez; bu boyutta istek ya reddedilir ya da boşuna ücretlenir.
+        log_err(f"İstek çok büyük ({fmt_size(total_base64_bytes)}, sınır {fmt_size(LARGE_REQUEST_BYTES)}); gönderilmedi",
+                fix="PDF'i daha az sayfalı parçalara bölüp tekrar dene")
+        return ""
     log_info(f"System prompt uzunluğu: {len(SYSTEM_PROMPT)} karakter")
 
     messages = [

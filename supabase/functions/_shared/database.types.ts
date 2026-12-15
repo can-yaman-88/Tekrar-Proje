@@ -1000,6 +1000,8 @@ export type Database = {
       }
       automation_workers: {
         Row: {
+          call_count: number
+          call_window_started_at: string | null
           created_at: string
           defaults: Json
           host: string | null
@@ -1014,6 +1016,8 @@ export type Database = {
           user_id: string
         }
         Insert: {
+          call_count?: number
+          call_window_started_at?: string | null
           created_at?: string
           defaults?: Json
           host?: string | null
@@ -1028,6 +1032,8 @@ export type Database = {
           user_id: string
         }
         Update: {
+          call_count?: number
+          call_window_started_at?: string | null
           created_at?: string
           defaults?: Json
           host?: string | null
@@ -6452,6 +6458,7 @@ export type Database = {
         Args: { p_user: string; p_worker: string }
         Returns: Json
       }
+      automation_worker_throttle: { Args: { p_worker: string }; Returns: undefined }
       backdate_checkin_completions: {
         Args: { p_completions: Json; p_daily_log_id: string; p_user_id: string }
         Returns: number

@@ -50,6 +50,8 @@ Deno.serve(
 
     if (body.action === 'apply') {
       if (!body.runId) throw new HttpError('bad_request', 'runId is required to apply a plan.');
+      // Security R-16: the apply branch returned before the rate limit below.
+      await enforceRateLimit(service, userId, 'weekly_plan_apply');
       const applied = await repo.applyRun(body.runId);
       log.info('applied', { userId, runId: body.runId, ...applied });
       const response: WeeklyPlanApplyResponse = {

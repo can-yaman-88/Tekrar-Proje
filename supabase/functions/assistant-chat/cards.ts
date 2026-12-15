@@ -642,7 +642,12 @@ export async function cardAction(
     }
   } catch (error) {
     // The card says why its button did not work, for whoever opens the answer next.
-    if (error instanceof HttpError && (card.type === 'change_set' || card.type === 'plan_diff' || card.type === 'mistake_proposals')) {
+    // The same refusal twice is not written twice (security R-16: a loop of refused presses wrote every time).
+    if (
+      error instanceof HttpError &&
+      (card.type === 'change_set' || card.type === 'plan_diff' || card.type === 'mistake_proposals') &&
+      card.error !== error.message
+    ) {
       cards[index] = { ...card, error: error.message };
       await deps.conversation.saveCards(message.id, cards);
     }
