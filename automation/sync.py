@@ -179,6 +179,46 @@ def current_job():
     return getattr(_context, "job", None)
 
 
+# ── Güvenlik R-19: iş kimliği yol olmasın, sırlar loga girmesin ──
+
+def safe_job_id(value) -> str:
+    """Siteden gelen iş kimliği yalnızca küçük harfli bir UUID olabilir; klasör adı olarak kullanılır."""
+    text = str(value)
+    try:
+        parsed = str(uuid.UUID(text))
+    except (ValueError, AttributeError, TypeError):
+        raise ValueError(f"Geçersiz iş kimliği: {text[:60]!r}") from None
+    if parsed != text:
+        raise ValueError(f"Geçersiz iş kimliği: {text[:60]!r}")
+    return parsed
+
+
+def work_path(name: str) -> Path:
+    """WORK_DIR altındaki bir klasör; dışına çıkan ad reddedilir (silme öncesi denetim)."""
+    root = WORK_DIR.resolve()
+    path = (WORK_DIR / name).resolve()
+    if path == root or not path.is_relative_to(root):
+        raise ValueError(f"İş klasörü çalışma klasörünün dışında: {name[:60]!r}")
+    return path
+
+
+SECRET_PATTERNS = [
+    (re.compile(r"\bsk-[A-Za-z0-9_\-]{12,}"), "sk-***"),
+    (re.compile(r"(?i)\bbearer\s+[A-Za-z0-9._\-]{12,}"), "Bearer ***"),
+    (re.compile(r"\beyJ[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}\.[A-Za-z0-9_\-]{8,}"), "***jwt***"),
+    (re.compile(r"\b[0-9a-f]{64}\b"), "***"),
+    (re.compile(r"(?i)\b(api[_-]?key|apikey|token|access_token|refresh_token|key|password|secret)=([^&\s]+)"), r"\1=***"),
+    (re.compile(r"(?i)([?&](?:X-Amz-Signature|X-Amz-Credential|signature|sig|token)=)[^&\s]+"), r"\1***"),
+]
+
+
+def mask_secrets(text: str) -> str:
+    """Siteye giden log satırından anahtar, belirteç ve imzalı bağlantı parçalarını gizler."""
+    for pattern, replacement in SECRET_PATTERNS:
+        text = pattern.sub(replacement, text)
+    return text
+
+
 def ship(source, record):
     """Bir log kaydını, o an yapılan işe bağlayıp siteye gönderilmek üzere sıraya koyar."""
     job = current_job()
@@ -381,7 +421,7 @@ class LogShipper:
 
     def add(self, source, record, job_id):
         line = {"source": source, "level": record.get("level", "info"),
-                "message": str(record.get("message", ""))[:4000], "at": now_iso()}
+                "message": mask_secrets(str(record.get("message", "")))[:4000], "at": now_iso()}
         if job_id:
             line["job"] = job_id
         if line["level"] == "step":
@@ -817,12 +857,17 @@ class Worker:
             payload = response.get("job") if isinstance(response, dict) else None
             if not payload:
                 return
-            self.execute(payload)
+            try:
+                self.execute(payload)
+            except ValueError as error:
+                # R-19: kimliği UUID olmayan bir iş klasör adı olarak kullanılmaz; site onu birkaç dakikada kapatır.
+                log_err(f"İş reddedildi: {error}")
+                return
 
     # ── Bir işin yaşamı ───────────────────────────
 
     def register(self, payload):
-        job = RunningJob(payload["id"], payload["kind"], payload.get("title") or "")
+        job = RunningJob(safe_job_id(payload["id"]), payload["kind"], payload.get("title") or "")
         with self.lock:
             self.running[job.id] = job
         return job
@@ -830,7 +875,7 @@ class Worker:
     def execute(self, payload, local_input: Path | None = None, job: RunningJob | None = None):
         job = job or self.register(payload)
         _context.job = job
-        work = WORK_DIR / job.id
+        work = work_path(job.id)
         try:
             shutil.rmtree(work, ignore_errors=True)
             (work / "in").mkdir(parents=True, exist_ok=True)
@@ -1105,7 +1150,7 @@ class Worker:
         payload = answer["job"]
         job = self.register(payload)
         # main.py izleme modunda da çalışıyorsa aynı dosyayı almasın: dosya hemen klasörden çıkar.
-        holding = WORK_DIR / f"folder-{payload['id']}"
+        holding = work_path(f"folder-{job.id}")
         holding.mkdir(parents=True, exist_ok=True)
         local = holding / safe_filename(pdf.name, "not.pdf")
         try:

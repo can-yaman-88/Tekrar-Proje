@@ -13,6 +13,8 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent))
 
 import sync  # noqa: E402
 
+J1 = "0b6f3a52-6a4e-4c1d-8f2e-3c9d1a7b5e01"
+
 
 class FakeResponse:
     def __init__(self, status, body=None, text=""):
@@ -145,9 +147,9 @@ class CancelTest(unittest.TestCase):
 class StateTest(unittest.TestCase):
     def test_a_cancel_reaches_the_running_job(self):
         worker = make_worker()
-        job = worker.register({"id": "j1", "kind": "exam", "title": "Sınav"})
+        job = worker.register({"id": J1, "kind": "exam", "title": "Sınav"})
         with mock.patch("builtins.print"):
-            worker.apply_state({"queued": {"note": 2}, "cancel": ["j1"], "running": ["j1"]})
+            worker.apply_state({"queued": {"note": 2}, "cancel": [J1], "running": [J1]})
         self.assertTrue(job.cancel_requested.is_set())
         self.assertEqual(worker.queued, {"note": 2})
 
@@ -226,3 +228,30 @@ class ModelChoiceTests(unittest.TestCase):
         with sync.Worker.model_choice(engine, {"validate": True}):
             self.assertEqual(engine.MODEL, "env/model")
             self.assertIsNone(engine.REASONING_EFFORT)
+
+
+
+# ── Güvenlik R-19 ─────────────────────────────
+
+class SecurityR19Test(unittest.TestCase):
+    def test_safe_job_id_accepts_only_a_lowercase_uuid(self):
+        self.assertEqual(sync.safe_job_id(J1), J1)
+        for bad in ["../../etc", J1.upper(), J1 + "/..", "", None, "{" + J1 + "}"]:
+            with self.assertRaises(ValueError, msg=repr(bad)):
+                sync.safe_job_id(bad)
+
+    def test_work_path_stays_inside_work_dir(self):
+        with tempfile.TemporaryDirectory() as tmp, mock.patch.object(sync, "WORK_DIR", Path(tmp) / "web"):
+            inside = sync.work_path(J1)
+            self.assertTrue(inside.is_relative_to((Path(tmp) / "web").resolve()))
+            for bad in ["..", "../x", "/etc", ""]:
+                with self.assertRaises(ValueError, msg=repr(bad)):
+                    sync.work_path(bad)
+
+    def test_mask_secrets_hides_keys_and_tokens(self):
+        text = ("anahtar sk-or-v1-abcdef1234567890abcdef ve Authorization: Bearer abc.def-ghijklmnop "
+                "https://x.test/o?X-Amz-Signature=deadbeefcafe&x=1 token=" + "a" * 64)
+        masked = sync.mask_secrets(text)
+        for secret in ["abcdef1234567890", "abc.def-ghijklmnop", "deadbeefcafe", "a" * 64]:
+            self.assertNotIn(secret, masked)
+        self.assertEqual(sync.mask_secrets("Sayfa 3/12 işlendi"), "Sayfa 3/12 işlendi")
