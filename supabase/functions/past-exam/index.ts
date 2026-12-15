@@ -21,6 +21,7 @@ import { enforceRateLimit } from '../_shared/rate-limit.ts';
 import { authenticate, createServiceClient } from '../_shared/supabase.ts';
 import { readUserLlmSettings } from '../_shared/user-model.ts';
 import { ANALYZE_SYSTEM, analyzePrompt, cleanQuestions, paperFields, topicHandles } from './analyze.ts';
+import { assertOwnStoragePath } from '../_shared/storage-path.ts';
 
 const BUCKET = 'attachments';
 /** A paper marked running longer than this was left behind by a worker that died: it may be analysed again. */
@@ -75,6 +76,7 @@ Deno.serve(
 
     const analyze = async (): Promise<PastExamAnalyzeResponse> => {
         const started = Date.now();
+        assertOwnStoragePath(userId, path); // R-04: the service role follows any path
         const { data: blob, error: downloadError } = await service.storage.from(BUCKET).download(path);
         if (downloadError || !blob) throw new HttpError('not_found', 'Dosya depoda bulunamadı.');
         const bytes = new Uint8Array(await blob.arrayBuffer());

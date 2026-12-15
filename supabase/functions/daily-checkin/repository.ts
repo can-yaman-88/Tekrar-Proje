@@ -57,6 +57,7 @@ import type {
   TopicLoopState,
 } from './planner.ts';
 import { COMMAND_DAYS, COMMAND_MAX_DAYS } from './planner.ts';
+import { isOwnStoragePath } from '../_shared/storage-path.ts';
 
 /** A crashed invocation leaves a log in `processing`; after this it may be re-claimed. */
 const STALE_PROCESSING_MS = 5 * 60_000;
@@ -986,6 +987,11 @@ export class CheckinRepository {
 
     const files: CheckinAttachment[] = [];
     for (const row of data) {
+      // The service role follows any path: only the student's own (R-04).
+      if (!isOwnStoragePath(this.userId, row.storage_path)) {
+        console.error(JSON.stringify({ event: 'attachment_path_refused', id: row.id }));
+        continue;
+      }
       const { data: blob, error: downloadError } = await this.service.storage
         .from(ATTACHMENT_BUCKET)
         .download(row.storage_path);

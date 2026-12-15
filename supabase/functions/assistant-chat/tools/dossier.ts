@@ -7,6 +7,7 @@ import { FileTextStore, readKept, readStoredFile } from '../../_shared/files/fil
 import { sanitiseForPrompt } from '../../_shared/llm/guards.ts';
 import type { CandidateTopic } from '../../daily-checkin/planner.ts';
 import type { ToolContext } from './context.ts';
+import { isOwnStoragePath } from '../../_shared/storage-path.ts';
 
 const MAX_PDF_BYTES = 15 * 1024 * 1024;
 const MAX_MATERIAL_FILES = 3;
@@ -114,7 +115,8 @@ export async function topicDossier(ctx: ToolContext, topicIds: readonly string[]
         try {
           const kept = row.content_sha256 ? await readKept(store, row.content_sha256, 'application/pdf', row.no_handwriting) : null;
           if (kept) return kept.text.length >= 40 ? { row, text: kept.text, scanned: kept.method === 'ocr' } : null;
-          const { data: blob, error: downloadError } = await ctx.service.storage.from('attachments').download(row.storage_path!);
+          if (!row.storage_path || !isOwnStoragePath(ctx.userId, row.storage_path)) return null; // R-04
+          const { data: blob, error: downloadError } = await ctx.service.storage.from('attachments').download(row.storage_path);
           if (downloadError || !blob) return null;
           const reading = await readStoredFile(
             store,

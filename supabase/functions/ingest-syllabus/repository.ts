@@ -4,6 +4,7 @@ import type { Json } from '../_shared/database.types.ts';
 import { HttpError } from '../_shared/errors.ts';
 import type { TypedClient } from '../_shared/supabase.ts';
 import type { SyllabusPayload } from './mapper.ts';
+import { assertOwnStoragePath } from '../_shared/storage-path.ts';
 
 const STALE_PROCESSING_MS = 5 * 60_000;
 export const SYLLABUS_BUCKET = 'syllabi';
@@ -63,6 +64,8 @@ export class SyllabusRepository {
   }
 
   async downloadPdf(storagePath: string): Promise<Uint8Array> {
+    // The service role follows any path: only the student's own (R-04).
+    assertOwnStoragePath(this.userId, storagePath);
     const { data, error } = await this.service.storage.from(SYLLABUS_BUCKET).download(storagePath);
     if (error || !data) throw new HttpError('not_found', 'PDF depoda bulunamadı.', { cause: error });
     return new Uint8Array(await data.arrayBuffer());

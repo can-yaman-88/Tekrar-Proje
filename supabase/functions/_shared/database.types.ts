@@ -6979,6 +6979,7 @@ export type Database = {
         }
         Returns: Record<string, unknown>
       }
+      storage_path_is_safe: { Args: { p_path: string }; Returns: boolean }
       task_loop_steps: {
         Args: {
           p_is_extra: boolean
