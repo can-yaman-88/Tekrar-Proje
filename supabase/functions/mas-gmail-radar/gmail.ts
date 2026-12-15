@@ -20,8 +20,43 @@ export interface OAuthClient {
   clientSecret: string;
 }
 
+/** The Gmail page of the app; Google may only send the student back there. */
+export const GMAIL_RETURN_PATH = '/mas';
+
+/**
+ * Security R-13: Google may send the student back only to the app's own Gmail
+ * page, over https (or a local dev server), on the origin the request itself
+ * came from when the browser said it.
+ */
+export function checkRedirect(redirectUri: string, requestOrigin: string | null): string {
+  let url: URL;
+  try {
+    url = new URL(redirectUri);
+  } catch {
+    throw new HttpError('bad_request', 'Geçersiz dönüş adresi.');
+  }
+  const local = url.protocol === 'http:' && (url.hostname === 'localhost' || url.hostname === '127.0.0.1');
+  if ((url.protocol !== 'https:' && !local) || url.hash !== '' || url.username !== '' || url.password !== '' || url.search !== '') {
+    throw new HttpError('bad_request', 'Geçersiz dönüş adresi.');
+  }
+  if (url.pathname !== GMAIL_RETURN_PATH || (requestOrigin !== null && url.origin !== requestOrigin)) {
+    throw new HttpError('bad_request', 'Geçersiz dönüş adresi.');
+  }
+  return redirectUri;
+}
+
+const base64Url = (bytes: Uint8Array): string =>
+  btoa(String.fromCharCode(...bytes)).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+/** PKCE (RFC 7636): a secret kept on the server and its S256 challenge for the consent screen. */
+export async function pkcePair(): Promise<{ verifier: string; challenge: string }> {
+  const verifier = base64Url(crypto.getRandomValues(new Uint8Array(48)));
+  const digest = new Uint8Array(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier)));
+  return { verifier, challenge: base64Url(digest) };
+}
+
 /** The consent screen, asking for read-only access and a refresh token. */
-export function consentUrl(client: OAuthClient, redirectUri: string, state: string): string {
+export function consentUrl(client: OAuthClient, redirectUri: string, state: string, codeChallenge?: string): string {
   const params = new URLSearchParams({
     client_id: client.clientId,
     redirect_uri: redirectUri,
@@ -33,6 +68,10 @@ export function consentUrl(client: OAuthClient, redirectUri: string, state: stri
     include_granted_scopes: 'false',
     state,
   });
+  if (codeChallenge) {
+    params.set('code_challenge', codeChallenge);
+    params.set('code_challenge_method', 'S256');
+  }
   return `${AUTH_URL}?${params.toString()}`;
 }
 
@@ -83,6 +122,7 @@ export async function exchangeCode(
   client: OAuthClient,
   code: string,
   redirectUri: string,
+  codeVerifier?: string | null,
 ): Promise<{ refreshToken: string; accessToken: string }> {
   let token: z.infer<typeof TokenSchema>;
   try {
@@ -92,6 +132,7 @@ export async function exchangeCode(
       client_secret: client.clientSecret,
       redirect_uri: redirectUri,
       grant_type: 'authorization_code',
+      ...(codeVerifier ? { code_verifier: codeVerifier } : {}),
     });
   } catch (error) {
     if (error instanceof GmailAuthRevoked) {

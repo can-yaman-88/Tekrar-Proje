@@ -18,21 +18,11 @@ import { getEnv } from '../_shared/env.ts';
 import { HttpError } from '../_shared/errors.ts';
 import { createHandler, jsonResponse, readJson } from '../_shared/http.ts';
 import { authenticate, createServiceClient } from '../_shared/supabase.ts';
-import { consentUrl, exchangeCode, type Fetch, profileEmail } from './gmail.ts';
+import { checkRedirect, consentUrl, exchangeCode, type Fetch, pkcePair, profileEmail } from './gmail.ts';
 import { dbFailure, readCredentials, runGmailScan } from './scan.ts';
 
 /** A consent screen left open longer than this has to be started again. */
 const STATE_TTL_MS = 10 * 60 * 1000;
-
-/** Where Google may send the student back: the app's own page, over https (or a local dev server). */
-function checkRedirect(redirectUri: string): string {
-  const url = new URL(redirectUri);
-  const local = url.protocol === 'http:' && (url.hostname === 'localhost' || url.hostname === '127.0.0.1');
-  if ((url.protocol !== 'https:' && !local) || url.hash !== '' || url.username !== '' || url.password !== '') {
-    throw new HttpError('bad_request', 'Geçersiz dönüş adresi.');
-  }
-  return redirectUri;
-}
 
 async function sha256Hex(text: string): Promise<string> {
   const digest = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(text));
@@ -71,38 +61,42 @@ Deno.serve(
         if (!credentials.client) {
           throw new HttpError('bad_request', 'Önce Google OAuth istemci kimliğini ve gizli anahtarını kaydet.');
         }
-        const redirectUri = checkRedirect(body.redirectUri);
+        const redirectUri = checkRedirect(body.redirectUri, req.headers.get('origin'));
         const state = randomState();
+        const pkce = await pkcePair();
         const { error } = await links.upsert(
           {
             user_id: userId,
             oauth_state_hash: await sha256Hex(state),
             oauth_state_expires_at: new Date(Date.now() + STATE_TTL_MS).toISOString(),
+            oauth_code_verifier: pkce.verifier,
           },
           { onConflict: 'user_id' },
         );
         if (error) throw dbFailure('save OAuth state', error);
-        const result: GmailConnectResponse = { authUrl: consentUrl(credentials.client, redirectUri, state) };
+        const result: GmailConnectResponse = { authUrl: consentUrl(credentials.client, redirectUri, state, pkce.challenge) };
         log.info('gmail_connect', { source: credentials.source });
         return jsonResponse(result);
       }
 
       case 'exchange': {
         if (!credentials.client) throw new HttpError('bad_request', 'Google OAuth istemcisi kayıtlı değil.');
-        const redirectUri = checkRedirect(body.redirectUri);
-        const { data: link, error } = await links
-          .select('oauth_state_hash, oauth_state_expires_at')
+        const redirectUri = checkRedirect(body.redirectUri, req.headers.get('origin'));
+        // Security R-13: the state is matched and spent in one statement, so
+        // two exchanges with the same state cannot both pass.
+        const { data: spent, error } = await links
+          .update({ oauth_state_hash: null, oauth_state_expires_at: null, oauth_code_verifier: null })
           .eq('user_id', userId)
+          .eq('oauth_state_hash', await sha256Hex(body.state))
+          .gt('oauth_state_expires_at', new Date().toISOString())
+          .select('oauth_code_verifier')
           .maybeSingle();
-        if (error) throw dbFailure('load OAuth state', error);
-        const fresh = link?.oauth_state_expires_at != null && Date.parse(link.oauth_state_expires_at) > Date.now();
-        if (!link?.oauth_state_hash || !fresh || link.oauth_state_hash !== (await sha256Hex(body.state))) {
+        if (error) throw dbFailure('spend OAuth state', error);
+        if (!spent) {
           throw new HttpError('bad_request', 'Bağlantı isteği eşleşmedi ya da süresi doldu. "Gmail\'i bağla" ile yeniden başlat.');
         }
-        // The state is spent whatever Google says next.
-        await links.update({ oauth_state_hash: null, oauth_state_expires_at: null }).eq('user_id', userId);
 
-        const token = await exchangeCode(fetch as Fetch, credentials.client, body.code, redirectUri);
+        const token = await exchangeCode(fetch as Fetch, credentials.client, body.code, redirectUri, spent.oauth_code_verifier);
         const email = await profileEmail(fetch as Fetch, token.accessToken).catch(() => null);
         const { error: saveError } = await service.rpc('set_gmail_credentials', {
           p_user_id: userId,

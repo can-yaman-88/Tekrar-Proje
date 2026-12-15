@@ -2996,6 +2996,7 @@ export type Database = {
           last_scan_error: string | null
           last_scan_found: number | null
           oauth_state_expires_at: string | null
+          oauth_code_verifier: string | null
           oauth_state_hash: string | null
           updated_at: string
           user_id: string
@@ -3009,6 +3010,7 @@ export type Database = {
           last_scan_error?: string | null
           last_scan_found?: number | null
           oauth_state_expires_at?: string | null
+          oauth_code_verifier?: string | null
           oauth_state_hash?: string | null
           updated_at?: string
           user_id: string
@@ -3022,6 +3024,7 @@ export type Database = {
           last_scan_error?: string | null
           last_scan_found?: number | null
           oauth_state_expires_at?: string | null
+          oauth_code_verifier?: string | null
           oauth_state_hash?: string | null
           updated_at?: string
           user_id?: string
