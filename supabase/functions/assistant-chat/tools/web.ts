@@ -13,6 +13,7 @@ import {
 import { sanitiseForPrompt } from '../../_shared/llm/guards.ts';
 import { readUrl } from '../outside/read-url.ts';
 import { normaliseUrl, search, SEARCH_PROVIDER_LABEL, type SearchHit } from '../outside/search.ts';
+import { HELD_URL_NOTE } from '../outside-content.ts';
 import { resultBlock } from '../prompt.ts';
 import { describeFailure, type ToolContext } from './context.ts';
 
@@ -61,6 +62,11 @@ export class WebSourceBook {
 
   get(ref: string): WebSource | undefined {
     return this.sources.find((source) => source.ref === ref);
+  }
+
+  /** Whether a search (or a read) in this answer already found this page. */
+  has(url: string): boolean {
+    return this.byKey.has(normaliseUrl(url));
   }
 
   all(): readonly WebSource[] {
@@ -120,20 +126,24 @@ export async function runUrlReads(
   reads: AssistantStep['urlReads'],
   done: Set<string>,
   card: WebSourcesCard,
+  allow: ((url: string) => boolean) | null = null,
 ): Promise<string[]> {
-  const targets = reads
+  const asked = reads
     .map((item) => item.url.trim())
     // The model may name a source it found instead of its address.
     .map((target) => (/^W[1-9]\d{0,2}$/.test(target) ? (ctx.web.get(target)?.url ?? target) : target))
-    .filter((target) => !done.has(`read:${normaliseUrl(target)}`))
-    .slice(0, MAX_READS_PER_STEP);
-  if (targets.length === 0) return [];
+    .filter((target) => !done.has(`read:${normaliseUrl(target)}`));
+  // After outside content only known pages are read (security report R-06, outside-content.ts).
+  const held = allow ? asked.filter((target) => !allow(target)) : [];
+  const targets = asked.filter((target) => !held.includes(target)).slice(0, MAX_READS_PER_STEP);
+  const heldBlocks = held.map((target) => resultBlock(`read_url ${sanitiseForPrompt(target, 200)}`, [HELD_URL_NOTE]));
+  if (targets.length === 0) return heldBlocks;
   for (const target of targets) done.add(`read:${normaliseUrl(target)}`);
   if (ctx.deadline - Date.now() < WEB_RESERVE_MS + 5_000) {
     return [resultBlock('read_url', ['Sayfaları okumaya süre kalmadı; bulduklarınla cevapla.'])];
   }
 
-  return await Promise.all(
+  const read = await Promise.all(
     targets.map(async (target) => {
       const label = (() => {
         try {
@@ -171,6 +181,7 @@ export async function runUrlReads(
       }
     }),
   );
+  return [...heldBlocks, ...read];
 }
 
 /** The step's searches and reads, with one sources card for both. */
@@ -178,10 +189,14 @@ export async function runWeb(
   ctx: ToolContext,
   step: Pick<AssistantStep, 'webSearches' | 'urlReads'>,
   done: Set<string>,
+  allow: ((url: string) => boolean) | null = null,
 ): Promise<string[]> {
   if (step.webSearches.length === 0 && step.urlReads.length === 0) return [];
   const card: WebSourcesCard = { type: 'web_sources', id: ctx.answer.nextCardId('web'), queries: [], sources: [], notes: [] };
-  const blocks = [...(await runWebSearches(ctx, step.webSearches, done, card)), ...(await runUrlReads(ctx, step.urlReads, done, card))];
+  const blocks = [
+    ...(await runWebSearches(ctx, step.webSearches, done, card)),
+    ...(await runUrlReads(ctx, step.urlReads, done, card, allow)),
+  ];
   if (card.sources.length > 0 || card.notes.length > 0) {
     card.notes = card.notes.slice(0, 10);
     ctx.answer.addCard(card);

@@ -89,6 +89,7 @@ import { runTaskChanges } from './tools/task-changes.ts';
 import { readNotes } from './tools/notes.ts';
 import { forgetStudyRecord, runTelemetry } from './tools/telemetry.ts';
 import { runWeb, WebSourceBook } from './tools/web.ts';
+import { heldMcpCalls, holdAfterOutside, readOutsideContent, urlReadGate } from './outside-content.ts';
 
 /** Model calls one answer may make: read, read again, answer — and one to spare. */
 export const MAX_STEPS = 4;
@@ -786,14 +787,16 @@ class TurnRun {
     p.usage.provider = llm.name;
     if (generated.outputTokens !== null) p.usage.outputTokens = (p.usage.outputTokens ?? 0) + generated.outputTokens;
 
-    const decided = completeAssistantStep(generated.data);
+    // After outside content nothing acts for the student without their word (R-06, outside-content.ts).
+    const held = holdAfterOutside(completeAssistantStep(generated.data), this.outsideRead());
+    const decided = held.step;
     p.title ??= decided.threadTitle && this.guide ? guideThreadTitle(decided.threadTitle) : decided.threadTitle;
     if (decided.quickReplies.length > 0) p.quickReplies = decided.quickReplies;
     // A tap on "Durdur" while the model was thinking: nothing it asked for is done.
     if (await this.answer.cancelled()) throw new Cancelled();
 
     const ctx = this.ctx;
-    const results: string[] = [];
+    const results: string[] = [...held.notes];
     let wrote = false;
     if (capabilities.write) {
       // Memories only with write on (R-05). Rehber keeps none: a question about a button says nothing about the student.
@@ -812,6 +815,11 @@ class TurnRun {
     }
     p.work = { final, decided, results, wrote, research: null, modelStartedAt };
     p.phase = 'materials';
+  }
+
+  /** Whether this answer has read anything a third party could have written (R-06). */
+  private outsideRead(): boolean {
+    return readOutsideContent(this.done, this.prepared.documents.length + this.prepared.images.length);
   }
 
   private work(): StepWork {
@@ -844,7 +852,8 @@ class TurnRun {
     work.results.push(...(await readNotes(this.ctx, work.decided.noteReads)));
     if (this.capabilities.web) {
       if (work.decided.webSearches.length > 0 || work.decided.urlReads.length > 0) await this.ensureTime(WEB_NEED_MS, 'web araması');
-      work.results.push(...(await runWeb(this.ctx, work.decided, this.done)));
+      const gate = this.outsideRead() ? urlReadGate((url) => this.ctx.web.has(url), this.question) : null;
+      work.results.push(...(await runWeb(this.ctx, work.decided, this.done, gate)));
     }
     this.p.phase = this.capabilities.web ? 'research' : 'mcp';
   }
@@ -875,7 +884,13 @@ class TurnRun {
 
   private async mcp(): Promise<void> {
     const work = this.work();
-    if (this.capabilities.mcp) work.results.push(...(await runMcpCalls(this.ctx, work.decided.mcpCalls, this.mcpServers, this.done)));
+    if (this.capabilities.mcp) {
+      work.results.push(
+        ...(this.outsideRead()
+          ? heldMcpCalls(work.decided.mcpCalls)
+          : await runMcpCalls(this.ctx, work.decided.mcpCalls, this.mcpServers, this.done)),
+      );
+    }
     this.p.phase = 'close';
   }
 
