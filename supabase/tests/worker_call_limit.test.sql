@@ -19,10 +19,10 @@ select lives_ok(
   $$select public.automation_worker_ping(repeat('ab', 32))$$,
   'a worker pings as usual');
 select lives_ok(
-  $$do $d$ begin
+  $outer$do $d$ begin
       for i in 1..149 loop perform public.automation_worker_ping(repeat('ab', 32)); end loop;
       for i in 1..150 loop perform public.automation_worker_log(repeat('ab', 32), '[]'::jsonb); end loop;
-    end $d$$$,
+    end $d$$outer$,
   '300 calls in a minute still go through');
 select throws_ok(
   $$select public.automation_worker_log(repeat('ab', 32), '[]'::jsonb)$$,
