@@ -210,3 +210,11 @@ Deno.test('işçi kapanırken yazılmakta olan cevap başarısız diye işaretle
   await abandonLiveAnswers('Süre doldu.');
   assertEquals(writes.length, count);
 });
+
+Deno.test('hafıza yalnızca yazma izni açıkken yazılır ya da silinir (R-05)', async () => {
+  const source = await Deno.readTextFile(new URL('./turn.ts', import.meta.url));
+  const gate = source.indexOf('if (capabilities.write) {');
+  const call = source.indexOf('manageMemories(ctx,');
+  assert(gate > 0 && call > gate, 'manageMemories yazma kapısının içinde olmalı');
+  assertEquals(source.split('manageMemories(ctx,').length, 2, 'manageMemories tek yerden çağrılmalı');
+});

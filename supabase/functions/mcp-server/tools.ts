@@ -1992,8 +1992,9 @@ const updateMemories = tool({
     'Lasting facts about how this student studies — said by them or plain from the conversation (never a schedule, never a ' +
     'mistake, never what memory already holds) — shared with Tekrar\'s own assistant; forget memories (M…) on request.',
   input: z.object({ save: step.memoriesToSave.optional(), forget: step.forgetMemoryIds.optional() }),
-  annotations: { title: 'Asistan hafızası', readOnlyHint: false, destructiveHint: false, openWorldHint: false },
-  writes: false,
+  annotations: { title: 'Asistan hafızası', readOnlyHint: false, destructiveHint: true, openWorldHint: false },
+  // Memories reach every later answer's prompt: a write like any other (security report R-05).
+  writes: true,
   plan: () => basePlan('Hafıza', 'Hafıza güncellendi'),
   async run(scope, args) {
     const blocks = await manageMemories(scope.ctx, args.save ?? [], args.forget ?? []);

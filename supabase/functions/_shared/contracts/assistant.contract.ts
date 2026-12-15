@@ -2078,8 +2078,12 @@ export const EMPTY_ASSISTANT_STEP: AssistantStep = {
 
 /** Which fields each toggle opens, and which of them are reads that need another step. */
 const STEP_FIELDS: { always: StepField[]; reads: StepField[] } & Record<AssistantCapability, StepField[]> = {
-  always: ['reply', 'threadTitle', 'quickReplies', 'memoriesToSave', 'forgetMemoryIds', 'telemetry', 'noteReads'],
+  always: ['reply', 'threadTitle', 'quickReplies', 'telemetry', 'noteReads'],
+  // Memories go into every later answer's prompt: only with write on (security report R-05), so a text read
+  // with write off cannot plant a lasting instruction or wipe the student's notes.
   write: [
+    'memoriesToSave',
+    'forgetMemoryIds',
     'examScopeQuestions',
     'examScopes',
     'termWeeks',

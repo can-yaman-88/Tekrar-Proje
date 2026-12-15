@@ -57,7 +57,7 @@ function memoryCard(ctx: ToolContext, items: CardItem[]): void {
   ctx.answer.addCard({ type: 'memory_updates', id: ctx.answer.nextCardId('notes'), items: items.slice(0, 40) });
 }
 
-/** memoriesToSave and forgetMemoryIds. Always allowed: noting is not changing the plan. */
+/** memoriesToSave and forgetMemoryIds. Only with write on (security report R-05): every later prompt reads them. */
 export async function manageMemories(
   ctx: ToolContext,
   save: AssistantStep['memoriesToSave'],

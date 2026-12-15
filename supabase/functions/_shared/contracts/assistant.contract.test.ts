@@ -22,8 +22,12 @@ Deno.test('yazma izni kapalıyken şemada değişiklik isteyecek alan yok', () =
   for (const field of [...TASK_CHANGE_FIELDS, 'planPreviews', 'examScopes', 'examScopeQuestions', 'mistakesToRecord'] as const) {
     assertFalse(fields.includes(field), `${field} salt okunur şemada olmamalı`);
   }
-  // Okumak, cevap vermek ve not almak her zaman serbest.
-  for (const field of ['reply', 'telemetry', 'quickReplies', 'memoriesToSave'] as const) {
+  // Kalıcı hafıza sonraki her istemi etkiler: yazma kapalıyken yazılamaz ve silinemez (R-05).
+  for (const field of ['memoriesToSave', 'forgetMemoryIds'] as const) {
+    assertFalse(fields.includes(field), `${field} salt okunur şemada olmamalı`);
+  }
+  // Okumak ve cevap vermek her zaman serbest.
+  for (const field of ['reply', 'telemetry', 'quickReplies'] as const) {
     assert(fields.includes(field), `${field} her şemada olmalı`);
   }
   assertFalse(fields.includes('webSearches'));
@@ -51,8 +55,6 @@ Deno.test('daraltılmış şemayla gelen cevap eksik alanları boş alır', () =
     reply: 'Matematik vizesi için henüz konu kapsamı seçilmemiş [S1].',
     threadTitle: 'Matematik vizesi',
     quickReplies: [],
-    memoriesToSave: [],
-    forgetMemoryIds: [],
   });
   const step = completeAssistantStep(parsed);
   assertEquals(step.reply, 'Matematik vizesi için henüz konu kapsamı seçilmemiş [S1].');

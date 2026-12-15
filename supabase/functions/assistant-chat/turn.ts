@@ -794,10 +794,10 @@ class TurnRun {
 
     const ctx = this.ctx;
     const results: string[] = [];
-    // Rehber keeps no memories: a question about a button says nothing about the student.
-    if (!this.guide) results.push(...(await manageMemories(ctx, decided.memoriesToSave, decided.forgetMemoryIds)));
     let wrote = false;
     if (capabilities.write) {
+      // Memories only with write on (R-05). Rehber keeps none: a question about a button says nothing about the student.
+      if (!this.guide) results.push(...(await manageMemories(ctx, decided.memoriesToSave, decided.forgetMemoryIds)));
       results.push(...(await askExamScopes(ctx, decided.examScopeQuestions)));
       results.push(...(await setExamScopes(ctx, decided.examScopes)));
       results.push(...(await setTermWeeks(ctx, decided.termWeeks)));
