@@ -17,6 +17,7 @@ import {
   type AutomationClaimResponse,
   type AutomationFinishResponse,
   type AutomationJobFile,
+  type AutomationOutputRole,
   type AutomationRequest,
   AutomationRequestSchema,
   type AutomationSubmitResponse,
@@ -40,6 +41,8 @@ import {
   type JobRow,
   LIBRARY_BUCKET,
   outputFile,
+  type RefusedOutput,
+  refusedOutputs,
   relativeUrl,
   resultOf,
   stripExtension,
@@ -193,7 +196,21 @@ async function upload(service: TypedClient, worker: Worker, body: Body<'upload'>
 }
 
 /** Which of the job's outputs were really uploaded. */
-async function uploadedOutputs(service: TypedClient, userId: string, jobId: string): Promise<{ pdf: boolean; tex: boolean; log: boolean }> {
+interface UploadedOutputs {
+  pdf: boolean;
+  tex: boolean;
+  log: boolean;
+  /** Storage's measured sizes; null when storage gave none. */
+  bytes: { pdf: number | null; tex: number | null; log: number | null };
+}
+
+/** The measured size storage keeps for a listed object. */
+function sizeOf(item: { metadata?: Record<string, unknown> | null } | undefined): number | null {
+  const size = item?.metadata?.size;
+  return typeof size === 'number' && Number.isFinite(size) ? size : null;
+}
+
+async function uploadedOutputs(service: TypedClient, userId: string, jobId: string): Promise<UploadedOutputs> {
   const pdf = outputFile('pdf', userId, jobId);
   const tex = outputFile('tex', userId, jobId);
   const [libraryList, jobList] = await Promise.all([
@@ -203,11 +220,15 @@ async function uploadedOutputs(service: TypedClient, userId: string, jobId: stri
   if (libraryList.error) throw libraryList.error;
   if (jobList.error) throw jobList.error;
   const pdfName = pdf.path.split('/').pop();
-  const names = new Set((jobList.data ?? []).map((item) => item.name));
+  const texName = tex.path.split('/').pop() ?? '';
+  const pdfItem = (libraryList.data ?? []).find((item) => item.name === pdfName);
+  const texItem = (jobList.data ?? []).find((item) => item.name === texName);
+  const logItem = (jobList.data ?? []).find((item) => item.name === 'latex.log');
   return {
-    pdf: (libraryList.data ?? []).some((item) => item.name === pdfName),
-    tex: names.has(tex.path.split('/').pop() ?? ''),
-    log: names.has('latex.log'),
+    pdf: pdfItem !== undefined,
+    tex: texItem !== undefined,
+    log: logItem !== undefined,
+    bytes: { pdf: sizeOf(pdfItem), tex: sizeOf(texItem), log: sizeOf(logItem) },
   };
 }
 
@@ -251,6 +272,32 @@ async function fileInLibrary(
   throw first.error;
 }
 
+/** Removes the LaTeX source or log that came in too big; reports a refused PDF for finish to fail. */
+async function refuseOversized(service: TypedClient, userId: string, jobId: string, outputs: UploadedOutputs): Promise<RefusedOutput[]> {
+  const measured: { role: AutomationOutputRole; bytes: number | null }[] = [];
+  if (outputs.pdf) measured.push({ role: 'pdf', bytes: outputs.bytes.pdf });
+  if (outputs.tex) measured.push({ role: 'tex', bytes: outputs.bytes.tex });
+  if (outputs.log) measured.push({ role: 'log', bytes: outputs.bytes.log });
+  if (measured.length === 0) return [];
+
+  let libraryUsed = 0;
+  if (outputs.pdf) {
+    const { data: used, error } = await service.rpc('storage_bytes_used', { p_bucket: LIBRARY_BUCKET, p_user: userId });
+    if (error) throw error;
+    libraryUsed = typeof used === 'number' ? used : 0;
+  }
+  const refused = refusedOutputs(measured, libraryUsed, ATTACHMENT_QUOTA_BYTES);
+  const extra = refused.filter((item) => item.role !== 'pdf').map((item) => outputFile(item.role, userId, jobId).path);
+  if (extra.length > 0) {
+    await service.storage.from(AUTOMATION_BUCKET).remove(extra);
+    for (const item of refused) {
+      if (item.role === 'tex') outputs.tex = false;
+      if (item.role === 'log') outputs.log = false;
+    }
+  }
+  return refused;
+}
+
 async function finish(service: TypedClient, worker: Worker, body: Body<'finish'>): Promise<AutomationFinishResponse> {
   const job = await loadJob(service, worker, body.jobId);
   // Said twice (a lost answer, then a retry): the first one stands.
@@ -271,9 +318,21 @@ async function finish(service: TypedClient, worker: Worker, body: Body<'finish'>
     result = null;
   }
 
-  const outputs = job.kind === 'prompt' ? { pdf: false, tex: false, log: false } : await uploadedOutputs(service, worker.userId, job.id);
+  const outputs: UploadedOutputs = job.kind === 'prompt'
+    ? { pdf: false, tex: false, log: false, bytes: { pdf: null, tex: null, log: null } }
+    : await uploadedOutputs(service, worker.userId, job.id);
   let attachmentId: string | null = null;
   let notice: string | null = null;
+
+  // Security R-07: the sizes declared at upload are checked again as stored.
+  const refused = await refuseOversized(service, worker.userId, job.id, outputs);
+  const refusedPdf = refused.find((item) => item.role === 'pdf');
+  if (refusedPdf && status === 'done') {
+    status = 'failed';
+    error = refusedPdf.reason === 'quota'
+      ? `Dosya alanın (${ATTACHMENT_QUOTA_LABEL}) dolu; Dosyalar’dan eski dosyaları silerek yer aç.`
+      : 'PDF dosyası boyut sınırını aşıyor; iş başarısız sayıldı.';
+  }
 
   if (status === 'done' && job.kind !== 'prompt') {
     if (!outputs.pdf) {

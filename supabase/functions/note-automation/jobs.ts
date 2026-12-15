@@ -68,6 +68,34 @@ export function checkOutputSizes(files: readonly { role: AutomationOutputRole; b
   }
 }
 
+/** A stored output whose measured size breaks a limit, and which limit. */
+export interface RefusedOutput {
+  role: AutomationOutputRole;
+  reason: 'size' | 'quota';
+}
+
+/**
+ * Security R-07: what the worker declared before uploading is only a first
+ * check. Once the files are in, storage's own measured sizes decide: an
+ * output over its role's limit, or a PDF that left the library over its
+ * quota (measured with the PDF in it), is refused.
+ */
+export function refusedOutputs(
+  measured: readonly { role: AutomationOutputRole; bytes: number | null }[],
+  libraryUsed: number,
+  libraryQuota: number,
+): RefusedOutput[] {
+  const refused: RefusedOutput[] = [];
+  for (const file of measured) {
+    if (file.bytes !== null && file.bytes > AUTOMATION_OUTPUT_MAX_BYTES[file.role]) {
+      refused.push({ role: file.role, reason: 'size' });
+    } else if (file.role === 'pdf' && libraryUsed > libraryQuota) {
+      refused.push({ role: file.role, reason: 'quota' });
+    }
+  }
+  return refused;
+}
+
 /** What a finished job's PDF is in the library. */
 export function categoryOf(kind: AutomationJobKind): 'lecture' | 'exam' {
   return kind === 'exam' ? 'exam' : 'lecture';

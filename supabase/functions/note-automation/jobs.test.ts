@@ -7,6 +7,7 @@ import {
   downloadsOf,
   jobError,
   outputFile,
+  refusedOutputs,
   relativeUrl,
   resultOf,
   stripExtension,
@@ -131,4 +132,19 @@ Deno.test('a done prompt job must bring its prompt; a failed job keeps only what
 Deno.test('an error is kept short and never empty', () => {
   assertEquals(jobError('  ', 'Başarısız.'), 'Başarısız.');
   assertEquals(jobError('x'.repeat(3000), 'y').length, 2000);
+});
+
+Deno.test('R-07: stored sizes decide, not the declared ones', () => {
+  const GB = 1024 * 1024 * 1024;
+  // Declared 1 byte, stored 25 MB: the PDF is refused for its size.
+  assertEquals(refusedOutputs([{ role: 'pdf', bytes: 25 * 1024 * 1024 }], 0, GB), [{ role: 'pdf', reason: 'size' }]);
+  // Fits on its own, but the library is over its quota with it in.
+  assertEquals(refusedOutputs([{ role: 'pdf', bytes: 1000 }], GB + 1000, GB), [{ role: 'pdf', reason: 'quota' }]);
+  // Exactly at the line is still fine; a missing measurement refuses nothing by size.
+  assertEquals(refusedOutputs([{ role: 'pdf', bytes: null }], GB, GB), []);
+  // An oversized log goes, the PDF stays.
+  assertEquals(
+    refusedOutputs([{ role: 'pdf', bytes: 1000 }, { role: 'log', bytes: 500 * 1024 * 1024 }], 1000, GB),
+    [{ role: 'log', reason: 'size' }],
+  );
 });

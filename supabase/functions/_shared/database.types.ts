@@ -6979,7 +6979,15 @@ export type Database = {
         }
         Returns: Record<string, unknown>
       }
+      storage_bytes_used: {
+        Args: { p_bucket: string; p_user: string }
+        Returns: number
+      }
       storage_path_is_safe: { Args: { p_path: string }; Returns: boolean }
+      storage_quota_ok: {
+        Args: { p_bucket: string; p_limit: number }
+        Returns: boolean
+      }
       task_loop_steps: {
         Args: {
           p_is_extra: boolean
