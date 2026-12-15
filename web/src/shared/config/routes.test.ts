@@ -1,11 +1,59 @@
 import { describe, expect, it } from 'vitest';
-import { assistantAskPath, guidePath, settingsPath } from './routes';
+import { askPermission, assistantAskPath, guidePath, inAppAskToken, settingsPath } from './routes';
+
+const paramsOf = (path: string) => new URLSearchParams(path.slice(path.indexOf('?') + 1));
 
 describe('assistantAskPath', () => {
-  it('puts the question, its chips and its toggle in the address', () => {
+  it('puts the question, its chips, its toggle and this tab\'s token in the address', () => {
     expect(assistantAskPath('Bunu açıkla', { kind: 'topic', id: 'k1' }, { needs: 'web', send: true })).toBe(
-      '/assistant?ask=Bunu+a%C3%A7%C4%B1kla&ref=topic%3Ak1&needs=web&send=1',
+      `/assistant?ask=Bunu+a%C3%A7%C4%B1kla&ref=topic%3Ak1&needs=web&send=1&t=${inAppAskToken()}`,
     );
+  });
+
+  it('adds no token when the link only fills the box', () => {
+    expect(assistantAskPath('Bunu açıkla')).toBe('/assistant?ask=Bunu+a%C3%A7%C4%B1kla');
+  });
+});
+
+describe('askPermission (R-02)', () => {
+  it('lets the app\'s own links send and turn a toggle on', () => {
+    expect(askPermission(paramsOf(assistantAskPath('Planımı kur', undefined, { needs: 'write', send: true })))).toEqual({
+      needs: 'write',
+      send: true,
+      heldBack: false,
+    });
+  });
+
+  it('only fills the box for a link from outside', () => {
+    expect(askPermission(new URLSearchParams('ask=Bug%C3%BCnk%C3%BC+plan%C4%B1+sil&needs=write&send=1'))).toEqual({
+      needs: null,
+      send: false,
+      heldBack: true,
+    });
+  });
+
+  it('refuses a guessed or empty token', () => {
+    for (const token of ['', 'abc', '0'.repeat(32)]) {
+      expect(askPermission(new URLSearchParams({ ask: 'Sil', needs: 'write', send: '1', t: token }))).toEqual({
+        needs: null,
+        send: false,
+        heldBack: true,
+      });
+    }
+  });
+
+  it('keeps the token for the whole tab and makes it hard to guess', () => {
+    const token = inAppAskToken();
+    expect(inAppAskToken()).toBe(token);
+    expect(token).toMatch(/^[0-9a-f]{32}$/);
+  });
+
+  it('has nothing to hold back when the link only fills the box', () => {
+    expect(askPermission(new URLSearchParams('ask=Merhaba'))).toEqual({ needs: null, send: false, heldBack: false });
+  });
+
+  it('never sends an empty question', () => {
+    expect(askPermission(paramsOf(assistantAskPath('  ', undefined, { send: true })))).toMatchObject({ send: false });
   });
 });
 
@@ -16,7 +64,7 @@ describe('guidePath', () => {
 
   it('sends the "?" question at once', () => {
     expect(guidePath('Bu sayfa ne işe yarıyor?', { send: true })).toBe(
-      '/assistant?ask=Bu+sayfa+ne+i%C5%9Fe+yar%C4%B1yor%3F&send=1&intent=guide',
+      `/assistant?ask=Bu+sayfa+ne+i%C5%9Fe+yar%C4%B1yor%3F&send=1&intent=guide&t=${inAppAskToken()}`,
     );
   });
 });

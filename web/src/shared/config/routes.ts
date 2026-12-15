@@ -158,11 +158,59 @@ export const examAnalysisPath = (options: { course?: string | null; question?: s
   return search ? `/exam-analysis?${search}` : '/exam-analysis';
 };
 
+const ASK_TOKEN_KEY = 'tekrar.askToken';
+let memoryAskToken: string | null = null;
+
+/**
+ * This tab's secret for "Asistana sor" links (security report R-02). Links the
+ * app builds carry it; a link from outside (a mail, another site, a link in
+ * an answer) cannot know it, so it may only fill the box: it never sends by
+ * itself and never turns a toggle on.
+ */
+export const inAppAskToken = (): string => {
+  try {
+    const stored = window.sessionStorage.getItem(ASK_TOKEN_KEY);
+    if (stored) return stored;
+  } catch {
+    // No storage: the token lives as long as this page.
+  }
+  if (!memoryAskToken) {
+    const bytes = new Uint8Array(16);
+    crypto.getRandomValues(bytes);
+    memoryAskToken = Array.from(bytes, (byte) => byte.toString(16).padStart(2, '0')).join('');
+  }
+  try {
+    window.sessionStorage.setItem(ASK_TOKEN_KEY, memoryAskToken);
+  } catch {
+    // As above.
+  }
+  return memoryAskToken;
+};
+
+/** What an "Asistana sor" address may do: only the app's own links send or turn toggles on. */
+export interface AskPermission {
+  needs: 'files' | 'web' | 'write' | null;
+  send: boolean;
+  /** The address asked to send or to turn a toggle on, but it came from outside the app. */
+  heldBack: boolean;
+}
+
+export const askPermission = (params: URLSearchParams): AskPermission => {
+  const raw = params.get('needs');
+  const asked = raw === 'files' || raw === 'web' || raw === 'write' ? raw : null;
+  const wantsSend = params.get('send') === '1' && (params.get('ask') ?? '').trim().length > 0;
+  const token = params.get('t');
+  const fromApp = token !== null && token.length > 0 && token === inAppAskToken();
+  if (fromApp) return { needs: asked, send: wantsSend, heldBack: false };
+  return { needs: null, send: false, heldBack: wantsSend || asked !== null };
+};
+
 /**
  * A new assistant conversation with a question already in the box — and,
  * optionally, the rows it is about pointed at, and a toggle it needs turned
  * on ("files" for a worksheet or a quiz). With `threadId` the question goes
- * into that conversation instead; with `send` it is sent at once.
+ * into that conversation instead; with `send` it is sent at once. Sending and
+ * toggles work only for links built here (they carry this tab's token).
  */
 export const assistantAskPath = (
   text: string,
@@ -175,6 +223,7 @@ export const assistantAskPath = (
   if (options.needs) query.set('needs', options.needs);
   if (options.send) query.set('send', '1');
   if (options.intent) query.set('intent', options.intent);
+  if (options.needs || options.send) query.set('t', inAppAskToken());
   return `${options.threadId ? assistantThreadPath(options.threadId) : '/assistant'}?${query.toString()}`;
 };
 

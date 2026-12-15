@@ -38,7 +38,7 @@ import type { ComposerDraft, ComposerHandle } from '@features/assistant-omnibox'
 import type { CanvasSelection } from '@widgets/assistant-canvas';
 import type { PendingQuestion } from '@widgets/assistant-chat';
 import type { MemoryTab } from '@widgets/assistant-memory';
-import { assistantThreadPath, cardsPath, coursePath, examAnalysisPath, examPath, filePath, filesPath, notePath, paths, taskPath, topicPath } from '@shared/config';
+import { askPermission, assistantThreadPath, cardsPath, coursePath, examAnalysisPath, examPath, filePath, filesPath, notePath, paths, taskPath, topicPath } from '@shared/config';
 import { useToday } from '@shared/lib/date';
 import { describeError } from '@shared/lib/errors';
 import { localStore } from '@shared/lib/storage';
@@ -181,8 +181,8 @@ export function useAssistantPage(composerRef: RefObject<ComposerHandle | null>) 
   const [searchParams, setSearchParams] = useSearchParams();
   const askText = searchParams.get('ask');
   const askRefs = searchParams.getAll('ref').join(',');
-  const askNeeds = searchParams.get('needs');
-  const askSend = searchParams.get('send') === '1';
+  // Only the app's own links may send at once or turn a toggle on; a link from outside only fills the box (R-02).
+  const { needs: askNeeds, send: askSend, heldBack: askHeldBack } = askPermission(searchParams);
   // Rehber ("?" in the top bar, "Rehber" in the account menu): the question goes to the app's guide.
   const askGuide = searchParams.get('intent') === 'guide';
   const handledAsk = useRef<string | null>(null);
@@ -200,19 +200,19 @@ export function useAssistantPage(composerRef: RefObject<ComposerHandle | null>) 
           return { kind, id };
         })
       : [];
-    const needs = askNeeds === 'files' || askNeeds === 'web' || askNeeds === 'write' ? askNeeds : null;
+    if (askHeldBack) showToast('Bu soru uygulama dışından bir bağlantıyla geldi: kutuya yazıldı ama gönderilmedi. Okuyup istersen kendin gönder.', 'info');
     void resolveRefs(entries, mentionables.data).then((refs) => {
       composerRef.current?.prefill({
         text: askText ?? '',
         refs,
-        needs,
-        send: askSend && (askText ?? '').trim().length > 0,
+        needs: askNeeds,
+        send: askSend,
         ...(askGuide ? { intent: 'guide' as const } : {}),
         nonce: Date.now(),
       });
       setSearchParams({}, { replace: true });
     });
-  }, [askText, askRefs, askNeeds, askSend, askGuide, mentionables.data, composerRef, setSearchParams]);
+  }, [askText, askRefs, askNeeds, askSend, askHeldBack, askGuide, mentionables.data, composerRef, setSearchParams]);
 
   // "Asistanla çalış" on a task's page: a new conversation with the task's chip in the box, kept with the task.
   const askTask = searchParams.get('task');
