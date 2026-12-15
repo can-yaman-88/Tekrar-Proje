@@ -47,6 +47,8 @@ from functools import lru_cache
 from dataclasses import dataclass, field
 from logging.handlers import RotatingFileHandler
 
+import latex_security
+
 try:
     import requests
 except ImportError:
@@ -97,6 +99,7 @@ except ImportError:
 
 BASE_DIR = Path(__file__).resolve().parent
 TEMP_FOLDER = BASE_DIR / "temp"
+LATEX_CACHE_DIR = TEMP_FOLDER / "texmf-onbellek"   # lualatex yazı tipi önbelleği (her iş kopyasını alır)
 LOG_DIR = BASE_DIR / "logs"
 LOG_FILE = LOG_DIR / "examiner.log"
 LATEX_LOG_DIR = LOG_DIR / "latex"
@@ -375,11 +378,9 @@ def ensure_dirs():
 
 @lru_cache(maxsize=1)
 def get_latex_engine():
-    """Kurulu ilk LaTeX motorunu döndürür (lualatex → xelatex → pdflatex)."""
-    for engine in ("lualatex", "xelatex", "pdflatex"):
-        if shutil.which(engine):
-            return engine
-    return None
+    """Kurulu ilk güvenli LaTeX motorunu döndürür: kafes (bubblewrap) varsa lualatex → xelatex → pdflatex,
+    yoksa lualatex atlanır (güvenlik raporu R-01, latex_security.py)."""
+    return latex_security.choose_engine()
 
 
 def tool_version(cmd):
@@ -1213,6 +1214,13 @@ def parse_latex_errors(log_text, source):
     return errors
 
 
+@lru_cache(maxsize=1)
+def warn_no_sandbox(engine):
+    """Kafes kurulamıyorsa bir kez uyarır (derleme yine de beyaz listeli ortam ve paranoid kipte çalışır)."""
+    log_warn(f"LaTeX kafesi (bubblewrap) yok: {engine} kafessiz ama anahtarsız ortam ve kısıtlı dosya erişimiyle "
+             "çalışıyor, lualatex kullanılmıyor. Kurmak için: sudo apt-get install bubblewrap")
+
+
 def run_latex(label, content, work_dir, engine):
     """Belgeyi (en fazla) iki geçişte derler. Hata olsa da üretilen PDF saklanır."""
     work_dir.mkdir(parents=True, exist_ok=True)
@@ -1220,13 +1228,26 @@ def run_latex(label, content, work_dir, engine):
     pdf_file = work_dir / "document.pdf"
     log_file = work_dir / "document.log"
     tex_file.write_text(content, encoding="utf-8")
-    env = {**os.environ, "max_print_line": "1000"}   # log satırları bölünmesin
     started = time.time()
     output = ""
 
+    blocked = latex_security.forbidden_commands(content)
+    if blocked:
+        message = ("Güvenlik: bu belge derlenmedi, şu komutlar kullanılamaz: " + "; ".join(blocked)
+                   + ". Kaldırıp yalnızca standart LaTeX ile yeniden yaz.")
+        log_err(message)
+        return CompileAttempt(label, content, None, [message], elapsed=time.time() - started)
+
+    sandboxed = latex_security.sandbox_available()
+    if not sandboxed:
+        warn_no_sandbox(engine)
+    else:
+        latex_security.ensure_warm_cache(engine, LATEX_CACHE_DIR)
+    latex_security.seed_cache(work_dir, LATEX_CACHE_DIR)
+    env = latex_security.compile_env(work_dir)   # .env'deki anahtarlar derleyiciye geçmez
+
     for run in (1, 2):
-        cmd = [engine, "-interaction=nonstopmode", "-file-line-error",
-               "-output-directory", str(work_dir), str(tex_file)]
+        cmd = latex_security.compile_command(engine, tex_file, work_dir, sandboxed)
         run_start = time.time()
         try:
             proc = subprocess.run(cmd, capture_output=True, text=True, errors="replace",

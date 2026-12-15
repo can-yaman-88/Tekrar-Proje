@@ -84,8 +84,8 @@ jobs:
           # The worker runs on the student's server: its Python, not the newest.
           python-version: '3.12'
       - run: pip install requests
-      - name: Söz dizimi (sync.py · main.py · examiner_5.py)
-        run: python -m py_compile sync.py main.py examiner_5.py
+      - name: Söz dizimi (sync.py · main.py · examiner_5.py · latex_security.py)
+        run: python -m py_compile sync.py main.py examiner_5.py latex_security.py
       - name: unittest
         run: python -m unittest discover -s tests
       - name: tekrar-sync (Notlar eşitlemesi)

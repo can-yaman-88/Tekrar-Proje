@@ -23,8 +23,11 @@ Dosyalar'da temiz PDF, .tex, canlı log ◄────────────�
 ## Kurulum
 
 1. Bu klasörü otomasyonun çalışacağı makineye kopyala (örn. sunucuda `/root/automation`).
-2. Sistem paketleri: LaTeX (`texlive-full` ya da en azından lualatex + tikz/pgfplots) ve poppler
-   (`pdftoppm`, `pdftotext`).
+2. Sistem paketleri: LaTeX (`texlive-full` ya da en azından lualatex + tikz/pgfplots), poppler
+   (`pdftoppm`, `pdftotext`) ve `bubblewrap` (`sudo apt-get install bubblewrap`). bubblewrap, yapay zekânın
+   yazdığı LaTeX'i ağsız bir kafeste derler; böylece belge `.env`'deki anahtarları ya da makinedeki dosyaları
+   PDF'e basamaz (`latex_security.py`). bubblewrap yoksa derleme yine anahtarsız ortamda ve kısıtlı dosya
+   erişimiyle çalışır, ama lualatex yerine xelatex kullanılır ve loglarda bir uyarı görünür.
 3. Python paketleri, klasördeki bir sanal ortama (Ubuntu/Debian sistem Python'una doğrudan `pip install` izin vermez):
    `python3 -m venv venv && venv/bin/pip install -r requirements.txt` (gerekirse önce `apt install python3-venv`).
    PyQt6 yalnızca masaüstü arayüzü için gerekir.
