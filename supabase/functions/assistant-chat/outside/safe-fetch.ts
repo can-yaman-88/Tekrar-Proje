@@ -131,7 +131,7 @@ export function checkUrl(raw: string, rules: UrlRules = {}): URL {
   return url;
 }
 
-type Resolver = (host: string, type: 'A' | 'AAAA') => Promise<string[]>;
+export type Resolver = (host: string, type: 'A' | 'AAAA') => Promise<string[]>;
 
 /** Deno's resolver where the runtime has one; the hosted edge runtime may not. */
 const defaultResolver: Resolver | null =

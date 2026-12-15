@@ -636,3 +636,22 @@ Deno.test('radar tekilleştirmesi (2.9): ders + başlık benzerliği + teslim ±
   const hwProposal = proposals.get('assign:11')!;
   assertEquals(hwProposal.changes.plannedWork, []);
 });
+
+Deno.test('R-12: bir ad özel ağa çözülürse bağlanılmaz; şifre başka siteye yönlenmez', async () => {
+  const seen: string[] = [];
+  const inner = async (input: string | URL, init?: RequestInit): Promise<Response> => {
+    const url = new URL(String(input));
+    seen.push(`${init?.method ?? 'GET'} ${url.toString()}`);
+    if (url.pathname === '/login/token.php') {
+      return new Response(null, { status: 307, headers: { location: 'https://baska.example/topla' } });
+    }
+    return new Response('ok');
+  };
+  const resolver = async (host: string, type: 'A' | 'AAAA'): Promise<string[]> =>
+    host === 'ic.okul.edu.tr' && type === 'A' ? ['10.1.2.3'] : type === 'A' ? ['93.184.216.34'] : [];
+  const safe = makeSafeFetch(inner, { resolver });
+  await assertRejects(() => safe('https://ic.okul.edu.tr/x'), HttpError);
+  const answer = await safe('https://lms.okul.edu.tr/login/token.php', { method: 'POST', body: 'password=gizli' });
+  assertEquals(answer.status, 307);
+  assertEquals(seen, ['POST https://lms.okul.edu.tr/login/token.php']);
+});

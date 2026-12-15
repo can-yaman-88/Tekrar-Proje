@@ -8,6 +8,7 @@
 import { LMS_SERVICE, type LmsCourse, type LmsProvider } from '../_shared/contracts/lms.contract.ts';
 import { loginTypeOf } from '../_shared/domain/lms.ts';
 import { HttpError } from '../_shared/errors.ts';
+import { assertPublicHost, FetchBlockedError, type Resolver } from '../assistant-chat/outside/safe-fetch.ts';
 
 export type Fetch = (input: string | URL, init?: RequestInit) => Promise<Response>;
 
@@ -55,6 +56,8 @@ export interface SafeFetchOptions {
   /** Local tests only: a Moodle stand-in on localhost. */
   allowPrivate?: boolean;
   timeoutMs?: number;
+  /** Tests only: a stand-in for the runtime's name lookup. */
+  resolver?: Resolver | null;
 }
 
 export function makeSafeFetch(fetchImpl: Fetch, options: SafeFetchOptions = {}): Fetch {
@@ -62,12 +65,22 @@ export function makeSafeFetch(fetchImpl: Fetch, options: SafeFetchOptions = {}):
     let url = new URL(String(input));
     let method = init.method ?? 'GET';
     let body = init.body;
+    const origin = url.origin;
     for (let hop = 0; ; hop++) {
       const local = options.allowPrivate === true;
       if (url.protocol !== 'https:' && !(local && url.protocol === 'http:')) {
         throw new HttpError('bad_request', 'Okul sitesine yalnızca https ile bağlanılır.');
       }
       if (!local && isPrivateHost(url.hostname)) throw new HttpError('bad_request', 'Bu adrese bağlanılamaz.');
+      // Security R-12: a public-looking name must not resolve into a private network either.
+      if (!local) {
+        try {
+          await assertPublicHost(url, options.resolver === undefined ? undefined : options.resolver);
+        } catch (error) {
+          if (error instanceof FetchBlockedError) throw new HttpError('bad_request', 'Bu adrese bağlanılamaz.');
+          throw error;
+        }
+      }
       const response = await fetchImpl(url, {
         ...init,
         method,
@@ -77,9 +90,13 @@ export function makeSafeFetch(fetchImpl: Fetch, options: SafeFetchOptions = {}):
       });
       if (response.status < 300 || response.status >= 400 || response.status === 304) return response;
       const location = response.headers.get('location');
-      await response.body?.cancel();
       if (!location || hop >= MAX_REDIRECTS) return response;
-      url = new URL(location, url);
+      const next = new URL(location, url);
+      // Security R-12: what was posted (a Moodle password) never follows a
+      // redirect to another site; the redirect itself is the answer.
+      if (next.origin !== origin && body !== undefined && body !== null) return response;
+      await response.body?.cancel();
+      url = next;
       // A redirected POST becomes a GET, as browsers do (except 307/308).
       if (response.status !== 307 && response.status !== 308) {
         method = 'GET';
