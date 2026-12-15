@@ -13,8 +13,12 @@ import {
 } from '../_shared/domain/agent-files.ts';
 import type { Json } from '../_shared/database.types.ts';
 import { HttpError } from '../_shared/errors.ts';
+import { readBodyText } from '../_shared/http.ts';
 import { enforceRateLimit } from '../_shared/rate-limit.ts';
 import type { TypedClient } from '../_shared/supabase.ts';
+
+/** Security R-14: one agent file and its envelope, at most. */
+const MAX_AGENT_BODY_BYTES = 2 * 1024 * 1024;
 
 export const SYNC_CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Origin': '*',
@@ -459,8 +463,9 @@ export async function handleAgentSyncRequest(req: Request, backend: SyncBackend)
 
     if (req.method === 'PUT' && route === '/file') {
       let rawBody: unknown;
+      const text = await readBodyText(req, MAX_AGENT_BODY_BYTES);
       try {
-        rawBody = await req.json();
+        rawBody = JSON.parse(text);
       } catch {
         return errorJson('INVALID_PARAMS', 'Geçersiz JSON gövdesi.', 400);
       }
@@ -597,7 +602,7 @@ export async function handleAgentSyncRequest(req: Request, backend: SyncBackend)
     if (req.method === 'POST' && route === '/heartbeat') {
       let rawBody: unknown = {};
       try {
-        const txt = await req.text();
+        const txt = await readBodyText(req, MAX_AGENT_BODY_BYTES);
         rawBody = txt.trim() ? JSON.parse(txt) : {};
       } catch {
         return errorJson('INVALID_PARAMS', 'Geçersiz JSON gövdesi.', 400);

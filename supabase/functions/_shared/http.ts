@@ -92,9 +92,44 @@ export function keepAliveJsonResponse(work: () => Promise<unknown>, onError: (er
   return new Response(body, { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
 }
 
-export async function readJson(req: Request): Promise<unknown> {
+/** Security R-14: a request body larger than this is refused before it is parsed. */
+export const MAX_JSON_BODY_BYTES = 1024 * 1024;
+
+/** The body as text, refusing past `maxBytes` (declared or actually sent). */
+export async function readBodyText(req: Request, maxBytes: number): Promise<string> {
+  const tooBig = () => new HttpError('bad_request', 'İstek gövdesi çok büyük.');
+  const declared = Number(req.headers.get('content-length') ?? '');
+  if (Number.isFinite(declared) && declared > maxBytes) {
+    await req.body?.cancel();
+    throw tooBig();
+  }
+  if (!req.body) return '';
+  const reader = req.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let size = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    size += value.byteLength;
+    if (size > maxBytes) {
+      await reader.cancel();
+      throw tooBig();
+    }
+    chunks.push(value);
+  }
+  const bytes = new Uint8Array(size);
+  let offset = 0;
+  for (const chunk of chunks) {
+    bytes.set(chunk, offset);
+    offset += chunk.byteLength;
+  }
+  return new TextDecoder().decode(bytes);
+}
+
+export async function readJson(req: Request, maxBytes: number = MAX_JSON_BODY_BYTES): Promise<unknown> {
+  const text = await readBodyText(req, maxBytes);
   try {
-    return await req.json();
+    return JSON.parse(text);
   } catch (cause) {
     throw new HttpError('bad_request', 'Request body must be valid JSON.', { cause });
   }

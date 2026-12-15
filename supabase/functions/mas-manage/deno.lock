@@ -4,7 +4,7 @@
     "jsr:@std/assert@1": "1.0.19",
     "jsr:@std/internal@^1.0.12": "1.0.14",
     "npm:@supabase/supabase-js@^2.109.0": "2.118.0",
-    "npm:zod@^4.6.5": "4.6.7"
+    "npm:zod@^4.6.6": "4.6.7"
   },
   "jsr": {
     "@std/assert@1.0.19": {
@@ -76,7 +76,7 @@
   "workspace": {
     "dependencies": [
       "npm:@supabase/supabase-js@^2.109.0",
-      "npm:zod@^4.6.5"
+      "npm:zod@^4.6.6"
     ]
   }
 }

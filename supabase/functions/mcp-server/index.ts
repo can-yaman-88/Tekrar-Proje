@@ -22,7 +22,7 @@
 // to sign in. The token is checked here instead, on every request.
 import { getEnv } from '../_shared/env.ts';
 import { HttpError } from '../_shared/errors.ts';
-import type { Logger } from '../_shared/http.ts';
+import { type Logger, readBodyText } from '../_shared/http.ts';
 import { enforceRateLimit } from '../_shared/rate-limit.ts';
 import { createServiceClient } from '../_shared/supabase.ts';
 import { readUserLlmSettings } from '../_shared/user-model.ts';
@@ -265,8 +265,10 @@ Deno.serve(async (req) => {
     }
 
     let body: unknown;
+    // Security R-14: upload_file takes 1.5 MB as base64; a little more for the rest.
+    const text = await readBodyText(req, 4 * 1024 * 1024);
     try {
-      body = await req.json();
+      body = JSON.parse(text);
     } catch {
       return jsonBody(rpcError(null, new RpcError(RPC_ERRORS.parse, 'Geçersiz JSON.')), 400);
     }

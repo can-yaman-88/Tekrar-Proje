@@ -7,7 +7,7 @@
     "npm:@supabase/supabase-js@^2.109.0": "2.117.3",
     "npm:pdf-lib@1.17.1": "1.17.1",
     "npm:unpdf@1": "1.8.1",
-    "npm:zod@^4.6.5": "4.6.7"
+    "npm:zod@^4.6.6": "4.6.7"
   },
   "jsr": {
     "@std/assert@1.0.19": {
@@ -118,7 +118,7 @@
       "npm:@supabase/supabase-js@^2.109.0",
       "npm:pdf-lib@1.17.1",
       "npm:unpdf@1",
-      "npm:zod@^4.6.5"
+      "npm:zod@^4.6.6"
     ]
   }
 }
