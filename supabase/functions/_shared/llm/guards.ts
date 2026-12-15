@@ -73,7 +73,31 @@ export function sanitiseForPrompt(text: string, maxChars: number): string {
     .replace(/[ \t]{4,}/g, '   ')
     .replace(/\n{4,}/g, '\n\n\n')
     .trim();
-  return cleaned.length > maxChars ? `${cleaned.slice(0, maxChars)}\n…[kısaltıldı]` : cleaned;
+  const capped = cleaned.length > maxChars ? `${cleaned.slice(0, maxChars)}\n…[kısaltıldı]` : cleaned;
+  return neutraliseTags(capped);
+}
+
+/**
+ * Security R-09: untrusted text cannot close the block it is quoted in
+ * (`</file>`) or open one of its own (`<system>`). A tag-like `<` becomes `‹`;
+ * plain comparisons such as `a < b` or `x<3` stay as they are.
+ */
+const TAG_START = /<(?=\/[A-Za-z])|<(?=[A-Za-z][\w:-]*(?:\s[^<>\n]*)?\/?>)/g;
+
+export function neutraliseTags(text: string): string {
+  return text.replace(TAG_START, '‹');
+}
+
+/**
+ * Untrusted text for a prompt tag's attribute (`name="…"`): one line, no
+ * double quote to end the attribute, no angle bracket to end the tag.
+ */
+export function promptAttribute(text: string, maxChars: number): string {
+  return sanitiseForPrompt(text, maxChars)
+    .replace(/\s*\n\s*/g, ' ')
+    .replace(/"/g, "'")
+    .replace(/</g, '‹')
+    .replace(/>/g, '›');
 }
 
 /** Last stop before the request leaves: a prompt that is too big never helps. */

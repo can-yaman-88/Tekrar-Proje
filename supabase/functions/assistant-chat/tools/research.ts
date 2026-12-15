@@ -19,7 +19,7 @@ import {
   ResearchSynthesisDraftSchema,
   type WebSource,
 } from '../../_shared/contracts/assistant.contract.ts';
-import { sanitiseForPrompt } from '../../_shared/llm/guards.ts';
+import { promptAttribute, sanitiseForPrompt } from '../../_shared/llm/guards.ts';
 import { readUrl } from '../outside/read-url.ts';
 import { search, SEARCH_PROVIDER_LABEL, type SearchHit, type SearchProviderName } from '../outside/search.ts';
 import { resultBlock } from '../prompt.ts';
@@ -255,7 +255,7 @@ export async function synthesizeResearch(ctx: ToolContext, pending: ResearchPend
   const sourceBlocks = sources.map((source) => {
     const text = sanitiseForPrompt(textOf(source), Math.min(SOURCE_TEXT_CHARS, Math.max(200, room)));
     room -= text.length;
-    return `<source ref="${source.ref}" title="${sanitiseForPrompt(source.title, 160)}" site="${source.site}">\n${text}\n</source>`;
+    return `<source ref="${source.ref}" title="${promptAttribute(source.title, 160)}" site="${promptAttribute(source.site, 120)}">\n${text}\n</source>`;
   });
   try {
     const report = await write(ctx, {

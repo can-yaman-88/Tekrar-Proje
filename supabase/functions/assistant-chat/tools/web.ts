@@ -10,7 +10,7 @@ import {
   WebSourceSchema,
   type WebSourcesCard,
 } from '../../_shared/contracts/assistant.contract.ts';
-import { sanitiseForPrompt } from '../../_shared/llm/guards.ts';
+import { promptAttribute, sanitiseForPrompt } from '../../_shared/llm/guards.ts';
 import { readUrl } from '../outside/read-url.ts';
 import { normaliseUrl, search, SEARCH_PROVIDER_LABEL, type SearchHit } from '../outside/search.ts';
 import { HELD_URL_NOTE } from '../outside-content.ts';
@@ -164,7 +164,7 @@ export async function runUrlReads(
           return {
             value: [
               `[read_url ${ref} ${page.site}]`,
-              `<page ref="${ref}" title="${sanitiseForPrompt(page.title, 160)}" kind="${page.kind}">`,
+              `<page ref="${ref}" title="${promptAttribute(page.title, 160)}" kind="${page.kind}">`,
               sanitiseForPrompt(page.text, PAGE_CHARS),
               page.truncated ? '(… sayfanın devamı kesildi)' : '',
               '</page>',

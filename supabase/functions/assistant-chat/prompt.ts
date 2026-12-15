@@ -20,7 +20,7 @@ import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
 import { diffInDays, isoWeekday } from '../_shared/domain/dates.ts';
 import { canvasText, isCanvasBody } from '../_shared/domain/note-canvas.ts';
 import { foldTr, readableNoteText } from '../_shared/domain/note-links.ts';
-import { MAX_PROMPT_CHARS, sanitiseForPrompt } from '../_shared/llm/guards.ts';
+import { MAX_PROMPT_CHARS, promptAttribute, sanitiseForPrompt } from '../_shared/llm/guards.ts';
 import { dayName, weekdayName } from '../daily-checkin/format.ts';
 import type { CandidateTask, CandidateTopic, TopicLoopState } from '../daily-checkin/planner.ts';
 import { calendarBlock, loopCell, STEP_SHORT } from '../daily-checkin/prompt.ts';
@@ -654,7 +654,7 @@ export function buildTurnPrompt(input: TurnPromptInput): BuiltTurnPrompt {
     const text = sanitiseForPrompt(question.body, Math.min(MAX_PAST_QUESTION_CHARS, Math.max(200, questionRoom)));
     questionRoom -= text.length;
     return [
-      `<past_question handle="${handles.of('Q', question.id)}" paper="${sanitiseForPrompt(question.paper, 80)}" number="${sanitiseForPrompt(question.number, 12)}"` +
+      `<past_question handle="${handles.of('Q', question.id)}" paper="${promptAttribute(question.paper, 80)}" number="${promptAttribute(question.number, 12)}"` +
         ` kind="${question.kind}"${question.points === null ? '' : ` points="${question.points}"`}` +
         ` topic="${question.topicId ? handles.of('K', question.topicId) : '-'}"${question.courseId ? ` course="${handles.of('D', question.courseId)}"` : ''}>`,
       text,
@@ -708,7 +708,7 @@ export function buildTurnPrompt(input: TurnPromptInput): BuiltTurnPrompt {
     const text = sanitiseForPrompt(doc.text, Math.min(docRoom.each, documentRoom));
     documentRoom -= text.length;
     documents.push(
-      `<file handle="${handles.of(doc.prefix, doc.fileId)}" name="${sanitiseForPrompt(doc.filename, 120)}" read="${doc.read === 'ocr' ? 'taranmış' : 'metin'}">`,
+      `<file handle="${handles.of(doc.prefix, doc.fileId)}" name="${promptAttribute(doc.filename, 120)}" read="${doc.read === 'ocr' ? 'taranmış' : 'metin'}">`,
       text,
       '</file>',
     );
@@ -721,7 +721,7 @@ export function buildTurnPrompt(input: TurnPromptInput): BuiltTurnPrompt {
     documentRoom -= text.length;
     const place = note.topicId ? ` topic="${handles.of('K', note.topicId)}"` : note.courseId ? ` course="${handles.of('D', note.courseId)}"` : '';
     documents.push(
-      `<note handle="${handles.of('N', note.id)}" title="${sanitiseForPrompt(note.title, 120)}" from="${NOTE_FROM[note.origin]}"${place}>`,
+      `<note handle="${handles.of('N', note.id)}" title="${promptAttribute(note.title, 120)}" from="${NOTE_FROM[note.origin]}"${place}>`,
       text,
       '</note>',
     );
@@ -734,7 +734,7 @@ export function buildTurnPrompt(input: TurnPromptInput): BuiltTurnPrompt {
     );
     documentRoom -= text.length;
     documents.push(
-      `<quiz handle="${handles.of('Z', row.messageId)}" title="${sanitiseForPrompt(row.quiz.title, 120)}" status="${quizStatus(row)}">`,
+      `<quiz handle="${handles.of('Z', row.messageId)}" title="${promptAttribute(row.quiz.title, 120)}" status="${quizStatus(row)}">`,
       text,
       '</quiz>',
     );
@@ -799,7 +799,7 @@ export function buildTurnPrompt(input: TurnPromptInput): BuiltTurnPrompt {
       const entry = snapshot.courseRubrics?.get(courseId);
       if (!entry) continue;
       rubricBlocks.push(
-        `<course_rubric handle="${handles.of('D', courseId)}" course="${sanitiseForPrompt(courseLabel(courseId), 120)}"${
+        `<course_rubric handle="${handles.of('D', courseId)}" course="${promptAttribute(courseLabel(courseId), 120)}"${
           entry.updatedAt ? ` updated="${entry.updatedAt.slice(0, 10)}"` : ''
         }>`,
         sanitiseForPrompt(entry.markdown, 6_000),

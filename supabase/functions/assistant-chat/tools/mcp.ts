@@ -13,7 +13,7 @@ import {
 } from '../../_shared/contracts/assistant.contract.ts';
 import type { Json } from '../../_shared/database.types.ts';
 import { HttpError } from '../../_shared/errors.ts';
-import { sanitiseForPrompt } from '../../_shared/llm/guards.ts';
+import { promptAttribute, sanitiseForPrompt } from '../../_shared/llm/guards.ts';
 import type { TypedClient } from '../../_shared/supabase.ts';
 import { describeArguments, McpError, parseArguments, withMcpSession } from '../outside/mcp-client.ts';
 import { resultBlock } from '../prompt.ts';
@@ -122,7 +122,7 @@ export async function runMcpCalls(
         return {
           value: [
             `[call_mcp_tool ${name}${result.isError ? ' — araç hata döndürdü' : ''}]`,
-            `<tool_output server="${server.name}" tool="${tool.name}">`,
+            `<tool_output server="${promptAttribute(server.name, 80)}" tool="${promptAttribute(tool.name, 80)}">`,
             sanitiseForPrompt(result.text, 8_000),
             result.truncated ? '(… cevabın devamı kesildi)' : '',
             '</tool_output>',

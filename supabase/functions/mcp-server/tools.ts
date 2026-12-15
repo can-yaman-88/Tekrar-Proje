@@ -48,6 +48,7 @@ import { normaliseHandoffCode } from '../_shared/domain/outside-ai.ts';
 import { replaceRefTags, REF_TAG_PREFIX } from '../_shared/domain/ref-tags.ts';
 import { HttpError } from '../_shared/errors.ts';
 import { isImageMime, toBase64 } from '../_shared/files/file-text.ts';
+import { neutraliseTags, promptAttribute } from '../_shared/llm/guards.ts';
 import { createLlmProvider } from '../_shared/llm/index.ts';
 import { addQuizMistakes, examSaveTarget, recordQuizResult, saveArtifact } from '../assistant-chat/artifacts.ts';
 import { cardAction } from '../assistant-chat/cards.ts';
@@ -370,7 +371,7 @@ const readFile = tool({
       const filtered = requestedPages.length > 0 ? filterTextByPages(document.text, requestedPages) : document.text;
       const text = filtered.length > MAX_FILE_CHARS ? `${filtered.slice(0, MAX_FILE_CHARS)}\n\n(… dosyanın kalanı sığmadı)` : filtered;
       return {
-        text: [`<file handle="${args.file}" name="${document.filename}" read="${document.read === 'ocr' ? 'taranmış' : 'metin'}">`, text, '</file>'].join('\n'),
+        text: [`<file handle="${args.file}" name="${promptAttribute(document.filename, 120)}" read="${document.read === 'ocr' ? 'taranmış' : 'metin'}">`, neutraliseTags(text), '</file>'].join('\n'),
         label: `${document.filename} dosyasını okudu`,
         structured: {
           file: args.file,
@@ -425,7 +426,7 @@ const readFile = tool({
         const prepared = await readQuestionFiles({ service, user, userId, repo }, [], [id]);
         const doc = prepared.documents[0];
         textSection = doc
-          ? `\n\n<file handle="${args.file}" name="${doc.filename}" read="${doc.read === 'ocr' ? 'taranmış' : 'metin'}">\n${doc.text.slice(0, MAX_FILE_CHARS)}\n</file>`
+          ? `\n\n<file handle="${args.file}" name="${promptAttribute(doc.filename, 120)}" read="${doc.read === 'ocr' ? 'taranmış' : 'metin'}">\n${neutraliseTags(doc.text.slice(0, MAX_FILE_CHARS))}\n</file>`
           : '\n\n(Bu görsel için kayıtlı OCR metni yok; istersen scan_file çağırabilirsin.)';
       }
       const dimNote = dims ? ` (${dims.width}×${dims.height} px)` : '';
@@ -505,7 +506,7 @@ const readFile = tool({
       if (doc) {
         const filtered = filterTextByPages(doc.text, requestedPages);
         const clipped = filtered.length > MAX_FILE_CHARS ? `${filtered.slice(0, MAX_FILE_CHARS)}\n\n(… dosyanın kalanı sığmadı)` : filtered;
-        textBlock = `<file handle="${args.file}" name="${doc.filename}" read="${doc.read === 'ocr' ? 'taranmış' : 'metin'}">\n${clipped}\n</file>`;
+        textBlock = `<file handle="${args.file}" name="${promptAttribute(doc.filename, 120)}" read="${doc.read === 'ocr' ? 'taranmış' : 'metin'}">\n${neutraliseTags(clipped)}\n</file>`;
       } else if (unavailablePages.length > 0) {
         textBlock = '(Metin katmanı da bulunamadı; scan_file ile taratabilirsin.)';
       }

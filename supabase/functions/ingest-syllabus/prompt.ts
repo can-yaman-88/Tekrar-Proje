@@ -1,5 +1,5 @@
 import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
-import { sanitiseForPrompt } from '../_shared/llm/guards.ts';
+import { promptAttribute, sanitiseForPrompt } from '../_shared/llm/guards.ts';
 
 export const SYSTEM_PROMPT = `You extract structured data from a university course syllabus for an engineering student.
 
@@ -28,6 +28,6 @@ const MAX_CHARS = 40_000;
 
 export function buildUserPrompt(input: { today: IsoDate; filename: string; text: string }): string {
   const text = sanitiseForPrompt(input.text, MAX_CHARS);
-  const filename = sanitiseForPrompt(input.filename, 120);
+  const filename = promptAttribute(input.filename, 120);
   return [`TODAY: ${input.today}`, `FILE: ${filename}`, '', '<syllabus>', text, '</syllabus>'].join('\n');
 }

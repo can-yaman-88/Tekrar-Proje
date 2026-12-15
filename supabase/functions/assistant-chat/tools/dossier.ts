@@ -4,7 +4,7 @@
 // or a Feynman check should be measured against — and the notes the student
 // kept on it (answers saved as notes, their own), a smaller share.
 import { FileTextStore, readKept, readStoredFile } from '../../_shared/files/file-text.ts';
-import { sanitiseForPrompt } from '../../_shared/llm/guards.ts';
+import { promptAttribute, sanitiseForPrompt } from '../../_shared/llm/guards.ts';
 import type { CandidateTopic } from '../../daily-checkin/planner.ts';
 import type { ToolContext } from './context.ts';
 import { isOwnStoragePath } from '../../_shared/storage-path.ts';
@@ -142,14 +142,14 @@ export async function topicDossier(ctx: ToolContext, topicIds: readonly string[]
       if (!item) continue;
       materialTitles.push(item.row.title);
       material +=
-        `<material handle="${ctx.handles.of('E', item.row.id)}" title="${sanitiseForPrompt(item.row.title, 120)}"${item.scanned ? ' read="taranmış"' : ''}>\n` +
+        `<material handle="${ctx.handles.of('E', item.row.id)}" title="${promptAttribute(item.row.title, 120)}"${item.scanned ? ' read="taranmış"' : ''}>\n` +
         `${sanitiseForPrompt(item.text, perFile)}\n</material>\n`;
     }
     const perNote = Math.floor(notesRoom / Math.max(1, keptNotes.length));
     for (const row of keptNotes) {
       materialTitles.push(row.title);
       material +=
-        `<material handle="${ctx.handles.of('N', row.id)}" title="${sanitiseForPrompt(row.title, 120)}" kind="öğrencinin notu">\n` +
+        `<material handle="${ctx.handles.of('N', row.id)}" title="${promptAttribute(row.title, 120)}" kind="öğrencinin notu">\n` +
         `${sanitiseForPrompt(row.body, perNote)}\n</material>\n`;
     }
   }

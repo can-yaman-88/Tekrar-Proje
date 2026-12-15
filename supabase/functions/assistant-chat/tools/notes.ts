@@ -2,7 +2,7 @@
 // The prompt lists them by title only (NOTES); their text comes here, links
 // as words and a long note cut at its headings (notes.ts).
 import type { AssistantStep } from '../../_shared/contracts/assistant.contract.ts';
-import { sanitiseForPrompt } from '../../_shared/llm/guards.ts';
+import { promptAttribute, sanitiseForPrompt } from '../../_shared/llm/guards.ts';
 import { noteForPrompt } from '../notes.ts';
 import { resultBlock } from '../prompt.ts';
 import type { ToolContext } from './context.ts';
@@ -40,7 +40,7 @@ export async function readNotes(ctx: ToolContext, reads: AssistantStep['noteRead
       const { text, missingHeading } = noteForPrompt(row.body, { heading: read.heading, max: NOTE_ROOM });
       blocks.push(
         [
-          `<note handle="${ctx.handles.of('N', row.id)}" title="${sanitiseForPrompt(row.title, 120)}"${read.heading && !missingHeading ? ` section="${sanitiseForPrompt(read.heading, 120)}"` : ''}>`,
+          `<note handle="${ctx.handles.of('N', row.id)}" title="${promptAttribute(row.title, 120)}"${read.heading && !missingHeading ? ` section="${promptAttribute(read.heading, 120)}"` : ''}>`,
           missingHeading ? `(Bu notta "${sanitiseForPrompt(read.heading ?? '', 120)}" başlığı yok; notun tamamı:)` : null,
           text,
           '</note>',

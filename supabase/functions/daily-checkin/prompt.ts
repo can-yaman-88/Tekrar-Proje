@@ -1,6 +1,6 @@
 import type { IsoDate, StudyStep } from '../_shared/contracts/enums.contract.ts';
 import { addDays, diffInDays, isoWeekday } from '../_shared/domain/dates.ts';
-import { sanitiseForPrompt } from '../_shared/llm/guards.ts';
+import { promptAttribute, sanitiseForPrompt } from '../_shared/llm/guards.ts';
 import type { SideTask } from '../_shared/mas-load.ts';
 import { Aliases } from './aliases.ts';
 import type { PromptFile } from './attachments.ts';
@@ -612,7 +612,7 @@ function attachmentBlocks(
   for (const doc of documents) {
     const handle = doc.id === undefined ? null : aliases.of('F', doc.id);
     blocks.push(
-      `<file${handle === null ? '' : ` handle="${handle}"`} name="${sanitiseForPrompt(doc.filename, 120)}">`,
+      `<file${handle === null ? '' : ` handle="${handle}"`} name="${promptAttribute(doc.filename, 120)}">`,
       sanitiseForPrompt(doc.text, MAX_DOCUMENT_CHARS),
       '</file>',
     );

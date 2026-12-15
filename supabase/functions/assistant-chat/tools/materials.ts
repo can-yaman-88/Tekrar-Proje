@@ -23,7 +23,7 @@ import {
   type StudyMaterialKind,
 } from '../../_shared/contracts/assistant.contract.ts';
 import { interleave } from '../../_shared/domain/cram-plan.ts';
-import { sanitiseForPrompt } from '../../_shared/llm/guards.ts';
+import { promptAttribute, sanitiseForPrompt } from '../../_shared/llm/guards.ts';
 import type { CandidateExam, CandidateTask } from '../../daily-checkin/planner.ts';
 import { renderQuestionsMarkdown } from '../outside/pdf.ts';
 import { resultBlock } from '../prompt.ts';
@@ -100,7 +100,7 @@ export function givenMaterial(ctx: Pick<ToolContext, 'documents' | 'handles'>, c
   return documents
     .map(
       (doc) =>
-        `<material handle="${ctx.handles.of(doc.prefix, doc.fileId)}" title="${sanitiseForPrompt(doc.filename, 120)}"${doc.read === 'ocr' ? ' read="taranmış"' : ''}>\n` +
+        `<material handle="${ctx.handles.of(doc.prefix, doc.fileId)}" title="${promptAttribute(doc.filename, 120)}"${doc.read === 'ocr' ? ' read="taranmış"' : ''}>\n` +
         `${sanitiseForPrompt(doc.text, each)}\n</material>`,
     )
     .join('\n');
@@ -120,7 +120,7 @@ export function modelQuestions(ctx: Pick<ToolContext, 'snapshot' | 'handles'>, c
   return questions
     .map(
       (question) =>
-        `<model_question handle="${ctx.handles.of('Q', question.id)}" paper="${sanitiseForPrompt(question.paper, 80)}" number="${sanitiseForPrompt(question.number, 12)}" kind="${question.kind}"` +
+        `<model_question handle="${ctx.handles.of('Q', question.id)}" paper="${promptAttribute(question.paper, 80)}" number="${promptAttribute(question.number, 12)}" kind="${question.kind}"` +
         `${question.points === null ? '' : ` points="${question.points}"`}${question.topicId ? ` topic="${ctx.handles.of('K', question.topicId)}"` : ''}>\n` +
         `${sanitiseForPrompt(question.body, each)}\n</model_question>`,
     )
