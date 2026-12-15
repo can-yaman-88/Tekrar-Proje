@@ -257,3 +257,22 @@ Deno.test('the token hash matches what Postgres stores', async () => {
   // select encode(sha256(convert_to('abc', 'UTF8')), 'hex')
   assertEquals(await hashToken('abc'), 'ba7816bf8f01cfea414140de5dae2223b00361a396177a9cb410ff61f20015ad');
 });
+
+Deno.test('R-22: more focus minutes than the stretch spans are refused', () => {
+  const sent = upsert('11111111-0000-4000-8000-000000000042');
+  const span = Math.ceil((Date.parse(sent.endedAt) - Date.parse(sent.startedAt)) / 60_000);
+  const result = sortUpserts(
+    USER,
+    [
+      { ...sent, minutes: span },
+      { ...upsert('11111111-0000-4000-8000-000000000043'), minutes: span + 600 },
+    ],
+    courses,
+    topics,
+    new Map(),
+    NO_READ_ONLY,
+    NOW,
+  );
+  assertEquals(result.rows.map((row) => row.client_id), ['11111111-0000-4000-8000-000000000042']);
+  assertEquals(result.rejected, [{ clientId: '11111111-0000-4000-8000-000000000043', reason: 'invalid_time' }]);
+});

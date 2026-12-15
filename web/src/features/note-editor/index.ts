@@ -4,6 +4,6 @@ import { lazy } from 'react';
 export const NoteEditor = lazy(() => import('./ui/NoteEditor'));
 export type { NoteEditorHandle, NoteEditorProps } from './ui/NoteEditor';
 export { SaveStatus } from './ui/SaveStatus';
-export { dropNoteDraft, readNoteDraft, useNoteAutosave, type NoteDraft, type NoteText, type SaveState } from './model/useNoteAutosave';
+export { clearNoteDrafts, dropNoteDraft, readNoteDraft, useNoteAutosave, type NoteDraft, type NoteText, type SaveState } from './model/useNoteAutosave';
 export { matchSlash, SLASH_COMMANDS, type SlashCommand } from './model/slash';
 export type { NoteParts } from './model/completions';

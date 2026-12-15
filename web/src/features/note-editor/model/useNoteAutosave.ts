@@ -16,7 +16,8 @@ export interface NoteDraft extends NoteText {
   at: number;
 }
 
-const draftKey = (noteId: string): string => `tekrar.note-draft.${noteId}`;
+const DRAFT_PREFIX = 'tekrar.note-draft.';
+const draftKey = (noteId: string): string => `${DRAFT_PREFIX}${noteId}`;
 
 const isDraft = (value: unknown): value is NoteDraft =>
   typeof value === 'object' &&
@@ -32,6 +33,20 @@ export function readNoteDraft(noteId: string): NoteDraft | null {
 }
 
 export const dropNoteDraft = (noteId: string): void => localStore.remove(draftKey(noteId));
+
+/** Every unsaved note draft in this browser: dropped on sign-out, so the next account never sees them (security R-22). */
+export function clearNoteDrafts(): void {
+  try {
+    const keys: string[] = [];
+    for (let i = 0; i < window.localStorage.length; i += 1) {
+      const key = window.localStorage.key(i);
+      if (key?.startsWith(DRAFT_PREFIX)) keys.push(key);
+    }
+    for (const key of keys) localStore.remove(key);
+  } catch {
+    // Blocked site data: nothing was stored either.
+  }
+}
 
 export interface AutosaveOptions {
   noteId: string;

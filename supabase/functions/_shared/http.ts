@@ -10,6 +10,17 @@ export const corsHeaders: Record<string, string> = {
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
 
+/**
+ * Compares a presented secret (a bearer key) with the expected one without an
+ * early exit on the first differing character (security R-22).
+ */
+export function sameSecret(given: string | null | undefined, expected: string): boolean {
+  if (!given || expected.length === 0 || given.length !== expected.length) return false;
+  let diff = 0;
+  for (let i = 0; i < expected.length; i += 1) diff |= given.charCodeAt(i) ^ expected.charCodeAt(i);
+  return diff === 0;
+}
+
 export interface Logger {
   info(event: string, data?: Record<string, unknown>): void;
   error(event: string, data?: Record<string, unknown>): void;

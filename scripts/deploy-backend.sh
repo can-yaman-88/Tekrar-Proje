@@ -54,10 +54,12 @@ echo "→ Edge Function sırları"
 if [[ -f "$FUNCTION_ENV" ]]; then
   # Local-only keys stay out: the hosted project injects its own. So does
   # EDGE_WALL_CLOCK_MS: it belongs to the hosted plan, set it there by hand.
+  # Security R-22: a private temp file (0600, unique name), removed even when a step fails.
+  SECRETS_TMP="$(umask 077 && mktemp "${TMPDIR:-/tmp}/tekrar-secrets.XXXXXX")"
+  trap 'rm -f "$SECRETS_TMP"' EXIT
   grep -E '^(LLM_PROVIDER|LLM_MODEL|LLM_TIMEOUT_MS|OPENAI_API_KEY|OPENROUTER_API_KEY|GEMINI_API_KEY|LLM_PROJECT_KEY_USERS|BRAVE_SEARCH_API_KEY|TAVILY_API_KEY)=' "$FUNCTION_ENV" \
-    > /tmp/tekrar-secrets.env
-  npx supabase secrets set "${TARGET[@]}" --env-file /tmp/tekrar-secrets.env
-  rm -f /tmp/tekrar-secrets.env
+    > "$SECRETS_TMP"
+  npx supabase secrets set "${TARGET[@]}" --env-file "$SECRETS_TMP"
 else
   echo "  ⚠ $FUNCTION_ENV yok; sırları elle ayarla: npx supabase secrets set ${TARGET[*]} LLM_PROVIDER=... "
 fi

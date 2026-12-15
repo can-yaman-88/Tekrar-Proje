@@ -21,3 +21,12 @@ Deno.test('R-14: beyan etmeden akan büyük gövde de durdurulur', async () => {
   const req = new Request('https://x/', { method: 'POST', body: stream });
   await assertRejects(() => readBodyText(req, 1000), HttpError, 'çok büyük');
 });
+
+Deno.test('R-22: sameSecret yalnızca birebir aynı anahtarı kabul eder', async () => {
+  const { sameSecret } = await import('./http.ts');
+  assertEquals(sameSecret('gizli-anahtar', 'gizli-anahtar'), true);
+  assertEquals(sameSecret('gizli-anahtaR', 'gizli-anahtar'), false);
+  assertEquals(sameSecret('gizli', 'gizli-anahtar'), false);
+  assertEquals(sameSecret(undefined, 'gizli-anahtar'), false);
+  assertEquals(sameSecret('', ''), false);
+});

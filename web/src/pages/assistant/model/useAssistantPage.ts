@@ -414,7 +414,8 @@ export function useAssistantPage(composerRef: RefObject<ComposerHandle | null>) 
           setMemory({ open: true, tab: 'memories' });
           return;
         case 'web':
-          if (citation.url) window.open(citation.url, '_blank', 'noopener,noreferrer');
+          // Security R-22: only a web address opens; the server filters sources too.
+          if (citation.url && /^https?:\/\//i.test(citation.url)) window.open(citation.url, '_blank', 'noopener,noreferrer');
           return;
         case 'question':
           if (citation.targetId) navigate(examAnalysisPath({ question: citation.targetId }));

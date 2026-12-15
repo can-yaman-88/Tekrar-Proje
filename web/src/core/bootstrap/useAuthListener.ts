@@ -3,6 +3,7 @@ import { clearAutomationDrafts } from '@entities/automation';
 import { useSessionStore } from '@entities/session';
 import { clearPendingDebriefs } from '@entities/session-coach';
 import { clearCheckinDraft } from '@features/daily-check-in';
+import { clearNoteDrafts } from '@features/note-editor';
 import { clearDebriefOutbox } from '@features/session-debrief';
 import { supabase } from '@shared/api/supabase';
 import { useQueryClient } from '@tanstack/react-query';
@@ -41,6 +42,7 @@ export function useAuthListener(): void {
         clearAutomationDrafts();
         clearPendingDebriefs();
         clearDebriefOutbox();
+        clearNoteDrafts();
       }
     });
 

@@ -16,7 +16,7 @@ import {
 } from '../_shared/contracts/weekly-plan.contract.ts';
 import { getEnv } from '../_shared/env.ts';
 import { HttpError } from '../_shared/errors.ts';
-import { createHandler, jsonResponse, readJson } from '../_shared/http.ts';
+import { createHandler, jsonResponse, readJson, sameSecret } from '../_shared/http.ts';
 import { readUserLlmSettings } from '../_shared/user-model.ts';
 import { enforceRateLimit } from '../_shared/rate-limit.ts';
 import { authenticate, createServiceClient } from '../_shared/supabase.ts';
@@ -40,7 +40,7 @@ Deno.serve(
 
     // The cron job calls with the service key and names the user explicitly.
     const token = req.headers.get('Authorization')?.replace(/^Bearer\s+/i, '');
-    const isCron = token === env.SUPABASE_SERVICE_ROLE_KEY;
+    const isCron = sameSecret(token, env.SUPABASE_SERVICE_ROLE_KEY);
     if (isCron && !body.userId) throw new HttpError('bad_request', 'userId is required for service-role calls.');
     if (isCron && body.action !== 'generate') throw new HttpError('bad_request', 'The Monday job only generates.');
     const userId = isCron && body.userId ? body.userId : (await authenticate(req, env, service)).userId;

@@ -36,7 +36,7 @@ const FUTURE_SLACK_MS = 10 * 60_000;
  * topics the student really has:
  *
  *  - a clientId already owned by a Tekrar entry (`origin = 'tekrar'`) → refused (`read_only`);
- *  - the times are impossible → refused (`invalid_time`);
+ *  - the times are impossible, or claim more minutes than they span → refused (`invalid_time`);
  *  - a known task decides the topic and course, whatever the timer sent (even if courseId was null);
  *  - the task is gone → the time stays with the topic/course the timer sent (`taskDropped`);
  *  - the course is gone (deleted in Tekrar) → kept with no course/topic/task (`courseDropped`);
@@ -75,7 +75,9 @@ export function sortUpserts(
       !Number.isFinite(started) ||
       !Number.isFinite(ended) ||
       ended < started ||
-      ended > now.getTime() + FUTURE_SLACK_MS
+      ended > now.getTime() + FUTURE_SLACK_MS ||
+      // Security R-22: no more focus minutes than the stretch itself lasted (a minute of rounding allowed).
+      sent.minutes > Math.ceil((ended - started) / 60_000) + 1
     ) {
       rejected.push({ clientId: sent.clientId, reason: 'invalid_time' });
       continue;
