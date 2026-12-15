@@ -143,3 +143,28 @@ Deno.test('araç cevabı metne, argümanlar tek satıra; eksik argüman çağrı
   const big = toCatalog(Array.from({ length: 150 }, (_, i) => ({ name: `t${i}`, description: 'd'.repeat(2000), inputSchema: {} })));
   assert(big.length <= 100 && new TextEncoder().encode(JSON.stringify(big)).byteLength <= 120_000);
 });
+
+Deno.test('R-20: sınırsız JSON cevabı belleğe alınmadan durdurulur', async () => {
+  let pulled = 0;
+  const endless = (): ReadableStream<Uint8Array> =>
+    new ReadableStream({
+      pull(controller) {
+        pulled += 1;
+        controller.enqueue(new TextEncoder().encode('{"jsonrpc":"2.0","id":1,"result":{"x":"' + 'a'.repeat(64 * 1024)));
+      },
+    });
+  const fake: typeof fetch = (_input, init) => {
+    if (init?.method === 'DELETE') return Promise.resolve(new Response(null, { status: 204 }));
+    return Promise.resolve(new Response(endless(), { headers: { 'content-type': 'application/json' } }));
+  };
+  await assertRejects(
+    () =>
+      withMcpSession(
+        { url: 'https://mcp.example.com/mcp', transport: 'streamable_http', token: null, timeoutMs: 5_000, fetchImpl: fake, resolveHost: false },
+        (session) => session.listTools(),
+      ),
+    McpError,
+    'çok büyük',
+  );
+  assert(pulled < 100, `okunan parça sayısı sınırlı kalmalı (${pulled})`);
+});

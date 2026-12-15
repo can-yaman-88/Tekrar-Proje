@@ -12,7 +12,7 @@
 // SSE endpoint on another origin is refused. What a server answers is data
 // for the model, never instructions, and it is capped.
 import { type McpTool, McpToolCatalogSchema } from '../../_shared/contracts/assistant.contract.ts';
-import { assertPublicHost, checkUrl, deadlineSignal } from './safe-fetch.ts';
+import { assertPublicHost, checkUrl, deadlineSignal, readLimited } from './safe-fetch.ts';
 
 export const MCP_PROTOCOL_VERSION = '2025-06-18';
 const CLIENT_INFO = { name: 'tekrar-assistant', version: '1.0.0' };
@@ -286,8 +286,10 @@ class StreamableHttpSession extends BaseSession {
         }
         throw new McpError('Sunucu cevabı göndermeden akışı kapattı.');
       }
-      const text = await new Response(response.body).text();
-      if (text.length > MAX_MESSAGE_BYTES) throw new McpError('Sunucunun cevabı çok büyük.');
+      // Security R-20: read at most the limit, never the whole body first.
+      const { bytes, truncated } = await readLimited(response.body, MAX_MESSAGE_BYTES);
+      if (truncated) throw new McpError('Sunucunun cevabı çok büyük.');
+      const text = new TextDecoder().decode(bytes);
       const found = parseMessages(text).find((message) => message.id === body.id);
       if (!found) throw new McpError('Sunucunun cevabı anlaşılamadı.');
       return found;
