@@ -39,9 +39,7 @@ export const paths = {
   oauthConsent: '/oauth/consent',
   /** Where a password-reset link lands, signed in for the moment it takes to pick a new password. */
   resetPassword: '/reset-password',
-  /** Kurulum: the first steps, ticked by what the student does in the app. */
-  setup: '/kurulum',
-  /** İlk kurulum sihirbazı: a new account's three welcome screens, outside the app's frame. */
+  /** İlk kurulum: courses, topics, exams and time in four short questions, outside the app's frame. */
   welcome: '/hos-geldin',
 } as const;
 
@@ -289,6 +287,11 @@ export const backlogPath = '/?backlog=open';
 
 /** Hafta with the plan preview already open: a first step or a card can lead straight to it. */
 export const weekPlanPath = (): string => `${paths.week}?planla=1`;
+
+/** İlk kurulum at the question a first step belongs to; the plan step opens the plan itself. */
+export const WELCOME_STEP_PARAM = 'adim';
+export const welcomePath = (step: 'courses' | 'topics' | 'exams' | 'capacity' | 'first_plan'): string =>
+  step === 'first_plan' ? weekPlanPath() : `${paths.welcome}?${WELCOME_STEP_PARAM}=${['courses', 'topics', 'exams', 'capacity'].indexOf(step) + 1}`;
 
 
 /** The Ayarlar cards other screens link to, by the id their wrapper carries. */

@@ -53,6 +53,8 @@ export {
   type AutomationTab,
   type SettingsSection,
   weekPlanPath,
+  WELCOME_STEP_PARAM,
+  welcomePath,
 } from './routes';
 
 export {

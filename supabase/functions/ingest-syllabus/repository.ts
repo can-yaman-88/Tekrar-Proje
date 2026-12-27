@@ -4,7 +4,7 @@ import type { SyllabusFindings } from '../_shared/contracts/syllabus.contract.ts
 import type { Json } from '../_shared/database.types.ts';
 import { HttpError } from '../_shared/errors.ts';
 import type { TypedClient } from '../_shared/supabase.ts';
-import type { SyllabusPayload } from './mapper.ts';
+import type { SyllabusPayload, TargetCourse } from './mapper.ts';
 import { assertOwnStoragePath } from '../_shared/storage-path.ts';
 
 const STALE_PROCESSING_MS = 5 * 60_000;
@@ -62,6 +62,32 @@ export class SyllabusRepository {
       'conflict',
       existing.status === 'succeeded' ? 'Bu izlence zaten işlendi.' : 'Bu izlence şu anda işleniyor.',
     );
+  }
+
+  /** The course the student picked for the syllabus. */
+  async courseById(courseId: string): Promise<TargetCourse> {
+    const { data, error } = await this.user.from('courses').select('id, name, code').eq('id', courseId).maybeSingle();
+    if (error) throw dbError('course lookup', error);
+    if (!data) throw new HttpError('not_found', 'Ders bulunamadı.');
+    return this.withLastPositions(data);
+  }
+
+  /** The course the rows would join anyway (apply_syllabus_ingestion matches by name). */
+  async courseByName(name: string): Promise<TargetCourse | null> {
+    const { data, error } = await this.user.from('courses').select('id, name, code');
+    if (error) throw dbError('course lookup', error);
+    const found = data.find((course) => course.name.toLowerCase() === name.toLowerCase());
+    return found ? this.withLastPositions(found) : null;
+  }
+
+  private async withLastPositions(course: { id: string; name: string; code: string | null }): Promise<TargetCourse> {
+    const { data, error } = await this.user.from('topics').select('week_number, position').eq('course_id', course.id);
+    if (error) throw dbError('topics lookup', error);
+    const lastPositions = new Map<number | null, number>();
+    for (const topic of data) {
+      lastPositions.set(topic.week_number, Math.max(lastPositions.get(topic.week_number) ?? -1, topic.position));
+    }
+    return { name: course.name, code: course.code, lastPositions };
   }
 
   async downloadPdf(storagePath: string): Promise<Uint8Array> {

@@ -1,42 +1,76 @@
+import { useCourses } from '@entities/course';
 import { useSetupGuide } from '@entities/setup-guide';
-import { useLlmApiKey } from '@features/llm-key';
-import { paths } from '@shared/config';
+import { useWeekTime } from '@features/capacity';
+import { paths, weekPlanPath, WELCOME_STEP_PARAM } from '@shared/config';
+import { useToday } from '@shared/lib/date';
+import { describeError } from '@shared/lib/errors';
+import { showToast } from '@shared/lib/toast';
 import { useState } from 'react';
-import { useNavigate } from 'react-router';
+import { useNavigate, useSearchParams } from 'react-router';
 
-/** The welcome's three screens, in order. */
-export const WELCOME_STEPS = ['Tekrar nasıl çalışır?', 'Kullandığın bölümler', 'Yapay zekâ anahtarın'] as const;
+/** The four questions, in order. */
+export const WELCOME_STEPS = ['Dersler', 'Konular', 'Sınavlar', 'Vakit'] as const;
 
 /**
- * İlk kurulum sihirbazı: three short screens on a new account's first visit.
- * Finishing it (or skipping it) marks the welcome as seen; finishing opens the
- * Kurulum list, which carries on from there.
+ * İlk kurulum: four short questions, then the first week's plan. Every answer
+ * is written as it is given, so leaving halfway loses nothing; the question
+ * on screen is in the address, so the browser's back button works.
  */
 export function useWelcomePage() {
+  const today = useToday();
   const guide = useSetupGuide();
-  const apiKey = useLlmApiKey();
+  const courses = useCourses(today);
+  const time = useWeekTime();
   const navigate = useNavigate();
-  const [step, setStep] = useState(0);
+  const [params, setParams] = useSearchParams();
   const [isLeaving, setIsLeaving] = useState(false);
 
-  const leave = (to: string) => {
+  const active = (courses.data ?? []).filter((course) => !course.archivedAt);
+  const asked = Number(params.get(WELCOME_STEP_PARAM) ?? '1') - 1;
+  const inRange = Number.isInteger(asked) && asked >= 0 && asked < WELCOME_STEPS.length ? asked : 0;
+  // The later questions are about the courses: without one, the first comes first.
+  const step = courses.isSuccess && active.length === 0 ? 0 : inRange;
+  const goTo = (next: number) => setParams({ [WELCOME_STEP_PARAM]: String(next + 1) });
+
+  const leave = async (to: string) => {
     setIsLeaving(true);
-    guide
-      .markWelcomed()
-      .then(() => navigate(to, { replace: true }))
+    try {
+      await guide.markWelcomed();
+      await navigate(to, { replace: true });
+    } catch {
       // The toast already says why; the student stays and can try again.
-      .catch(() => setIsLeaving(false));
+      setIsLeaving(false);
+    }
   };
   const isLast = step === WELCOME_STEPS.length - 1;
 
   return {
-    isLoading: guide.isLoading,
+    today,
+    isLoading: guide.isLoading || courses.isPending,
+    error: courses.isError ? describeError(courses.error) : null,
+    retry: () => void courses.refetch(),
+    /** Opened again from Ayarlar, on an account already under way. */
+    isReturning: guide.state !== null && !guide.welcome,
+    courses: active,
     step,
     isLast,
     isLeaving,
-    apiKey,
-    onBack: () => setStep((current) => Math.max(0, current - 1)),
-    onNext: () => (isLast ? leave(paths.setup) : setStep((current) => current + 1)),
-    onSkip: () => leave(paths.home),
+    time,
+    canGoOn: active.length > 0 && !time.isSaving,
+    onBack: () => goTo(Math.max(0, step - 1)),
+    onNext: async () => {
+      if (!isLast) {
+        goTo(step + 1);
+        return;
+      }
+      try {
+        await time.save();
+      } catch (cause) {
+        showToast(describeError(cause).message, 'danger');
+        return;
+      }
+      await leave(weekPlanPath());
+    },
+    onSkip: () => void leave(paths.home),
   };
 }

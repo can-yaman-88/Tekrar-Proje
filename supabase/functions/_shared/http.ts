@@ -202,7 +202,7 @@ export function createHandler(
       });
       if (httpError.status >= 500) await recordServerError(fn, requestId, httpError, userId);
       const body: ApiErrorResponse = {
-        error: { code: httpError.code, message: httpError.message, requestId },
+        error: { code: httpError.code, message: httpError.message, requestId, reason: httpError.reason },
       };
       return jsonResponse(body, httpError.status);
     }

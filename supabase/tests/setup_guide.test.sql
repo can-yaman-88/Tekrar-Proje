@@ -6,7 +6,7 @@
 -- the student can skip steps and close the list on their own row only, and
 -- that a broken list is refused.
 begin;
-select plan(11);
+select plan(13);
 
 create extension if not exists pgtap with schema extensions;
 
@@ -46,6 +46,9 @@ insert into public.courses (id, user_id, name) values
   ('aaaaaaaa-0000-4000-8000-0000000050c1', 'aaaaaaaa-0000-4000-8000-0000000050a1', 'Akışkanlar');
 
 select is((public.setup_progress() ->> 'courses')::boolean, true, 'a course of their own ticks the course fact');
+select is((public.setup_progress() ->> 'topics')::boolean, false, 'a course alone has no topics yet');
+select public.set_course_general_study('aaaaaaaa-0000-4000-8000-0000000050c1', true);
+select is((public.setup_progress() ->> 'topics')::boolean, true, 'a course planned without topics answers the topics question');
 
 update public.profiles
    set setup_guide = '{"skipped": ["exams", "capacity"]}'::jsonb

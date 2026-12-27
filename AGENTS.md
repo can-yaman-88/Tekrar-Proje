@@ -24,6 +24,13 @@ A course can be built without a syllabus and without any AI. `features/course-ad
 - **Topics go through `apply_topic_course_batch`** (`topicRepository.addToCourse`, `updateByHand`, `removeMany`), so adding, renaming, moving and deleting are taken back in Geçmiş.
 - **A task without a topic** hangs on the course's hidden "Genel" topic (`course_general_topic`). The label follows the task's words (`guessTaskGroup`), the day and minutes follow the label, until the student sets one. pgTAP `manual_course`.
 
+## First run (İlk kurulum, 2026-12-27)
+
+`/hos-geldin` (`pages/welcome`) asks four short questions — courses, topics, exams, time — and ends on the first week's plan (`/week?planla=1`). It replaced the three welcome screens and the nine-step Kurulum list; `/kurulum` redirects to it. Every answer is written as it is given, the question on screen is in the address (`?adim=2`), and any of them can be left empty. A course takes its topics from a pasted list, its own syllabus (`SyllabusUploadButton`; the request's `courseId` puts the topics into the picked course, after the ones it has) or none at all (`general_study`). The school calendar is a fold in the exams question (`widgets/school-radar`, shared with Radar).
+
+- **Rules:** `_shared/domain/setup-guide.ts` (web and Rehber): steps tick themselves from `setup_progress()`; Bugün offers to go on until there is a first plan (`setupShown`). It opens by itself once, on accounts whose `profiles.setup_guide` has neither `welcomedAt` nor `closedAt`; accounts from before it are closed.
+- **The AI key is never asked up front.** A call that fails because the account has no key answers with `error.reason = 'missing_key'` (`_shared/contracts/http.contract.ts`); the web's mutation cache then opens `AiKeyHost` (`features/llm-key`) on the spot. Background work must set `meta: { background: true }` so it stays quiet.
+
 ## Hand-ins from the syllabus and the school calendar (2026-12-27)
 
 Two ways in, and nothing reaches the plan unapproved. The **school calendar** (Radar, no key needed) comes first: `SchoolCalendarCallout` on Dersler until it is connected or closed. A sync without an AI key only skips the reading of texts, it no longer reports a model failure (`LlmError.missingKey`, `lms-sync/sync.ts`).

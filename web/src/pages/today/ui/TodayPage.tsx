@@ -6,13 +6,13 @@ import { LmsInboxStrip } from '@features/lms-inbox';
 import { MixedSetDialog } from '@features/mixed-set';
 import { TaskAddDialog } from '@features/task-add';
 import { GeneratePlanButton, PlanWeekButton } from '@features/weekly-plan';
-import { paths } from '@shared/config';
+import { paths, welcomePath } from '@shared/config';
 import { cn } from '@shared/lib/cn';
 import { Button, buttonStyles, Callout, Card, CardHeader, EmptyState, ErrorState, Page, ProgressBar } from '@shared/ui';
 import { ExamCountdown } from '@widgets/exam-countdown';
 import { TaskGroupFilter } from '@widgets/task-group-filter';
 import { TaskSections } from '@widgets/task-sections';
-import { ChevronDown, ChevronUp, Gauge, History, ListChecks, NotebookPen, Plus, Sparkles } from 'lucide-react';
+import { ChevronDown, ChevronUp, Gauge, History, NotebookPen, Plus, Sparkles } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useTodayPage } from '../model/useTodayPage';
@@ -77,16 +77,20 @@ export function TodayPage() {
             </div>
           ) : null}
 
-          {/* The first steps, until they are all done or skipped. */}
+          {/* The first run, left halfway: until there is a first plan, or the student closes it. */}
           {setup.shown && setup.progress?.next ? (
             <Callout
               tone="info"
-              title={`Kurulum: ${setup.progress.total} adımdan ${setup.progress.finished} tanesi bitti`}
+              title="İlk haftanı kurmaya devam et"
               actions={
-                <Link to={paths.setup} className={buttonStyles({ variant: 'secondary', size: 'sm' })}>
-                  <ListChecks className="size-4" aria-hidden />
-                  Devam et
-                </Link>
+                <>
+                  <Link to={welcomePath(setup.progress.next.id)} className={buttonStyles({ variant: 'secondary', size: 'sm' })}>
+                    Kuruluma devam et
+                  </Link>
+                  <Button size="sm" variant="ghost" onClick={setup.close} disabled={setup.isSaving}>
+                    Gösterme
+                  </Button>
+                </>
               }
             >
               <p>Sıradaki: {setup.progress.next.title}.</p>

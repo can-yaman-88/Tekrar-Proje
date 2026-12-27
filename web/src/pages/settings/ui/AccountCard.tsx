@@ -32,9 +32,9 @@ export function AccountCard() {
             Şifreyi değiştir
           </Link>
         </CardRow>
-        <CardRow label="Kurulum">
-          <Link to={paths.setup} className="font-medium text-primary hover:underline">
-            İlk adımlar listesini aç
+        <CardRow label="İlk kurulum">
+          <Link to={paths.welcome} className="font-medium text-primary hover:underline">
+            Dört soruyu yeniden aç
           </Link>
         </CardRow>
       </dl>

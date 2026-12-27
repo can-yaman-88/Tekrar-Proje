@@ -205,10 +205,11 @@ export const useReplaceCard = () =>
   useCardWrite('replace', ({ cardId, cards }: { cardId: string; cards: readonly RepairedCard[] }) => cardRepository.replace(cardId, cards));
 
 /** Mistake-book entries written as cards — the ones named, or the waiting ones. */
-export function useWriteMistakeCards() {
+export function useWriteMistakeCards({ background = false }: { background?: boolean } = {}) {
   const queryClient = useQueryClient();
   return useMutation({
     mutationKey: [...cardKeys.all, 'write-mistakes'],
+    meta: { background },
     scope: { id: 'mistake-cards' },
     mutationFn: (mistakeIds?: readonly string[]) => cardRepository.writeMistakeCards(mistakeIds),
     onSettled: () => {

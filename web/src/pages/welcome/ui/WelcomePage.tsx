@@ -1,94 +1,84 @@
-import { SETUP_LOOP } from '@domain/setup-guide';
-import { LlmApiKeyCard } from '@features/llm-key';
-import { ModuleSwitchesCard } from '@features/module-switches';
+import { WeekTimeEditor } from '@features/capacity';
 import { cn } from '@shared/lib/cn';
 import { useDocumentTitle } from '@shared/lib/router';
-import { Button, Card, FullPageLoader, Logo } from '@shared/ui';
-import { ArrowLeft, ArrowRight, Check } from 'lucide-react';
+import { Button, Card, ErrorState, FullPageLoader, Logo, TestSiteStrip } from '@shared/ui';
+import { ArrowLeft, ArrowRight, CalendarCheck, Check } from 'lucide-react';
 import { useWelcomePage, WELCOME_STEPS } from '../model/useWelcomePage';
+import { CoursesStep } from './CoursesStep';
+import { ExamsStep } from './ExamsStep';
+import { TopicsStep } from './TopicsStep';
 
-const INTROS = [
-  'Tekrar derslerini izlencelerinden okur, konuları günlere dağıtır ve sen çalıştıkça planı yeniden kurar. Üç kısa adımda uygulamayı kendine göre ayarlayalım.',
-  'Kullanmayacağın bölümleri kapat; menüden kalkarlar. Verilerin silinmez, istediğin zaman Ayarlar’dan geri açarsın.',
-  'İzlence okuma, günlük değerlendirme, Asistan ve Rehber bir yapay zekâ modeliyle çalışır. Ders eklemek ve haftanı planlamak için anahtar gerekmez; şimdi ekleyebilir ya da sonraya bırakabilirsin.',
-];
+const QUESTIONS = [
+  { title: 'Bu dönem hangi derslerin var?', text: 'Adını yazıp Enter’a basman yeter. Dört kısa sorudan sonra ilk haftanın planı hazır olur.' },
+  { title: 'Derslerinde neler işleniyor?', text: 'Plan, konuları günlere dağıtır. İzlencedeki haftalık listeyi yapıştır ya da konu girmeden geç.' },
+  { title: 'Sınavların ne zaman?', text: 'Yaklaşan sınavın dersi planda öne geçer. Tarih belli değilse boş bırakıp sonra eklersin.' },
+  { title: 'Hangi gün ne kadar çalışabilirsin?', text: 'Derste geçen saatleri sayma. Plan bir güne bundan fazla iş koymaz.' },
+] as const;
 
-/** İlk kurulum sihirbazı (/hos-geldin): three short screens before the app opens for the first time. */
+/** İlk kurulum (/hos-geldin): four short questions before the app opens for the first time. */
 export function WelcomePage() {
   const vm = useWelcomePage();
-  useDocumentTitle('Hoş geldin');
+  useDocumentTitle('İlk kurulum');
   if (vm.isLoading) return <FullPageLoader label="Hazırlanıyor…" />;
+  const question = QUESTIONS[vm.step] ?? QUESTIONS[0];
 
   return (
-    <div className="min-h-dvh bg-background px-4 py-8 sm:py-12">
-      <div className="mx-auto w-full max-w-3xl space-y-6">
+    <div className="min-h-dvh bg-background">
+      <TestSiteStrip />
+      <div className="mx-auto w-full max-w-2xl space-y-6 px-4 py-6 sm:py-10">
         <div className="flex items-center justify-between gap-3">
           <Logo />
-          <Button variant="ghost" size="sm" onClick={vm.onSkip} disabled={vm.isLeaving}>
-            Şimdilik geç
+          <Button variant="ghost" onClick={vm.onSkip} disabled={vm.isLeaving}>
+            {vm.isReturning ? 'Kapat' : 'Sonra yaparım'}
           </Button>
         </div>
-        <ol className="flex flex-wrap gap-2" aria-label="Adımlar">
+        <ol className="grid grid-cols-4 gap-2" aria-label="Sorular">
           {WELCOME_STEPS.map((title, index) => (
             <li
               key={title}
               aria-current={index === vm.step ? 'step' : undefined}
               className={cn(
-                'flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-medium',
-                index === vm.step
-                  ? 'border-primary bg-primary/5 text-fg'
-                  : index < vm.step
-                    ? 'border-border text-fg-muted'
-                    : 'border-border text-fg-subtle',
+                'flex items-center gap-1.5 border-t-2 pt-2 text-[13px]',
+                index <= vm.step ? 'border-primary' : 'border-border',
+                index === vm.step ? 'font-semibold text-fg' : 'text-fg-muted',
               )}
             >
-              <span className="tabular-nums">{index < vm.step ? <Check className="size-3.5" aria-hidden /> : index + 1}</span>
-              {title}
+              {index < vm.step ? <Check className="size-3.5 shrink-0" aria-label="Geçildi" /> : null}
+              <span className="truncate">{title}</span>
             </li>
           ))}
         </ol>
 
-        <Card>
-          <div className="space-y-5 px-5 py-6 sm:px-7">
-            <header className="space-y-1">
-              <h1 className="text-xl font-semibold tracking-tight text-fg">
-                {vm.step === 0 ? 'Tekrar’a hoş geldin' : WELCOME_STEPS[vm.step]}
-              </h1>
-              <p className="text-sm text-fg-muted">{INTROS[vm.step]}</p>
-            </header>
+        {vm.error ? (
+          <ErrorState title={vm.error.title} message={vm.error.message} action={{ label: 'Tekrar dene', onClick: vm.retry }} />
+        ) : (
+          <Card>
+            <div className="space-y-5 p-4 sm:p-6">
+              <header className="space-y-1">
+                <h1 className="text-[21px] font-semibold text-fg">{question.title}</h1>
+                <p className="text-[15px] text-fg-muted">{question.text}</p>
+              </header>
 
-            {vm.step === 0 ? (
-              <div className="space-y-4">
-                <ol className="grid grid-cols-2 gap-2 sm:grid-cols-5" aria-label="Uygulama nasıl işler">
-                  {SETUP_LOOP.map((stage, index) => (
-                    <li key={stage.title} className="rounded-xl border border-border bg-surface px-3 py-2.5 shadow-soft">
-                      <p className="text-xs font-semibold text-fg">
-                        <span className="text-fg-subtle tabular-nums">{index + 1}.</span> {stage.title}
-                      </p>
-                      <p className="mt-0.5 text-xs text-fg-muted">{stage.text}</p>
-                    </li>
-                  ))}
-                </ol>
-                <ul className="list-disc space-y-1.5 pl-5 text-sm text-fg-muted">
-                  <li>Plan senin: önce gösterilir, sen uygulamadan hiçbir şey değişmez.</li>
-                  <li>Takıldığında sağ üstteki “?” düğmesi Rehber’e o sayfayı sorar.</li>
-                  <li>Verilerin senin: Ayarlar’dan hepsini indirir ya da hesabını silersin.</li>
-                </ul>
+              {vm.step === 0 ? <CoursesStep courses={vm.courses} /> : null}
+              {vm.step === 1 ? <TopicsStep courses={vm.courses} /> : null}
+              {vm.step === 2 ? <ExamsStep courses={vm.courses} today={vm.today} /> : null}
+              {vm.step === 3 ? <WeekTimeEditor week={vm.time} /> : null}
+
+              <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
+                {vm.step > 0 ? (
+                  <Button variant="ghost" size="lg" icon={ArrowLeft} onClick={vm.onBack} disabled={vm.isLeaving}>
+                    Geri
+                  </Button>
+                ) : (
+                  <span />
+                )}
+                <Button size="lg" icon={vm.isLast ? CalendarCheck : ArrowRight} onClick={() => void vm.onNext()} disabled={!vm.canGoOn} loading={vm.isLeaving || vm.time.isSaving}>
+                  {vm.isLast ? 'İlk haftamı göster' : 'Devam'}
+                </Button>
               </div>
-            ) : null}
-            {vm.step === 1 ? <ModuleSwitchesCard /> : null}
-            {vm.step === 2 ? <LlmApiKeyCard apiKey={vm.apiKey} /> : null}
-
-            <div className="flex items-center justify-between gap-3 border-t border-border pt-5">
-              <Button variant="ghost" icon={ArrowLeft} onClick={vm.onBack} disabled={vm.step === 0 || vm.isLeaving}>
-                Geri
-              </Button>
-              <Button icon={vm.isLast ? Check : ArrowRight} onClick={vm.onNext} loading={vm.isLeaving}>
-                {vm.isLast ? 'Kurulumu bitir' : 'Devam'}
-              </Button>
             </div>
-          </div>
-        </Card>
+          </Card>
+        )}
       </div>
     </div>
   );

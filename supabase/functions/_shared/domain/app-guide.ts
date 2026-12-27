@@ -44,14 +44,15 @@ export interface GuidePage {
 export const GUIDE_PAGES: readonly GuidePage[] = [
   {
     id: 'setup',
-    title: 'Kurulum',
-    path: '/kurulum',
-    menu: 'Menünün en üstü (kurulum bitene kadar); Ayarlar › Hesap › Kurulum',
-    summary: 'İlk adımların listesi; yaptıkça kendiliğinden işaretlenir, hepsi bitince menüden kalkar.',
+    title: 'İlk kurulum',
+    path: '/hos-geldin',
+    menu: 'İlk girişte kendiliğinden açılır; sonra Ayarlar › Hesap › İlk kurulum',
+    summary: 'Dört kısa soru: derslerin, konuların, sınavların ve vaktin. Sonunda ilk haftanın planı açılır.',
     howTo: [
-      'Her adımın düğmesi seni o işin yapıldığı yere götürür.',
-      'Sana uymayan bir adımı yanındaki düğmeyle atlarsın (“Atla”, “Sınavım yok”…); “Geri al” ile listeye döner.',
-      '“Listeyi kapat” listeyi menüden ve Bugün’den kaldırır; sayfaya Ayarlar’daki hesap kartından ulaşırsın.',
+      'Dersin adını yazıp “Ekle”ye basarsın; her derse konularını yapıştırır, izlencesini yükler ya da “Konusuz çalış”ı seçersin.',
+      'Bir soruyu boş bırakıp “Devam”a basabilirsin; yazdıkların hemen kaydedilir.',
+      '“İlk haftamı göster” haftanın planını önizleme olarak açar; “Planı uygula”ya basınca görevlerin günlere yerleşir.',
+      'Yarıda bırakırsan Bugün’de “Kuruluma devam et” çıkar.',
     ],
   },
   {
@@ -309,7 +310,7 @@ export const GUIDE_FAQ: readonly GuideFaqItem[] = [
   {
     question: 'Nereden başlamalıyım?',
     answer:
-      'Kurulum sayfasındaki sırayla (/kurulum): yapay zekâ anahtarını ekle, izlenceni yükle, sınav tarihlerini kontrol et, dönem haftasını ve ders programını gir, sonra Bugün’deki “Haftayı planla” ile ilk haftanı kur. Her gün Bugün’deki görevleri yap, günün sonunda değerlendirme yaz.',
+      'İlk kurulumdan (/hos-geldin): derslerini, konularını, sınavlarını ve vaktini yaz, sonunda ilk haftanın planı açılır. Sonra her gün Bugün’deki görevleri yaparsın. Yapay zekâ anahtarı gerekmez; isteyen özelliğe dokununca sorulur.',
   },
   {
     question: 'Uygulama nasıl işliyor?',

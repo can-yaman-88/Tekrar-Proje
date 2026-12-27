@@ -19,9 +19,9 @@ export interface SetupGuideRead {
 }
 
 /**
- * Kurulum: what the student's rows say about each first step
- * (setup_progress()) and what they did with the list (profiles.setup_guide).
- * A database from before the list reads as an account past it: nothing shows.
+ * İlk kurulum: what the student's rows say about each first step
+ * (setup_progress()) and what they did with it (profiles.setup_guide).
+ * A database from before it reads as an account past it: nothing shows.
  */
 export class SetupGuideRepository extends BaseRepository {
   async get(): Promise<SetupGuideRead> {
@@ -42,12 +42,12 @@ export class SetupGuideRepository extends BaseRepository {
     const userId = await this.requireUserId();
     const { error } = await this.db
       .from('profiles')
-      .update({ setup_guide: { skipped: state.skipped, closedAt: state.closedAt, welcomedAt: state.welcomedAt } })
+      .update({ setup_guide: { closedAt: state.closedAt, welcomedAt: state.welcomedAt } })
       .eq('id', userId)
       .select('id')
       .single();
     if (error?.code === UNDEFINED_COLUMN) {
-      throw new AppError('validation', 'Kurulum listesi için veritabanı güncellemesi gerekiyor (supabase db push).');
+      throw new AppError('validation', 'İlk kurulum için veritabanı güncellemesi gerekiyor (supabase db push).');
     }
     if (error) throw fromPostgrestError(error, 'profiles.saveSetupGuide');
   }

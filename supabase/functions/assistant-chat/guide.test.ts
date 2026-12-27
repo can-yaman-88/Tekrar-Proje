@@ -3,8 +3,7 @@ import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
 import { NO_SETUP_FACTS, setupProgress } from '../_shared/domain/setup-guide.ts';
 import { buildGuidePrompt, type GuideSetup, guideThreadTitle, intentOf } from './guide.ts';
 
-const state = { skipped: [], closedAt: null, welcomedAt: null };
-const setup = (hidden: string[]): GuideSetup => ({ progress: setupProgress(NO_SETUP_FACTS, state), state, hidden });
+const setup = (hidden: string[]): GuideSetup => ({ progress: setupProgress(NO_SETUP_FACTS), aiKey: false, hidden });
 
 Deno.test('Rehber okur: kurulum, rehber ve soru', () => {
   const prompt = buildGuidePrompt({
@@ -13,8 +12,8 @@ Deno.test('Rehber okur: kurulum, rehber ve soru', () => {
     history: [],
     setup: setup(['mas']),
   });
-  assert(prompt.includes('kurulum listesi: 0/9 adım bitti'));
-  assert(prompt.includes('sıradaki adım: Yapay zekâ anahtarını ekle'));
+  assert(prompt.includes('ilk kurulum (/hos-geldin): 0/5 adım yapıldı'));
+  assert(prompt.includes('sıradaki adım: Derslerini ekle'));
   assert(prompt.includes('kendi anahtarı kayıtlı değil'));
   assert(prompt.includes('## Ayarlar'));
   assertFalse(prompt.includes('## MAS kokpiti'));

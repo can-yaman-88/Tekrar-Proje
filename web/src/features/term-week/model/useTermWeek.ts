@@ -7,6 +7,15 @@ import { useMemo, useState } from 'react';
 
 const MAX_WEEK = 20;
 
+/** The day most courses share as their week 1: the semester's. Null when none has one. */
+export function sharedTermStart(courses: readonly { termStartDate: string | null }[]): string | null {
+  const counts = new Map<string, number>();
+  for (const course of courses) {
+    if (course.termStartDate) counts.set(course.termStartDate, (counts.get(course.termStartDate) ?? 0) + 1);
+  }
+  return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
+}
+
 /**
  * "Bu hafta dönemin kaçıncı haftası?" — the one fact the planner needs to tell
  * a topic that has been taught from one that has not. Settings has no one
@@ -21,13 +30,7 @@ export function useTermWeek() {
   const save = useSetTermStart();
 
   const courses = useMemo(() => terms.data ?? [], [terms.data]);
-  const shared = useMemo(() => {
-    const counts = new Map<string, number>();
-    for (const course of courses) {
-      if (course.termStartDate) counts.set(course.termStartDate, (counts.get(course.termStartDate) ?? 0) + 1);
-    }
-    return [...counts.entries()].sort((a, b) => b[1] - a[1] || a[0].localeCompare(b[0]))[0]?.[0] ?? null;
-  }, [courses]);
+  const shared = useMemo(() => sharedTermStart(courses), [courses]);
   // Courses whose own start is not the semester's: left alone unless asked.
   const ownStartIds = useMemo(
     () =>

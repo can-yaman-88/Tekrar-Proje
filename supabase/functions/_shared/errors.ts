@@ -1,4 +1,4 @@
-import type { ApiErrorCode } from './contracts/http.contract.ts';
+import type { ApiErrorCode, ApiErrorReason } from './contracts/http.contract.ts';
 
 const STATUS_BY_CODE: Record<ApiErrorCode, number> = {
   bad_request: 400,
@@ -15,14 +15,16 @@ const STATUS_BY_CODE: Record<ApiErrorCode, number> = {
 /** An error whose message is safe to return to the client. */
 export class HttpError extends Error {
   readonly status: number;
+  readonly reason: ApiErrorReason | undefined;
 
   constructor(
     readonly code: ApiErrorCode,
     message: string,
-    options?: { cause?: unknown },
+    options?: { cause?: unknown; reason?: ApiErrorReason },
   ) {
     super(message, options);
     this.name = 'HttpError';
+    this.reason = options?.reason;
     this.status = STATUS_BY_CODE[code];
   }
 }
@@ -72,7 +74,7 @@ export class LlmError extends Error {
     return new HttpError(
       'llm_invalid_output',
       this.hint ?? 'Yapay zekâ yanıtı beklenen biçimde gelmedi. Tekrar dene.',
-      { cause: this },
+      { cause: this, reason: this.missingKey ? 'missing_key' : undefined },
     );
   }
 }

@@ -59,8 +59,8 @@ async function toAppErrorFromFunctions(error: unknown): Promise<AppError> {
       const body: unknown = await response.json().catch(() => null);
       const parsed = ApiErrorResponseSchema.safeParse(body);
       if (parsed.success) {
-        const { code, message, requestId } = parsed.data.error;
-        return new AppError(KIND_BY_API_CODE[code], message, { cause: error, requestId });
+        const { code, message, requestId, reason } = parsed.data.error;
+        return new AppError(KIND_BY_API_CODE[code], message, { cause: error, requestId, reason });
       }
       if (response.status === 429) return new AppError('rate_limited', 'Çok fazla istek gönderildi.', { cause: error });
     }

@@ -1,4 +1,5 @@
 import { useSessionStore } from '@entities/session';
+import { AiKeyHost } from '@features/llm-key';
 import { paths } from '@shared/config';
 import { FullPageLoader } from '@shared/ui';
 import { Navigate, Outlet, useLocation, type Location } from 'react-router';
@@ -22,7 +23,13 @@ export function RequireAuth() {
     const state: FromState = { from: { pathname: location.pathname, search: location.search, hash: location.hash } };
     return <Navigate to={paths.signIn} replace state={state} />;
   }
-  return <Outlet />;
+  return (
+    <>
+      <Outlet />
+      {/* The AI key, asked for only where something that needs it was pressed. */}
+      <AiKeyHost />
+    </>
+  );
 }
 
 /** The sign-in page, for those not signed in; a session sends the student on to where they were going. */

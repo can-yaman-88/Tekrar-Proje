@@ -2,6 +2,7 @@ import { TopicRow } from '@entities/topic';
 import { CourseDialog } from '@features/course-add';
 import { ExamForm } from '@features/exam-edit';
 import { SyllabusFindingsCallout } from '@features/syllabus-review';
+import { SyllabusUploadButton } from '@features/syllabus-upload';
 import { TaskAddDialog } from '@features/task-add';
 import { TopicAddDialog, TopicEditDialog } from '@features/topic-add';
 import { OutsideAiButton } from '@entities/outside-ai';
@@ -145,18 +146,23 @@ export function CourseDetailPage() {
             ) : null}
             <CardBody className="space-y-4">
               {view.weeks.length === 0 ? (
-                <EmptyState
-                  icon={ListChecks}
-                  title="Konu yok"
-                  message={
-                    vm.generalStudy.on
-                      ? 'Bu ders konusuz planlanıyor: her haftaya bir genel çalışma konur. Konu eklersen plan konulara geçer.'
-                      : 'İzlencedeki haftalık listeyi yapıştırabilirsin. Konu girmek istemezsen plan derse haftada bir genel çalışma koyar.'
-                  }
-                  className="py-6"
-                  action={{ label: 'Konu ekle', onClick: () => vm.onOpenDialog('topics') }}
-                  secondaryAction={{ label: vm.generalStudy.on ? 'Konusuz planlamayı kapat' : 'Konusuz planla', onClick: vm.generalStudy.onToggle }}
-                />
+                <>
+                  <EmptyState
+                    icon={ListChecks}
+                    title="Konu yok"
+                    message={
+                      vm.generalStudy.on
+                        ? 'Bu ders konusuz planlanıyor: her haftaya bir genel çalışma konur. Konu eklersen plan konulara geçer.'
+                        : 'İzlencedeki haftalık listeyi yapıştırabilirsin. Konu girmek istemezsen plan derse haftada bir genel çalışma koyar.'
+                    }
+                    className="py-6"
+                    action={{ label: 'Konu ekle', onClick: () => vm.onOpenDialog('topics') }}
+                    secondaryAction={{ label: vm.generalStudy.on ? 'Konusuz planlamayı kapat' : 'Konusuz planla', onClick: vm.generalStudy.onToggle }}
+                  />
+                  <div className="flex flex-wrap justify-center gap-2 text-center">
+                    <SyllabusUploadButton courseId={courseId} courseName={view.title} variant="ghost" />
+                  </div>
+                </>
               ) : (
                 view.weeks.map(([week, rows]) => (
                   <section key={week ?? 'none'}>

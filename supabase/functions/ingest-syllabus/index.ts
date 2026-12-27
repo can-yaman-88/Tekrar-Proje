@@ -20,7 +20,7 @@ import { createLlmProvider } from '../_shared/llm/index.ts';
 import { readUserLlmSettings } from '../_shared/user-model.ts';
 import { enforceRateLimit } from '../_shared/rate-limit.ts';
 import { authenticate, createServiceClient } from '../_shared/supabase.ts';
-import { mapSyllabus } from './mapper.ts';
+import { mapSyllabus, mergeInto } from './mapper.ts';
 import { extractPdfText } from './pdf.ts';
 import { buildUserPrompt, cutWarning, SYSTEM_PROMPT } from './prompt.ts';
 import { SyllabusRepository } from './repository.ts';
@@ -31,10 +31,11 @@ Deno.serve(
     const service = createServiceClient(env);
     const { userId, userClient } = await authenticate(req, env, service);
     identify(userId);
-    const { uploadId, review } = SyllabusIngestRequestSchema.parse(await readJson(req));
+    const { uploadId, review, courseId } = SyllabusIngestRequestSchema.parse(await readJson(req));
     await enforceRateLimit(service, userId, 'syllabus');
 
     const repo = new SyllabusRepository(service, userClient, userId);
+    const chosen = courseId === undefined ? null : await repo.courseById(courseId);
     const upload = await repo.claim(uploadId);
     log.info('claimed', { uploadId, userId });
 
@@ -64,6 +65,8 @@ Deno.serve(
 
       const { payload, findings, warnings } = mapSyllabus(extraction, today, { review });
       if (!payload) throw new LlmError('invalid_output', 'İzlenceden ders bilgisi çıkarılamadı.');
+      const target = chosen ?? (await repo.courseByName(payload.course.name));
+      if (target) mergeInto(payload, target, chosen !== null);
       const cut = cutWarning(text);
       if (cut) warnings.unshift(cut);
 

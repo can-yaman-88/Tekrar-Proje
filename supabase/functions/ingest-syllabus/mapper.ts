@@ -26,6 +26,24 @@ export type SyllabusPayload = {
   exams: ExamRow[];
 };
 
+/** A course that is there already, and how far each of its weeks is filled. */
+export interface TargetCourse {
+  name: string;
+  code: string | null;
+  lastPositions: ReadonlyMap<number | null, number>;
+}
+
+/**
+ * Has the rows join a course that is there already. Its topics come after the
+ * ones the week holds: two topics on one place would drop the second. A course
+ * the student picked keeps the name and code they gave it.
+ */
+export function mergeInto(payload: SyllabusPayload, target: TargetCourse, picked: boolean): void {
+  payload.course.name = target.name;
+  if (picked && target.code) payload.course.code = target.code;
+  for (const topic of payload.topics) topic.position += (target.lastPositions.get(topic.week_number) ?? -1) + 1;
+}
+
 export interface MappedSyllabus {
   payload: SyllabusPayload | null;
   /** The same exams, and the hand-ins, for the student to go over first; an undated one is kept here. */

@@ -16,7 +16,7 @@ const MAX_KEY_LENGTH = 400;
  * saving, the only thing it knows is the last four characters. So the field is
  * always empty on arrival: there is nothing to prefill.
  */
-export function useLlmApiKey() {
+export function useLlmApiKey({ onSaved }: { onSaved?: () => void } = {}) {
   const profile = useProfile();
   const save = useSetLlmApiKey();
   const clear = useClearLlmApiKey();
@@ -36,10 +36,11 @@ export function useLlmApiKey() {
       onSuccess: () => {
         setDraft('');
         showToast('Anahtar kaydedildi. Bundan sonra çağrılar senin hesabından geçecek.', 'success');
+        onSaved?.();
       },
       onError: (error) => showToast(describeError(error).message, 'danger'),
     });
-  }, [draft, save]);
+  }, [draft, save, onSaved]);
 
   const onClear = useCallback(() => {
     clear.mutate(undefined, {

@@ -17,7 +17,7 @@ export function useAutoMistakeCards(): void {
   const profile = useProfile();
   const enabled = profile.data?.cardsFromMistakes === true;
   const pending = usePendingMistakeCards(enabled);
-  const { mutate, isPending } = useWriteMistakeCards();
+  const { mutate, isPending } = useWriteMistakeCards({ background: true });
   const lastRun = useRef(0);
   // Bumped when a throttled run is due, so the effect looks again.
   const [tick, setTick] = useState(0);

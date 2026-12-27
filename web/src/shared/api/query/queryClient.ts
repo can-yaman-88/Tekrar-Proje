@@ -1,5 +1,6 @@
 import { MutationCache, QueryCache, QueryClient } from '@tanstack/react-query';
 import { isDevBuild } from '../../config/app';
+import { askForAiKey } from '../../lib/ai-key';
 import { toAppError } from '../../lib/errors';
 import { reportError } from '../telemetry';
 
@@ -22,8 +23,15 @@ export const queryClient = new QueryClient({
     },
   }),
   mutationCache: new MutationCache({
-    onError: (error, _variables, _context, mutation) =>
-      reportError(error, { source: 'mutation', where: JSON.stringify(mutation.options.mutationKey ?? null) }),
+    onError: (error, _variables, _context, mutation) => {
+      const appError = toAppError(error);
+      // Pressed on an account without a key: asked for here and now. Work nobody pressed stays quiet.
+      if (appError.reason === 'missing_key') {
+        if (mutation.meta?.background !== true) askForAiKey(appError.message);
+        return;
+      }
+      reportError(error, { source: 'mutation', where: JSON.stringify(mutation.options.mutationKey ?? null) });
+    },
   }),
   defaultOptions: {
     queries: {

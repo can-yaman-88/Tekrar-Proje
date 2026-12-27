@@ -1,6 +1,6 @@
 import { assertEquals } from 'jsr:@std/assert@1';
 import type { SyllabusExtraction } from '../_shared/contracts/syllabus.contract.ts';
-import { mapSyllabus } from './mapper.ts';
+import { mapSyllabus, mergeInto } from './mapper.ts';
 import { cutWarning, MAX_CHARS } from './prompt.ts';
 
 const TODAY = '2026-09-22';
@@ -185,4 +185,29 @@ Deno.test('with review the exams go to the student first, and none is written', 
 Deno.test('a document longer than what is read says so', () => {
   assertEquals(cutWarning('a'.repeat(MAX_CHARS)), null);
   assertEquals(cutWarning('a'.repeat(MAX_CHARS * 2))?.includes('yüzde 50'), true);
+});
+
+Deno.test('a course that is there keeps its name, and the new topics come after the ones it has', () => {
+  const read = () =>
+    mapSyllabus(
+      extraction({
+        course: { name: 'ME 201 Statics', code: 'ME201', termStartDate: null },
+        topics: [
+          { title: 'Vektörler', weekNumber: 1, isStudyContent: true },
+          { title: 'Birimler', weekNumber: 1, isStudyContent: true },
+          { title: 'Denge', weekNumber: 2, isStudyContent: true },
+        ],
+      }),
+      '2026-09-23',
+    ).payload!;
+  const target = { name: 'Statik', code: 'ME 201', lastPositions: new Map<number | null, number>([[1, 2]]) };
+
+  const picked = read();
+  mergeInto(picked, target, true);
+  assertEquals([picked.course.name, picked.course.code], ['Statik', 'ME 201']);
+  assertEquals(picked.topics.map((topic) => [topic.week_number, topic.position]), [[1, 3], [1, 4], [2, 0]]);
+
+  const matched = read();
+  mergeInto(matched, target, false);
+  assertEquals([matched.course.name, matched.course.code], ['Statik', 'ME201']);
 });

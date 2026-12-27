@@ -1,6 +1,4 @@
 import type { SyllabusIngestResponse } from '@contracts/syllabus.contract';
-import { courseKeys } from '@entities/course';
-import { examKeys } from '@entities/exam';
 import { syllabusKeys, syllabusUploadRepository } from '@entities/syllabus-upload';
 import { todayLocal } from '@shared/lib/date';
 import { describeError } from '@shared/lib/errors';
@@ -40,7 +38,7 @@ export function uploadSummary(result: Pick<SyllabusIngestResponse, 'topicsAdded'
  * again reopened the file picker in the student's face, long after they had
  * chosen their file. Picking is a one-off interaction, not retryable work.
  */
-export function useSyllabusUpload() {
+export function useSyllabusUpload({ courseId }: { courseId?: string } = {}) {
   const queryClient = useQueryClient();
   const [pickedName, setPickedName] = useState<string | null>(null);
   // Set once the bytes are in storage, so a second attempt re-parses the file
@@ -61,14 +59,11 @@ export function useSyllabusUpload() {
         });
         await queryClient.invalidateQueries({ queryKey: syllabusKeys.all });
       }
-      return ingestSyllabus(uploadedId.current, todayLocal());
+      return ingestSyllabus(uploadedId.current, todayLocal(), courseId);
     },
     onSuccess: async (result) => {
-      await Promise.all([
-        queryClient.invalidateQueries({ queryKey: courseKeys.all }),
-        queryClient.invalidateQueries({ queryKey: examKeys.all }),
-        queryClient.invalidateQueries({ queryKey: syllabusKeys.all }),
-      ]);
+      // Its course, topics, exams and findings show on every screen.
+      await queryClient.invalidateQueries();
       const outOfCycle = result.outOfCycleTopics.length;
       showToast(
         `${result.courseName}: ${uploadSummary(result)}.` + (outOfCycle > 0 ? ` ${outOfCycle} konu döngü dışı başladı.` : ''),

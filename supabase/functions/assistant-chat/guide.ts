@@ -11,11 +11,8 @@ import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
 import { guideText } from '../_shared/domain/app-guide.ts';
 import { isoWeekday } from '../_shared/domain/dates.ts';
 import {
-  CLOSED_SETUP_GUIDE,
   NO_SETUP_FACTS,
   parseSetupFacts,
-  parseSetupGuide,
-  type SetupGuideState,
   type SetupProgress,
   setupProgress,
   setupPromptLines,
@@ -64,25 +61,24 @@ const MAX_HISTORY_TURNS = 8;
 
 export interface GuideSetup {
   progress: SetupProgress;
-  state: SetupGuideState;
+  /** Their own OpenRouter key is saved. */
+  aiKey: boolean;
   /** The parts of the app the student hid (profiles.hidden_modules). */
   hidden: string[];
 }
 
 /**
  * The student's first steps and hidden parts, read as the web reads them
- * (setup_progress() with their own client, so RLS keeps it to their rows). A
- * database from before the list reads as an account past it.
+ * (setup_progress() with their own client, so RLS keeps it to their rows).
  */
 export async function readGuideSetup(user: TypedClient, service: TypedClient, userId: string): Promise<GuideSetup> {
   const [facts, row] = await Promise.all([
     user.rpc('setup_progress'),
-    service.from('profiles').select('setup_guide, hidden_modules').eq('id', userId).maybeSingle(),
+    service.from('profiles').select('hidden_modules').eq('id', userId).maybeSingle(),
   ]);
-  const state = row.error ? CLOSED_SETUP_GUIDE : parseSetupGuide(row.data?.setup_guide);
-  const progress = setupProgress(facts.error ? NO_SETUP_FACTS : parseSetupFacts(facts.data), state);
+  const known = facts.error ? NO_SETUP_FACTS : parseSetupFacts(facts.data);
   const hidden = row.error ? [] : (row.data?.hidden_modules ?? []);
-  return { progress, state, hidden };
+  return { progress: setupProgress(known), aiKey: known.aiKey, hidden };
 }
 
 export interface GuidePromptInput {
@@ -98,10 +94,10 @@ export function buildGuidePrompt(input: GuidePromptInput): string {
     `BUGÜN: ${input.today} (${weekdayName(isoWeekday(input.today))})`,
     '',
     'STUDENT SETUP',
-    input.setup.progress.steps.some((step) => step.id === 'ai_key' && step.status === 'done')
+    input.setup.aiKey
       ? 'yapay zekâ: kendi OpenRouter anahtarıyla.'
       : 'yapay zekâ: kendi anahtarı kayıtlı değil; anahtarı sorarsa Ayarlar › Yapay zekâ anahtarı’nı ve oradaki adımları göster.',
-    ...setupPromptLines(input.setup.progress, input.setup.state),
+    ...setupPromptLines(input.setup.progress),
     '',
     'APP GUIDE',
     guideText(input.setup.hidden),

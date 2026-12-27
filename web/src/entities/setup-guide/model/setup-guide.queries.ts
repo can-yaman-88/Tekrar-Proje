@@ -1,11 +1,9 @@
 import {
   type SetupGuideState,
   type SetupProgress,
-  type SetupStepId,
   setupProgress,
   setupShown,
   welcomeShown,
-  withSkip,
 } from '@domain/setup-guide';
 import { describeError } from '@shared/lib/errors';
 import { showToast } from '@shared/lib/toast';
@@ -21,23 +19,20 @@ export interface SetupGuideModel {
   isLoading: boolean;
   progress: SetupProgress | null;
   state: SetupGuideState | null;
-  /** On the menu and on Bugün: not complete, not closed. */
+  /** Bugün offers to go on: no first plan yet, and not closed. */
   shown: boolean;
-  /** The welcome (/hos-geldin) is still to be seen: a new account's first visit. */
+  /** The first run (/hos-geldin) is still to be seen: a new account's first visit. */
   welcome: boolean;
   isSaving: boolean;
-  skip: (id: SetupStepId) => void;
-  unskip: (id: SetupStepId) => void;
+  /** "Bir daha gösterme". */
   close: () => void;
-  reopen: () => void;
-  /** Through the welcome, or past it; resolves once saved. */
+  /** Through the first run, or past it; resolves once saved. */
   markWelcomed: () => Promise<void>;
 }
 
 /**
- * The first-steps list. Steps tick themselves from the student's rows, so
- * the list is read again whenever a screen with it opens — a syllabus
- * uploaded a minute ago shows as done.
+ * The first run. Its steps tick themselves from the student's rows, so it is
+ * read again whenever a screen with it opens.
  */
 export function useSetupGuide(): SetupGuideModel {
   const queryClient = useQueryClient();
@@ -63,7 +58,7 @@ export function useSetupGuide(): SetupGuideModel {
   });
 
   const data = query.data ?? null;
-  const progress = useMemo(() => (data ? setupProgress(data.facts, data.state) : null), [data]);
+  const progress = useMemo(() => (data ? setupProgress(data.facts) : null), [data]);
   const state = data?.state ?? null;
   const change = (next: (current: SetupGuideState) => SetupGuideState) => {
     if (state) save.mutate(next(state));
@@ -75,10 +70,7 @@ export function useSetupGuide(): SetupGuideModel {
     shown: progress !== null && state !== null && setupShown(progress, state),
     welcome: state !== null && welcomeShown(state),
     isSaving: save.isPending,
-    skip: (id) => change((current) => withSkip(current, id, true)),
-    unskip: (id) => change((current) => withSkip(current, id, false)),
     close: () => change((current) => ({ ...current, closedAt: new Date().toISOString() })),
-    reopen: () => change((current) => ({ ...current, closedAt: null })),
     markWelcomed: async () => {
       if (state) await save.mutateAsync({ ...state, welcomedAt: new Date().toISOString() });
     },

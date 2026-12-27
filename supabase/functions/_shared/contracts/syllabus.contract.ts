@@ -12,6 +12,8 @@ export const SyllabusIngestRequestSchema = z.object({
    * app expects.
    */
   review: z.boolean().default(false),
+  /** The course it is for, when the student picked one: its topics go there, whatever name the document gives it. */
+  courseId: z.uuid().optional(),
 });
 export type SyllabusIngestRequest = z.infer<typeof SyllabusIngestRequestSchema>;
 

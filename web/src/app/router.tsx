@@ -3,7 +3,7 @@ import { NotFoundPage } from '@pages/not-found';
 import { BASE_PATH, paths, routePatterns } from '@shared/config';
 import type { RouteHandle } from '@shared/lib/router';
 import { FullPageLoader } from '@shared/ui';
-import { createBrowserRouter } from 'react-router';
+import { createBrowserRouter, Navigate } from 'react-router';
 
 const titled = (title: string): RouteHandle => ({ title });
 
@@ -41,7 +41,7 @@ export const router = createBrowserRouter([
             lazy: lazyPage(() => import('@pages/oauth-consent'), 'OAuthConsentPage'),
           },
           {
-            // İlk kurulum sihirbazı: a new account's first visit, before the app's frame.
+            // İlk kurulum: a new account's first visit, before the app's frame.
             path: paths.welcome,
             handle: titled('Hoş geldin'),
             lazy: lazyPage(() => import('@pages/welcome'), 'WelcomePage'),
@@ -251,11 +251,8 @@ export const router = createBrowserRouter([
                     handle: titled('Ayarlar'),
                     lazy: lazyPage(() => import('@pages/settings'), 'SettingsPage'),
                   },
-                  {
-                    path: paths.setup,
-                    handle: titled('Kurulum'),
-                    lazy: lazyPage(() => import('@pages/setup'), 'SetupPage'),
-                  },
+                  // The first-steps list this page once held is the first run now.
+                  { path: '/kurulum', element: <Navigate to={paths.welcome} replace /> },
 
                   // Already in the main bundle: the error boundary shows it for a 404 too.
                   { path: '*', handle: titled('Sayfa bulunamadı'), Component: NotFoundPage },
