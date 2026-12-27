@@ -49,7 +49,7 @@ select results_eq(
   'covering the topics of its weeks'
 );
 select results_eq(
-  $$ select t.title, t.source::text, t.due_date, t.estimated_minutes, tp.is_general
+  $$ select t.title, t.source::text, t.due_date, t.estimated_minutes::int, tp.is_general
        from public.tasks t join public.topics tp on tp.id = t.topic_id order by t.due_date $$,
   $$ values ('Ödev 1', 'homework', '2027-02-20'::date, 90, true), ('Proje', 'homework', '2027-04-01'::date, 600, true) $$,
   'hand-ins become homework of the course, within the longest a task may be'
