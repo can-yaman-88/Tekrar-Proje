@@ -38,16 +38,19 @@ export class LlmError extends Error {
      * key, an empty balance. It is written for them, in their language, and is
      * the only internal detail allowed out; `message` stays in the logs.
      */
-    options?: { cause?: unknown; hint?: string; affordableTokens?: number; status?: number },
+    options?: { cause?: unknown; hint?: string; affordableTokens?: number; status?: number; missingKey?: boolean },
   ) {
     super(message, options);
     this.name = 'LlmError';
     this.hint = options?.hint;
     this.affordableTokens = options?.affordableTokens;
     this.status = options?.status;
+    this.missingKey = options?.missingKey ?? false;
   }
 
   readonly hint: string | undefined;
+  /** The account has no key at all: nothing was asked, so nothing failed. */
+  readonly missingKey: boolean;
   /** The provider's HTTP status, when it refused the request outright. */
   readonly status: number | undefined;
   /**

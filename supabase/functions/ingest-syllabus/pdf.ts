@@ -19,7 +19,7 @@ export async function extractPdfText(bytes: Uint8Array): Promise<{ text: string;
   if (text.length < MIN_USEFUL_CHARS) {
     throw new HttpError(
       'bad_request',
-      'Bu PDF metin içermiyor (taranmış olabilir). Metin tabanlı bir izlence yükle.',
+      'Bu PDF taranmış görünüyor: içinde okunacak yazı yok. Yazısı seçilebilen bir PDF yükle ya da konuları ders sayfasından yapıştır.',
     );
   }
   return { text, pages };

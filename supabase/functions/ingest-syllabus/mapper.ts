@@ -1,7 +1,7 @@
 // Deterministic normalisation of the LLM's syllabus reading into database rows.
 // Everything the model gets wrong (bad dates, duplicate topics, silly weights)
 // is dropped here with a warning rather than reaching the database.
-import type { SyllabusExtraction } from '../_shared/contracts/syllabus.contract.ts';
+import type { FoundDeadline, FoundExam, SyllabusExtraction, SyllabusFindings } from '../_shared/contracts/syllabus.contract.ts';
 import type { ExamKind, IsoDate } from '../_shared/contracts/enums.contract.ts';
 import { addDays, diffInDays } from '../_shared/domain/dates.ts';
 
@@ -28,11 +28,19 @@ export type SyllabusPayload = {
 
 export interface MappedSyllabus {
   payload: SyllabusPayload | null;
+  /** The same exams, and the hand-ins, for the student to go over first; an undated one is kept here. */
+  findings: SyllabusFindings;
   warnings: string[];
+}
+
+export interface MapOptions {
+  /** The exams go to the student first: none is written, and an undated one is no reason for a warning. */
+  review?: boolean;
 }
 
 const MAX_TOPICS = 100;
 const MAX_EXAMS = 25;
+const MAX_DEADLINES = 40;
 const MAX_WEEK = 30;
 /** An exam date this far from today is a misread year, not a real exam. */
 const MAX_PAST_DAYS = 400;
@@ -94,11 +102,21 @@ function sundayOfWeek(termStart: IsoDate, week: number): IsoDate {
   return addDays(weekMonday, daysToSunday);
 }
 
-export function mapSyllabus(extraction: SyllabusExtraction, today: IsoDate): MappedSyllabus {
+/** A weight the database accepts, else null: "500 %" is not a weight. */
+const validWeight = (weight: number | null): number | null =>
+  weight !== null && Number.isFinite(weight) && weight > 0 && weight <= 100 ? weight : null;
+
+const isPlausible = (today: IsoDate, date: IsoDate): boolean => {
+  const offset = diffInDays(today, date);
+  return offset >= -MAX_PAST_DAYS && offset <= MAX_FUTURE_DAYS;
+};
+
+export function mapSyllabus(extraction: SyllabusExtraction, today: IsoDate, { review = false }: MapOptions = {}): MappedSyllabus {
   const warnings: string[] = [];
+  const findings: { exams: FoundExam[]; deadlines: FoundDeadline[] } = { exams: [], deadlines: [] };
 
   const courseName = trim(extraction.course.name, 120);
-  if (!courseName) return { payload: null, warnings: ['Ders adı okunamadı.'] };
+  if (!courseName) return { payload: null, findings, warnings: ['Ders adı okunamadı.'] };
 
   const statedTermStart = extraction.course.termStartDate?.trim() ?? '';
   const termStart = isIsoDate(statedTermStart) ? statedTermStart : null;
@@ -138,12 +156,28 @@ export function mapSyllabus(extraction: SyllabusExtraction, today: IsoDate): Map
     const stated = exam.date?.trim() ?? '';
     const week = validWeek(exam.weekNumber);
 
+    const topicWeeks = [...new Set(exam.coversWeeks.map(validWeek).filter((w): w is number => w !== null))];
+
     // A real date wins; otherwise a week number plus the term start gives one.
     let date = isIsoDate(stated) ? stated : '';
-    if (!date && week !== null && termStart !== null) {
-      date = sundayOfWeek(termStart, week);
-      warnings.push(`"${title}" tarihi yazmıyordu; ${week}. haftanın pazarına (${date}) konuldu.`);
-    }
+    const estimated = !date && week !== null && termStart !== null;
+    if (!date && week !== null && termStart !== null) date = sundayOfWeek(termStart, week);
+    const plausible = date !== '' && isPlausible(today, date);
+    const found: FoundExam = {
+      kind: exam.kind,
+      title,
+      date: plausible ? date : null,
+      estimated: plausible && estimated,
+      weightPercent: validWeight(exam.weightPercent),
+      topicWeeks,
+    };
+    const key = `${title.toLowerCase()}|${found.date ?? ''}`;
+    if (seenExams.has(key)) continue;
+    seenExams.add(key);
+    findings.exams.push(found);
+    if (review) continue;
+
+    if (estimated) warnings.push(`"${title}" tarihi yazmıyordu; ${week}. haftanın pazarına (${date}) konuldu.`);
     if (!date) {
       warnings.push(
         week === null
@@ -152,28 +186,39 @@ export function mapSyllabus(extraction: SyllabusExtraction, today: IsoDate): Map
       );
       continue;
     }
-    const offset = diffInDays(today, date);
-    if (offset < -MAX_PAST_DAYS || offset > MAX_FUTURE_DAYS) {
+    if (!plausible) {
       warnings.push(`"${title}" tarihi (${date}) mantıklı görünmedi, sınav eklenmedi.`);
       continue;
     }
-    const key = `${title.toLowerCase()}|${date}`;
-    if (seenExams.has(key)) continue;
-    seenExams.add(key);
+    exams.push({ kind: exam.kind, title, exam_date: date, start_time: null, weight_percent: found.weightPercent, topic_weeks: topicWeeks });
+  }
 
-    const weight = exam.weightPercent;
-    exams.push({
-      kind: exam.kind,
+  // --- hand-ins: always the student's to approve, so an undated one is kept too
+  const seenDeadlines = new Set<string>();
+  for (const deadline of extraction.deadlines ?? []) {
+    if (findings.deadlines.length >= MAX_DEADLINES) break;
+    const title = trim(deadline.title, 200);
+    if (!title || LAB_TITLE.test(title)) continue;
+    const stated = deadline.date?.trim() ?? '';
+    const week = validWeek(deadline.weekNumber);
+    let date = isIsoDate(stated) ? stated : '';
+    const estimated = !date && week !== null && termStart !== null;
+    if (!date && week !== null && termStart !== null) date = sundayOfWeek(termStart, week);
+    const plausible = date !== '' && isPlausible(today, date);
+    const key = `${title.toLowerCase()}|${plausible ? date : ''}`;
+    if (seenDeadlines.has(key)) continue;
+    seenDeadlines.add(key);
+    findings.deadlines.push({
+      kind: deadline.kind,
       title,
-      exam_date: date,
-      start_time: null,
-      weight_percent: weight !== null && Number.isFinite(weight) && weight > 0 && weight <= 100 ? weight : null,
-      topic_weeks: [...new Set(exam.coversWeeks.map(validWeek).filter((w): w is number => w !== null))],
+      date: plausible ? date : null,
+      estimated: plausible && estimated,
+      weightPercent: validWeight(deadline.weightPercent),
     });
   }
 
   if (topics.length === 0) warnings.push('Haftalık konu listesi bulunamadı.');
-  if (exams.length === 0) {
+  if (review ? findings.exams.length === 0 : exams.length === 0) {
     warnings.push('Sınav tarihi bulunamadı. Ders sayfasından elle ekleyebilirsin.');
   }
 
@@ -188,6 +233,7 @@ export function mapSyllabus(extraction: SyllabusExtraction, today: IsoDate): Map
       topics,
       exams,
     },
+    findings,
     warnings,
   };
 }

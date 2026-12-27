@@ -1,10 +1,11 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { syllabusUploadRepository } from '../data/syllabus-upload.repository';
-import { isUploadPending, isUploadVisible, type SyllabusUpload } from '../domain/syllabus-upload';
+import { type ApprovedFindings, isUploadPending, isUploadVisible, type SyllabusUpload } from '../domain/syllabus-upload';
 
 export const syllabusKeys = {
   all: ['syllabus-uploads'] as const,
   recent: () => [...syllabusKeys.all, 'recent'] as const,
+  waiting: () => [...syllabusKeys.all, 'waiting'] as const,
 };
 
 export function useRecentUploads() {
@@ -23,5 +24,20 @@ export function useRemoveUpload() {
   return useMutation({
     mutationFn: (upload: Pick<SyllabusUpload, 'id' | 'storagePath'>) => syllabusUploadRepository.remove(upload),
     onSettled: () => queryClient.invalidateQueries({ queryKey: syllabusKeys.all }),
+  });
+}
+
+/** Exams and hand-ins read off a syllabus that still wait for the student's yes. */
+export function useWaitingFindings() {
+  return useQuery({ queryKey: syllabusKeys.waiting(), queryFn: () => syllabusUploadRepository.listWaitingFindings(), staleTime: 60_000 });
+}
+
+export function useSettleFindings() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    networkMode: 'always' as const,
+    mutationFn: ({ uploadId, approved }: { uploadId: string; approved: ApprovedFindings }) => syllabusUploadRepository.settleFindings(uploadId, approved),
+    // New exams and homework show on every screen.
+    onSettled: () => queryClient.invalidateQueries(),
   });
 }

@@ -4,7 +4,10 @@
 // 2. Download the PDF from private storage and extract its text.
 // 3. LLM structured output → course, week-by-week topics, exams.
 // 4. Normalise deterministically (bad dates and duplicates dropped).
-// 5. Persist in one transaction via public.apply_syllabus_ingestion.
+// 5. Persist in one transaction via public.apply_syllabus_ingestion. With
+//    `review`, exams and hand-ins are kept as findings until the student has
+//    gone over them (public.settle_syllabus_findings); without it the exams
+//    are written at once, as the phone app expects.
 import {
   SyllabusExtractionSchema,
   SyllabusIngestRequestSchema,
@@ -19,7 +22,7 @@ import { enforceRateLimit } from '../_shared/rate-limit.ts';
 import { authenticate, createServiceClient } from '../_shared/supabase.ts';
 import { mapSyllabus } from './mapper.ts';
 import { extractPdfText } from './pdf.ts';
-import { buildUserPrompt, SYSTEM_PROMPT } from './prompt.ts';
+import { buildUserPrompt, cutWarning, SYSTEM_PROMPT } from './prompt.ts';
 import { SyllabusRepository } from './repository.ts';
 
 Deno.serve(
@@ -28,7 +31,7 @@ Deno.serve(
     const service = createServiceClient(env);
     const { userId, userClient } = await authenticate(req, env, service);
     identify(userId);
-    const { uploadId } = SyllabusIngestRequestSchema.parse(await readJson(req));
+    const { uploadId, review } = SyllabusIngestRequestSchema.parse(await readJson(req));
     await enforceRateLimit(service, userId, 'syllabus');
 
     const repo = new SyllabusRepository(service, userClient, userId);
@@ -56,10 +59,18 @@ Deno.serve(
         ms: Math.round(performance.now() - startedAt),
         topics: extraction.topics.length,
         exams: extraction.exams.length,
+        deadlines: extraction.deadlines.length,
       });
 
-      const { payload, warnings } = mapSyllabus(extraction, today);
+      const { payload, findings, warnings } = mapSyllabus(extraction, today, { review });
       if (!payload) throw new LlmError('invalid_output', 'İzlenceden ders bilgisi çıkarılamadı.');
+      const cut = cutWarning(text);
+      if (cut) warnings.unshift(cut);
+
+      // Kept before the course is written: an upload that says "eklendi" never misses what was found.
+      const waiting = review ? findings : { exams: [], deadlines: findings.deadlines };
+      const hasFindings = waiting.exams.length + waiting.deadlines.length > 0;
+      await repo.keepFindings(upload.id, hasFindings ? waiting : null);
 
       const applied = await repo.apply(upload.id, model, payload);
 
@@ -70,6 +81,7 @@ Deno.serve(
         topicsAdded: applied.topicsAdded,
         outOfCycleTopics: applied.outOfCycleTopics,
         examsAdded: applied.examsAdded,
+        findings: hasFindings ? waiting : null,
         warnings,
       };
       return jsonResponse(body);

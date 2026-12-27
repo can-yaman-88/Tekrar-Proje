@@ -258,6 +258,7 @@ export const GUIDE_PAGES: readonly GuidePage[] = [
     howTo: [
       'Bir derse tıkla: konular hafta hafta, sınavlar kartında sınav eklersin.',
       'Bir sınava tıklayınca sınav sayfası açılır; kapsadığı konuları orada seçersin.',
+      'İzlencede teslim ya da sınav bulunduysa üstte “Gözden geçir” çıkar: yanlış olanı düzeltir, işaretlediklerini eklersin.',
       '“Ders ekle” ile dersi elle eklersin; dersin sayfasındaki “Konu ekle” haftalık listeyi yapıştırmanı ister, haftaları kendisi bulur.',
       '“Düzenle” ile konunun adını ve haftasını değiştirir, konuyu döngüden çıkarır ya da silersin; silinen konu Geçmiş’ten geri gelir.',
       `İzlencen varsa yükle (Ayarlar › İzlence yükle, ${settings('syllabus')}): ders, konular ve sınavlar kendiliğinden çıkar.`,
@@ -288,7 +289,7 @@ export const GUIDE_PAGES: readonly GuidePage[] = [
     summary: 'Hesap, bölümler, izlence, dönem haftası, ders programı, günlük kapasite, yapay zekâ ve bağlantılar.',
     howTo: [
       `“Kullandığın bölümler” (${settings('modules')}): kullanmadığın bölümü kapatınca menüden kalkar; verilerin silinmez. Projeler, Dış Asistan, Not otomasyonu, Sınav analizi, Bilgi grafiği, Gmail radarı ve Focus Timer yeni hesapta kapalı gelir, aynı karttaki “Gelişmiş”ten açılır.`,
-      `“İzlence yükle” (${settings('syllabus')}): dersin PDF izlencesi; konular ve sınav tarihleri kendiliğinden çıkar.`,
+      `“İzlence yükle” (${settings('syllabus')}): dersin PDF izlencesi; konular eklenir, bulunan teslimler ve sınavlar “Gözden geçir” listesinde onayını bekler. Yapay zekâ anahtarı ister, taranmış PDF okunamaz.`,
       `“Dönem haftası” (${settings('termWeek')}): dönemin kaçıncı haftasındasın.`,
       `“Sabit program ve gün penceresi” (${settings('classSchedule')}): haftalık ders saatlerin.`,
       `“Günlük çalışma kapasiten” (${settings('capacity')}): her gün en fazla ne kadar çalışacağın.`,

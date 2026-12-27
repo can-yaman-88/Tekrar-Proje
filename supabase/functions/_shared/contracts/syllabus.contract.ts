@@ -1,13 +1,52 @@
 import { z } from 'zod';
-import { ExamKindSchema } from './enums.contract.ts';
+import { ExamKindSchema, IsoDateSchema } from './enums.contract.ts';
 
 // ---------------------------------------------------------------------------
 // Client ⇄ Edge Function
 // ---------------------------------------------------------------------------
 export const SyllabusIngestRequestSchema = z.object({
   uploadId: z.uuid(),
+  /**
+   * The student goes over the exams and hand-ins that were found before any of
+   * them is written (the site). false writes the exams at once, as the phone
+   * app expects.
+   */
+  review: z.boolean().default(false),
 });
 export type SyllabusIngestRequest = z.infer<typeof SyllabusIngestRequestSchema>;
+
+/** Hand-ins a syllabus names. Labs and quizzes are not among them. */
+export const DeadlineKindSchema = z.enum(['homework', 'project', 'presentation', 'other']);
+export type DeadlineKind = z.infer<typeof DeadlineKindSchema>;
+
+/** An exam read off a syllabus, waiting for the student's yes. */
+export const FoundExamSchema = z.object({
+  kind: ExamKindSchema,
+  title: z.string(),
+  /** null: the document gives no date that could be read. */
+  date: IsoDateSchema.nullable(),
+  /** The day was worked out from a week number, not written in the document. */
+  estimated: z.boolean().default(false),
+  weightPercent: z.number().nullable().default(null),
+  topicWeeks: z.array(z.number().int()).default([]),
+});
+export type FoundExam = z.infer<typeof FoundExamSchema>;
+
+export const FoundDeadlineSchema = z.object({
+  kind: DeadlineKindSchema,
+  title: z.string(),
+  date: IsoDateSchema.nullable(),
+  estimated: z.boolean().default(false),
+  weightPercent: z.number().nullable().default(null),
+});
+export type FoundDeadline = z.infer<typeof FoundDeadlineSchema>;
+
+/** What syllabus_uploads.findings holds until the student settles it. */
+export const SyllabusFindingsSchema = z.object({
+  exams: z.array(FoundExamSchema).default([]),
+  deadlines: z.array(FoundDeadlineSchema).default([]),
+});
+export type SyllabusFindings = z.infer<typeof SyllabusFindingsSchema>;
 
 export const SyllabusIngestResponseSchema = z.object({
   uploadId: z.uuid(),
@@ -21,6 +60,8 @@ export const SyllabusIngestResponseSchema = z.object({
    */
   outOfCycleTopics: z.array(z.string()).default([]),
   examsAdded: z.number().int(),
+  /** Exams and hand-ins that wait for the student's yes; null when there is nothing to go over. */
+  findings: SyllabusFindingsSchema.nullable().default(null),
   /** Things the parser dropped or could not read — shown to the user. */
   warnings: z.array(z.string()),
 });
@@ -76,5 +117,16 @@ export const SyllabusExtractionSchema = z.object({
       coversWeeks: z.array(z.number().int()).describe('Week numbers the exam covers, empty if not stated.'),
     }),
   ),
+  deadlines: z
+    .array(
+      z.object({
+        kind: DeadlineKindSchema.describe('homework: assignments and problem sets; project: projects and reports; presentation; other.'),
+        title: z.string().describe('As the document names it, e.g. "Homework 3" or "Project proposal".'),
+        date: z.string().nullable().describe('Due date as YYYY-MM-DD, in the academic year the document implies. null if absent.'),
+        weekNumber: z.number().int().nullable().describe('Week number when it is due "in week 6" with no date, else null.'),
+        weightPercent: z.number().nullable().describe('Share of the final grade of this ONE item, 0–100, else null.'),
+      }),
+    )
+    .describe('Work handed in by a deadline. One entry per hand-in; empty when the document names none.'),
 });
 export type SyllabusExtraction = z.infer<typeof SyllabusExtractionSchema>;

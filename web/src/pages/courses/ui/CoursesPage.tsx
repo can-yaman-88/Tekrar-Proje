@@ -1,6 +1,8 @@
 import { courseAccent, useCourses, useSetCourseArchived } from '@entities/course';
 import { CourseDialog } from '@features/course-add';
-import { coursePath, paths } from '@shared/config';
+import { SchoolCalendarCallout } from '@features/lms-calendar-connect';
+import { SyllabusFindingsCallout } from '@features/syllabus-review';
+import { coursePath, paths, SETTINGS_SECTIONS } from '@shared/config';
 import { formatRelativeDay, useToday } from '@shared/lib/date';
 import { describeError } from '@shared/lib/errors';
 import { showToast } from '@shared/lib/toast';
@@ -32,7 +34,7 @@ export function CoursesPage() {
       width="wide"
       actions={
         <>
-          <Link to={paths.settings} className={buttonStyles({ variant: 'secondary', size: 'sm' })}>
+          <Link to={`${paths.settings}#${SETTINGS_SECTIONS.syllabus}`} className={buttonStyles({ variant: 'secondary', size: 'sm' })}>
             <FileUp className="size-4" aria-hidden />
             İzlence yükle
           </Link>
@@ -59,6 +61,8 @@ export function CoursesPage() {
         />
       ) : (
         <div className="space-y-8">
+          <SyllabusFindingsCallout />
+          {active.length > 0 ? <SchoolCalendarCallout /> : null}
           {active.length === 0 ? (
             <EmptyState icon={Archive} title="Aktif ders yok" message="Tüm derslerin arşivde. Aşağıdan istediğin dersi geri getirebilirsin." />
           ) : (

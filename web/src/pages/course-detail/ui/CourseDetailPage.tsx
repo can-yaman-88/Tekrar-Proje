@@ -1,6 +1,7 @@
 import { TopicRow } from '@entities/topic';
 import { CourseDialog } from '@features/course-add';
 import { ExamForm } from '@features/exam-edit';
+import { SyllabusFindingsCallout } from '@features/syllabus-review';
 import { TaskAddDialog } from '@features/task-add';
 import { TopicAddDialog, TopicEditDialog } from '@features/topic-add';
 import { OutsideAiButton } from '@entities/outside-ai';
@@ -79,6 +80,7 @@ export function CourseDetailPage() {
         </>
       }
     >
+      <SyllabusFindingsCallout courseId={courseId} className="mb-6" />
       <div className="mb-6 grid grid-cols-2 gap-3 lg:grid-cols-4">
         {view.stats.map((stat) => (
           <div key={stat.label} className="rounded-xl border border-border bg-surface px-4 py-3 shadow-soft">

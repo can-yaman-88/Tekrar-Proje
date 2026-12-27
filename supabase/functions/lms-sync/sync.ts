@@ -16,7 +16,7 @@ import { addDays } from '../_shared/domain/dates.ts';
 import { browserFileUrl, isAttendance } from '../_shared/domain/lms.ts';
 import { effortRank, type ReasoningEffort } from '../_shared/domain/reasoning-effort.ts';
 import { getEnv } from '../_shared/env.ts';
-import { HttpError } from '../_shared/errors.ts';
+import { HttpError, LlmError } from '../_shared/errors.ts';
 import { FileTextStore, readStoredFile, sha256Hex } from '../_shared/files/file-text.ts';
 import type { Logger } from '../_shared/http.ts';
 import { createLlmProvider } from '../_shared/llm/index.ts';
@@ -345,8 +345,13 @@ export async function syncUpdates(deps: SyncDeps): Promise<LmsSyncResponse> {
       answer = result.data;
       log.info('lms_read', { model: result.model, items: readerItems.length, answered: answer.items.length });
     } catch (error) {
-      modelFailed = true;
-      log.error('lms_reading_failed', { message: error instanceof Error ? error.message : String(error) });
+      // An account without a key asks no model: the suggestions come from the
+      // calendar itself, which is how it is meant to work there, not a failure.
+      if (error instanceof LlmError && error.missingKey) log.info('lms_read_without_model', { items: readerItems.length });
+      else {
+        modelFailed = true;
+        log.error('lms_reading_failed', { message: error instanceof Error ? error.message : String(error) });
+      }
     }
     const proposals = proposalsFrom(answer, prompt, context);
     for (const entry of readerItems) {

@@ -1,4 +1,5 @@
 import type { ProcessingStatus } from '@contracts/enums.contract';
+import type { SyllabusFindings } from '@contracts/syllabus.contract';
 
 export interface SyllabusUpload {
   id: string;
@@ -8,6 +9,20 @@ export interface SyllabusUpload {
   errorMessage: string | null;
   courseId: string | null;
   createdAt: string;
+}
+
+/** One syllabus whose exams and hand-ins wait for the student, with the course they belong to. */
+export interface WaitingFindings {
+  uploadId: string;
+  courseId: string;
+  courseName: string;
+  findings: SyllabusFindings;
+}
+
+/** What the student approved, as it is written (settle_syllabus_findings). */
+export interface ApprovedFindings {
+  exams: { kind: SyllabusFindings['exams'][number]['kind']; title: string; date: string; weightPercent: number | null; topicWeeks: number[] }[];
+  deadlines: { title: string; date: string; minutes: number }[];
 }
 
 export const isUploadPending = (upload: Pick<SyllabusUpload, 'status'>): boolean =>

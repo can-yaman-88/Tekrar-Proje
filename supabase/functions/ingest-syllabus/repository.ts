@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
+import type { SyllabusFindings } from '../_shared/contracts/syllabus.contract.ts';
 import type { Json } from '../_shared/database.types.ts';
 import { HttpError } from '../_shared/errors.ts';
 import type { TypedClient } from '../_shared/supabase.ts';
@@ -69,6 +70,16 @@ export class SyllabusRepository {
     const { data, error } = await this.service.storage.from(SYLLABUS_BUCKET).download(storagePath);
     if (error || !data) throw new HttpError('not_found', 'PDF depoda bulunamadı.', { cause: error });
     return new Uint8Array(await data.arrayBuffer());
+  }
+
+  /** Exams and hand-ins the student has not settled yet; null when nothing was found. */
+  async keepFindings(uploadId: string, findings: SyllabusFindings | null): Promise<void> {
+    const { error } = await this.service
+      .from('syllabus_uploads')
+      .update({ findings: findings satisfies Json, findings_settled_at: null })
+      .eq('id', uploadId)
+      .eq('user_id', this.userId);
+    if (error) throw dbError('keep findings', error);
   }
 
   async apply(

@@ -2,7 +2,7 @@ import type { SyllabusUpload } from '@entities/syllabus-upload';
 import { Button, Callout, Card, CardHeader, Skeleton } from '@shared/ui';
 import { FileUp, TriangleAlert, X } from 'lucide-react';
 import { useRef } from 'react';
-import type { SyllabusUploadController } from '../model/useSyllabusUpload';
+import { type SyllabusUploadController, uploadSummary } from '../model/useSyllabusUpload';
 
 export interface SyllabusUploadCardProps {
   upload: SyllabusUploadController;
@@ -32,7 +32,7 @@ export function SyllabusUploadCard({ upload, uploads, isLoadingUploads, onRemove
       <CardHeader
         icon={FileUp}
         title="İzlence yükle"
-        description="Dersin PDF izlencesini seç. Haftalık konular ve sınav tarihleri otomatik çıkarılır."
+        description="Dersin PDF izlencesini seç. Haftalık konular eklenir; teslimleri ve sınavları önce sana gösterir."
       />
       <div className="space-y-3 px-5 pb-5">
         <input
@@ -56,6 +56,10 @@ export function SyllabusUploadCard({ upload, uploads, isLoadingUploads, onRemove
             </Button>
           ) : null}
         </div>
+        <p className="text-[13px] text-fg-muted">
+          Okumak için yapay zekâ anahtarı gerekir. Taranmış, yani fotoğraf gibi olan PDF'lerin yazısı okunamaz. İkisi de sana uymuyorsa dersin
+          sayfasındaki “Konu ekle” listeyi yapıştırarak alır.
+        </p>
         {upload.pickedName && upload.isUploading ? (
           <p className="text-[13px] text-fg-muted">{upload.pickedName} yükleniyor ve okunuyor…</p>
         ) : null}
@@ -68,7 +72,7 @@ export function SyllabusUploadCard({ upload, uploads, isLoadingUploads, onRemove
         {result && !upload.isUploading && !upload.error ? (
           <Callout
             tone="info"
-            title={`${result.courseName}: ${result.topicsAdded} konu, ${result.examsAdded} sınav eklendi`}
+            title={`${result.courseName}: ${uploadSummary(result)}`}
             actions={
               <Button variant="ghost" size="sm" icon={X} onClick={upload.dismissResult}>
                 Kapat

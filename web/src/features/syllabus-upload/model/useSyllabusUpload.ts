@@ -22,6 +22,15 @@ const randomObjectName = (): string =>
     ? `${crypto.randomUUID()}.pdf`
     : `${Date.now()}-${Math.floor(Math.random() * 1_000_000_000)}.pdf`;
 
+/** "12 konu eklendi, 5 teslim ve 2 sınav onayını bekliyor". */
+export function uploadSummary(result: Pick<SyllabusIngestResponse, 'topicsAdded' | 'examsAdded' | 'findings'>): string {
+  const exams = result.findings?.exams.length ?? 0;
+  const deadlines = result.findings?.deadlines.length ?? 0;
+  const added = [`${result.topicsAdded} konu`, result.examsAdded > 0 ? `${result.examsAdded} sınav` : null].filter(Boolean).join(', ');
+  const waiting = [deadlines > 0 ? `${deadlines} teslim` : null, exams > 0 ? `${exams} sınav` : null].filter(Boolean).join(' ve ');
+  return `${added} eklendi${waiting ? `, ${waiting} onayını bekliyor` : ''}`;
+}
+
 /**
  * Pick a PDF → upload to private storage → record it → ask the Edge Function
  * to parse it.
@@ -62,8 +71,7 @@ export function useSyllabusUpload() {
       ]);
       const outOfCycle = result.outOfCycleTopics.length;
       showToast(
-        `${result.courseName}: ${result.topicsAdded} konu, ${result.examsAdded} sınav eklendi.` +
-          (outOfCycle > 0 ? ` ${outOfCycle} konu döngü dışı başladı.` : ''),
+        `${result.courseName}: ${uploadSummary(result)}.` + (outOfCycle > 0 ? ` ${outOfCycle} konu döngü dışı başladı.` : ''),
         'success',
       );
     },
@@ -107,6 +115,8 @@ export function useSyllabusUpload() {
     dismissResult: () => mutation.reset(),
     isUploading: mutation.isPending,
     result: mutation.data ?? null,
+    /** The upload whose exams and hand-ins were just found; null when there were none. */
+    findingsUploadId: mutation.data?.findings ? mutation.data.uploadId : null,
     error: mutation.error ? describeError(mutation.error) : null,
   };
 }

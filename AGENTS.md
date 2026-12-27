@@ -24,6 +24,12 @@ A course can be built without a syllabus and without any AI. `features/course-ad
 - **Topics go through `apply_topic_course_batch`** (`topicRepository.addToCourse`, `updateByHand`, `removeMany`), so adding, renaming, moving and deleting are taken back in Geçmiş.
 - **A task without a topic** hangs on the course's hidden "Genel" topic (`course_general_topic`). The label follows the task's words (`guessTaskGroup`), the day and minutes follow the label, until the student sets one. pgTAP `manual_course`.
 
+## Hand-ins from the syllabus and the school calendar (2026-12-27)
+
+Two ways in, and nothing reaches the plan unapproved. The **school calendar** (Radar, no key needed) comes first: `SchoolCalendarCallout` on Dersler until it is connected or closed. A sync without an AI key only skips the reading of texts, it no longer reports a model failure (`LlmError.missingKey`, `lms-sync/sync.ts`).
+
+The **syllabus**: `ingest-syllabus` with `review: true` (the site sends it; without it exams are written at once, as the phone app expects) reads homework, projects and exams into `syllabus_uploads.findings` (`SyllabusFindingsSchema`). `features/syllabus-review` lists them (settings, Dersler, the course page) with titles, dates and minutes open to correction; undated and past ones come unticked, and a ticked row needs a date. `settle_syllabus_findings` (migration `20261227110000`, pgTAP `syllabus_findings`) writes the approved ones once: exams as exams with their weeks' topics, hand-ins as homework on the course's "Genel" topic. A syllabus longer than `MAX_CHARS` says how much of it was read; a scanned PDF says it cannot be read.
+
 ## Planning the week without AI (2026-12-27)
 
 "Haftayı planla" (`features/weekly-plan` › `PlanWeekButton`, `WeekPlanDialog`; on Bugün when it is empty, Hafta, Haftalık özet, Geçmiş › Planlar, and `/week?planla=1`) calls `generate-weekly-plan` with `action: 'preview', phrase: false`: the planner is deterministic, so no key is needed and nothing is charged. The student sees the week day by day and presses "Planı uygula" (`action: 'apply'`); the toast's "Geri al" and Geçmiş take it back. On a Sunday it offers next week. "Asistanla planla" (`GeneratePlanButton`) stays as the second way, for wishes in words.

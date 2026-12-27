@@ -1,6 +1,7 @@
 import { assertEquals } from 'jsr:@std/assert@1';
 import type { SyllabusExtraction } from '../_shared/contracts/syllabus.contract.ts';
 import { mapSyllabus } from './mapper.ts';
+import { cutWarning, MAX_CHARS } from './prompt.ts';
 
 const TODAY = '2026-09-22';
 
@@ -8,6 +9,7 @@ const extraction = (over: Partial<SyllabusExtraction>): SyllabusExtraction => ({
   course: { name: 'Thermodynamics', code: 'ME 204', termStartDate: null },
   topics: [],
   exams: [],
+  deadlines: [],
   ...over,
 });
 
@@ -139,4 +141,48 @@ Deno.test('içeriksiz haftalar döngü dışı başlar: modelin kararı, bariz b
       ['Entropy', true],
     ],
   );
+});
+
+Deno.test('hand-ins wait for the student, undated ones too; labs are left out', () => {
+  const { findings, payload } = mapSyllabus(
+    extraction({
+      course: { name: 'Statics', code: null, termStartDate: '2026-09-28' },
+      deadlines: [
+        { kind: 'homework', title: ' Homework 1 ', date: '2026-10-12', weekNumber: null, weightPercent: 5 },
+        { kind: 'homework', title: 'HOMEWORK 1', date: '2026-10-12', weekNumber: null, weightPercent: 5 },
+        { kind: 'project', title: 'Project proposal', date: null, weekNumber: 6, weightPercent: null },
+        { kind: 'project', title: 'Final report', date: 'end of term', weekNumber: null, weightPercent: 900 },
+        { kind: 'homework', title: 'Lab report 2', date: '2026-10-20', weekNumber: null, weightPercent: null },
+        { kind: 'homework', title: 'Homework 9', date: '2019-10-20', weekNumber: null, weightPercent: null },
+      ],
+    }),
+    TODAY,
+  );
+  assertEquals(findings.deadlines, [
+    { kind: 'homework', title: 'Homework 1', date: '2026-10-12', estimated: false, weightPercent: 5 },
+    { kind: 'project', title: 'Project proposal', date: '2026-11-08', estimated: true, weightPercent: null },
+    { kind: 'project', title: 'Final report', date: null, estimated: false, weightPercent: null },
+    { kind: 'homework', title: 'Homework 9', date: null, estimated: false, weightPercent: null },
+  ]);
+  assertEquals(payload?.exams, []);
+});
+
+Deno.test('with review the exams go to the student first, and none is written', () => {
+  const exams: SyllabusExtraction['exams'] = [
+    { kind: 'midterm', title: 'Midterm 1', date: '2026-11-04', weekNumber: null, weightPercent: 30, coversWeeks: [1, 2] },
+    { kind: 'final', title: 'Final', date: null, weekNumber: null, weightPercent: 40, coversWeeks: [] },
+  ];
+  const reviewed = mapSyllabus(extraction({ exams }), TODAY, { review: true });
+  assertEquals(reviewed.payload?.exams, []);
+  assertEquals(reviewed.findings.exams.map((exam) => [exam.title, exam.date, exam.topicWeeks]), [['Midterm 1', '2026-11-04', [1, 2]], ['Final', null, []]]);
+  assertEquals(reviewed.warnings.some((warning) => warning.includes('Final')), false);
+
+  const direct = mapSyllabus(extraction({ exams }), TODAY);
+  assertEquals(direct.payload?.exams.map((exam) => exam.title), ['Midterm 1']);
+  assertEquals(direct.warnings.some((warning) => warning.includes('"Final" için tarih okunamadı')), true);
+});
+
+Deno.test('a document longer than what is read says so', () => {
+  assertEquals(cutWarning('a'.repeat(MAX_CHARS)), null);
+  assertEquals(cutWarning('a'.repeat(MAX_CHARS * 2))?.includes('yüzde 50'), true);
 });

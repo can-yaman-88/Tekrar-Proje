@@ -80,7 +80,7 @@ export function LmsCourseMap({ lmsCourses, source = 'app' }: { lmsCourses: reado
 
       {list.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-[13px] text-fg-muted">
-          Tekrar'da henüz ders yok. Önce izlenceni yükle; dersler gelince burada eşleştirirsin.
+          Tekrar'da henüz ders yok. Önce Dersler ekranından ders ekle, sonra burada eşleştir.
         </p>
       ) : lmsCourses.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-[13px] text-fg-muted">

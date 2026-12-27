@@ -11,6 +11,7 @@ import { GoogleCalendarCard } from '@features/google-calendar';
 import { LlmApiKeyCard } from '@features/llm-key';
 import { LlmModelCard } from '@features/llm-model';
 import { ModuleSwitchesCard } from '@features/module-switches';
+import { SyllabusFindingsCallout } from '@features/syllabus-review';
 import { SyllabusUploadCard } from '@features/syllabus-upload';
 import { TermWeekCard } from '@features/term-week';
 import { TimezoneCard } from '@features/timezone';
@@ -56,7 +57,7 @@ export function SettingsPage() {
         <ModuleSwitchesCard />
         <AutoPlanCard />
 
-        <div id={SETTINGS_SECTIONS.syllabus} className="scroll-mt-4">
+        <div id={SETTINGS_SECTIONS.syllabus} className="scroll-mt-4 space-y-3">
           <SyllabusUploadCard
             upload={vm.syllabus}
             uploads={vm.uploads.data ?? []}
@@ -64,6 +65,8 @@ export function SettingsPage() {
             onRemove={vm.onRemoveUpload}
             removingId={vm.removingUploadId}
           />
+          {/* Just read: its hand-ins and exams open right here. */}
+          <SyllabusFindingsCallout openFor={vm.syllabus.findingsUploadId} />
         </div>
         <CoursesCard courses={vm.courses.data} isLoading={vm.courses.isPending} today={today} />
         <div id={SETTINGS_SECTIONS.termWeek} className="scroll-mt-4">

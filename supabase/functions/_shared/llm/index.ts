@@ -72,6 +72,7 @@ export function createLlmProvider(
   const apiKey = apiKeyOverride?.trim() || fallback || '';
   if (!apiKey) {
     throw new LlmError('refused', `no api key configured for ${env.LLM_PROVIDER}`, {
+      missingKey: true,
       hint: `Tekrar'ın yapay zekâ özellikleri senin kendi anahtarınla çalışır. Ayarlar → Yapay zekâ anahtarı bölümünden ${PROVIDER_WORD[env.LLM_PROVIDER]} anahtarını gir.`,
     });
   }

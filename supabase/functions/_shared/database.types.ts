@@ -5309,6 +5309,8 @@ export type Database = {
           course_id: string | null
           created_at: string
           error_message: string | null
+          findings: Json | null
+          findings_settled_at: string | null
           id: string
           llm_model: string | null
           original_filename: string
@@ -5322,6 +5324,8 @@ export type Database = {
           course_id?: string | null
           created_at?: string
           error_message?: string | null
+          findings?: Json | null
+          findings_settled_at?: string | null
           id?: string
           llm_model?: string | null
           original_filename: string
@@ -5335,6 +5339,8 @@ export type Database = {
           course_id?: string | null
           created_at?: string
           error_message?: string | null
+          findings?: Json | null
+          findings_settled_at?: string | null
           id?: string
           llm_model?: string | null
           original_filename?: string
@@ -6977,6 +6983,10 @@ export type Database = {
       }
       set_topics_in_study_cycle: {
         Args: { p_in_cycle: boolean; p_topic_ids: string[] }
+        Returns: Json
+      }
+      settle_syllabus_findings: {
+        Args: { p_deadlines?: Json; p_exams?: Json; p_upload_id: string }
         Returns: Json
       }
       setup_guide_valid: { Args: { p: Json }; Returns: boolean }
