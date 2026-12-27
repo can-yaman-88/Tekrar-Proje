@@ -144,10 +144,12 @@ async function main() {
   }
 
   const dropped = new Set();
-  const lines = createInterface({ input: createReadStream(join(backup, 'veri.sql.gz')).pipe(createGunzip()), crlfDelay: Infinity });
+  const columns = await columnsHere();
   async function* script() {
     yield EMPTY_FIRST;
-    yield* restoreLines(lines, await columnsHere(), dropped);
+    // Opened only here: a reader that waits for its first line loses the file and never ends.
+    const input = createReadStream(join(backup, 'veri.sql.gz')).pipe(createGunzip());
+    yield* restoreLines(createInterface({ input, crlfDelay: Infinity }), columns, dropped);
   }
   // One transaction: a backup that does not fit leaves the database as it was.
   await psql(['--single-transaction', '-f', '-'], Readable.from(script()));

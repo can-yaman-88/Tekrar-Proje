@@ -29,8 +29,10 @@ if node scripts/yedek/geri-yukle.mjs "$backup" 2> "$folder/err.txt"; then
 fi
 grep -q "uzerine-yaz" "$folder/err.txt"
 
-supabase db reset > "$folder/reset.log" 2>&1 || { tail -20 "$folder/reset.log" >&2; exit 1; }
-node scripts/yedek/geri-yukle.mjs "$backup"
+echo "yedek alındı, dolu veritabanı korundu; veritabanı siliniyor"
+timeout 300 supabase db reset > "$folder/reset.log" 2>&1 || { tail -20 "$folder/reset.log" >&2; exit 1; }
+echo "veritabanı boş, yedek geri yükleniyor"
+timeout 120 node scripts/yedek/geri-yukle.mjs "$backup"
 
 token="$(curl -sS -f "$API_URL/auth/v1/token?grant_type=password" -H "apikey: $ANON_KEY" -H 'Content-Type: application/json' \
   --data '{"email":"deniz.makine@tekrar.test","password":"ci-demo-sifresi-123"}' | jq -r .access_token)"
