@@ -38,7 +38,7 @@ export const SEARCH_PROVIDER_LABEL: Record<SearchProviderName, string> = {
 };
 
 /** Wikimedia asks every client to say who it is. */
-export const USER_AGENT = 'TekrarStudyAssistant/1.0 (+https://tekrar.app)';
+export const USER_AGENT = 'TekrarStudyAssistant/1.0 (+https://github.com/can-yaman-88/Tekrar-Proje)';
 const PROVIDER_TIMEOUT_MS = 8_000;
 const MAX_RESPONSE_BYTES = 2 * 1024 * 1024;
 const MAX_SNIPPET = 500;

@@ -26,7 +26,7 @@ export function LlmApiKeyCard({ apiKey }: { apiKey: LlmApiKeyController }) {
                 void confirmAction({
                   title: 'Anahtar silinsin mi?',
                   message:
-                    'Anahtarın olmadan Tekrar’ın kendi yapay zekâ özellikleri çalışmaz. Dış yapay zekâ olarak bağladığın Claude ya da ChatGPT çalışmaya devam eder.',
+                    'Anahtarın olmadan Tekrar’ın kendi yapay zekâ özellikleri çalışmaz. Dışarıdan bağladığın bir yapay zekâ varsa çalışmaya devam eder.',
                   confirmLabel: 'Sil',
                   tone: 'danger',
                 }).then((confirmed) => {
@@ -39,8 +39,8 @@ export function LlmApiKeyCard({ apiKey }: { apiKey: LlmApiKeyController }) {
           </div>
         ) : (
           <p className="text-sm text-fg-muted">
-            Henüz anahtar girmedin. Claude ya da ChatGPT üyeliğin varsa onu dış yapay zekâ olarak bağlayıp anahtarsız
-            kullanabilirsin; Tekrar’ın kendi içindeki yapay zekâ özellikleri için buraya anahtarını gir.
+            Henüz anahtar girmedin. Tekrar’ın kendi içindeki yapay zekâ özellikleri (asistan, günlük değerlendirme, izlence
+            okuma) için buraya anahtarını gir.
           </p>
         )}
         <form

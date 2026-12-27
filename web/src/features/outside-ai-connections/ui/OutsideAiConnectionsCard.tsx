@@ -130,7 +130,7 @@ export function OutsideAiConnectionsCard() {
       <CardHeader
         icon={Plug}
         title="Dış yapay zekâ bağlantıları (MCP)"
-        description="Claude, ChatGPT, Gemini CLI, Claude Code ya da Cursor Tekrar'a bağlanır ve asistanın yapabildiği her şeyi kendi aboneliğinle yapar; MAS tarafında da Projeler, Günüm, rutinler, aylık hedefler, sayaç ve Gmail radarı dahil elle yapabildiğin her şeyi. Yaptıkları açık Tekrar sekmesinde canlı görünür; her ekrandaki 🔌 düğmesi soruyu onlara devreder."
+        description="Claude, ChatGPT, Gemini CLI, Claude Code ya da Cursor Tekrar'a bağlanır ve asistanın yapabildiği her şeyi yapar (üyeliğin dışarıdan bağlantıya izin veriyorsa; ChatGPT’de her üyelik vermez); MAS tarafında da Projeler, Günüm, rutinler, aylık hedefler, sayaç ve Gmail radarı dahil elle yapabildiğin her şeyi. Yaptıkları açık Tekrar sekmesinde canlı görünür; her ekrandaki 🔌 düğmesi soruyu onlara devreder."
       />
       <CardBody className="space-y-5">
         <div className="space-y-1.5">

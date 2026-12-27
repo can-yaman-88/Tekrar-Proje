@@ -338,7 +338,7 @@ export const GUIDE_FAQ: readonly GuideFaqItem[] = [
   {
     question: 'Anahtar girmezsem ne olur?',
     answer:
-      'Tekrar’ın içindeki yapay zekâ işleri (izlence okuma, plan, değerlendirme, Asistan, Rehber) çalışmaz. Tekrar’ı kendi yapay zekâ aboneliğinle (Claude, ChatGPT) Dış Asistan üzerinden kullanabilirsin; Ayarlar › Dış yapay zekâ bağlantıları (MCP).',
+      'Tekrar’ın içindeki yapay zekâ işleri (izlence okuma, plan, değerlendirme, Asistan, Rehber) çalışmaz. Üyeliği dışarıdan bağlantıya izin veren bir yapay zekân (örneğin Claude) varsa onu Ayarlar › Dış yapay zekâ bağlantıları (MCP) altından bağlayabilirsin; ChatGPT’de bu her üyelikte yok.',
   },
   {
     question: 'Şifremi unuttum.',

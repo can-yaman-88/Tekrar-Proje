@@ -37,7 +37,7 @@ import { SnapshotRepository } from '../assistant-chat/snapshot.ts';
 import type { ToolContext } from '../assistant-chat/tools/context.ts';
 import { WebSourceBook } from '../assistant-chat/tools/web.ts';
 import type { OutsideWriter } from '../assistant-chat/tools/writer.ts';
-import { errorStructured, McpToolError, normalizeToolError, okStructured } from './errors.ts';
+import { answerStructured, errorStructured, McpToolError, normalizeToolError } from './errors.ts';
 import { codeOf, createDbCodeResolver, PermanentHandles } from './permanent-handles.ts';
 import { renderCanvas, renderCard } from './render.ts';
 import type { ConnectionRow, IdempotencyRecord, McpStore, SessionRow } from './store.ts';
@@ -85,7 +85,7 @@ export interface CallOutcome {
   isError?: boolean;
   /** The live line, when it says more than the call's label. */
   label?: string;
-  /** Structured payload merged into structuredContent ({ ok: true, ... } or error). */
+  /** Structured payload merged into structuredContent beside `text` ({ ok: true, text, ... } or error). */
   structured?: Record<string, unknown>;
   /** Typed tool error when isError is true (keeps K6 error code and retryable flag). */
   error?: McpToolError;
@@ -451,7 +451,7 @@ export async function runCall(
               structuredContent = errorStructured(fallback);
             }
           } else {
-            structuredContent = okStructured(outcome.structured);
+            structuredContent = answerStructured(text, outcome.structured);
           }
 
           return {

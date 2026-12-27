@@ -184,6 +184,7 @@ export function setupGuides(url: string = MCP_SERVER_URL): SetupGuide[] {
         'Settings → Apps & Connectors → Advanced settings → Developer mode\'u aç.',
         '"Create" → Ad: Tekrar · MCP Server URL: aşağıdaki adres · Authentication: OAuth.',
         'Açılan Tekrar sayfasında izin ver. Sohbette "+" → Developer mode → Tekrar.',
+        'Developer mode\'u göremiyorsan üyeliğin buna izin vermiyor demektir; bazı üyelikler yalnız okumaya izin verir.',
       ],
       snippet: url,
     },

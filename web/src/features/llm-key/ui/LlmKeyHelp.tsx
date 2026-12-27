@@ -70,7 +70,8 @@ export function LlmKeyHelp({ hasKey, className }: { hasKey: boolean; className?:
           <li>Tekrar’ın kendi yapay zekâ işleri çalışmaz: izlence okuma, haftalık plan, günlük değerlendirme ve asistan.</li>
           <li>Sayaç, kartlar, dosyalar, notlar ve elle eklediğin görevler çalışmaya devam eder.</li>
           <li>
-            Claude ya da ChatGPT üyeliğin varsa onu dış yapay zekâ olarak bağlayıp anahtarsız kullanabilirsin; yaptıkları{' '}
+            Üyeliğin dışarıdan bağlantıya izin veriyorsa kendi Claude’unu Tekrar’a bağlayabilirsin (ücretsiz Claude tek
+            bağlantıya izin verir). ChatGPT’de bu her üyelikte yok, olanlarda da sınırlı. Yaptıkları{' '}
             <Link to={paths.outsideAssistant} className="font-medium text-primary underline-offset-2 hover:underline">
               Dış Asistan
             </Link>{' '}

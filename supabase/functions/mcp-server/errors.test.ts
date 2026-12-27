@@ -2,6 +2,7 @@ import { assert, assertEquals } from 'jsr:@std/assert@1';
 import { z } from 'zod';
 import { HttpError } from '../_shared/errors.ts';
 import {
+  answerStructured,
   errorStructured,
   formatItemResults,
   MCP_ERROR_CODES,
@@ -51,6 +52,17 @@ Deno.test('okStructured and errorStructured wrap payloads in K6 shape', () => {
       retryable: false,
     },
   });
+});
+
+Deno.test('a finished call always carries its words in the structured part, whatever the tool put there', () => {
+  assertEquals(answerStructured('Planın hazır.'), { ok: true, text: 'Planın hazır.' });
+  assertEquals(answerStructured('3 sınav\n[kart A1:c1]', { counts: { S: 3 } }), {
+    ok: true,
+    counts: { S: 3 },
+    text: '3 sınav\n[kart A1:c1]',
+  });
+  // A tool's own field of the same name never hides what the AI has to read.
+  assertEquals(answerStructured('bütün cevap', { text: 'yalnız bir parçası' }).text, 'bütün cevap');
 });
 
 Deno.test('normalizeToolError maps McpToolError, HttpError, ZodError, and unknown errors', () => {

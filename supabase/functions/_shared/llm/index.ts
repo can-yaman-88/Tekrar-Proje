@@ -1,4 +1,5 @@
 import type { ReasoningEffort } from '../domain/reasoning-effort.ts';
+import { DEFAULT_MODELS } from './default-models.ts';
 import type { Env } from '../env.ts';
 import { LlmError } from '../errors.ts';
 import { GeminiProvider } from './gemini.ts';
@@ -7,16 +8,6 @@ import { OpenAiCompatibleProvider } from './openai-compatible.ts';
 import type { LlmProvider } from './provider.ts';
 
 export type { FilePart, ImagePart, LlmProvider, LlmProviderName, StructuredRequest, StructuredResult } from './provider.ts';
-
-/**
- * Defaults only — pin the exact model per environment with LLM_MODEL.
- * On OpenRouter pick a model that supports strict structured outputs.
- */
-const DEFAULT_MODELS = {
-  openai: 'gpt-5-mini',
-  openrouter: 'google/gemini-2.5-flash',
-  gemini: 'gemini-2.5-flash',
-} as const;
 
 const PROJECT_KEY: Record<Env['LLM_PROVIDER'], (env: Env) => string | undefined> = {
   openai: (env) => env.OPENAI_API_KEY,
@@ -105,8 +96,8 @@ export function createLlmProvider(
         timeoutMs: env.LLM_TIMEOUT_MS,
         maxOutputTokens: env.LLM_MAX_OUTPUT_TOKENS,
         baseUrl,
-        // Optional attribution shown on the OpenRouter dashboard.
-        headers: { 'HTTP-Referer': 'https://tekrar.app', 'X-Title': 'Tekrar' },
+        // Optional attribution shown on the OpenRouter dashboard: this deployment's own address, when it has one.
+        headers: { ...(env.TEKRAR_WEB_URL ? { 'HTTP-Referer': env.TEKRAR_WEB_URL } : {}), 'X-Title': 'Tekrar' },
         effort,
         reasoningOf: (id) => catalogueReasoning(baseUrl, apiKey, id),
       });

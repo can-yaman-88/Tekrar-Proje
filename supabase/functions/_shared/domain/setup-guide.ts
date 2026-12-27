@@ -84,7 +84,7 @@ export const SETUP_STEPS: readonly SetupStepDefinition[] = [
     title: 'Yapay zekâ anahtarını ekle',
     why:
       'İzlence okuma, plan ve değerlendirme yapay zekâyla çalışır; masrafı senin OpenRouter hesabından düşer. ' +
-      'Anahtarın yoksa Tekrar’ı kendi yapay zekâ aboneliğinle de (Claude, ChatGPT) kullanabilirsin.',
+      'Anahtarsız da planlayabilir, görev ve konu takip edebilirsin; anahtar yalnız yapay zekâ özellikleri için gerekir.',
     where: 'Ayarlar › Yapay zekâ anahtarı',
     skipLabel: 'Anahtarsız devam et',
     needsAi: false,

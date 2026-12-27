@@ -45,8 +45,8 @@ ASK BEFORE YOU JUDGE.
 5. Late work piling up → change_tasks backlogActions spread (propose unless asked).
 
 WRITING (refused with WRITE_DISABLED when the student turned writing off for you in Tekrar's Settings).
-- Every tool result includes structuredContent: { ok: true, ... } on success or { ok: false, error: { code, message,
-  details?, retryable } } on failure. Pass requestId (a stable client id) on writes so retries replay safely instead
+- Every tool result includes structuredContent: { ok: true, text, ... } on success ("text" is the whole answer in
+  words) or { ok: false, error: { code, message, details?, retryable } } on failure. Pass requestId (a stable client id) on writes so retries replay safely instead
   of duplicating work.
 - Dates accept either a relative offset (daysAhead / dueInDays from CALENDAR, 0 = today) OR an ISO date "YYYY-MM-DD",
   never both together (sending both returns AMBIGUOUS_DATE). All days follow the student's timezone (Europe/Istanbul).

@@ -6,6 +6,7 @@
 import { z } from 'zod';
 import type { LlmModel } from '../_shared/contracts/llm-models.contract.ts';
 import type { Env } from '../_shared/env.ts';
+import { DEFAULT_MODELS } from '../_shared/llm/default-models.ts';
 import { OpenRouterReasoningSchema, reasoningFromCatalogue } from '../_shared/llm/model-reasoning.ts';
 
 export { reasoningFromCatalogue };
@@ -46,6 +47,13 @@ const CURATED: Record<'openai' | 'gemini', LlmModel[]> = {
     { id: 'gpt-4.1-mini', name: 'GPT-4.1 mini', promptPricePerMillion: null, isFree: false, reasoning: null },
   ],
   gemini: [
+    {
+      id: DEFAULT_MODELS.gemini,
+      name: 'Gemini 3.5 Flash Lite',
+      promptPricePerMillion: null,
+      isFree: false,
+      reasoning: { mode: 'levels', efforts: ['low', 'high'], defaultEffort: null },
+    },
     {
       id: 'gemini-2.5-flash',
       name: 'Gemini 2.5 Flash',

@@ -60,6 +60,8 @@ jobs:
       - name: Alan ve LLM testleri
         working-directory: supabase/functions/_shared
         run: deno test --allow-all
+      - name: Betik testleri (yedek, deneme sitesi)
+        run: npm run -s test:betikler
       - name: Fonksiyon testleri ve tip kontrolü
         working-directory: supabase/functions
         run: |
@@ -117,5 +119,20 @@ jobs:
           fi
       - name: Okul demo verisi betiği
         run: supabase/scripts/check-okul-demo.sh
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - name: Dış asistanın okuma araçları dolu cevap veriyor mu
+        run: |
+          set -euo pipefail
+          eval "$(supabase status -o env)"
+          export TEKRAR_IT_URL="$API_URL" TEKRAR_IT_ANON_KEY="$ANON_KEY" TEKRAR_IT_SERVICE_KEY="$SERVICE_ROLE_KEY"
+          cd supabase/functions/mcp-server
+          deno test --allow-all integration/okuma-araclari.integration.test.ts
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Yedek al, veritabanını sil, geri yükle
+        run: scripts/yedek/check-yedek.sh
       - if: always()
         run: supabase stop --no-backup

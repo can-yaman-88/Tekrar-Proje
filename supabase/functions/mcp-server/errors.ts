@@ -70,6 +70,18 @@ export function okStructured(data?: Record<string, unknown>): Record<string, unk
   return { ok: true, ...(data ?? {}) };
 }
 
+/**
+ * A finished call's structuredContent. A client that is given a structured
+ * part shows its AI that part alone and drops the text blocks beside it
+ * (Claude, December 2026): a tool that answers in words then looked empty
+ * (`{"ok":true}`). So the words the AI has to read — card refs and warnings
+ * included — always travel in it too, whatever the tool itself put there.
+ * Every tool goes through here; none builds its own answer.
+ */
+export function answerStructured(text: string, data?: Record<string, unknown>): Record<string, unknown> {
+  return { ...okStructured(data), text };
+}
+
 export function errorStructured(error: McpToolError): Record<string, unknown> {
   return { ok: false, error: error.toPayload() };
 }

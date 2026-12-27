@@ -11,13 +11,11 @@ import {
 import { getEnv } from '../_shared/env.ts';
 import { errorMessage } from '../_shared/errors.ts';
 import { createHandler, jsonResponse, readJson } from '../_shared/http.ts';
-import { createLlmProvider } from '../_shared/llm/index.ts';
+import { createLlmProvider, resolveModel } from '../_shared/llm/index.ts';
 import { enforceRateLimit } from '../_shared/rate-limit.ts';
 import { authenticate, createServiceClient } from '../_shared/supabase.ts';
 import { readUserLlmSettings } from '../_shared/user-model.ts';
 import { listModels } from './catalog.ts';
-
-const DEFAULT_MODELS = { openai: 'gpt-5-mini', openrouter: 'google/gemini-2.5-flash', gemini: 'gemini-2.5-flash' };
 
 /** The failures a student actually meets, in their own language. */
 function explainFailure(raw: string): string {
@@ -104,7 +102,7 @@ Deno.serve(
 
     const body: LlmModelsResponse = {
       provider: env.LLM_PROVIDER,
-      defaultModel: env.LLM_MODEL ?? DEFAULT_MODELS[env.LLM_PROVIDER],
+      defaultModel: resolveModel(env),
       selectedModel,
       selectedEffort: settings.effort,
       models,
