@@ -1,17 +1,27 @@
 import { courseAccent, useCourses, useSetCourseArchived } from '@entities/course';
+import { CourseDialog } from '@features/course-add';
 import { coursePath, paths } from '@shared/config';
 import { formatRelativeDay, useToday } from '@shared/lib/date';
 import { describeError } from '@shared/lib/errors';
 import { showToast } from '@shared/lib/toast';
 import { Badge, Button, buttonStyles, EmptyState, ErrorState, Page, Skeleton } from '@shared/ui';
-import { Archive, ArchiveRestore, ArrowUpRight, BookOpen, CalendarClock, FileUp, GraduationCap } from 'lucide-react';
-import { Link } from 'react-router';
+import { Archive, ArchiveRestore, ArrowUpRight, BookOpen, CalendarClock, FileUp, GraduationCap, Plus } from 'lucide-react';
+import { useState } from 'react';
+import { Link, useNavigate, useSearchParams } from 'react-router';
 
 /** Every course at a glance: topics, the next exam; a click opens the course. */
 export function CoursesPage() {
   const today = useToday();
   const courses = useCourses(today);
   const setArchived = useSetCourseArchived();
+  const navigate = useNavigate();
+  // "?ekle=ders": other screens send a student without a course straight to the dialog.
+  const [params, setParams] = useSearchParams();
+  const [adding, setAdding] = useState(params.get('ekle') === 'ders');
+  const closeAdd = () => {
+    setAdding(false);
+    if (params.has('ekle')) setParams({}, { replace: true });
+  };
   const active = (courses.data ?? []).filter((course) => !course.archivedAt);
   const archived = (courses.data ?? []).filter((course) => Boolean(course.archivedAt));
 
@@ -21,10 +31,15 @@ export function CoursesPage() {
       description="Her dersin konuları izlence sırasıyla, sınavları ve çalışma süresi."
       width="wide"
       actions={
-        <Link to={paths.settings} className={buttonStyles({ variant: 'secondary', size: 'sm' })}>
-          <FileUp className="size-4" aria-hidden />
-          İzlence yükle
-        </Link>
+        <>
+          <Link to={paths.settings} className={buttonStyles({ variant: 'secondary', size: 'sm' })}>
+            <FileUp className="size-4" aria-hidden />
+            İzlence yükle
+          </Link>
+          <Button size="sm" icon={Plus} onClick={() => setAdding(true)}>
+            Ders ekle
+          </Button>
+        </>
       }
     >
       {courses.isError ? (
@@ -36,7 +51,12 @@ export function CoursesPage() {
           ))}
         </div>
       ) : courses.data.length === 0 ? (
-        <EmptyState icon={GraduationCap} title="Henüz ders yok" message="Ayarlar'dan bir PDF izlence yükle; ders, konular ve sınavlar otomatik çıkar." />
+        <EmptyState
+          icon={GraduationCap}
+          title="Henüz ders yok"
+          message="Dersin adını yazman yeter. İzlencen varsa yükle: ders, konular ve sınavlar kendiliğinden çıkar."
+          action={{ label: 'Ders ekle', onClick: () => setAdding(true) }}
+        />
       ) : (
         <div className="space-y-8">
           {active.length === 0 ? (
@@ -123,6 +143,7 @@ export function CoursesPage() {
           ) : null}
         </div>
       )}
+      {adding ? <CourseDialog onClose={closeAdd} onAdded={(courseId) => void navigate(coursePath(courseId))} /> : null}
     </Page>
   );
 }

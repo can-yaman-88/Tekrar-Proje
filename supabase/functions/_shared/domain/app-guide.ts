@@ -62,6 +62,7 @@ export const GUIDE_PAGES: readonly GuidePage[] = [
     summary: 'Günün görevleri, bugünün yükü ve yaklaşan sınavlar.',
     howTo: [
       'Bir görevi bitirince yanındaki işaretle tamamla; görevin adına tıklayınca görev sayfası açılır.',
+      '“Görev ekle” ile kendi işini yazarsın; konu seçmezsen dersin geneline eklenir.',
       'Plan boşsa “Asistanla planla” haftanın planını asistanda önizleme olarak çıkarır.',
       'Geciken iş varsa üstteki “… geciken” düğmesi onları gösterir ve dağıtmayı önerir.',
     ],
@@ -254,7 +255,9 @@ export const GUIDE_PAGES: readonly GuidePage[] = [
     howTo: [
       'Bir derse tıkla: konular hafta hafta, sınavlar kartında sınav eklersin.',
       'Bir sınava tıklayınca sınav sayfası açılır; kapsadığı konuları orada seçersin.',
-      `Yeni ders izlence yükleyerek eklenir (Ayarlar › İzlence yükle, ${settings('syllabus')}).`,
+      '“Ders ekle” ile dersi elle eklersin; dersin sayfasındaki “Konu ekle” haftalık listeyi yapıştırmanı ister, haftaları kendisi bulur.',
+      '“Düzenle” ile konunun adını ve haftasını değiştirir, konuyu döngüden çıkarır ya da silersin; silinen konu Geçmiş’ten geri gelir.',
+      `İzlencen varsa yükle (Ayarlar › İzlence yükle, ${settings('syllabus')}): ders, konular ve sınavlar kendiliğinden çıkar.`,
     ],
   },
   {
@@ -316,7 +319,12 @@ export const GUIDE_FAQ: readonly GuideFaqItem[] = [
   },
   {
     question: 'Ders nasıl eklenir?',
-    answer: 'Ayarlar › İzlence yükle’den dersin PDF izlencesini seç; ders, haftalık konular ve sınav tarihleri kendiliğinden çıkar.',
+    answer:
+      'Dersler › “Ders ekle” ile adını yazman yeter; konuları dersin sayfasında “Konu ekle” ile yapıştırırsın. İzlencen varsa Ayarlar › İzlence yükle’den PDF’ini seç; ders, haftalık konular ve sınav tarihleri kendiliğinden çıkar.',
+  },
+  {
+    question: 'Görev nasıl eklenir?',
+    answer: 'Bugün, Hafta ya da ders sayfasındaki “Görev ekle” ile. Konu seçmezsen görev dersin geneline yazılır; ödevse teslim gününü ver, iş teslime kadarki günlere paylaştırılır.',
   },
   {
     question: 'Bir bölümü nasıl kapatırım ya da açarım?',

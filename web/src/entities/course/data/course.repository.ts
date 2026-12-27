@@ -8,12 +8,40 @@ export interface CourseTerm {
   termStartDate: string | null;
 }
 
+/** What the student types when a course is added or changed by hand. */
+export interface CourseDraft {
+  name: string;
+  code: string | null;
+  colorHex: string | null;
+}
+
 export interface CourseWithStats extends CourseRef {
   topicCount: number;
   nextExam: { title: string; examDate: string } | null;
 }
 
 export class CourseRepository extends BaseRepository {
+  /** "Ders ekle": a course without a syllabus. Its week 1 is borrowed from the semester until it gets one. */
+  async create(draft: CourseDraft, termStartDate: string | null = null): Promise<string> {
+    const userId = await this.requireUserId();
+    const row = await this.execute(
+      'courses.create',
+      this.db
+        .from('courses')
+        .insert({ user_id: userId, name: draft.name, code: draft.code, color_hex: draft.colorHex, term_start_date: termStartDate })
+        .select('id')
+        .single(),
+    );
+    return row.id;
+  }
+
+  async update(courseId: string, draft: CourseDraft): Promise<void> {
+    await this.execute(
+      'courses.update',
+      this.db.from('courses').update({ name: draft.name, code: draft.code, color_hex: draft.colorHex }).eq('id', courseId).select('id').single(),
+    );
+  }
+
   /** Deleting a course takes its topics, exams, tasks and timetable rows with it. */
   async remove(courseId: string): Promise<void> {
     await this.execute(

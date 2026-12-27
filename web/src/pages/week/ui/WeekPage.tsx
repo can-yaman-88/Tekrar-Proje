@@ -1,10 +1,11 @@
 import { ConfidenceDialog } from '@entities/topic';
 import { MixedSetDialog } from '@features/mixed-set';
+import { TaskAddDialog } from '@features/task-add';
 import { GeneratePlanButton } from '@features/weekly-plan';
 import { paths } from '@shared/config';
 import { Button, buttonStyles, ErrorState, IconButton, Page, ProgressBar, SegmentedControl, type SegmentOption } from '@shared/ui';
 import { TaskGroupFilter } from '@widgets/task-group-filter';
-import { BarChart3, ChevronLeft, ChevronRight, Columns3, List, Wand2 } from 'lucide-react';
+import { BarChart3, ChevronLeft, ChevronRight, Columns3, List, Plus, Wand2 } from 'lucide-react';
 import { useState } from 'react';
 import { Link } from 'react-router';
 import { useWeekPage, type WeekView } from '../model/useWeekPage';
@@ -19,6 +20,7 @@ const VIEWS: readonly SegmentOption<WeekView>[] = [
 export function WeekPage() {
   const vm = useWeekPage();
   const [shapeOpen, setShapeOpen] = useState(false);
+  const [addingTask, setAddingTask] = useState(false);
   const viewProps = { days: vm.days, weekStart: vm.weekStart, isLoading: vm.isLoading, onToggle: vm.onToggle, pendingId: vm.pendingId, onSetBudget: vm.onSetBudget, budgetPending: vm.budgetPending };
 
   return (
@@ -51,6 +53,9 @@ export function WeekPage() {
                 Haftayı düzenle
               </Button>
             ) : null}
+            <Button variant="ghost" icon={Plus} onClick={() => setAddingTask(true)}>
+              Görev ekle
+            </Button>
             <Link to={paths.weeklySummary} className={buttonStyles({ variant: 'ghost' })}>
               <BarChart3 className="size-4" aria-hidden />
               Haftalık özet
@@ -85,6 +90,7 @@ export function WeekPage() {
           )}
         </div>
       )}
+      {addingTask ? <TaskAddDialog onClose={() => setAddingTask(false)} /> : null}
       <ConfidenceDialog {...vm.rating} />
       <MixedSetDialog controller={vm.mixedSet} />
       {shapeOpen ? <WeekShapePanel weekStart={vm.weekStart} onClose={() => setShapeOpen(false)} /> : null}

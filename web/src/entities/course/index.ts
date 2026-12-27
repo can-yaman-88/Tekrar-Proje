@@ -1,4 +1,4 @@
-export { courseRepository, type CourseTerm, type CourseWithStats } from './data/course.repository';
+export { courseRepository, type CourseDraft, type CourseTerm, type CourseWithStats } from './data/course.repository';
 export { toCourseRef, type CourseRefRow } from './data/course.mapper';
 export { courseLabel, type CourseRef } from './domain/course';
 export { courseAccent } from './model/course.accent';
@@ -8,8 +8,10 @@ export {
   useCourse,
   useCourses,
   useCourseTerms,
+  useCreateCourse,
   useDeleteCourse,
   useSetCourseArchived,
   useSetTermStart,
+  useUpdateCourse,
 } from './model/course.queries';
 

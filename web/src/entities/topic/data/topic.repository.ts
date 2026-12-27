@@ -18,6 +18,20 @@ export interface StudyCycleChange {
   tasksKept: number;
 }
 
+const TopicBatchSchema = z.object({ created_ids: z.array(z.string()).default([]) });
+
+/** A topic typed or pasted by the student. */
+export interface NewTopic {
+  title: string;
+  weekNumber: number | null;
+}
+
+/** What can be changed of a topic by hand; a field left out stays as it is. */
+export interface TopicPatch {
+  title?: string;
+  weekNumber?: number | null;
+}
+
 const TOPIC_SELECT =
   'id, course_id, title, week_number, position, ease_factor, interval_days, repetitions, next_review_on, last_reviewed_at, has_advanced_material, in_study_cycle, chapter, not_covered';
 
@@ -177,6 +191,64 @@ export class TopicRepository extends BaseRepository {
 
     const rollup = rollupTasks(tasks);
     return rows.map((row) => toTopic(row, rollup.get(row.id)));
+  }
+
+  /**
+   * Topics added, changed or deleted by hand, through the same undoable batch
+   * the assistant uses: each one can be taken back in Geçmiş.
+   */
+  async addToCourse(courseId: string, topics: readonly NewTopic[]): Promise<string[]> {
+    if (topics.length === 0) return [];
+    const result = await this.execute(
+      'topics.addToCourse',
+      this.db.rpc('apply_topic_course_batch', {
+        p_kind: 'manage_topics',
+        p_label: topics.length === 1 ? `"${topics[0]?.title ?? ''}" konusu eklendi` : `${topics.length} konu eklendi`,
+        p_actor: 'student',
+        p_ops: { create: topics.map((topic) => ({ course_id: courseId, title: topic.title, week_number: topic.weekNumber })) },
+      }),
+    );
+    const parsed = TopicBatchSchema.safeParse(result);
+    return parsed.success ? parsed.data.created_ids : [];
+  }
+
+  async updateByHand(topicId: string, patch: TopicPatch, title: string): Promise<void> {
+    await this.execute(
+      'topics.updateByHand',
+      this.db.rpc('apply_topic_course_batch', {
+        p_kind: 'manage_topics',
+        p_label: `"${title}" konusu düzenlendi`,
+        p_actor: 'student',
+        p_ops: {
+          update: [
+            {
+              topic_id: topicId,
+              ...(patch.title === undefined ? {} : { title: patch.title }),
+              ...(patch.weekNumber === undefined ? {} : { week_number: patch.weekNumber }),
+            },
+          ],
+        },
+      }),
+    );
+  }
+
+  /** Deleting a topic takes its tasks and reviews with it; undoing the batch brings them back. */
+  async removeMany(topicIds: readonly string[], label: string): Promise<void> {
+    if (topicIds.length === 0) return;
+    await this.execute(
+      'topics.removeMany',
+      this.db.rpc('apply_topic_course_batch', {
+        p_kind: 'manage_topics',
+        p_label: label,
+        p_actor: 'student',
+        p_ops: { delete: [...topicIds] },
+      }),
+    );
+  }
+
+  /** The course's hidden "Genel" topic, made on first use: where a task without a topic hangs. */
+  async generalTopicOf(courseId: string): Promise<string> {
+    return this.execute('topics.generalTopicOf', this.db.rpc('course_general_topic', { p_course_id: courseId }));
   }
 
   /** "Elimde bu konudan zor sorular var" — the switch that unlocks advanced work. */

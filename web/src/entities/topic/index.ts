@@ -2,10 +2,12 @@ export { progressRepository, type ProgressCourseWithExam } from './data/progress
 export { reviewRepository, type EnsuredReviews, type LoggedReview } from './data/review.repository';
 export {
   topicRepository,
+  type NewTopic,
   type RadarTopic,
   type StudyCycleChange,
   type TopicBriefing,
   type TopicDetail,
+  type TopicPatch,
 } from './data/topic.repository';
 export { isReviewDue, isWeak, MASTERY_LABEL, masteryOf, type MasteryLevel, type Topic } from './domain/topic';
 export {

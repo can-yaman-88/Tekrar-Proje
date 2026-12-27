@@ -32,10 +32,12 @@ export function useReviewRadar() {
   return useQuery({ queryKey: topicKeys.radar(), queryFn: () => topicRepository.listReviewRadar() });
 }
 
-export function useCourseTopics(courseId: string) {
+/** A course's topics; `enabled` false while no course is picked yet. */
+export function useCourseTopics(courseId: string, enabled = true) {
   return useQuery({
     queryKey: topicKeys.forCourse(courseId),
     queryFn: () => topicRepository.listForCourse(courseId),
+    enabled,
   });
 }
 
@@ -58,6 +60,9 @@ export function useRecentReviews(since: IsoDate) {
 }
 
 export const topicMutationKeys = {
+  add: [...topicKeys.all, 'add'] as const,
+  update: [...topicKeys.all, 'update'] as const,
+  remove: [...topicKeys.all, 'remove'] as const,
   setAdvancedMaterial: [...topicKeys.all, 'advanced-material'] as const,
   setInStudyCycle: [...topicKeys.all, 'study-cycle'] as const,
   saveBriefingAnswers: [...topicKeys.all, 'briefing-answers'] as const,

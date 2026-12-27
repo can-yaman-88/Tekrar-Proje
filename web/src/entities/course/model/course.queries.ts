@@ -1,6 +1,6 @@
 import type { IsoDate } from '@contracts/enums.contract';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
-import { courseRepository } from '../data/course.repository';
+import { type CourseDraft, courseRepository } from '../data/course.repository';
 
 export const courseKeys = {
   all: ['courses'] as const,
@@ -30,10 +30,35 @@ export function useCourseTerms() {
 }
 
 export const courseMutationKeys = {
+  create: [...courseKeys.all, 'create'] as const,
+  update: [...courseKeys.all, 'update'] as const,
   remove: [...courseKeys.all, 'delete'] as const,
   archive: [...courseKeys.all, 'archive'] as const,
   termStart: [...courseKeys.all, 'term-start'] as const,
 };
+
+export function useCreateCourse() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: courseMutationKeys.create,
+    networkMode: 'always',
+    mutationFn: ({ draft, termStartDate = null }: { draft: CourseDraft; termStartDate?: string | null }) =>
+      courseRepository.create(draft, termStartDate),
+    // Pickers, folders and the setup steps all list courses.
+    onSettled: () => queryClient.invalidateQueries(),
+  });
+}
+
+export function useUpdateCourse() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: courseMutationKeys.update,
+    networkMode: 'always',
+    mutationFn: ({ courseId, draft }: { courseId: string; draft: CourseDraft }) => courseRepository.update(courseId, draft),
+    // Its name and colour are on every task, note and card.
+    onSettled: () => queryClient.invalidateQueries(),
+  });
+}
 
 export function useSetTermStart() {
   const queryClient = useQueryClient();

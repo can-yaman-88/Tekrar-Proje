@@ -1,5 +1,8 @@
 import { TopicRow } from '@entities/topic';
+import { CourseDialog } from '@features/course-add';
 import { ExamForm } from '@features/exam-edit';
+import { TaskAddDialog } from '@features/task-add';
+import { TopicAddDialog, TopicEditDialog } from '@features/topic-add';
 import { OutsideAiButton } from '@entities/outside-ai';
 import { assistantAskPath, examPath, filesPath, paths, topicPath } from '@shared/config';
 import { cn } from '@shared/lib/cn';
@@ -67,6 +70,12 @@ export function CourseDetailPage() {
             Asistana sor
           </Link>
           <OutsideAiButton text={`${view.title} dersinde nasılım? Sınavlara yetişmek için ne yapmalıyım?`} refs={{ kind: 'course', id: courseId }} size="sm" />
+          <Button size="sm" variant="ghost" icon={PencilLine} onClick={() => vm.onOpenDialog('course')}>
+            Dersi düzenle
+          </Button>
+          <Button size="sm" icon={Plus} onClick={() => vm.onOpenDialog('task')}>
+            Görev ekle
+          </Button>
         </>
       }
     >
@@ -102,26 +111,45 @@ export function CourseDetailPage() {
                 editor.isEditing ? (
                   <IconButton icon={X} label="Düzenlemeyi bitir" size="sm" onClick={editor.onStop} />
                 ) : (
-                  <Button size="sm" variant="secondary" icon={PencilLine} onClick={editor.onStart}>
-                    Döngüyü düzenle
-                  </Button>
+                  <>
+                    {view.weeks.length > 0 ? (
+                      <Button size="sm" variant="ghost" icon={PencilLine} onClick={editor.onStart}>
+                        Düzenle
+                      </Button>
+                    ) : null}
+                    <Button size="sm" variant="secondary" icon={Plus} onClick={() => vm.onOpenDialog('topics')}>
+                      Konu ekle
+                    </Button>
+                  </>
                 )
               }
             />
             {editor.isEditing ? (
               <div className="mx-5 mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-primary-muted/60 px-3 py-2 text-sm">
-                <span className="flex-1 text-fg">{editor.selected.size} konu seçili — dersin tanıtımı gibi çalışılacak bir şeyi olmayanları döngüden çıkar.</span>
+                <span className="flex-1 text-fg">{editor.selected.size} konu seçili. Dersin tanıtımı gibi çalışılacak bir şeyi olmayanları döngüden çıkar.</span>
+                <Button size="sm" variant="secondary" disabled={editor.only === null} onClick={() => vm.onOpenDialog('topic')}>
+                  Adı ve haftası
+                </Button>
                 <Button size="sm" variant="secondary" disabled={editor.selectedIn === 0} loading={editor.isSaving} onClick={() => editor.onApply(false)}>
                   Döngüden çıkar ({editor.selectedIn})
                 </Button>
                 <Button size="sm" disabled={editor.selectedOut === 0} loading={editor.isSaving} onClick={() => editor.onApply(true)}>
                   Döngüye al ({editor.selectedOut})
                 </Button>
+                <Button size="sm" variant="danger-soft" icon={Trash2} disabled={editor.selected.size === 0} loading={editor.isRemoving} onClick={() => void editor.onRemove()}>
+                  Sil
+                </Button>
               </div>
             ) : null}
             <CardBody className="space-y-4">
               {view.weeks.length === 0 ? (
-                <EmptyState icon={ListChecks} title="Konu yok" message="İzlence yükleyince konular burada hafta hafta listelenir." className="py-6" />
+                <EmptyState
+                  icon={ListChecks}
+                  title="Konu yok"
+                  message="İzlencedeki haftalık listeyi yapıştırabilirsin. Konular burada hafta hafta sıralanır."
+                  className="py-6"
+                  action={{ label: 'Konu ekle', onClick: () => vm.onOpenDialog('topics') }}
+                />
               ) : (
                 view.weeks.map(([week, rows]) => (
                   <section key={week ?? 'none'}>
@@ -159,7 +187,7 @@ export function CourseDetailPage() {
             />
             <CardBody className="space-y-2">
               {vm.showExamForm ? <ExamForm editor={vm.examEditor} /> : null}
-              {view.exams.length === 0 && !vm.showExamForm ? <p className="text-sm text-fg-muted">Bu derste sınav yok. İzlence tarih vermediyse buradan ekle.</p> : null}
+              {view.exams.length === 0 && !vm.showExamForm ? <p className="text-sm text-fg-muted">Bu derste sınav yok. “Ekle” ile yazabilirsin.</p> : null}
               <ul className="space-y-2">
                 {view.exams.map((exam) => (
                   <li
@@ -267,6 +295,11 @@ export function CourseDetailPage() {
           </Card>
         </div>
       </div>
+
+      <TopicAddDialog open={vm.dialog === 'topics'} onClose={vm.onCloseDialog} courseId={courseId} courseName={view.title} />
+      {vm.dialog === 'topic' && editor.only ? <TopicEditDialog key={editor.only.id} courseId={courseId} topic={editor.only} onClose={vm.onCloseDialog} /> : null}
+      {vm.dialog === 'course' && vm.course ? <CourseDialog course={vm.course} onClose={vm.onCloseDialog} /> : null}
+      {vm.dialog === 'task' ? <TaskAddDialog courseId={courseId} onClose={vm.onCloseDialog} /> : null}
     </Page>
   );
 }

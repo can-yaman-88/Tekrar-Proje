@@ -1,7 +1,7 @@
 import type { IsoDate } from '@contracts/enums.contract';
 import { useLibraryPlaces } from '@entities/attachment';
 import { findTaskLines, linkTaskLines, type Note, type TaskLine } from '@entities/note';
-import { type NewTask, TASK_GROUP_LABEL, TASK_TYPE_BY_GROUP, type TaskGroup, useCreateTasks } from '@entities/task';
+import { guessTaskGroup, type NewTask, newTaskKind, TASK_GROUP_LABEL, type TaskGroup, useCreateTasks } from '@entities/task';
 import { addDays, formatShortDate, useToday } from '@shared/lib/date';
 import { describeError } from '@shared/lib/errors';
 import { showToast } from '@shared/lib/toast';
@@ -32,15 +32,6 @@ interface Row {
 
 const GROUPS: TaskGroup[] = ['homework', 'concepts', 'quiz', 'feynman'];
 
-/** The label a line reads like: "ödev" → Ödev, "feynman" → Feynman, "soru / test" → Sınav, else Concepts. */
-function groupOf(title: string): TaskGroup {
-  const folded = title.toLocaleLowerCase('tr');
-  if (/ödev|teslim|proje|rapor/.test(folded)) return 'homework';
-  if (/feynman|anlat/.test(folded)) return 'feynman';
-  if (/soru|test|quiz|sınav|problem/.test(folded)) return 'quiz';
-  return 'concepts';
-}
-
 /**
  * "Satırlardan görev çıkar": the note's open to-do lines (`- [ ] … @yarın`)
  * shown as the tasks they would become — day, topic, label, minutes — to be
@@ -64,7 +55,7 @@ export function TaskLinesDialog({ open, onClose, note, body, onLinked }: TaskLin
       title: line.title,
       dueDate: line.dueDate ?? (note.dailyDate ? addDays(note.dailyDate, 1) : today),
       topicId: guessTopic(line.title, places.data, note.topicId) ?? '',
-      group: groupOf(line.title),
+      group: guessTaskGroup(line.title),
       minutes: line.minutes ?? 30,
     }));
   const change = (index: number, patch: Partial<Row>) => setRows(shown.map((row, at) => (at === index ? { ...row, ...patch } : row)));
@@ -83,8 +74,7 @@ export function TaskLinesDialog({ open, onClose, note, body, onLinked }: TaskLin
       id,
       topicId: row.topicId,
       title: row.title.trim() || row.line.title,
-      type: row.group === 'homework' ? 'problem_set' : TASK_TYPE_BY_GROUP[row.group],
-      source: row.group === 'homework' ? 'homework' : 'manual',
+      ...newTaskKind(row.group),
       dueDate: row.dueDate,
       estimatedMinutes: Math.min(600, Math.max(5, Math.round(row.minutes))),
     }));

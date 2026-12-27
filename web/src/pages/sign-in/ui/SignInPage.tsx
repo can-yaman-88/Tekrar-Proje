@@ -11,7 +11,7 @@ const HIGHLIGHTS: { icon: LucideIcon; title: string; text: string }[] = [
   {
     icon: BookOpenCheck,
     title: 'İzlenceden plana',
-    text: 'Derslerin, haftalık konuların ve sınav tarihlerin izlence PDF’inden çıkar.',
+    text: 'Dersini elle ekle ya da izlence PDF’ini yükle: konular ve sınav tarihleri ondan çıkar.',
   },
   {
     icon: CalendarRange,

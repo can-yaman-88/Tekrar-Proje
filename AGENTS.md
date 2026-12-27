@@ -16,6 +16,14 @@ Since 2026-12-14 the user wants no branches: commit and push straight to `main`.
 
 `APP_MODULES` (`web/src/shared/config/modules.ts`) names every part a student can hide; the `advanced` ones (Projeler/MAS, Dış Asistan, Not otomasyonu, Sınav analizi, Bilgi grafiği ve beyaz tahta, Gmail radarı, Focus Timer) are off on a **new** account through the column default of `profiles.hidden_modules` (migration `20261227090000_advanced_modules_off.sql`; a test keeps the two lists equal). Older accounts keep their own list. Radar is a part of its own, not MAS's: it holds the school calendar. A button or card that belongs to an advanced part asks `useHiddenModules()` first.
 
+## Setting up by hand (2026-12-27)
+
+A course can be built without a syllabus and without any AI. `features/course-add` (`CourseDialog`: name, code, colour; also "Dersi düzenle"), `features/topic-add` ("Konu ekle": one topic or a pasted weekly list) and `features/task-add` ("Görev ekle" on Bugün, Hafta and the course page) write straight to the tables under RLS; `/courses?ekle=ders` opens the course dialog.
+
+- **Pasted list:** `features/topic-add/domain/parse-topic-list.ts` reads "Hafta 3: …", "3. hafta", "3. …", table rows with tabs and week headings with topics under them. Exam, holiday and course-introduction rows come unticked, repeats of topics the course has too. A list without weeks is spread over the term in order (switchable), because a topic with no week counts as taught. The student sees every row before anything is written.
+- **Topics go through `apply_topic_course_batch`** (`topicRepository.addToCourse`, `updateByHand`, `removeMany`), so adding, renaming, moving and deleting are taken back in Geçmiş.
+- **A task without a topic** hangs on the course's hidden "Genel" topic (`course_general_topic`). The label follows the task's words (`guessTaskGroup`), the day and minutes follow the label, until the student sets one. pgTAP `manual_course`.
+
 ## Test site, backups, versions (2026-12-27)
 
 - **Test site:** `.github/workflows/deneme-sitesi.yml` (the user presses it) puts `main` on a second Supabase project and GitHub Pages with made-up students (`docs/deneme-sitesi.md`). Every plan step is tried there before it goes live. `VITE_BASE_PATH` lets the web run under a folder: build an address another site calls back with `absoluteUrl(path)`, and a raw `href` with `BASE_PATH`. `VITE_TEST_SITE=1` shows the strip.

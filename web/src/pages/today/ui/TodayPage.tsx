@@ -4,6 +4,7 @@ import { ConfidenceDialog } from '@entities/topic';
 import { TaskCardSkeleton } from '@entities/task';
 import { LmsInboxStrip } from '@features/lms-inbox';
 import { MixedSetDialog } from '@features/mixed-set';
+import { TaskAddDialog } from '@features/task-add';
 import { GeneratePlanButton } from '@features/weekly-plan';
 import { paths } from '@shared/config';
 import { cn } from '@shared/lib/cn';
@@ -11,7 +12,8 @@ import { Button, buttonStyles, Callout, Card, CardHeader, EmptyState, ErrorState
 import { ExamCountdown } from '@widgets/exam-countdown';
 import { TaskGroupFilter } from '@widgets/task-group-filter';
 import { TaskSections } from '@widgets/task-sections';
-import { ChevronDown, ChevronUp, Gauge, History, ListChecks, NotebookPen, Sparkles } from 'lucide-react';
+import { ChevronDown, ChevronUp, Gauge, History, ListChecks, NotebookPen, Plus, Sparkles } from 'lucide-react';
+import { useState } from 'react';
 import { Link } from 'react-router';
 import { useTodayPage } from '../model/useTodayPage';
 import { BacklogPanel } from './BacklogPanel';
@@ -21,6 +23,7 @@ import { TodayCards } from './TodayCards';
 export function TodayPage() {
   const vm = useTodayPage();
   const setup = useSetupGuide();
+  const [addingTask, setAddingTask] = useState(false);
 
   if (vm.state.kind === 'error') {
     return (
@@ -48,6 +51,9 @@ export function TodayPage() {
               <span className="text-warning">{vm.header.overdue} geciken</span> ›
             </Button>
           ) : null}
+          <Button variant="secondary" icon={Plus} onClick={() => setAddingTask(true)}>
+            Görev ekle
+          </Button>
           <Link to={paths.checkIn} className={buttonStyles({ variant: 'primary' })}>
             <NotebookPen className="size-4" aria-hidden />
             Günlük değerlendirme
@@ -209,6 +215,7 @@ export function TodayPage() {
         </aside>
       </div>
 
+      {addingTask ? <TaskAddDialog onClose={() => setAddingTask(false)} /> : null}
       <ConfidenceDialog {...vm.rating} />
       <MixedSetDialog controller={vm.mixedSet} />
       {vm.backlog.open ? (

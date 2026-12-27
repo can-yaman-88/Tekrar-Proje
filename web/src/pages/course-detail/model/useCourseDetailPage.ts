@@ -4,6 +4,7 @@ import { EXAM_KIND_LABEL, useCourseExams } from '@entities/exam';
 import { entriesBetween, summarizeByTopic, totalMinutes, useCourseStudyTime } from '@entities/study-time';
 import { isWeak, MASTERY_LABEL, masteryOf, type Topic, type TopicRowModel, useCourseTopics, useSetAdvancedMaterial } from '@entities/topic';
 import { useExamEditor } from '@features/exam-edit';
+import { useTopicWrites } from '@features/topic-add';
 import { useTopicStudyCycle } from '@features/topic-study-cycle';
 import { paths } from '@shared/config';
 import { confirmAction } from '@shared/lib/confirm';
@@ -75,17 +76,26 @@ export function useCourseDetailPage(courseId: string) {
   const terms = useCourseTerms();
   const advanced = useSetAdvancedMaterial();
   const studyCycle = useTopicStudyCycle();
+  const topicWrites = useTopicWrites(courseId);
   const examEditor = useExamEditor(courseId);
   const deleteCourse = useDeleteCourse();
   const setArchived = useSetCourseArchived();
   const [isEditing, setIsEditing] = useState(false);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [showExamForm, setShowExamForm] = useState(false);
+  const [dialog, setDialog] = useState<'course' | 'topics' | 'topic' | 'task' | null>(null);
 
   const termStart = terms.data?.find((row) => row.id === courseId)?.termStartDate ?? null;
   const currentWeek = termStart ? teachingWeekOf(termStart, today) : null;
   const queries = [courseQuery, topicsQuery, examsQuery];
   const failed = queries.find((query) => query.isError && query.data === undefined);
+
+  const selectedTopics = (topicsQuery.data ?? []).filter((topic) => selected.has(topic.id));
+  const onlyTopic = selectedTopics.length === 1 ? selectedTopics[0] : undefined;
+  const stopEditing = () => {
+    setIsEditing(false);
+    setSelected(new Set());
+  };
 
   const view = useMemo(() => {
     const course = courseQuery.data;
@@ -152,6 +162,10 @@ export function useCourseDetailPage(courseId: string) {
     error: failed ? describeError(failed.error) : null,
     retry: () => queries.forEach((query) => void query.refetch()),
     view,
+    course: courseQuery.data,
+    dialog,
+    onOpenDialog: setDialog,
+    onCloseDialog: () => setDialog(null),
     examEditor,
     showExamForm,
     toggleExamForm: () => setShowExamForm((value) => !value),
@@ -162,13 +176,12 @@ export function useCourseDetailPage(courseId: string) {
       isEditing,
       selected,
       isSaving: studyCycle.isSaving,
-      selectedIn: (topicsQuery.data ?? []).filter((topic) => selected.has(topic.id) && topic.inStudyCycle).length,
-      selectedOut: (topicsQuery.data ?? []).filter((topic) => selected.has(topic.id) && !topic.inStudyCycle).length,
+      selectedIn: selectedTopics.filter((topic) => topic.inStudyCycle).length,
+      selectedOut: selectedTopics.filter((topic) => !topic.inStudyCycle).length,
+      /** Set when exactly one topic is ticked: its name and week can be changed. */
+      only: onlyTopic ? { id: onlyTopic.id, title: onlyTopic.title, weekNumber: onlyTopic.weekNumber } : null,
       onStart: () => setIsEditing(true),
-      onStop: () => {
-        setIsEditing(false);
-        setSelected(new Set());
-      },
+      onStop: stopEditing,
       onToggle: (topicId: string) =>
         setSelected((current) => {
           const next = new Set(current);
@@ -178,16 +191,25 @@ export function useCourseDetailPage(courseId: string) {
         }),
       /** Moves the ticked topics that are not there yet; the others are left as they are. */
       onApply: (inStudyCycle: boolean) => {
-        const topicIds = (topicsQuery.data ?? []).filter((topic) => selected.has(topic.id) && topic.inStudyCycle !== inStudyCycle).map((topic) => topic.id);
+        const topicIds = selectedTopics.filter((topic) => topic.inStudyCycle !== inStudyCycle).map((topic) => topic.id);
         if (topicIds.length === 0) return;
-        studyCycle.set(
-          { topicIds, inStudyCycle },
-          {
-            onSuccess: () => {
-              setIsEditing(false);
-              setSelected(new Set());
-            },
-          },
+        studyCycle.set({ topicIds, inStudyCycle }, { onSuccess: stopEditing });
+      },
+      isRemoving: topicWrites.remove.isPending,
+      onRemove: async () => {
+        if (selectedTopics.length === 0) return;
+        const name = onlyTopic ? `"${onlyTopic.title}"` : `${selectedTopics.length} konu`;
+        const openTasks = selectedTopics.reduce((sum, topic) => sum + topic.openTasks, 0);
+        const ok = await confirmAction({
+          title: `${name} silinsin mi?`,
+          message: `Görevleri ve tekrar geçmişi de silinir${openTasks > 0 ? ` (${openTasks} açık görev)` : ''}. Geçmiş sayfasından geri alabilirsin. Yalnız plana girmesin istiyorsan döngüden çıkar.`,
+          confirmLabel: 'Sil',
+          tone: 'danger',
+        });
+        if (!ok) return;
+        topicWrites.remove.mutate(
+          { topicIds: selectedTopics.map((topic) => topic.id), label: onlyTopic ? `"${onlyTopic.title}" konusu silindi` : `${selectedTopics.length} konu silindi` },
+          { onSuccess: stopEditing },
         );
       },
     },

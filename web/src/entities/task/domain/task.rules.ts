@@ -169,6 +169,22 @@ export const TASK_TYPE_BY_GROUP: Record<Exclude<TaskGroup, 'homework'>, Editable
   feynman: 'feynman',
 };
 
+/** The label a task's own words suggest: "ödev / proje" → Ödev, "feynman" → Feynman, "soru / test" → Sınav, else Concepts. */
+export function guessTaskGroup(title: string): TaskGroup {
+  const folded = title.toLocaleLowerCase('tr');
+  if (/ödev|teslim|proje|rapor|homework|assignment/.test(folded)) return 'homework';
+  if (/feynman|anlat/.test(folded)) return 'feynman';
+  if (/soru|test|quiz|sınav|problem/.test(folded)) return 'quiz';
+  return 'concepts';
+}
+
+/**
+ * What a new task of a label is stored as. Homework keeps the plain problem
+ * type and carries its mark in the source: it was given, with a deadline.
+ */
+export const newTaskKind = (group: TaskGroup): { type: TaskType; source: 'manual' | 'homework' } =>
+  group === 'homework' ? { type: 'problem_set', source: 'homework' } : { type: TASK_TYPE_BY_GROUP[group], source: 'manual' };
+
 /** The one word a task goes by on its card, its page and its topic: "Ödev", "Feynman", "Sınav · ileri seviye"… */
 export const taskLabelOf = (task: Pick<Task, 'type' | 'source'>): string =>
   isHomework(task) ? TASK_GROUP_LABEL.homework : TASK_TYPE_LABEL[task.type];

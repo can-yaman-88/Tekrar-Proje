@@ -5,6 +5,7 @@ export { buttonStyles, type ButtonSize, type ButtonVariant } from './components/
 export { Callout, type CalloutProps } from './components/Callout';
 export { Card, CardBody, CardHeader, CardRow, type CardHeaderProps } from './components/Card';
 export { CheckButton, type CheckButtonProps } from './components/CheckButton';
+export { CheckField, type CheckFieldProps } from './components/CheckField';
 export { ConfirmHost } from './components/ConfirmHost';
 export { Dialog, type DialogProps } from './components/Dialog';
 export { IconButton, type IconButtonProps } from './components/IconButton';
