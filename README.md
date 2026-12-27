@@ -5,8 +5,8 @@ haftalık konuları ve sınav tarihlerini çıkarır; haftalık görev planı ü
 yazdığın serbest metinden ne yaptığını anlayıp planı günceller.
 
 **Açık kaynak ve ücretsiz.** Tekrar'ın yapay zekâ özellikleri her öğrencinin kendi anahtarıyla
-çalışır; Claude ya da ChatGPT üyeliği olan öğrenci onu dış yapay zekâ olarak bağlayıp ek ücret
-ödemeden kullanabilir.
+çalışır. Üyeliği özel bağlayıcılara (MCP) izin veren bir Claude ya da ChatGPT hesabı da dış yapay
+zekâ olarak bağlanabilir.
 
 - **Katkı vermek istiyorsan:** [CONTRIBUTING.md](CONTRIBUTING.md)
 - **Güvenlik açığı bildirmek için:** [SECURITY.md](SECURITY.md)
@@ -23,7 +23,9 @@ yazdığın serbest metinden ne yaptığını anlayıp planı günceller.
 | Sunucu tarafı yapay zekâ ve entegrasyonlar | `supabase/functions` (Deno Edge Function'ları) |
 | Paylaşılan Zod sözleşmeleri ve alan kuralları | `supabase/functions/_shared/contracts`, `_shared/domain` (web `@contracts/*`, `@domain/*` ile kullanır) |
 | Not otomasyonu (öğrencinin kendi makinesinde) | `automation/` — bkz. [`automation/README.md`](automation/README.md) |
-| Yayın | `scripts/deploy-backend.sh`, `.github/workflows/deploy.yml` — bkz. [`docs/yayin.md`](docs/yayin.md) |
+| Yayın | `scripts/deploy-backend.sh`, `.github/workflows/deploy.yml` — bkz. [`docs/yayin.md`](docs/yayin.md); geri dönüş: [`docs/geri-donus.md`](docs/geri-donus.md) |
+| Deneme sitesi (hayali veri, ayrı proje) | `.github/workflows/deneme-sitesi.yml` — bkz. [`docs/deneme-sitesi.md`](docs/deneme-sitesi.md) |
+| Gece yedeği ve geri yükleme | `scripts/yedek/` — bkz. [`docs/yedek.md`](docs/yedek.md) |
 
 Web'in katmanları arasındaki import yönü ESLint ile zorunlu tutulur: `routes → core → pages →
 widgets → features → entities → shared → contracts`. Ters yönde bir import derlemeyi değil, lint'i
@@ -50,7 +52,7 @@ VITE_SUPABASE_ANON_KEY=...                        # npx supabase status
 ```
 LLM_PROVIDER=openrouter
 OPENROUTER_API_KEY=...
-LLM_MODEL=google/gemini-2.5-flash   # yapılandırılmış çıktı desteği şart
+LLM_MODEL=google/gemini-3.5-flash-lite   # boş bırakılırsa da bu; yapılandırılmış çıktı desteği şart
 # Sunucunun anahtarını kimler kullanabilir: hesap kimlikleri virgülle, "*" herkes.
 # Boşsa kimse: her öğrenci Ayarlar'dan kendi anahtarını girer (güvenlik R-10).
 LLM_PROJECT_KEY_USERS=<senin hesap kimliğin>

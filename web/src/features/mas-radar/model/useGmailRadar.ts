@@ -14,7 +14,7 @@ import {
   useScanGmail,
   useSetGmailClient,
 } from '@entities/mas';
-import { paths } from '@shared/config';
+import { absoluteUrl, paths } from '@shared/config';
 import { useToday } from '@shared/lib/date';
 import { describeError } from '@shared/lib/errors';
 import { showToast } from '@shared/lib/toast';
@@ -24,7 +24,7 @@ import { useSearchParams } from 'react-router';
 export type GmailStage = 'loading' | 'needs_db' | 'setup' | 'connect' | 'connected';
 
 /** Where Google sends the student back: this very page, on this very origin. */
-export const gmailRedirectUri = (): string => `${window.location.origin}${paths.mas}`;
+export const gmailRedirectUri = (): string => absoluteUrl(paths.mas);
 
 export function scanMessage(result: GmailScanResponse): { text: string; tone: 'success' | 'info' | 'danger' } {
   const answered = result.answered > 0 ? ` ${result.answered} uyarı yanıtladığın için listeden çıktı.` : '';

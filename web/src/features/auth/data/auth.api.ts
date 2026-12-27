@@ -1,5 +1,5 @@
 import { supabase } from '@shared/api/supabase';
-import { paths } from '@shared/config';
+import { absoluteUrl, paths } from '@shared/config';
 import { AppError, toAppError } from '@shared/lib/errors';
 import type { AuthMode, Credentials } from '../domain/credentials.schema';
 
@@ -38,7 +38,7 @@ export async function authenticate(mode: AuthMode, { email, password }: Credenti
           email,
           password,
           // The confirmation link brings the student back to this site, signed in.
-          options: { emailRedirectTo: `${window.location.origin}${paths.home}` },
+          options: { emailRedirectTo: absoluteUrl(paths.home) },
         });
   if (!error) return { needsConfirmation: data.session === null };
 
@@ -65,7 +65,7 @@ function authError(error: { message: string; status?: number }): AppError {
  */
 export async function requestPasswordReset(email: string): Promise<void> {
   const { error } = await supabase.auth.resetPasswordForEmail(email, {
-    redirectTo: `${window.location.origin}${paths.resetPassword}`,
+    redirectTo: absoluteUrl(paths.resetPassword),
   });
   if (error) throw authError(error);
 }

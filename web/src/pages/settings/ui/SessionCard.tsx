@@ -1,5 +1,6 @@
 import { useSignOut } from '@features/auth';
-import { APP_VERSION, SOURCE_CODE_URL } from '@shared/config';
+import { APP_BUILT_AT, APP_COMMIT, APP_VERSION, SOURCE_CODE_URL } from '@shared/config';
+import { buildLabel } from '../model/build-label';
 import { Button, Card, CardHeader } from '@shared/ui';
 import { LogOut, ShieldCheck } from 'lucide-react';
 
@@ -10,7 +11,7 @@ export function SessionCard() {
       <CardHeader
         icon={ShieldCheck}
         title="Oturum"
-        description={`Ortak bir bilgisayardaysan işin bitince çıkış yap. Tekrar web ${APP_VERSION}`}
+        description="Ortak bir bilgisayardaysan işin bitince çıkış yap."
         actions={
           <Button variant="secondary" icon={LogOut} loading={signOut.isPending} onClick={() => signOut.mutate()}>
             Çıkış yap
@@ -23,6 +24,9 @@ export function SessionCard() {
         <a href={SOURCE_CODE_URL} target="_blank" rel="noreferrer" className="text-primary underline-offset-2 hover:underline">
           Kaynak kodu
         </a>
+      </p>
+      <p className="px-5 pb-5 text-[13px] text-fg-muted">
+        Yayındaki sürüm: <span className="font-medium text-fg">{buildLabel(APP_VERSION, APP_COMMIT, APP_BUILT_AT)}</span>
       </p>
     </Card>
   );

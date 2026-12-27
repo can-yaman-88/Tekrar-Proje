@@ -53,7 +53,9 @@ begin
     raise exception 'Önce betiğin başındaki v_password satırına en az 8 karakterlik bir demo şifresi yaz.';
   end if;
 
-  select count(*) into v_others from auth.users where id <> all (v_demo_ids);
+  -- Deneme sitesinin boş hesapları da (@tekrar.test) deneme sayılır.
+  select count(*) into v_others from auth.users
+   where id <> all (v_demo_ids) and (email is null or email not like '%@tekrar.test');
   if v_others > 3 then
     raise exception 'Bu projede demo dışında % hesap var. Betik yalnızca demo için açılmış ayrı bir projede çalışır.', v_others;
   end if;

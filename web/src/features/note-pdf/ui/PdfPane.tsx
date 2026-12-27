@@ -1,4 +1,5 @@
 import { ATTACHMENT_BUCKET, attachmentRepository } from '@entities/attachment';
+import { BASE_PATH, filePath } from '@shared/config';
 import { Button, IconButton, Spinner } from '@shared/ui';
 import { ExternalLink, Quote, X, ZoomIn, ZoomOut } from 'lucide-react';
 import * as pdfjs from 'pdfjs-dist';
@@ -176,7 +177,7 @@ export default function PdfPane({ file, page, onQuote, onClose }: PdfPaneProps) 
         </span>
         <IconButton size="sm" icon={ZoomOut} label="Küçült" onClick={() => setScale((value) => Math.max(0.6, value - 0.15))} />
         <IconButton size="sm" icon={ZoomIn} label="Büyüt" onClick={() => setScale((value) => Math.min(2.4, value + 0.15))} />
-        <a href={`/files/${file.id}`} target="_blank" rel="noreferrer" aria-label="Dosya sayfasında aç">
+        <a href={`${BASE_PATH}${filePath(file.id)}`} target="_blank" rel="noreferrer" aria-label="Dosya sayfasında aç">
           <IconButton size="sm" icon={ExternalLink} label="Dosya sayfasında aç" />
         </a>
         <IconButton size="sm" icon={X} label="PDF'i kapat" onClick={onClose} />

@@ -5,7 +5,12 @@
   "license": "AGPL-3.0-or-later",
   "scripts": {
     "db:types": "supabase gen types typescript --local | npx --yes prettier@3.9.9 --parser typescript --no-semi > supabase/functions/_shared/database.types.ts",
-    "deploy:backend": "bash scripts/deploy-backend.sh"
+    "deploy:backend": "bash scripts/deploy-backend.sh",
+    "canli:kontrol": "bash scripts/canli-kontrol.sh",
+    "yedek:al": "node scripts/yedek/al.mjs",
+    "yedek:kur": "node scripts/yedek/kur.mjs",
+    "yedek:geri-yukle": "node scripts/yedek/geri-yukle.mjs",
+    "test:betikler": "node --test scripts/yedek/*.test.mjs scripts/deneme-sitesi/*.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.109.0",

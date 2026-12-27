@@ -2,7 +2,7 @@ import { AuthForm, expiredLinkIn, ForgotPasswordForm, useAuthForm, useForgotPass
 import { SkinToggleButton, ThemeToggleButton } from '@features/theme-switch';
 import { paths } from '@shared/config';
 import { useDocumentTitle } from '@shared/lib/router';
-import { Callout, Logo } from '@shared/ui';
+import { Callout, Logo, TestSiteStrip } from '@shared/ui';
 import { BookOpenCheck, CalendarRange, MessageSquareText, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useLocation } from 'react-router';
@@ -79,6 +79,7 @@ export function SignInPage() {
       </aside>
 
       <main className="flex flex-col">
+        <TestSiteStrip />
         <div className="flex items-center justify-between p-4 sm:p-6">
           <Logo className="lg:invisible" />
           <div className="flex items-center gap-1">

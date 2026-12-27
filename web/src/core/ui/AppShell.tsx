@@ -4,7 +4,7 @@ import { useAutoMistakeCards } from '@features/mistake-book';
 import { MODULES_SECTION_ID } from '@features/module-switches';
 import { moduleOfPath, paths } from '@shared/config';
 import { useDocumentTitle, useRouteTitle } from '@shared/lib/router';
-import { EmptyState } from '@shared/ui';
+import { EmptyState, TestSiteStrip } from '@shared/ui';
 import { AppSidebar } from '@widgets/app-sidebar';
 import { AppTopBar } from '@widgets/app-topbar';
 import { CommandPalette } from '@widgets/command-palette';
@@ -42,6 +42,7 @@ export function AppShell() {
       </a>
       <AppSidebar drawerOpen={drawerOpen} onDrawerClose={closeDrawer} />
       <div className="flex min-w-0 flex-1 flex-col">
+        <TestSiteStrip />
         <AppTopBar onOpenNav={openDrawer} />
         <main id="main" tabIndex={-1} className="relative flex-1 overflow-y-auto focus:outline-none">
           <ModuleGate />

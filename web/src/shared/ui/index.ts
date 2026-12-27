@@ -19,6 +19,7 @@ export { Spinner } from './components/Spinner';
 export { StepSlider, type StepOption, type StepSliderProps } from './components/StepSlider';
 export { EmptyState, ErrorState, FullPageLoader, type EmptyStateProps, type ErrorStateProps } from './components/StateView';
 export { Switch, type SwitchProps } from './components/Switch';
+export { TestSiteStrip } from './components/TestSiteStrip';
 export { TextArea, type TextAreaProps } from './components/TextArea';
 export { PasswordField, TextField, type TextFieldProps } from './components/TextField';
 export { ToggleChip, type ToggleChipProps } from './components/ToggleChip';

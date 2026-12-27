@@ -1,5 +1,5 @@
 import { GCAL_STATE_PREFIX, type GoogleCalendarRunResponse, type GoogleCalendarStatus } from '@contracts/gcal.contract';
-import { paths } from '@shared/config';
+import { absoluteUrl, paths } from '@shared/config';
 import { describeError } from '@shared/lib/errors';
 import { showToast } from '@shared/lib/toast';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
@@ -13,7 +13,7 @@ export const googleCalendarKeys = {
 };
 
 /** Registered OAuth redirect URI (shared with Gmail radar; MasLayout forwards state=gcal:* here). */
-export const googleCalendarRedirectUri = (): string => `${window.location.origin}${paths.mas}`;
+export const googleCalendarRedirectUri = (): string => absoluteUrl(paths.mas);
 
 export function useGoogleCalendar() {
   const queryClient = useQueryClient();

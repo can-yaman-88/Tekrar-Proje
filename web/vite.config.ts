@@ -1,8 +1,9 @@
 import tailwindcss from '@tailwindcss/vite';
 import react from '@vitejs/plugin-react';
+import { execFileSync } from 'node:child_process';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
-import { searchForWorkspaceRoot } from 'vite';
+import { type Plugin, searchForWorkspaceRoot } from 'vite';
 import { defineConfig } from 'vitest/config';
 
 const here = (path: string) => fileURLToPath(new URL(path, import.meta.url));
@@ -12,10 +13,33 @@ const SHARED = here('../supabase/functions/_shared');
 
 const { version } = JSON.parse(readFileSync(here('./package.json'), 'utf8')) as { version: string };
 
+/** The commit this build comes from ("fe7edeb"); '' outside a checkout. */
+function commit(): string {
+  try {
+    return execFileSync('git', ['rev-parse', '--short=7', 'HEAD'], { cwd: here('.'), stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+  } catch {
+    return '';
+  }
+}
+
+const build = { version, commit: commit(), builtAt: new Date().toISOString() };
+
+/** /surum.json: which version a site runs, readable without signing in. */
+const versionFile = (): Plugin => ({
+  name: 'tekrar-surum',
+  generateBundle() {
+    this.emitFile({ type: 'asset', fileName: 'surum.json', source: `${JSON.stringify(build)}\n` });
+  },
+});
+
 export default defineConfig({
-  plugins: [react(), tailwindcss()],
+  // A site that does not sit at its domain's root (the test site on GitHub Pages) names its folder here.
+  base: process.env.VITE_BASE_PATH || '/',
+  plugins: [react(), tailwindcss(), versionFile()],
   define: {
     __APP_VERSION__: JSON.stringify(version),
+    __APP_COMMIT__: JSON.stringify(build.commit),
+    __APP_BUILT_AT__: JSON.stringify(build.builtAt),
   },
   resolve: {
     // Keep in step with `paths` in tsconfig.json.

@@ -1,0 +1,106 @@
+# Deneme sitesi düğmesi: ana daldaki kodu ayrı bir Supabase projesine ve GitHub
+# Pages'e koyar. Canlı siteye ve gerçek verine hiç dokunmaz; kendiliğinden hiç
+# çalışmaz. Kurulum adımları: docs/deneme-sitesi.md
+#
+# Sırlar Settings → Environments → deneme-sitesi altında durur (repo sırlarında
+# DEĞİL: orada canlı projeninkiler olabilir, ikisi karışmamalı):
+#   SUPABASE_ACCESS_TOKEN   supabase.com → Account → Access Tokens
+#   SUPABASE_PROJECT_REF    DENEME projesinin kimliği (Project Settings → General)
+#   SUPABASE_DB_PASSWORD    deneme projesini açarken koyduğun veritabanı şifresi
+#   VITE_SUPABASE_ANON_KEY  deneme projesinin anon anahtarı (Project Settings → API)
+#   DENEME_SIFRESI          deneme hesaplarının ortak şifresi, en az 8 karakter
+name: Deneme sitesi
+
+on:
+  workflow_dispatch:
+    inputs:
+      hesaplar:
+        description: Deneme hesapları
+        type: choice
+        default: olduğu gibi kalsın
+        options:
+          - olduğu gibi kalsın
+          - baştan aç
+
+concurrency:
+  group: deneme-sitesi
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  hazirla:
+    name: Deneme projesi ve derleme
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    environment: deneme-sitesi
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+      SUPABASE_DB_PASSWORD: ${{ secrets.SUPABASE_DB_PASSWORD }}
+      VITE_SUPABASE_ANON_KEY: ${{ secrets.VITE_SUPABASE_ANON_KEY }}
+      DENEME_SIFRESI: ${{ secrets.DENEME_SIFRESI }}
+      SITE_URL: https://${{ github.repository_owner }}.github.io/${{ github.event.repository.name }}/
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            web/package-lock.json
+      - name: Sırlar eksik mi?
+        run: |
+          set -euo pipefail
+          missing=()
+          for name in SUPABASE_ACCESS_TOKEN SUPABASE_PROJECT_REF SUPABASE_DB_PASSWORD VITE_SUPABASE_ANON_KEY DENEME_SIFRESI; do
+            [[ -n "${!name}" ]] || missing+=("$name")
+          done
+          if (( ${#missing[@]} )); then
+            echo "::error::Settings → Environments → deneme-sitesi altında eksik sır: ${missing[*]}"
+            exit 1
+          fi
+      - name: Bu gerçekten deneme projesi mi?
+        run: node scripts/deneme-sitesi/hazirla.mjs --kontrol
+      # Sabitlenmiş Supabase CLI (package.json) kurulum betiğiyle iner; --ignore-scripts yok.
+      - run: npm ci --no-audit --no-fund
+      - name: Şema ve sunucu fonksiyonları
+        env:
+          SUPABASE_YES: 'true'
+        run: |
+          set -euo pipefail
+          npx supabase link --project-ref "$SUPABASE_PROJECT_REF" --password "$SUPABASE_DB_PASSWORD"
+          bash scripts/deploy-backend.sh
+      - name: Giriş ayarları ve deneme hesapları
+        run: node scripts/deneme-sitesi/hazirla.mjs ${{ inputs.hesaplar == 'baştan aç' && '--sifirla' || '' }}
+      - name: Web derlemesi
+        working-directory: web
+        env:
+          VITE_TEST_SITE: '1'
+          VITE_BASE_PATH: /${{ github.event.repository.name }}/
+        run: |
+          set -euo pipefail
+          npm ci --no-audit --no-fund
+          VITE_SUPABASE_URL="https://$SUPABASE_PROJECT_REF.supabase.co" npm run build
+          # GitHub Pages bilmediği adreste 404.html'i verir: uygulama oradan devam eder.
+          cp dist/index.html dist/404.html
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: web/dist
+
+  yayinla:
+    name: GitHub Pages
+    needs: hazirla
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.pages.outputs.page_url }}
+    steps:
+      - id: pages
+        uses: actions/deploy-pages@v4

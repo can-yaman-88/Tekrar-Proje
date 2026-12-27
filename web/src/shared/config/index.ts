@@ -1,4 +1,14 @@
-export { APP_VERSION, isDevBuild, PLATFORM, SOURCE_CODE_URL } from './app';
+export {
+  absoluteUrl,
+  APP_BUILT_AT,
+  APP_COMMIT,
+  APP_VERSION,
+  BASE_PATH,
+  IS_TEST_SITE,
+  isDevBuild,
+  PLATFORM,
+  SOURCE_CODE_URL,
+} from './app';
 export { env, envError } from './env';
 export {
   assistantAskPath,

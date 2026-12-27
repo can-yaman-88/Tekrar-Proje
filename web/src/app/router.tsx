@@ -1,6 +1,6 @@
 import { AppShell, GuestOnly, lazyPage, RequireAuth, RouteErrorBoundary } from '@core/index';
 import { NotFoundPage } from '@pages/not-found';
-import { paths, routePatterns } from '@shared/config';
+import { BASE_PATH, paths, routePatterns } from '@shared/config';
 import type { RouteHandle } from '@shared/lib/router';
 import { FullPageLoader } from '@shared/ui';
 import { createBrowserRouter } from 'react-router';
@@ -267,4 +267,4 @@ export const router = createBrowserRouter([
       },
     ],
   },
-]);
+], { basename: BASE_PATH || '/' });

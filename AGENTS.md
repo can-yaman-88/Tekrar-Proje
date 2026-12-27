@@ -12,6 +12,12 @@ Since 2026-12-14 the Expo/React Native phone app is in its own private repo, `ca
 
 Since 2026-12-14 the user wants no branches: commit and push straight to `main`. Open no pull requests and make no `claude/…`, feature or backup branches. If a session can only push to a branch of its own, say so and ask the user before opening a pull request. The one other branch, `kullandigim-surum`, marks the version live on the user's server (`4b156e3`, deployed 2026-12-07). Never commit on it. Fast-forward it only when a newer `main` goes live. Earlier branch tips are kept as tags under `arsiv/`.
 
+## Test site, backups, versions (2026-12-27)
+
+- **Test site:** `.github/workflows/deneme-sitesi.yml` (the user presses it) puts `main` on a second Supabase project and GitHub Pages with made-up students (`docs/deneme-sitesi.md`). Every plan step is tried there before it goes live. `VITE_BASE_PATH` lets the web run under a folder: build an address another site calls back with `absoluteUrl(path)`, and a raw `href` with `BASE_PATH`. `VITE_TEST_SITE=1` shows the strip.
+- **Backups:** `scripts/yedek/` (Node built-ins only): `yedek:kur` (nightly crontab on the server), `yedek:al`, `yedek:geri-yukle` (local stack only). CI takes one, wipes the database and restores it (`check-yedek.sh`). A new storage bucket or auth table needs nothing; a table outside `public` does (`wanted` in `geri-yukle.mjs`).
+- **Which version is live:** `/surum.json` and Settings › Oturum show the commit; `npm run canli:kontrol` (server) checks version, database, secrets, headers and backup.
+
 ## Pending work (bekleyen öneriler)
 
 Suggestions the user approved but put on hold — a self-test mode for the mistake book (the card improvements were built 2026-10-20) — and the Not merkezi extras offered but not yet approved are written up with file paths, constraints and a suggested order in [`docs/bekleyen-oneriler.md`](docs/bekleyen-oneriler.md). Read it when the user asks for "kart önerileri", "önerdiğin işler" or similar, and keep it current: remove a section once it is built.

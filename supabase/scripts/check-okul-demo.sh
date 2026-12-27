@@ -27,6 +27,12 @@ grep -q "v_password" "$work/err.txt"
 psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$work/demo.sql"
 psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$work/demo.sql"
 
+# The test site's five empty accounts, beside the demo students (run twice too).
+sed "s/'BURAYA-DEMO-SIFRESI'/'$password'/" supabase/scripts/deneme-hesaplari.sql > "$work/hesaplar.sql"
+psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$work/hesaplar.sql"
+psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$work/hesaplar.sql"
+psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$work/demo.sql"
+
 counts="$(psql "$DB_URL" -At -v ON_ERROR_STOP=1 -c "
   select count(distinct u.id) || ' ' || count(distinct c.id) || ' ' || count(distinct t.id)
   from auth.users u
@@ -50,6 +56,12 @@ for email in deniz.makine@tekrar.test ece.endustri@tekrar.test kerem.bilgisayar@
   echo "$email: giriş tamam, $seen ders, $today bekleyen görev görüyor"
   [ "$seen" = 4 ] && [ "$today" -gt 0 ]
 done
+
+token="$(curl -sS -f "$API_URL/auth/v1/token?grant_type=password" \
+  -H "apikey: $ANON_KEY" -H 'Content-Type: application/json' \
+  --data "{\"email\":\"arkadas3@tekrar.test\",\"password\":\"$password\"}" | jq -r .access_token)"
+seen="$(curl -sS -f "$API_URL/rest/v1/courses?select=id" -H "apikey: $ANON_KEY" -H "Authorization: Bearer $token" | jq length)"
+[ "$seen" = 0 ]
 
 # A wrong password is refused.
 status="$(curl -sS -o /dev/null -w '%{http_code}' "$API_URL/auth/v1/token?grant_type=password" \
