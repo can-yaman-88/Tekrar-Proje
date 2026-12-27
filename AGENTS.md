@@ -12,6 +12,10 @@ Since 2026-12-14 the Expo/React Native phone app is in its own private repo, `ca
 
 Since 2026-12-14 the user wants no branches: commit and push straight to `main`. Open no pull requests and make no `claude/…`, feature or backup branches. If a session can only push to a branch of its own, say so and ask the user before opening a pull request. The one other branch, `kullandigim-surum`, marks the version live on the user's server (`4b156e3`, deployed 2026-12-07). Never commit on it. Fast-forward it only when a newer `main` goes live. Earlier branch tips are kept as tags under `arsiv/`.
 
+## Parts of the app and new accounts (2026-12-27)
+
+`APP_MODULES` (`web/src/shared/config/modules.ts`) names every part a student can hide; the `advanced` ones (Projeler/MAS, Dış Asistan, Not otomasyonu, Sınav analizi, Bilgi grafiği ve beyaz tahta, Gmail radarı, Focus Timer) are off on a **new** account through the column default of `profiles.hidden_modules` (migration `20261227090000_advanced_modules_off.sql`; a test keeps the two lists equal). Older accounts keep their own list. Radar is a part of its own, not MAS's: it holds the school calendar. A button or card that belongs to an advanced part asks `useHiddenModules()` first.
+
 ## Test site, backups, versions (2026-12-27)
 
 - **Test site:** `.github/workflows/deneme-sitesi.yml` (the user presses it) puts `main` on a second Supabase project and GitHub Pages with made-up students (`docs/deneme-sitesi.md`). Every plan step is tried there before it goes live. `VITE_BASE_PATH` lets the web run under a folder: build an address another site calls back with `absoluteUrl(path)`, and a raw `href` with `BASE_PATH`. `VITE_TEST_SITE=1` shows the strip.

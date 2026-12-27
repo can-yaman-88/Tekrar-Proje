@@ -1,30 +1,45 @@
+import { readFileSync } from 'node:fs';
+import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
-import { APP_MODULES, isAppModuleId, isHiddenPath, moduleOfPath } from './modules';
+import { APP_MODULES, hiddenModuleOf, isAppModuleId, isHiddenPath, modulesOfPath } from './modules';
 import { paths, projectPath } from './routes';
 
-describe('moduleOfPath', () => {
+const idsOf = (pathname: string) => modulesOfPath(pathname).map((module) => module.id);
+
+describe('modulesOfPath', () => {
   it('finds the module of a page and of the pages below it', () => {
-    expect(moduleOfPath(paths.notes)?.id).toBe('notes');
-    expect(moduleOfPath(paths.notesGraph)?.id).toBe('notes');
-    expect(moduleOfPath(paths.cardReview)?.id).toBe('cards');
-    expect(moduleOfPath(projectPath('abc'))?.id).toBe('mas');
-    expect(moduleOfPath(paths.projectsDay)?.id).toBe('mas');
-    expect(moduleOfPath(`${paths.outsideAssistant}?konusma=1`)?.id).toBe('outside_assistant');
+    expect(idsOf(paths.notes)).toEqual(['notes']);
+    expect(idsOf(paths.cardReview)).toEqual(['cards']);
+    expect(idsOf(projectPath('abc'))).toEqual(['mas']);
+    expect(idsOf(paths.projectsDay)).toEqual(['mas']);
+    expect(idsOf(`${paths.outsideAssistant}?konusma=1`)).toEqual(['outside_assistant']);
+  });
+
+  it('counts the knowledge graph as its own part first, then as Notlar', () => {
+    expect(idsOf(paths.notesGraph)).toEqual(['note_graph', 'notes']);
   });
 
   it('leaves the core pages and look-alike paths alone', () => {
-    expect(moduleOfPath(paths.home)).toBeNull();
-    expect(moduleOfPath(paths.settings)).toBeNull();
-    expect(moduleOfPath(paths.assistant)).toBeNull();
-    expect(moduleOfPath('/cardsx')).toBeNull();
+    for (const path of [paths.home, paths.settings, paths.assistant, '/cardsx']) expect(idsOf(path)).toEqual([]);
   });
 });
 
 describe('isHiddenPath', () => {
   it('hides only what the student chose', () => {
-    expect(isHiddenPath(paths.radar, ['mas'])).toBe(true);
+    expect(isHiddenPath(paths.mas, ['mas'])).toBe(true);
     expect(isHiddenPath(paths.cards, ['mas'])).toBe(false);
-    expect(isHiddenPath(paths.radar, [])).toBe(false);
+    expect(isHiddenPath(paths.mas, [])).toBe(false);
+  });
+
+  it('keeps Radar, with the school calendar on it, when the side projects go', () => {
+    expect(isHiddenPath(paths.radar, ['mas', 'gmail_radar'])).toBe(false);
+    expect(isHiddenPath(paths.radar, ['radar'])).toBe(true);
+  });
+
+  it('hides the graph with either of its parts, and names the one to turn on', () => {
+    expect(hiddenModuleOf(paths.notesGraph, ['note_graph'])?.id).toBe('note_graph');
+    expect(hiddenModuleOf(paths.notesGraph, ['notes'])?.id).toBe('notes');
+    expect(isHiddenPath(paths.notes, ['note_graph'])).toBe(false);
   });
 });
 
@@ -34,5 +49,14 @@ describe('APP_MODULES', () => {
     expect(new Set(ids).size).toBe(ids.length);
     expect(isAppModuleId('cards')).toBe(true);
     expect(isAppModuleId('settings')).toBe(false);
+  });
+
+  it('says the same as the database: the names it takes, and what a new account starts without', () => {
+    // Vitest runs from web/.
+    const sql = readFileSync(resolve('../supabase/migrations/20261227090000_advanced_modules_off.sql'), 'utf8');
+    const list = (after: string) =>
+      [...(sql.split(after)[1] ?? '').split(']::text[]')[0]!.matchAll(/'([a-z_]+)'/g)].map((match) => match[1]).sort();
+    expect(list('hidden_modules <@ array[')).toEqual(APP_MODULES.map((module) => module.id).sort());
+    expect(list('set default array[')).toEqual(APP_MODULES.filter((module) => module.advanced).map((module) => module.id).sort());
   });
 });

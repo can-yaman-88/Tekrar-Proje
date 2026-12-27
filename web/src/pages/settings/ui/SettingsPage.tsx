@@ -1,3 +1,4 @@
+import { useHiddenModules } from '@entities/profile';
 import { AccountDataCard, useAccountData } from '@features/account-data';
 import { AgentSyncCard } from '@features/agent-sync';
 import { McpConnectionsCard } from '@features/assistant-mcp';
@@ -33,6 +34,7 @@ export function SettingsPage() {
   const vm = useSettingsPage();
   const account = useAccountData();
   const today = useToday();
+  const hidden = useHiddenModules();
   // "Ayarlar → Dış yapay zekâ bağlantıları" from another screen: that card comes into view.
   const { hash } = useLocation();
   useEffect(() => {
@@ -84,12 +86,17 @@ export function SettingsPage() {
         <QuizSettingsCard />
         <BooxPageSizeCard />
         <GoogleCalendarCard />
-        <div id={SETTINGS_SECTIONS.outsideAi} className="scroll-mt-4">
-          <OutsideAiConnectionsCard />
-        </div>
-        <AgentSyncCard />
-        <McpConnectionsCard />
-        <FocusTimerCard link={vm.focusTimer} />
+        {/* Dış Asistan and Focus Timer: their cards show once the part is on (Kullandığın bölümler › Gelişmiş). */}
+        {hidden.includes('outside_assistant') ? null : (
+          <>
+            <div id={SETTINGS_SECTIONS.outsideAi} className="scroll-mt-4">
+              <OutsideAiConnectionsCard />
+            </div>
+            <AgentSyncCard />
+            <McpConnectionsCard />
+          </>
+        )}
+        {hidden.includes('focus_timer') ? null : <FocusTimerCard link={vm.focusTimer} />}
         <ErrorDigestCard digest={vm.errorDigest} />
 
         <AccountDataCard account={account} />

@@ -115,7 +115,7 @@ export const GUIDE_PAGES: readonly GuidePage[] = [
     menu: 'Menü › Çalışma › Notlar',
     module: 'notes',
     summary: 'Kendi notların; birbirine bağlanır, konulara ve görevlere eklenir.',
-    howTo: ['“Yeni not” ile yazarsın; notlar arasındaki bağlantıları grafik görünümünde görürsün.'],
+    howTo: ['“Yeni not” ile yazarsın. Notların arasındaki bağlantıların haritası (Bilgi grafiği) açtıysan sayfanın üstündeki “Grafik” düğmesindedir.'],
   },
   {
     id: 'cards',
@@ -194,9 +194,9 @@ export const GUIDE_PAGES: readonly GuidePage[] = [
     id: 'radar',
     title: 'Radar',
     path: '/radar',
-    menu: 'Menü › MAS › Radar',
-    module: 'mas',
-    summary: 'Okulunun Moodle takviminden ve Gmail’inden gelenler; hiçbiri sen onaylamadan planına girmez.',
+    menu: 'Menü › Plan › Radar',
+    module: 'radar',
+    summary: 'Okulunun Moodle takviminden (açtıysan Gmail’inden de) gelenler; hiçbiri sen onaylamadan planına girmez.',
     howTo: [
       'Okul takvimi için Moodle’daki takvim dışa aktarma bağlantısını (“Get calendar URL”) yapıştırırsın.',
       'Gelen önerileri işaretleyip “Seçilenleri uygula”ya basarsın.',
@@ -281,7 +281,7 @@ export const GUIDE_PAGES: readonly GuidePage[] = [
     menu: 'Menü › en alttaki Ayarlar (ya da sağ üstteki hesap menüsü › Ayarlar)',
     summary: 'Hesap, bölümler, izlence, dönem haftası, ders programı, günlük kapasite, yapay zekâ ve bağlantılar.',
     howTo: [
-      `“Kullandığın bölümler” (${settings('modules')}): kullanmadığın bölümü kapatınca menüden kalkar; verilerin silinmez.`,
+      `“Kullandığın bölümler” (${settings('modules')}): kullanmadığın bölümü kapatınca menüden kalkar; verilerin silinmez. Projeler, Dış Asistan, Not otomasyonu, Sınav analizi, Bilgi grafiği, Gmail radarı ve Focus Timer yeni hesapta kapalı gelir, aynı karttaki “Gelişmiş”ten açılır.`,
       `“İzlence yükle” (${settings('syllabus')}): dersin PDF izlencesi; konular ve sınav tarihleri kendiliğinden çıkar.`,
       `“Dönem haftası” (${settings('termWeek')}): dönemin kaçıncı haftasındasın.`,
       `“Sabit program ve gün penceresi” (${settings('classSchedule')}): haftalık ders saatlerin.`,
@@ -405,7 +405,7 @@ export function guideText(hidden: readonly string[]): string {
     'BÖLÜMLER',
     off.length === 0
       ? 'Bütün bölümler açık.'
-      : `Bu öğrencinin kapattığı sayfalar: ${off.map((page) => page.title).join(', ')}. Açmak için Ayarlar › Kullandığın bölümler (${settings('modules')}).`,
+      : `Bu öğrencide kapalı duran sayfalar: ${off.map((page) => page.title).join(', ')}. Açmak için Ayarlar › Kullandığın bölümler (${settings('modules')}).`,
     '',
     'SAYFALAR',
     ...pages.flatMap((page) => [

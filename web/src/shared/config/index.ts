@@ -56,9 +56,10 @@ export {
 
 export {
   APP_MODULES,
+  hiddenModuleOf,
   isAppModuleId,
   isHiddenPath,
-  moduleOfPath,
+  modulesOfPath,
   type AppModule,
   type AppModuleId,
 } from './modules';

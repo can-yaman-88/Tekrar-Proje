@@ -83,7 +83,7 @@ function PaletteBox({ onClose }: { onClose: () => void }) {
     // Modül kapatma: what the student hid stays out of the box too.
     const notesOff = hidden.includes('notes');
     const commands = matchCommands(deferred).filter((command) =>
-      command.to ? !isHiddenPath(command.to, hidden) : !(notesOff && (command.action === 'new-note' || command.action === 'daily-note')),
+      command.to ? !isHiddenPath(command.to, hidden) : !notesOff && !(command.action === 'new-canvas' && hidden.includes('note_graph')),
     );
     const words = foldNoteText(deferred).split(/\s+/).filter(Boolean);
     const all = notesOff ? [] : (notes.data ?? []);

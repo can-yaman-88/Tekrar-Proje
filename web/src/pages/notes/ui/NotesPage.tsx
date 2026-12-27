@@ -2,7 +2,8 @@ import type { IsoDate } from '@contracts/enums.contract';
 import { NOTE_KIND_ICON, NOTE_LAYOUT_LABEL, type NoteKind, type NoteLayout, TagChip } from '@entities/note';
 import { NewNoteDialog, NoteList, NoteMoveDialog, RenameNoteDialog } from '@features/file-library';
 import { useLibraryPlaces } from '@entities/attachment';
-import { notePath, paths } from '@shared/config';
+import { useHiddenModules } from '@entities/profile';
+import { isHiddenPath, notePath, paths } from '@shared/config';
 import { cn } from '@shared/lib/cn';
 import { formatDayShort } from '@shared/lib/date';
 import { Button, Callout, Card, EmptyState, ErrorState, Menu, MenuItem, Page, SegmentedControl, Skeleton, TextField } from '@shared/ui';
@@ -257,6 +258,7 @@ function SortMenu({ vm }: { vm: NotesHubModel }) {
 export function NotesPage() {
   const vm = useNotesHub();
   const places = useLibraryPlaces(vm.today);
+  const hidden = useHiddenModules();
 
   return (
     <Page
@@ -265,11 +267,13 @@ export function NotesPage() {
       width="wide"
       actions={
         <>
-          <Link to={paths.notesGraph}>
-            <Button variant="ghost" icon={Waypoints}>
-              Grafik
-            </Button>
-          </Link>
+          {isHiddenPath(paths.notesGraph, hidden) ? null : (
+            <Link to={paths.notesGraph}>
+              <Button variant="ghost" icon={Waypoints}>
+                Grafik
+              </Button>
+            </Link>
+          )}
           {vm.todayNoteId ? (
             <Link to={notePath(vm.todayNoteId)}>
               <Button variant="secondary" icon={CalendarPlus}>

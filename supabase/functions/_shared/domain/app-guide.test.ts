@@ -20,6 +20,6 @@ Deno.test('a hidden part leaves the guide and is named as off', () => {
   const text = guideText(['mas', 'cards']);
   assert(!text.includes('## MAS kokpiti'));
   assert(!text.includes('## Kartlar'));
-  assert(text.includes('kapattığı sayfalar: '));
+  assert(text.includes('kapalı duran sayfalar: '));
   assert(guideText([]).includes('Bütün bölümler açık.'));
 });

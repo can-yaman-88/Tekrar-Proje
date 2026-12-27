@@ -1,5 +1,6 @@
 import type { LmsCourse, LmsSource } from '@contracts/lms.contract';
 import { useDisconnectLms, useLmsCourses } from '@entities/lms';
+import { useHiddenModules } from '@entities/profile';
 // The Moodle app's key (@features/lms-connect) is hidden for now: schools such as
 // Özyeğin refuse it from outside servers. The calendar link works there.
 import { LmsCalendarPanel } from '@features/lms-calendar-connect';
@@ -29,17 +30,28 @@ const ago = (iso: string | null): string => {
  * and Gmail (mails that wait for a reply, read-only).
  */
 export function RadarPage() {
-  const gmail = useGmailRadar();
+  const hidden = useHiddenModules();
+  if (hidden.includes('gmail_radar')) {
+    return (
+      <Page title="Radar" description="Okulundan gelenler. Hiçbir şey sen onaylamadan planına girmez." width="narrow">
+        <SchoolRadar />
+      </Page>
+    );
+  }
   return (
     <Page title="Radar" description="Okulundan ve Gmail'inden gelenler tek yerde. Hiçbir şey sen onaylamadan planına girmez." width="wide">
       <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <SchoolRadar />
         <div className="min-w-0">
-          <GmailRadarPanel radar={gmail} />
+          <GmailRadar />
         </div>
       </div>
     </Page>
   );
+}
+
+function GmailRadar() {
+  return <GmailRadarPanel radar={useGmailRadar()} />;
 }
 
 /** Ders eşleştirme, open until the first course is matched. */

@@ -1,3 +1,4 @@
+import { useHiddenModules } from '@entities/profile';
 import { paths } from '@shared/config';
 import { cn } from '@shared/lib/cn';
 import { localStore } from '@shared/lib/storage';
@@ -208,9 +209,12 @@ export interface OutsideAiButtonProps {
 /** The button beside every "Asistanla …": the same question, to an outside AI connected over MCP. */
 export function OutsideAiButton({ text, refs, needs = null, variant = 'secondary', size = 'md', iconOnly = false, className }: OutsideAiButtonProps) {
   const connections = useOutsideConnections();
+  const hidden = useHiddenModules();
   const label = outsideButtonLabel(connections.data);
   const title = connections.data?.length ? `Bu soruyu ${label} aç; yaptığı Tekrar'da canlı izlenir` : 'Dış bir yapay zekâyla çalış (MCP)';
   const start = () => startOutsideAi({ text, refs: refsList(refs), needs });
+  // Dış Asistan is off for a student who never asked for it: no button that leads to connecting one.
+  if (hidden.includes('outside_assistant')) return null;
   if (iconOnly) {
     return (
       <button

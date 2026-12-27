@@ -2,7 +2,7 @@ import { useHiddenModules } from '@entities/profile';
 import { useSetupGuide } from '@entities/setup-guide';
 import { useAutoMistakeCards } from '@features/mistake-book';
 import { MODULES_SECTION_ID } from '@features/module-switches';
-import { moduleOfPath, paths } from '@shared/config';
+import { hiddenModuleOf, paths } from '@shared/config';
 import { useDocumentTitle, useRouteTitle } from '@shared/lib/router';
 import { EmptyState, TestSiteStrip } from '@shared/ui';
 import { AppSidebar } from '@widgets/app-sidebar';
@@ -68,13 +68,13 @@ function ModuleGate() {
   const { pathname } = useLocation();
   const navigate = useNavigate();
   const hidden = useHiddenModules();
-  const current = moduleOfPath(pathname);
-  if (current === null || !hidden.includes(current.id)) return <Outlet />;
+  const current = hiddenModuleOf(pathname, hidden);
+  if (current === null) return <Outlet />;
   return (
     <EmptyState
       icon={EyeOff}
       title={`${current.label} kapalı`}
-      message="Bu bölümü Ayarlar’dan kapatmışsın. Verilerin duruyor; açınca her şey kaldığı gibi geri gelir."
+      message="Bu bölüm hesabında kapalı duruyor. Ayarlar’dan açabilirsin; varsa eski verilerin olduğu gibi gelir."
       action={{ label: 'Ayarlar’dan aç', onClick: () => navigate(`${paths.settings}#${MODULES_SECTION_ID}`) }}
       secondaryAction={{ label: 'Bugün', onClick: () => navigate(paths.home) }}
       className="min-h-[60vh]"

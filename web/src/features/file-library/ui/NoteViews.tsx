@@ -1,6 +1,7 @@
 import type { IsoDate } from '@contracts/enums.contract';
 import { type Note, NoteGlyph, NoteKindBadge, NoteOriginBadge, noteDisplayTitle, notePreview, NoteTypeBadge, placeOfNote, TagChip } from '@entities/note';
 import { outsideButtonLabel, useOutsideConnections } from '@entities/outside-ai';
+import { useHiddenModules } from '@entities/profile';
 import { assistantThreadPath, notePath, paths } from '@shared/config';
 import { cn } from '@shared/lib/cn';
 import { IconButton, Menu, MenuItem, MenuLabel, MenuSeparator } from '@shared/ui';
@@ -50,7 +51,6 @@ function NoteAskItems({ notes, actions }: { notes: Note[]; actions: NoteActions 
       <MenuItem icon={MessageCircleQuestion} onSelect={() => actions.ask('ask', notes)}>
         Soru sor
       </MenuItem>
-      <MenuSeparator />
       <OutsideNoteAskItems notes={notes} actions={actions} />
     </>
   );
@@ -59,16 +59,22 @@ function NoteAskItems({ notes, actions }: { notes: Note[]; actions: NoteActions 
 /** The same shortcuts for an outside AI connected over MCP; without one, the way to connect it. */
 function OutsideNoteAskItems({ notes, actions }: { notes: Note[]; actions: NoteActions }) {
   const connections = useOutsideConnections();
+  const hidden = useHiddenModules();
   const label = outsideButtonLabel(connections.data);
+  if (hidden.includes('outside_assistant')) return null;
   if (!connections.data?.length) {
     return (
-      <MenuItem icon={Plug} onSelect={() => actions.askOutside('ask', notes)}>
-        Dış yapay zekâyla…
-      </MenuItem>
+      <>
+        <MenuSeparator />
+        <MenuItem icon={Plug} onSelect={() => actions.askOutside('ask', notes)}>
+          Dış yapay zekâyla…
+        </MenuItem>
+      </>
     );
   }
   return (
     <>
+      <MenuSeparator />
       <MenuLabel>🔌 {label} (MCP)</MenuLabel>
       <MenuItem icon={SearchCheck} onSelect={() => actions.askOutside('check', notes)}>
         Kontrol ettir

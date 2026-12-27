@@ -1,9 +1,10 @@
 import { useProfile, useSetHiddenModules } from '@entities/profile';
-import { APP_MODULES, type AppModuleId } from '@shared/config';
+import { APP_MODULES, type AppModule, type AppModuleId } from '@shared/config';
 import { describeError } from '@shared/lib/errors';
 import { showToast } from '@shared/lib/toast';
 import { Card, CardHeader, Switch } from '@shared/ui';
-import { LayoutGrid } from 'lucide-react';
+import { ChevronDown, LayoutGrid } from 'lucide-react';
+import { useLocation } from 'react-router';
 
 /** The card's anchor on Ayarlar (/settings#bolumler), where a hidden page's note sends the student. */
 export const MODULES_SECTION_ID = 'bolumler';
@@ -14,6 +15,7 @@ export const MODULES_SECTION_ID = 'bolumler';
  * running it, so switching it back on brings everything back as it was.
  */
 export function ModuleSwitchesCard() {
+  const location = useLocation();
   const profile = useProfile();
   const setHidden = useSetHiddenModules();
   const value = profile.data?.hiddenModules;
@@ -28,6 +30,33 @@ export function ModuleSwitchesCard() {
     });
   };
 
+  const rows = (modules: readonly AppModule[]) => (
+    <ul className="divide-y divide-border border-t border-border">
+      {modules.map((module) => {
+        const labelId = `module-${module.id}-label`;
+        return (
+          <li key={module.id} className="flex items-start gap-3 px-5 py-3">
+            <div className="min-w-0 flex-1 space-y-0.5">
+              <p id={labelId} className="text-sm font-medium text-fg">
+                {module.label}
+              </p>
+              <p className="text-[13px] text-fg-muted">{module.description}</p>
+            </div>
+            <Switch
+              checked={!hidden.includes(module.id)}
+              labelledBy={labelId}
+              className="mt-0.5"
+              disabled={profile.isPending || missing || setHidden.isPending}
+              onChange={(show) => toggle(module.id, show)}
+            />
+          </li>
+        );
+      })}
+    </ul>
+  );
+  const advanced = APP_MODULES.filter((module) => module.advanced);
+  const advancedOn = advanced.filter((module) => !hidden.includes(module.id)).length;
+
   return (
     <div id={MODULES_SECTION_ID} className="scroll-mt-4">
       <Card>
@@ -40,28 +69,19 @@ export function ModuleSwitchesCard() {
               : 'Kullanmadığın bölümleri kapat, menüden ve Ctrl+K aramasından kalksın. Hiçbir şey silinmez: açınca her şey kaldığı gibi geri gelir.'
           }
         />
-        <ul className="divide-y divide-border border-t border-border">
-          {APP_MODULES.map((module) => {
-            const labelId = `module-${module.id}-label`;
-            return (
-              <li key={module.id} className="flex items-start gap-3 px-5 py-3">
-                <div className="min-w-0 flex-1 space-y-0.5">
-                  <p id={labelId} className="text-sm font-medium text-fg">
-                    {module.label}
-                  </p>
-                  <p className="text-[13px] text-fg-muted">{module.description}</p>
-                </div>
-                <Switch
-                  checked={!hidden.includes(module.id)}
-                  labelledBy={labelId}
-                  className="mt-0.5"
-                  disabled={profile.isPending || missing || setHidden.isPending}
-                  onChange={(show) => toggle(module.id, show)}
-                />
-              </li>
-            );
-          })}
-        </ul>
+        {rows(APP_MODULES.filter((module) => !module.advanced))}
+        <details className="group border-t border-border" open={location.hash === `#${MODULES_SECTION_ID}` || undefined}>
+          <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-3.5 [&::-webkit-details-marker]:hidden">
+            <span className="min-w-0 flex-1">
+              <span className="block text-sm font-semibold text-fg">Gelişmiş</span>
+              <span className="block text-[13px] text-fg-muted">
+                Ders planlamak için gerekmeyen bölümler. {advanced.length} bölümden {advancedOn} tanesi açık.
+              </span>
+            </span>
+            <ChevronDown className="size-4 shrink-0 text-fg-muted transition-transform group-open:rotate-180" aria-hidden />
+          </summary>
+          {rows(advanced)}
+        </details>
         <p className="px-5 py-3 text-xs text-fg-subtle">
           Kapattığın bölümün arka plandaki işleri (ör. tekrar hatırlatmaları) şimdilik çalışmaya devam eder.
         </p>

@@ -62,6 +62,11 @@ export default defineConfig([
               from: { element: { type: 'entities' } },
               allow: { to: { element: { type: 'entities', captured: { slice: 'course' } } } },
             },
+            // And the profile, for what the student turned off (useHiddenModules).
+            {
+              from: { element: { type: 'entities' } },
+              allow: { to: { element: { type: 'entities', captured: { slice: 'profile' } } } },
+            },
           ],
         },
       ],

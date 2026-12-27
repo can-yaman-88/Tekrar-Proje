@@ -17,6 +17,7 @@ import {
   useNoteTemplates,
   useRemoveNoteTemplate,
 } from '@entities/note';
+import { useHiddenModules } from '@entities/profile';
 import { notePath } from '@shared/config';
 import { useToday } from '@shared/lib/date';
 import { describeError } from '@shared/lib/errors';
@@ -257,6 +258,7 @@ export interface NewNoteRequest {
  */
 export function NewNoteDialog({ request, actions, onClose }: { request: NewNoteRequest | null; actions: NoteActions; onClose: () => void }) {
   const today = useToday();
+  const hidden = useHiddenModules();
   const places = useLibraryPlaces(today);
   const [shown, setShown] = useState<NewNoteRequest | null>(null);
   const [templateId, setTemplateId] = useState<NoteTemplateId>('blank');
@@ -322,7 +324,7 @@ export function NewNoteDialog({ request, actions, onClose }: { request: NewNoteR
         <fieldset>
           <legend className="mb-1.5 text-[13px] font-medium text-fg">Şablon</legend>
           <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Şablon">
-            {NOTE_TEMPLATES.map((choice) => {
+            {NOTE_TEMPLATES.filter((choice) => choice.kind !== 'canvas' || !hidden.includes('note_graph')).map((choice) => {
               const Icon = NOTE_KIND_ICON[choice.kind];
               const active = choice.id === templateId;
               return (

@@ -67,12 +67,12 @@ export const MAIN_NAV: readonly NavSection[] = [
       { to: paths.mas, label: 'MAS kokpiti', icon: Rocket },
       { to: paths.projectsDay, label: 'Günüm', icon: CalendarCheck },
       { to: paths.projects, label: 'Projeler', icon: FolderKanban, except: [paths.projectsDay] },
-      { to: paths.radar, label: 'Radar', icon: SatelliteDish },
     ],
   },
   {
     title: 'Plan',
     items: [
+      { to: paths.radar, label: 'Radar', icon: SatelliteDish },
       { to: paths.examAnalysis, label: 'Sınav analizi', icon: FileQuestion },
       { to: paths.weeklySummary, label: 'Haftalık özet', icon: BarChart3 },
       { to: paths.studyTime, label: 'Çalışma süreleri', icon: Timer },

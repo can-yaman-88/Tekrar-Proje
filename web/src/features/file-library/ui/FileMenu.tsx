@@ -1,5 +1,6 @@
 import { fileTypeOf, type LibraryFile, readingOf } from '@entities/attachment';
 import { outsideButtonLabel, useOutsideConnections } from '@entities/outside-ai';
+import { useHiddenModules } from '@entities/profile';
 import { filePath } from '@shared/config';
 import { Button, IconButton, Menu, MenuItem, MenuLabel, MenuSeparator } from '@shared/ui';
 import {
@@ -48,7 +49,6 @@ function AskItems({ files, actions }: { files: LibraryFile[]; actions: LibraryAc
       <MenuItem icon={MessageCircleQuestion} onSelect={() => actions.ask('ask', files)}>
         Soru sor
       </MenuItem>
-      <MenuSeparator />
       <OutsideAskItems files={files} actions={actions} />
     </>
   );
@@ -57,16 +57,22 @@ function AskItems({ files, actions }: { files: LibraryFile[]; actions: LibraryAc
 /** The same shortcuts for an outside AI connected over MCP; without one, the way to connect it. */
 function OutsideAskItems({ files, actions }: { files: LibraryFile[]; actions: LibraryActions }) {
   const connections = useOutsideConnections();
+  const hidden = useHiddenModules();
   const label = outsideButtonLabel(connections.data);
+  if (hidden.includes('outside_assistant')) return null;
   if (!connections.data?.length) {
     return (
-      <MenuItem icon={Plug} onSelect={() => actions.askOutside('ask', files)}>
-        Dış yapay zekâyla…
-      </MenuItem>
+      <>
+        <MenuSeparator />
+        <MenuItem icon={Plug} onSelect={() => actions.askOutside('ask', files)}>
+          Dış yapay zekâyla…
+        </MenuItem>
+      </>
     );
   }
   return (
     <>
+      <MenuSeparator />
       <MenuLabel>🔌 {label} (MCP)</MenuLabel>
       <MenuItem icon={BookOpenCheck} onSelect={() => actions.askOutside('summary', files)}>
         Özetlet

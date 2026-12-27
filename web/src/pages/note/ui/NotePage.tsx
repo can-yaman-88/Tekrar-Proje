@@ -27,10 +27,11 @@ import { NoteReviewDialog } from '@features/note-review';
 import { CardFromNoteDialog, MistakeFromNoteDialog, SelectionToolbar, SelfTestCard } from '@features/note-selftest';
 import { TaskLinesDialog } from '@features/note-tasks';
 import { outsideButtonLabel, useOutsideConnections } from '@entities/outside-ai';
+import { useHiddenModules } from '@entities/profile';
 import { DailyNoteSummary } from '@widgets/study-notes';
 import { LocalGraphPanel } from '@features/note-graph';
 import { LinksPanel, NoteReader, OutlinePanel } from '@features/note-links';
-import { assistantThreadPath, coursePath, filesPath, notePath, notesPath, paths, projectPagePath, projectPath, taskPath, topicPath } from '@shared/config';
+import { assistantThreadPath, coursePath, filesPath, isHiddenPath, notePath, notesPath, paths, projectPagePath, projectPath, taskPath, topicPath } from '@shared/config';
 import { cn } from '@shared/lib/cn';
 import { formatLongDate, localDateOf } from '@shared/lib/date';
 import { Button, Callout, Card, CardHeader, ErrorState, IconButton, Menu, MenuItem, SegmentedControl, Skeleton, Switch } from '@shared/ui';
@@ -298,13 +299,14 @@ function Side({
 }) {
   const { actions, connections } = vm;
   const outside = useOutsideConnections();
+  const hidden = useHiddenModules();
   const [reviewing, setReviewing] = useState(false);
   const [templating, setTemplating] = useState(false);
   return (
     <div className="space-y-4">
       <OutlinePanel items={vm.outline} onJump={vm.jump} />
       <LinksPanel note={note} backlinks={connections.backlinks} mentions={connections.mentions} outgoing={connections.outgoing} />
-      <LocalGraphPanel noteId={note.id} />
+      {isHiddenPath(paths.notesGraph, hidden) ? null : <LocalGraphPanel noteId={note.id} />}
       {note.kind === 'canvas' ? null : <SelfTestCard note={note} body={vm.current.body} allShown={blanksShown} onToggleAll={onToggleBlanks} />}
       <VersionsPanel note={note} current={vm.current} onRestore={vm.restore} />
       <Card>
@@ -346,31 +348,33 @@ function Side({
               Kart çıkar
             </MenuItem>
           </Menu>
-          <Menu
-            label="Dış yapay zekâyla"
-            align="start"
-            trigger={(props) => (
-              <Button {...props} variant="ghost" icon={Plug} className="justify-start">
-                {outsideButtonLabel(outside.data)} çalış…
-              </Button>
-            )}
-          >
-            <MenuItem icon={SearchCheck} onSelect={() => actions.askOutside('check', [note])}>
-              Kontrol ettir
-            </MenuItem>
-            <MenuItem icon={BookOpenCheck} onSelect={() => actions.askOutside('summary', [note])}>
-              Özetlet
-            </MenuItem>
-            <MenuItem icon={ListChecks} onSelect={() => actions.askOutside('quiz', [note])}>
-              Mini sınav hazırlat
-            </MenuItem>
-            <MenuItem icon={Layers} onSelect={() => actions.askOutside('cards', [note])}>
-              Kart çıkar
-            </MenuItem>
-            <MenuItem icon={MessageCircleQuestion} onSelect={() => actions.askOutside('ask', [note])}>
-              Soru sor
-            </MenuItem>
-          </Menu>
+          {hidden.includes('outside_assistant') ? null : (
+            <Menu
+              label="Dış yapay zekâyla"
+              align="start"
+              trigger={(props) => (
+                <Button {...props} variant="ghost" icon={Plug} className="justify-start">
+                  {outsideButtonLabel(outside.data)} çalış…
+                </Button>
+              )}
+            >
+              <MenuItem icon={SearchCheck} onSelect={() => actions.askOutside('check', [note])}>
+                Kontrol ettir
+              </MenuItem>
+              <MenuItem icon={BookOpenCheck} onSelect={() => actions.askOutside('summary', [note])}>
+                Özetlet
+              </MenuItem>
+              <MenuItem icon={ListChecks} onSelect={() => actions.askOutside('quiz', [note])}>
+                Mini sınav hazırlat
+              </MenuItem>
+              <MenuItem icon={Layers} onSelect={() => actions.askOutside('cards', [note])}>
+                Kart çıkar
+              </MenuItem>
+              <MenuItem icon={MessageCircleQuestion} onSelect={() => actions.askOutside('ask', [note])}>
+                Soru sor
+              </MenuItem>
+            </Menu>
+          )}
         </div>
       </Card>
       <Card>

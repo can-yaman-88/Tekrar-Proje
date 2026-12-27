@@ -1,11 +1,12 @@
 -- Modül kapatma: the student's list of hidden parts of the app.
 -- Run with: npx supabase test db
 --
--- Proves that every account starts with nothing hidden, that a student
+-- Proves that a new account starts with the advanced parts hidden and the
+-- study planner (Radar's school calendar included) in view, that a student
 -- changes their own list but not another student's, and that the list takes
 -- only known module names.
 begin;
-select plan(5);
+select plan(6);
 
 create extension if not exists pgtap with schema extensions;
 
@@ -18,8 +19,13 @@ values
 
 select is(
   (select hidden_modules from public.profiles where id = 'aaaaaaaa-0000-4000-8000-0000000030a1'),
-  '{}'::text[],
-  'a new account hides nothing'
+  array['outside_assistant', 'note_graph', 'note_automation', 'mas', 'gmail_radar', 'exam_analysis', 'focus_timer']::text[],
+  'a new account starts with the advanced parts hidden'
+);
+select ok(
+  not (select hidden_modules && array['radar', 'notes', 'cards', 'notebook', 'review_radar', 'study_time']::text[]
+         from public.profiles where id = 'aaaaaaaa-0000-4000-8000-0000000030a1'),
+  'and with the parts of the study planner in view'
 );
 
 set local role authenticated;
@@ -45,7 +51,7 @@ update public.profiles set hidden_modules = array['cards']
 reset role;
 select is(
   (select hidden_modules from public.profiles where id = 'bbbbbbbb-0000-4000-8000-0000000030b2'),
-  '{}'::text[],
+  array['outside_assistant', 'note_graph', 'note_automation', 'mas', 'gmail_radar', 'exam_analysis', 'focus_timer']::text[],
   'a student cannot change another student''s list'
 );
 select is(
