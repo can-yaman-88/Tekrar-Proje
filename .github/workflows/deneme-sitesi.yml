@@ -21,6 +21,7 @@ on:
         options:
           - olduğu gibi kalsın
           - baştan aç
+          - yalnız sonuçları göster
 
 concurrency:
   group: deneme-sitesi
@@ -30,8 +31,29 @@ permissions:
   contents: read
 
 jobs:
+  # Yalnız okur: beş arkadaşın her biri ne kadar sürede plana ulaştı.
+  sonuc:
+    name: Deneme sonuçları
+    if: inputs.hesaplar == 'yalnız sonuçları göster'
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    environment: deneme-sitesi
+    env:
+      SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+      SUPABASE_PROJECT_REF: ${{ secrets.SUPABASE_PROJECT_REF }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Sonuçlar
+        run: |
+          set -euo pipefail
+          { echo '### Deneme sonuçları'; echo '```'; node scripts/deneme-sitesi/sonuc.mjs; echo '```'; } | tee -a "$GITHUB_STEP_SUMMARY"
+
   hazirla:
     name: Deneme projesi ve derleme
+    if: inputs.hesaplar != 'yalnız sonuçları göster'
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: deneme-sitesi
@@ -86,6 +108,8 @@ jobs:
           VITE_SUPABASE_URL="https://$SUPABASE_PROJECT_REF.supabase.co" npm run build
           # GitHub Pages bilmediği adreste 404.html'i verir: uygulama oradan devam eder.
           cp dist/index.html dist/404.html
+          # Arkadaşın açık tuttuğu sayfa: hayali dersler, kopyala düğmeleriyle.
+          node ../scripts/deneme-sitesi/deneme-kagidi.mjs dist/deneme.html
       - uses: actions/upload-pages-artifact@v3
         with:
           path: web/dist

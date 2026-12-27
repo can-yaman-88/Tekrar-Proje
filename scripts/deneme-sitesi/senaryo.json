@@ -1,0 +1,51 @@
+{
+  "ogrenci": "Deniz",
+  "hafta": 5,
+  "vakit": { "haftaIci": 120, "cumartesi": 180, "pazar": 0 },
+  "dersler": [
+    {
+      "ad": "Statik",
+      "konular": [
+        "Hafta 1: Vektörler",
+        "Hafta 2: Parçacığın dengesi",
+        "Hafta 3: Kuvvet sistemleri ve moment",
+        "Hafta 4: Rijit cismin dengesi",
+        "Hafta 5: Kafes sistemler",
+        "Hafta 6: Çerçeveler",
+        "Hafta 7: Ara sınav",
+        "Hafta 8: Sürtünme",
+        "Hafta 9: Ağırlık merkezi",
+        "Hafta 10: Atalet momenti"
+      ],
+      "sinav": { "tur": "Vize", "ad": "Vize 1", "gunSonra": 12 }
+    },
+    {
+      "ad": "Programlamaya Giriş",
+      "konular": [
+        "1. hafta\tDeğişkenler ve veri tipleri",
+        "2. hafta\tKoşullu ifadeler",
+        "3. hafta\tDöngüler",
+        "4. hafta\tFonksiyonlar",
+        "5. hafta\tListeler",
+        "6. hafta\tSözlükler",
+        "7. hafta\tDosya işlemleri",
+        "8. hafta\tNesneler"
+      ],
+      "sinav": { "tur": "Quiz", "ad": "Quiz 2", "gunSonra": 8 }
+    },
+    {
+      "ad": "Diferansiyel Denklemler",
+      "konular": [
+        "Hafta 1: Birinci mertebe denklemler",
+        "Hafta 2: Ayrılabilir denklemler",
+        "Hafta 3: Tam diferansiyeller",
+        "Hafta 4: İkinci mertebe homojen denklemler",
+        "Hafta 5: Belirsiz katsayılar",
+        "Hafta 6: Laplace dönüşümü"
+      ],
+      "sinav": null
+    },
+    { "ad": "Tarih", "konular": null, "sinav": null }
+  ],
+  "teslim": { "ders": "Programlamaya Giriş", "ad": "Ödev 1: not hesaplayıcı", "gunSonra": 5 }
+}

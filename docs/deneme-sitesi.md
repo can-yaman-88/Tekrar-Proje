@@ -51,6 +51,9 @@ Yalnız 5. adım. **Deneme hesapları** kutusu:
 - **olduğu gibi kalsın:** hesaplarda yapılanlar durur, yalnız kod yenilenir.
 - **baştan aç:** bütün deneme hesapları silinip ilk günkü hâline döner. Yeni bir arkadaşla denemeden
   önce bunu seç.
+- **yalnız sonuçları göster:** hiçbir şeyi değiştirmez; beş arkadaşın her biri plana kaç dakikada ulaştı, yazar.
+
+Beş arkadaşla deneme nasıl yapılır: [arkadas-denemesi.md](arkadas-denemesi.md).
 
 ## Hesaplar
 

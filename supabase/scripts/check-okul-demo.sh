@@ -63,6 +63,11 @@ token="$(curl -sS -f "$API_URL/auth/v1/token?grant_type=password" \
 seen="$(curl -sS -f "$API_URL/rest/v1/courses?select=id" -H "apikey: $ANON_KEY" -H "Authorization: Bearer $token" | jq length)"
 [ "$seen" = 0 ]
 
+# "yalnız sonuçları göster": five friends' accounts, the one that just signed in among them.
+results="$(node -e "import('$PWD/scripts/deneme-sitesi/sonuc.mjs').then((m) => process.stdout.write('select count(*) || \' \' || count(giris) from (' + m.RESULT_SQL + ') as sonuc'))" | psql "$DB_URL" -At -v ON_ERROR_STOP=1)"
+echo "deneme sonuçları: hesap giriş = $results"
+[ "$results" = "5 1" ]
+
 # A wrong password is refused.
 status="$(curl -sS -o /dev/null -w '%{http_code}' "$API_URL/auth/v1/token?grant_type=password" \
   -H "apikey: $ANON_KEY" -H 'Content-Type: application/json' \

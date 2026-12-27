@@ -1,3 +1,4 @@
+import scenario from '../../../../../scripts/deneme-sitesi/senaryo.json';
 import { describe, expect, it } from 'vitest';
 import { hasWeekLikeNumbers, MAX_TOPIC_LINES, parseTopicList, spreadOverWeeks, topicsPerWeekFor } from './parse-topic-list';
 
@@ -68,6 +69,14 @@ describe('parseTopicList', () => {
       [null, 'VEKTÖRLER', 'duplicate'],
       [null, 'Işık', 'duplicate'],
     ]);
+  });
+
+  it('beş arkadaşlık denemenin listeleri haftalarıyla okunur, sınav haftası ayrılır', () => {
+    const lists = scenario.dersler.flatMap((course) => (course.konular ? [parseTopicList(course.konular.join('\n'))] : []));
+    expect(lists.map((list) => list.weeks)).toEqual(['written', 'written', 'written']);
+    expect(lists.map((list) => list.lines.filter((line) => line.skip === null).length)).toEqual([9, 8, 6]);
+    expect(lists[0]?.lines.find((line) => line.skip === 'event')?.weekNumber).toBe(7);
+    expect(lists[1]?.lines[1]).toEqual({ title: 'Koşullu ifadeler', weekNumber: 2, skip: null });
   });
 
   it('boş metin, yalnız tarih ve çok uzun liste', () => {
