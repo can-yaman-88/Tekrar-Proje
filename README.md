@@ -200,7 +200,7 @@ metinde birden çok günü anlatabilirsin ("pazartesi kafesleri
 bitirdim, salı hiç çalışamadım, dün Carnot'ta takıldım"); her cümle kendi gününe yazılır ve
 tekrar takvimi işin gerçekten yapıldığı güne göre kurulur.
 
-**Tekrar radarı** (`/review-radar`): tekrar zamanı gelenler, bu hafta sırada
+**Zayıf konular** (`/review-radar`): tekrar zamanı gelenler, bu hafta sırada
 olanlar, zayıflayanlar ve hiç çalışılmamışlar tek ekranda. Her satır konunun kendi ekranını açar.
 
 ## Ekler: PDF, görsel, link

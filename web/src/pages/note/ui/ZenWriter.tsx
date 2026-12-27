@@ -35,7 +35,7 @@ export function SessionClock({ className }: { className?: string }) {
 const wordsOf = (text: string): number => (text.match(/[\p{L}\p{N}]+/gu) ?? []).length;
 
 /**
- * Zen mode: the note alone on the screen — no sidebar, no panels, no
+ * Zen mode: the note alone on the screen — no menu, no panels, no
  * toolbar — with typewriter scrolling (the line being written stays in the
  * middle), the session clock and how much is written. Esc leaves.
  */

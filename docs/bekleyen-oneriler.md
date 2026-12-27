@@ -65,7 +65,7 @@ Not merkezinin üç aşaması 2026-11-01'de bitti (`AGENTS.md` › Not merkezi).
 | Süre kuralı, dinlenen konular | `supabase/functions/_shared/domain/card-day.ts` |
 | Somutluk filtresi | `supabase/functions/_shared/domain/mistake-quality.ts` |
 | Çalışma oturumu, "Bu kart kötü", onarım penceresi | `web/src/features/card-review/` |
-| Bugün satırı | `web/src/pages/today/ui/TodayCards.tsx` |
+| Bugün satırı | `web/src/pages/today/model/useTodayCards.ts` |
 
 Kalan küçük iş:
 

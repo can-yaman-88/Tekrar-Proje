@@ -37,16 +37,19 @@ yalnızca `index.ts` üzerinden kullanılır.
 | Katman | Yer |
 |---|---|
 | Rotalar | `src/app` — `router.tsx` (sayfalar ilk ziyarette ayrı parça olarak yüklenir) |
-| Başlangıç ve kabuk | `src/core` — sağlayıcılar, oturum dinleyicisi, saat dilimi eşitleme, hata yakalama, yan menü + üst bar kabuğu |
+| Başlangıç ve kabuk | `src/core` — sağlayıcılar, oturum dinleyicisi, saat dilimi eşitleme, hata yakalama, beş bölümlü menü + üst bar kabuğu |
 | Sayfalar / widget'lar / özellikler / varlıklar | `src/pages`, `src/widgets`, `src/features`, `src/entities` |
 | Ortak altyapı | `src/shared` — Supabase istemcisi, React Query, telemetri, hata türleri, tarih, tema, arayüz kiti |
 | Sözleşmeler | `@contracts/*`, `@domain/*`, `@db` → `../supabase/functions/_shared` |
 
 ## Ekranlar
 
+Menü beş bölümdür: Bugün, Plan, Dersler, Tekrar, Asistan (bilgisayarda solda, telefonda altta); öteki ekranlar bölümlerin
+içinde sekmedir (`src/shared/config/sections.ts`). Ayarlar ve Geçmiş hesap menüsündedir.
+
 | Yol | Ekran |
 |---|---|
-| `/` | Bugün: geciken / bugün / bitenler, etiket filtresi, ödev payları, teslim uyarısı, günün yükü, yaklaşan sınavlar, biriken işler |
+| `/` | Bugün: sıradaki iş ve tek ana düğme (Başla → Bitirdim), kalan işler sade listede (satıra dokununca adımlar, “Yarına bırak”), tek satır uyarı, en yakın sınav ya da teslim, bugünkü süre, Günü kapat |
 | `/week` | Hafta: yedi günlük pano (geniş ekranda sütunlar, dar ekranda liste), dört hafta geri sekiz hafta ileri |
 | `/tasks/:taskId` | Görev: tamamla / acil, alt adımlar ve "Grubu dağıt", ödev dağılım tablosu, düzenleme, notlar, çalışma süresi (grup görevinde adım seçici; tam ekranda "Adım değiştir"), ekler |
 | `/check-in` | Günlük değerlendirme: serbest metin ve `/` komut modu, hazır cümleler, "Neler yazabilirim?" çekmecesi, dosyalar (F1, F2…), "Ne anladım" sonuç ekranı |
@@ -56,10 +59,10 @@ yalnızca `index.ts` üzerinden kullanılır.
 | `/cards`, `/cards/review` | Kartlar: FSRS (ts-fsrs) ile tekrar; hata defteri kayıtları ve mini sınav yanlışları kendiliğinden kart olur, asistan taslak yazar (onaylanınca girer), elle soru–cevap / boşluk doldurma / fotoğrafta yer kapatma. Çalışma: Boşluk göster, 1–4 değerlendir, Z geri al, E düzenle; `?topic= ?course= ?exam=` süzgeç. Günlük kapasiteden düşülmez; günde yeni kart sınırı profilde |
 | `/exam-analysis` | Sınav analizi: çıkmış sınavlar (`past-exam` fonksiyonu) sorulara ayrılır, konulara bağlanır; konu sıklığı, soru türleri, tekrar eden fikirler, öneriler — planlamaya dokunmaz. Numaralardan soru seçilir (farklı sınavlardan), sepetten "Asistana sınav hazırlat" asistanı Q1, Q2… etiketleriyle açar |
 | `/notebook` | Defter: tekrarlar ve hata defteri |
-| `/review-radar`, `/progress` | Tekrar radarı, Gidişat |
+| `/review-radar`, `/progress` | Zayıf konular, Gidişat |
 | `/courses`, `/courses/:courseId` | Dersler ve ders sayfası: konular hafta hafta (döngüye al/çıkar, zor soru), sınav ekle/tarih/sil, çalışma süresi |
 | `/topics/:topicId`, `/exams/:examId` | Konu (SM-2, "Bugün tekrar ettim", ekler, hata defteri) ve sınav modu |
-| `/settings` | Ayarlar: hesap, saat dilimi, görünüm, izlence, dönem haftası, ders programı, kapasite, model, MCP bağlantıları, Focus Timer, oturum |
+| `/settings` | Ayarlar, beş grupta (`?grup=`): Hesap ve veriler, Dersler ve dönem, Planlama, Görünüm ve bildirimler, Gelişmiş |
 
 Veritabanı tipleri kökte `npm run db:types` (`supabase gen types`) ile üretilir; web ayrıca bir kopya
 tutmaz.

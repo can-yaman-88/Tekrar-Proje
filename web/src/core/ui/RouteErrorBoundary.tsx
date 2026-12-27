@@ -7,7 +7,7 @@ import { isRouteErrorResponse, useLocation, useNavigate, useRouteError } from 'r
 
 /**
  * Shown in place of a screen that threw while rendering or loading. Inside the
- * shell it replaces only the page, so the sidebar stays usable; at the root it
+ * shell it replaces only the page, so the menu stays usable; at the root it
  * is the whole window. The error is filed so it gets fixed.
  */
 export function RouteErrorBoundary() {
