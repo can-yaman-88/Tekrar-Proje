@@ -1,4 +1,4 @@
-import { courseAccent, useCourses, useCreateCourse } from '@entities/course';
+import { courseHex, useCourses, useCreateCourse } from '@entities/course';
 import { useToday } from '@shared/lib/date';
 import { describeError, isAppError } from '@shared/lib/errors';
 import { showToast } from '@shared/lib/toast';
@@ -18,7 +18,7 @@ export function CourseQuickAdd() {
     const parsed = CourseFormSchema.safeParse({
       name,
       code: '',
-      colorHex: nextCourseColor(accentPalette, (courses.data ?? []).map(courseAccent)),
+      colorHex: nextCourseColor(accentPalette, (courses.data ?? []).map(courseHex)),
     });
     if (!parsed.success) {
       setError('Dersin adını yaz, en az 2 karakter.');

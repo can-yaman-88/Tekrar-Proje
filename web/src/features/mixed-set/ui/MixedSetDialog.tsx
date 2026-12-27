@@ -27,7 +27,7 @@ export function MixedSetDialog({ controller: vm }: { controller: MixedSetControl
         </>
       }
     >
-      <div className="space-y-5">
+      <div className="space-y-3">
         {vm.isLoading ? <Skeleton className="h-20 w-full" /> : null}
         {vm.error ? <p className="text-sm text-danger">{vm.error}</p> : null}
         {vm.rows.map((row) => (
@@ -37,7 +37,7 @@ export function MixedSetDialog({ controller: vm }: { controller: MixedSetControl
               {row.topicTitle}
             </legend>
             <p className="text-xs text-fg-muted">{row.problems} sorudan kaç doğru?</p>
-            <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label={`${row.topicTitle}: doğru sayısı`}>
+            <div className="flex flex-wrap gap-2" role="radiogroup" aria-label={`${row.topicTitle}: doğru sayısı`}>
               {Array.from({ length: row.problems + 1 }, (_, n) => (
                 <button
                   key={n}
@@ -60,7 +60,7 @@ export function MixedSetDialog({ controller: vm }: { controller: MixedSetControl
             <p className={cn('text-xs', HINT_TONE[row.hint.tone])}>{row.hint.text}</p>
           </fieldset>
         ))}
-        <p className="text-[13px] text-fg-muted">
+        <p className="text-xs text-fg-muted">
           %60’ın altında kalan konu yarın yeniden karşına gelir; set yine de bitmiş sayılır.
         </p>
       </div>

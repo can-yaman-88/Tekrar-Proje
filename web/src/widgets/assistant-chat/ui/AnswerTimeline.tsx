@@ -84,28 +84,28 @@ function StepLine({ entry }: { entry: ToolTraceEntry }) {
         ) : entry.status === 'failed' ? (
           <CircleX className="size-3.5 text-danger" aria-label="başarısız" />
         ) : entry.status === 'skipped' ? (
-          <CircleDashed className="size-3.5 text-fg-subtle" aria-label="atlandı" />
+          <CircleDashed className="size-3.5 text-fg-muted" aria-label="atlandı" />
         ) : entry.tone === 'warning' ? (
           <TriangleAlert className="size-3.5 text-warning" aria-label="uyarı" />
         ) : (
           <CircleCheck className="size-3.5 text-success" aria-label="tamam" />
         )}
       </span>
-      <Icon className="mt-px size-3.5 shrink-0 text-fg-subtle" aria-hidden />
+      <Icon className="mt-px size-3.5 shrink-0 text-fg-muted" aria-hidden />
       <span className="min-w-0 flex-1">
         <span className={cn('text-fg', entry.status === 'running' && 'font-medium')}>{entry.label}</span>
         {entry.detail ? <span className={cn('block', entry.status === 'failed' ? 'text-danger' : 'text-fg-muted')}>{entry.detail}</span> : null}
         {entry.refs.length > 0 ? (
           <span className="mt-0.5 flex flex-wrap gap-1">
             {entry.refs.slice(0, 12).map((ref) => (
-              <span key={ref} className="rounded bg-surface px-1 text-[10px] font-medium text-fg-muted ring-1 ring-border">
+              <span key={ref} className="rounded bg-surface px-1 text-xs font-medium text-fg-muted ring-1 ring-border">
                 {ref}
               </span>
             ))}
           </span>
         ) : null}
       </span>
-      <span className="shrink-0 text-fg-subtle tabular-nums">{elapsed(entry)}</span>
+      <span className="shrink-0 text-fg-muted tabular-nums">{elapsed(entry)}</span>
     </li>
   );
 }
@@ -149,19 +149,19 @@ export function AnswerTimeline({
           type="button"
           onClick={() => setOpen(!open)}
           aria-expanded={open}
-          className="-ml-2 flex max-w-full items-center gap-1.5 rounded-lg px-2 py-1 text-left text-xs font-medium text-fg-muted hover:bg-surface-hover hover:text-fg"
+          className="-ml-2 flex max-w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-xs font-medium text-fg-muted hover:bg-surface-hover hover:text-fg"
         >
           <Brain className="size-3.5 shrink-0" aria-hidden />
           <span className="min-w-0 truncate">
             Düşünme süreci · {tools} araç · {durationLabel(totalMs)}
-            {failed > 0 ? <span className="ml-1.5 text-danger">· {failed} hata</span> : null}
+            {failed > 0 ? <span className="ml-2 text-danger">· {failed} hata</span> : null}
           </span>
           <ChevronDown className={cn('size-3.5 shrink-0 transition-transform', open && 'rotate-180')} aria-hidden />
         </button>
       ) : null}
 
       {warnings.map((entry, index) => (
-        <p key={`warning:${entry.id}:${index}`} role="note" className="flex items-start gap-2 rounded-lg bg-warning-muted px-2.5 py-2 text-xs">
+        <p key={`warning:${entry.id}:${index}`} role="note" className="flex items-start gap-2 rounded-lg bg-warning-muted px-3 py-2 text-xs">
           <TriangleAlert className="mt-px size-3.5 shrink-0 text-warning" aria-hidden />
           <span className="min-w-0">
             <span className="font-medium text-fg">{entry.label}</span>
@@ -174,7 +174,7 @@ export function AnswerTimeline({
         block.kind === 'card' ? (
           <AssistantCardView key={`card:${block.card.id}`} messageId={messageId} card={block.card} hasReport={hasReport} createdAt={createdAt} />
         ) : showSteps ? (
-          <ol key={`steps:${index}`} className="ml-1.5 space-y-1.5 border-l border-border py-0.5 pl-3.5">
+          <ol key={`steps:${index}`} className="ml-2 space-y-2 border-l border-border py-0.5 pl-4">
             {block.entries.map((entry, line) => (
               // A step's id is unique within the answer; answers written before that was so may repeat one.
               <StepLine key={`${entry.id}:${line}`} entry={entry} />

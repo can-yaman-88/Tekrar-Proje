@@ -1,7 +1,7 @@
 import type { CourseRef } from '@entities/course';
 import { cn } from '@shared/lib/cn';
 import { showToast } from '@shared/lib/toast';
-import { Button, Dialog, TextField } from '@shared/ui';
+import { accentNames, Button, courseTone, Dialog, TextField } from '@shared/ui';
 import { Check } from 'lucide-react';
 import { Controller } from 'react-hook-form';
 import { useCourseForm } from '../model/useCourseForm';
@@ -51,7 +51,7 @@ export function CourseDialog({ course, onClose, onAdded }: CourseDialogProps) {
           name="colorHex"
           render={({ field }) => (
             <fieldset>
-              <legend className="mb-1.5 text-[13px] font-medium text-fg">Rengi</legend>
+              <legend className="mb-2 text-xs font-medium text-fg">Rengi</legend>
               <div className="flex flex-wrap gap-2">
                 {vm.colors.map((color, index) => {
                   const picked = field.value.toUpperCase() === color.toUpperCase();
@@ -60,11 +60,12 @@ export function CourseDialog({ course, onClose, onAdded }: CourseDialogProps) {
                       key={color}
                       type="button"
                       aria-pressed={picked}
-                      aria-label={`${index + 1}. renk`}
+                      aria-label={accentNames[index]}
+                      title={accentNames[index]}
                       onClick={() => field.onChange(color)}
                       className={cn('inline-flex size-11 items-center justify-center rounded-full border-2', picked ? 'border-fg' : 'border-transparent hover:border-border-strong')}
                     >
-                      <span className="inline-flex size-8 items-center justify-center rounded-full text-white" style={{ backgroundColor: color }}>
+                      <span className="inline-flex size-8 items-center justify-center rounded-full text-on-primary" style={{ backgroundColor: courseTone(color) }}>
                         {picked ? <Check className="size-4" aria-hidden /> : null}
                       </span>
                     </button>

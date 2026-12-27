@@ -16,7 +16,7 @@ export function MasTimerButton({ task, className }: { task: MasTask; className?:
         disabled={timer.busy}
         aria-label={`${task.title}: sayacı durdur (${elapsed.label})`}
         className={cn(
-          'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border border-primary bg-primary-muted px-2 font-mono text-xs text-primary tabular-nums neon-ring',
+          'inline-flex h-7 shrink-0 items-center gap-2 rounded-full border border-primary bg-primary-muted px-2 font-mono text-xs text-primary tabular-nums neon-ring',
           className,
         )}
       >
@@ -35,7 +35,7 @@ export function MasTimerButton({ task, className }: { task: MasTask; className?:
       aria-label={`${task.title}: sayacı başlat`}
       title="Sayacı başlat"
       className={cn(
-        'grid size-7 shrink-0 place-items-center rounded-md text-fg-subtle opacity-70 transition-opacity group-hover:opacity-100 hover:bg-surface-hover hover:text-primary focus-visible:opacity-100',
+        'grid size-7 shrink-0 place-items-center rounded-md text-fg-muted opacity-70 transition-opacity group-hover:opacity-100 hover:bg-surface-hover hover:text-primary focus-visible:opacity-100',
         className,
       )}
     >

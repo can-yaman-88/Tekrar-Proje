@@ -89,7 +89,7 @@ export function PlanDiffCardView({
                 Tuvalde aç
               </Button>
             ) : null}
-            <span className={cn('w-full text-xs text-fg-subtle sm:w-auto', compact ? '' : 'sm:order-last')}>
+            <span className={cn('w-full text-xs text-fg-muted sm:w-auto', compact ? '' : 'sm:order-last')}>
               {formatProposalAge(createdAt)}
             </span>
           </>
@@ -98,7 +98,7 @@ export function PlanDiffCardView({
             <Button size="sm" variant="secondary" icon={RotateCcw} loading={pending('undo')} disabled={anyPending} onClick={() => actions.cardAction(messageId, card.id, 'undo')}>
               Geri al
             </Button>
-            <span className="text-xs text-fg-subtle">Görevlere yazıldı; geri alırsan plan önceki haline döner.</span>
+            <span className="text-xs text-fg-muted">Görevlere yazıldı; geri alırsan plan önceki haline döner.</span>
           </>
         ) : card.error ? (
           <span className="text-xs text-danger">{card.error}</span>
@@ -106,7 +106,7 @@ export function PlanDiffCardView({
       }
     >
       <div className="space-y-3">
-        <div className="flex flex-wrap gap-1.5 text-xs">
+        <div className="flex flex-wrap gap-2 text-xs">
           <span className="inline-flex items-center gap-1 rounded-full bg-success-muted px-2 py-0.5 font-medium text-success">
             <Plus className="size-3" aria-hidden /> {card.added.filter((row) => row.parentKey === null).length} yeni
             {totalMinutes > 0 ? ` · ${formatMinutes(totalMinutes)}` : ''}
@@ -144,16 +144,16 @@ export function PlanDiffCardView({
 
         {byDay.slice(0, limit).map(([day, rows]) => (
           <div key={day}>
-            <p className="mb-1 text-[11px] font-semibold tracking-wide text-fg-subtle uppercase">{formatDayShort(day)}</p>
+            <p className="mb-1 text-xs font-semibold tracking-wide text-fg-muted uppercase">{formatDayShort(day)}</p>
             <ul className="space-y-1">
               {rows.map((row) => (
-                <li key={row.key} className="rounded-lg border-l-[3px] border-success bg-success-muted/40 px-2.5 py-1.5">
+                <li key={row.key} className="rounded-lg border-l-[3px] border-success bg-success-muted/40 px-3 py-2">
                   <div className="flex items-start gap-2 text-sm">
                     <Plus className="mt-0.5 size-3.5 shrink-0 text-success" aria-hidden />
                     <div className="min-w-0 flex-1">
                       <p className="font-medium text-fg">
                         {row.title}
-                        {row.minutes ? <span className="ml-1.5 text-xs font-normal text-fg-muted">~{formatMinutes(row.minutes)}</span> : null}
+                        {row.minutes ? <span className="ml-2 text-xs font-normal text-fg-muted">~{formatMinutes(row.minutes)}</span> : null}
                       </p>
                       <p className="text-xs text-fg-muted">
                         {row.courseLabel} ›{' '}
@@ -165,7 +165,7 @@ export function PlanDiffCardView({
                           row.topicTitle
                         )}
                       </p>
-                      {row.reason ? <p className="mt-0.5 text-xs text-fg-subtle italic">Neden: {row.reason}</p> : null}
+                      {row.reason ? <p className="mt-0.5 text-xs text-fg-muted italic">Neden: {row.reason}</p> : null}
                       {stepsOf(row.key).length > 0 ? (
                         <p className="mt-0.5 text-xs text-fg-muted">Adımlar: {stepsOf(row.key).map((step) => step.title).join(' · ')}</p>
                       ) : null}
@@ -177,7 +177,7 @@ export function PlanDiffCardView({
           </div>
         ))}
         {byDay.length > limit ? (
-          <button type="button" onClick={() => setShowAll(true)} className="text-xs font-medium text-primary hover:underline">
+          <button type="button" onClick={() => setShowAll(true)} className="text-xs font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
             {byDay.length - limit} gün daha göster
           </button>
         ) : null}
@@ -185,7 +185,7 @@ export function PlanDiffCardView({
         {card.moved.length > 0 ? (
           <ul className="space-y-1">
             {card.moved.map((row) => (
-              <li key={row.taskId} className="flex items-start gap-2 rounded-lg border-l-[3px] border-warning bg-warning-muted/40 px-2.5 py-1.5 text-sm">
+              <li key={row.taskId} className="flex items-start gap-2 rounded-lg border-l-[3px] border-warning bg-warning-muted/40 px-3 py-2 text-sm">
                 <ArrowRight className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
                 <div className="min-w-0">
                   <Link to={taskPath(row.taskId)} className="font-medium text-fg hover:text-primary">
@@ -203,7 +203,7 @@ export function PlanDiffCardView({
         {card.removed.length > 0 ? (
           <ul className="space-y-1">
             {card.removed.map((row, index) => (
-              <li key={row.taskId ?? index} className="flex items-start gap-2 rounded-lg border-l-[3px] border-danger bg-danger-muted/40 px-2.5 py-1.5 text-sm">
+              <li key={row.taskId ?? index} className="flex items-start gap-2 rounded-lg border-l-[3px] border-danger bg-danger-muted/40 px-3 py-2 text-sm">
                 <Minus className="mt-0.5 size-3.5 shrink-0 text-danger" aria-hidden />
                 <div className="min-w-0">
                   <p className="font-medium text-fg line-through decoration-danger/50">{row.title}</p>

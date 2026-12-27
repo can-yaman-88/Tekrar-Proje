@@ -21,12 +21,12 @@ export function WeekCardsCard({ weekStart, weekEnd }: { weekStart: IsoDate; week
         title="Kartlar"
         description="Kart çalışması günlük kapasitenden sayılmaz; burada ayrıca görünür."
         actions={
-          <Link to={paths.cards} className="text-xs font-medium text-primary hover:underline">
+          <Link to={paths.cards} className="text-xs font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
             Kartlar'a git
           </Link>
         }
       />
-      <dl className="grid grid-cols-2 gap-3 border-t border-border px-5 py-4 sm:grid-cols-4">
+      <dl className="grid grid-cols-2 gap-3 border-t border-border px-4 py-4 sm:grid-cols-4">
         {[
           { label: 'cevap', value: String(total.answers) },
           { label: 'hatırlama', value: recall === null ? '—' : percent(Math.round(recall * 100), 100) },

@@ -50,7 +50,7 @@ import { LogSettingsDialog } from './LogSettingsDialog';
 import { PendingPanel } from './PendingPanel';
 
 const selectClass =
-  'h-8 rounded-md border border-border bg-surface px-2 text-[13px] text-fg hover:border-border-strong focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary-muted focus-visible:outline-none';
+  'h-8 rounded-md border border-border bg-surface px-2 text-xs text-fg hover:border-border-strong focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary-muted focus-visible:outline-none';
 
 function Stat({ label, value, tone }: { label: string; value: number; tone?: 'danger' | 'primary' }) {
   return (
@@ -89,13 +89,13 @@ export function OutsideAssistantPage() {
       <div className="flex flex-wrap items-center gap-2">
         <label className="relative min-w-0 flex-1 basis-48">
           <span className="sr-only">Günlükte ara</span>
-          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-fg-subtle" aria-hidden />
+          <Search className="pointer-events-none absolute top-1/2 left-2.5 size-4 -translate-y-1/2 text-fg-muted" aria-hidden />
           <input
             type="search"
             value={filter.search}
             onChange={(event) => vm.setFilter({ search: event.target.value })}
             placeholder="Günlükte ara…"
-            className="h-9 w-full rounded-lg border border-border bg-surface pr-3 pl-8 text-sm text-fg outline-none placeholder:text-fg-subtle focus:border-primary"
+            className="h-9 w-full rounded-lg border border-border bg-surface pr-3 pl-8 text-sm text-fg outline-none placeholder:text-fg-muted focus:border-primary"
           />
         </label>
         <select
@@ -160,7 +160,7 @@ export function OutsideAssistantPage() {
       {filtersOpen ? (
         <div className="space-y-3 rounded-xl border border-border bg-surface-muted/40 p-3">
           <div className="flex flex-wrap items-center gap-x-4 gap-y-2">
-            <label className="flex items-center gap-2 text-[13px] text-fg-muted">
+            <label className="flex items-center gap-2 text-xs text-fg-muted">
               Grupla
               <select
                 className={selectClass}
@@ -172,7 +172,7 @@ export function OutsideAssistantPage() {
                 <option value="none">Gruplama yok</option>
               </select>
             </label>
-            <label className="flex items-center gap-2 text-[13px] text-fg-muted">
+            <label className="flex items-center gap-2 text-xs text-fg-muted">
               Sırala
               <select
                 className={selectClass}
@@ -184,7 +184,7 @@ export function OutsideAssistantPage() {
                 <option value="longest">En uzun sürenler</option>
               </select>
             </label>
-            <label className="flex items-center gap-2 text-[13px] text-fg-muted">
+            <label className="flex items-center gap-2 text-xs text-fg-muted">
               Yapay zekâ
               <select
                 className={selectClass}
@@ -199,7 +199,7 @@ export function OutsideAssistantPage() {
                 ))}
               </select>
             </label>
-            <label className="flex items-center gap-2 text-[13px] text-fg-muted">
+            <label className="flex items-center gap-2 text-xs text-fg-muted">
               İşlem türü
               <select
                 className={selectClass}
@@ -215,7 +215,7 @@ export function OutsideAssistantPage() {
               </select>
             </label>
           </div>
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
             <SegmentedControl<OutsideLogStatusFilter>
               label="Durum"
               value={filter.status}
@@ -243,7 +243,7 @@ export function OutsideAssistantPage() {
       ) : null}
 
       {vm.selecting ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/40 bg-primary-muted/40 p-2 text-[13px]">
+        <div className="flex flex-wrap items-center gap-2 rounded-xl border border-primary/40 bg-primary-muted/40 p-2 text-xs">
           <span className="px-1 font-medium text-fg">{vm.selectedEntries.length} satır seçili</span>
           <Button size="sm" variant="ghost" onClick={vm.selectAllVisible}>
             Görünenlerin hepsi
@@ -347,7 +347,7 @@ export function OutsideAssistantPage() {
           <IconButton icon={Settings2} label="Dış Asistan ayarları" onClick={() => setSettingsOpen(true)} />
           <Link
             to={paths.settings}
-            className="hidden h-9 items-center gap-1.5 rounded-lg px-3 text-sm text-fg-muted hover:bg-surface-hover hover:text-fg sm:inline-flex"
+            className="hidden h-9 items-center gap-2 rounded-lg px-3 text-sm text-fg-muted hover:bg-surface-hover hover:text-fg sm:inline-flex"
           >
             <Plug className="size-4" aria-hidden /> Bağlantılar
           </Link>

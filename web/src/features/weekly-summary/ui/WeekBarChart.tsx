@@ -40,13 +40,13 @@ export function WeekBarChart({ days, caption }: { days: readonly WeekBar[]; capt
           <caption className="sr-only">{caption}</caption>
           <thead>
             <tr className="text-left text-xs text-fg-muted">
-              <th scope="col" className="py-1.5 font-medium">
+              <th scope="col" className="py-2 font-medium">
                 Gün
               </th>
-              <th scope="col" className="py-1.5 text-right font-medium">
+              <th scope="col" className="py-2 text-right font-medium">
                 Süre
               </th>
-              <th scope="col" className="py-1.5 text-right font-medium">
+              <th scope="col" className="py-2 text-right font-medium">
                 Biten görev
               </th>
             </tr>
@@ -54,11 +54,11 @@ export function WeekBarChart({ days, caption }: { days: readonly WeekBar[]; capt
           <tbody className="divide-y divide-border">
             {days.map((day) => (
               <tr key={day.date}>
-                <th scope="row" className="py-1.5 text-left font-normal text-fg">
+                <th scope="row" className="py-2 text-left font-normal text-fg">
                   {day.fullLabel}
                 </th>
-                <td className="py-1.5 text-right text-fg tabular-nums">{formatMinutes(day.minutes)}</td>
-                <td className="py-1.5 text-right text-fg-muted tabular-nums">{day.completed}</td>
+                <td className="py-2 text-right text-fg tabular-nums">{formatMinutes(day.minutes)}</td>
+                <td className="py-2 text-right text-fg-muted tabular-nums">{day.completed}</td>
               </tr>
             ))}
           </tbody>
@@ -66,7 +66,7 @@ export function WeekBarChart({ days, caption }: { days: readonly WeekBar[]; capt
       ) : (
         <div className="flex gap-3">
           {/* Recessive axis: three clean ticks, hairline grid. */}
-          <div className="relative w-10 shrink-0 text-right text-[11px] text-fg-subtle tabular-nums" style={{ height: CHART_HEIGHT }} aria-hidden>
+          <div className="relative w-10 shrink-0 text-right text-xs text-fg-muted tabular-nums" style={{ height: CHART_HEIGHT }} aria-hidden>
             {ticks.map((tick) => (
               <span key={tick} className="absolute right-0 -translate-y-1/2" style={{ top: CHART_HEIGHT - (tick / max) * CHART_HEIGHT }}>
                 {tick >= 60 && tick % 60 === 0 ? `${tick / 60} sa` : `${tick} dk`}
@@ -111,7 +111,7 @@ export function WeekBarChart({ days, caption }: { days: readonly WeekBar[]; capt
                       {isPeak && !isHovered ? (
                         <span
                           aria-hidden
-                          className="pointer-events-none absolute text-[11px] font-medium whitespace-nowrap text-fg-muted tabular-nums"
+                          className="pointer-events-none absolute text-xs font-medium whitespace-nowrap text-fg-muted tabular-nums"
                           style={{ bottom: height + 4 }}
                         >
                           {formatMinutes(day.minutes)}
@@ -120,7 +120,7 @@ export function WeekBarChart({ days, caption }: { days: readonly WeekBar[]; capt
                       {isHovered ? (
                         <span
                           role="tooltip"
-                          className="pointer-events-none absolute z-10 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs whitespace-nowrap text-fg shadow-raised"
+                          className="pointer-events-none absolute z-10 rounded-lg border border-border bg-surface px-3 py-2 text-xs whitespace-nowrap text-fg shadow-raised"
                           style={{ bottom: height + 6 }}
                         >
                           <span className="block font-medium">{day.fullLabel}</span>
@@ -138,7 +138,7 @@ export function WeekBarChart({ days, caption }: { days: readonly WeekBar[]; capt
               {days.map((day) => (
                 <div key={day.date} className="space-y-0.5">
                   <p className="text-xs text-fg">{day.label}</p>
-                  <p className={cn('text-[11px] tabular-nums', day.completed > 0 ? 'text-fg-muted' : 'text-fg-subtle')}>
+                  <p className={cn('text-xs tabular-nums', day.completed > 0 ? 'text-fg-muted' : 'text-fg-muted')}>
                     {day.completed} görev
                   </p>
                 </div>
@@ -154,7 +154,7 @@ export function WeekBarChart({ days, caption }: { days: readonly WeekBar[]; capt
           aria-controls={asTable ? tableId : undefined}
           aria-pressed={asTable}
           onClick={() => setAsTable((value) => !value)}
-          className="font-medium text-primary hover:underline"
+          className="font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg"
         >
           {asTable ? 'Grafik olarak göster' : 'Tablo olarak göster'}
         </button>

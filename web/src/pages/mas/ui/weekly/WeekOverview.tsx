@@ -10,9 +10,9 @@ export function WeekOverview({ vm }: { vm: MasWeeklyModel }) {
   // One scale for the whole week, so a long day looks long next to a short one.
   const scale = Math.max(1, ...vm.days.map((day) => Math.max(day.pulse.capacityMinutes, day.pulse.academicMinutes + day.pulse.deepMinutes)));
   return (
-    <section aria-labelledby="mas-week-title" className="neon-panel space-y-4 p-4 sm:p-5">
+    <section aria-labelledby="mas-week-title" className="neon-panel space-y-4 p-4 sm:p-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <BarChart3 className="size-[18px] text-primary" aria-hidden />
+        <BarChart3 className="size-[18px] text-fg-muted" aria-hidden />
         <h2 id="mas-week-title" className="font-mono text-sm font-semibold tracking-wide text-fg uppercase">
           Haftanın özeti
         </h2>
@@ -20,7 +20,7 @@ export function WeekOverview({ vm }: { vm: MasWeeklyModel }) {
           <Button size="sm" variant="ghost" onClick={vm.previous} aria-label="Önceki hafta">
             <ChevronLeft className="size-4" aria-hidden />
           </Button>
-          <span className="min-w-[9.5rem] text-center font-mono text-[13px] text-fg tabular-nums">
+          <span className="min-w-[9.5rem] text-center font-mono text-xs text-fg tabular-nums">
             {formatShortDate(vm.weekStart)} – {formatShortDate(vm.weekEnd)}
           </span>
           <Button size="sm" variant="ghost" onClick={vm.next} aria-label="Sonraki hafta">
@@ -34,10 +34,10 @@ export function WeekOverview({ vm }: { vm: MasWeeklyModel }) {
         </div>
       </div>
 
-      {vm.isLoading ? <Skeleton className="h-5 w-3/4" /> : <p className="text-[15px] text-fg">{vm.summary.sentence}</p>}
+      {vm.isLoading ? <Skeleton className="h-5 w-3/4" /> : <p className="text-sm text-fg">{vm.summary.sentence}</p>}
 
       {vm.loadsReady ? (
-        <ol className="grid grid-cols-7 gap-1.5 sm:gap-2.5" aria-label="Haftanın günleri: akademik yük, MAS derin iş, kalan boşluk">
+        <ol className="grid grid-cols-7 gap-2 sm:gap-3" aria-label="Haftanın günleri: akademik yük, MAS derin iş, kalan boşluk">
           {vm.days.map((day) => (
             <DayColumn key={day.date} day={day} scale={scale} isToday={day.date === vm.today} />
           ))}
@@ -56,7 +56,7 @@ export function WeekOverview({ vm }: { vm: MasWeeklyModel }) {
 
 function Swatch({ className, label }: { className: string; label: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5">
+    <span className="inline-flex items-center gap-2">
       <span className={cn('size-2.5 rounded-sm', className)} aria-hidden />
       {label}
     </span>
@@ -78,10 +78,10 @@ function DayColumn({ day, scale, isToday }: { day: WeekDayLoad; scale: number; i
     (pulse.overMinutes > 0 ? `${formatMinutes(pulse.overMinutes)} aşım` : `${formatMinutes(pulse.freeMinutes)} boş`) +
     (day.exams.length > 0 ? `; sınav: ${day.exams.join(', ')}` : '');
   return (
-    <li className={cn('flex min-w-0 flex-col items-stretch gap-1.5 rounded-xl border p-1.5 sm:p-2', isToday ? 'border-primary/70 neon-ring' : 'border-border')} aria-label={label}>
+    <li className={cn('flex min-w-0 flex-col items-stretch gap-2 rounded-xl border p-2 sm:p-2', isToday ? 'border-primary/70 neon-ring' : 'border-border')} aria-label={label}>
       <div className="flex items-baseline justify-between gap-1">
-        <span className={cn('font-mono text-[11px] uppercase sm:text-xs', isToday ? 'text-primary' : 'text-fg-muted')}>{weekday}</span>
-        <span className="hidden font-mono text-[11px] text-fg-subtle sm:inline">{rest.join(' ')}</span>
+        <span className={cn('font-mono text-xs uppercase sm:text-xs', isToday ? 'text-primary' : 'text-fg-muted')}>{weekday}</span>
+        <span className="hidden font-mono text-xs text-fg-muted sm:inline">{rest.join(' ')}</span>
       </div>
       <div className="relative flex h-28 flex-col justify-end overflow-hidden rounded-md bg-background" aria-hidden>
         {/* The free room sits on top of what the day holds, up to its budget. */}
@@ -98,12 +98,12 @@ function DayColumn({ day, scale, isToday }: { day: WeekDayLoad; scale: number; i
           </span>
         ) : null}
       </div>
-      <p className={cn('truncate text-center font-mono text-[11px] tabular-nums', pulse.overMinutes > 0 ? 'text-danger' : 'text-fg-muted')}>
+      <p className={cn('truncate text-center font-mono text-xs tabular-nums', pulse.overMinutes > 0 ? 'text-danger' : 'text-fg-muted')}>
         {pulse.overMinutes > 0 ? '−' : ''}
         <span className="sm:hidden">{compactMinutes(pulse.overMinutes > 0 ? pulse.overMinutes : pulse.freeMinutes)}</span>
         <span className="hidden sm:inline">{formatMinutes(pulse.overMinutes > 0 ? pulse.overMinutes : pulse.freeMinutes)}</span>
       </p>
-      <dl className="hidden space-y-0.5 text-[11px] text-fg-subtle lg:block">
+      <dl className="hidden space-y-0.5 text-xs text-fg-muted lg:block">
         <div className="flex justify-between gap-1">
           <dt>ak.</dt>
           <dd className="font-mono text-fg-muted tabular-nums">{formatMinutes(pulse.academicMinutes)}</dd>

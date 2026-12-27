@@ -27,7 +27,7 @@ export function ToastHost() {
       {toast ? (
         <div
           key={toast.id}
-          className="pointer-events-auto flex w-96 max-w-full animate-slide-up items-start gap-3 rounded-xl border border-border bg-surface p-3.5 shadow-raised"
+          className="pointer-events-auto flex w-96 max-w-full animate-slide-up items-start gap-3 rounded-xl border border-border bg-surface p-4 shadow-raised"
         >
           {Icon ? <Icon className={cn('mt-0.5 size-[18px] shrink-0', ICON_TONES[toast.tone])} aria-hidden /> : null}
           <p className="min-w-0 flex-1 text-sm text-fg">{toast.message}</p>
@@ -47,7 +47,7 @@ export function ToastHost() {
             type="button"
             onClick={() => dismiss(toast.id)}
             aria-label="Kapat"
-            className="-m-1 inline-flex size-7 shrink-0 items-center justify-center rounded-md text-fg-subtle hover:bg-surface-hover hover:text-fg"
+            className="-m-1 inline-flex size-7 shrink-0 items-center justify-center rounded-md text-fg-muted hover:bg-surface-hover hover:text-fg"
           >
             <X className="size-4" aria-hidden />
           </button>

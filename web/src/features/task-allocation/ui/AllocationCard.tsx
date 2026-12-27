@@ -41,7 +41,7 @@ function MinutesInput({ row, onCommit }: { row: AllocationRow; onCommit: (minute
       className={cn(
         'h-8 w-16 rounded-md border bg-surface px-2 text-right text-sm tabular-nums focus-visible:border-primary focus-visible:outline-none',
         row.mode === 'manual' ? 'border-primary/50' : 'border-border',
-        row.mode === 'off' && 'text-fg-subtle',
+        row.mode === 'off' && 'text-fg-muted',
       )}
     />
   );
@@ -57,7 +57,7 @@ export function AllocationCard({ allocation }: { allocation: TaskAllocationContr
         actions={<Badge>kalan {formatMinutes(allocation.remainingMinutes)}</Badge>}
       />
       {allocation.isLoading ? (
-        <div className="space-y-2 px-5 pb-5">
+        <div className="space-y-2 px-4 pb-4">
           <Skeleton className="h-9 w-full" />
           <Skeleton className="h-9 w-full" />
         </div>
@@ -67,7 +67,7 @@ export function AllocationCard({ allocation }: { allocation: TaskAllocationContr
             <table className="w-full text-sm">
               <thead>
                 <tr className="text-left text-xs text-fg-muted">
-                  <th scope="col" className="px-5 py-2 font-medium">
+                  <th scope="col" className="px-4 py-2 font-medium">
                     Gün
                   </th>
                   <th scope="col" className="px-3 py-2 font-medium">
@@ -76,7 +76,7 @@ export function AllocationCard({ allocation }: { allocation: TaskAllocationContr
                   <th scope="col" className="px-3 py-2 text-right font-medium">
                     Ödeve dakika
                   </th>
-                  <th scope="col" className="px-5 py-2 text-right font-medium">
+                  <th scope="col" className="px-4 py-2 text-right font-medium">
                     <span className="sr-only">Durum</span>
                   </th>
                 </tr>
@@ -86,10 +86,10 @@ export function AllocationCard({ allocation }: { allocation: TaskAllocationContr
                   const badge = MODE_BADGE[row.mode];
                   return (
                     <tr key={row.date} className={cn(row.mode === 'off' && 'bg-surface-muted/50')}>
-                      <th scope="row" className="px-5 py-2 text-left font-normal text-fg first-letter:uppercase">
+                      <th scope="row" className="px-4 py-2 text-left font-normal text-fg first-letter:uppercase">
                         {row.label}
                       </th>
-                      <td className="px-3 py-2 text-[13px] text-fg-muted">
+                      <td className="px-3 py-2 text-xs text-fg-muted">
                         {row.capacityMinutes === 0
                           ? 'kapalı gün'
                           : row.committedMinutes > 0
@@ -99,7 +99,7 @@ export function AllocationCard({ allocation }: { allocation: TaskAllocationContr
                       <td className="px-3 py-2 text-right">
                         <MinutesInput row={row} onCommit={(minutes) => allocation.onSetDay(row.date, minutes)} />
                       </td>
-                      <td className="px-5 py-2">
+                      <td className="px-4 py-2">
                         <div className="flex items-center justify-end gap-2">
                           <Badge tone={badge.tone}>{badge.label}</Badge>
                           {row.mode === 'auto' ? (
@@ -115,7 +115,7 @@ export function AllocationCard({ allocation }: { allocation: TaskAllocationContr
                             <button
                               type="button"
                               onClick={() => allocation.onClearDay(row.date)}
-                              className="text-xs font-medium text-primary hover:underline"
+                              className="text-xs font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg"
                               aria-label={`${row.label} gününü otomatiğe döndür`}
                             >
                               otomatik
@@ -129,8 +129,8 @@ export function AllocationCard({ allocation }: { allocation: TaskAllocationContr
               </tbody>
             </table>
           </div>
-          <div className="flex flex-col gap-3 border-t border-border px-5 py-4 sm:flex-row sm:items-center">
-            <p className={cn('flex-1 text-[13px]', allocation.shortfallMinutes > 0 ? 'text-warning' : 'text-fg-muted')}>
+          <div className="flex flex-col gap-3 border-t border-border px-4 py-4 sm:flex-row sm:items-center">
+            <p className={cn('flex-1 text-xs', allocation.shortfallMinutes > 0 ? 'text-warning' : 'text-fg-muted')}>
               Dağıtılan {formatMinutes(allocation.allocatedMinutes)} / {formatMinutes(allocation.remainingMinutes)}
               {allocation.shortfallMinutes > 0
                 ? ` — ${formatMinutes(allocation.shortfallMinutes)} sığacak gün yok`

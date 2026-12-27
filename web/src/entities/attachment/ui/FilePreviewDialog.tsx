@@ -25,7 +25,7 @@ function KeptText({ sha256 }: { sha256: string }) {
   const texts = useKeptText(sha256);
   if (texts.isPending) {
     return (
-      <div className="space-y-2 p-5">
+      <div className="space-y-2 p-4">
         <Skeleton className="h-4 w-2/3" />
         <Skeleton className="h-4 w-full" />
         <Skeleton className="h-4 w-5/6" />
@@ -36,17 +36,17 @@ function KeptText({ sha256 }: { sha256: string }) {
   const layer = texts.data?.find((row) => row.method === 'text');
   const shown = scan ?? layer;
   if (!shown || shown.body.trim().length === 0) {
-    return <p className="p-5 text-sm text-fg-muted">Bu dosyadan henüz okunmuş bir metin yok.</p>;
+    return <p className="p-4 text-sm text-fg-muted">Bu dosyadan henüz okunmuş bir metin yok.</p>;
   }
   return (
     <div className="max-h-[70dvh] overflow-y-auto">
-      <p className="sticky top-0 border-b border-border bg-surface-muted px-5 py-2 text-xs text-fg-muted">
+      <p className="sticky top-0 border-b border-border bg-surface-muted px-4 py-2 text-xs text-fg-muted">
         {scan
           ? `Taranmış metin${scan.model ? ` · ${scan.model}` : ''}${scan.pagesRead && scan.pages && scan.pagesRead < scan.pages ? ` · ilk ${scan.pagesRead} / ${scan.pages} sayfa tarandı` : scan.pages ? ` · ${scan.pages} sayfa` : ''}`
           : `PDF’in basılı metni${shown.pages ? ` · ${shown.pages} sayfa` : ''}`}
         {' — asistan bu dosyayı bu metinle okur.'}
       </p>
-      <div className="px-5 py-4 text-sm">
+      <div className="px-4 py-4 text-sm">
         {scan ? <Markdown>{shown.body}</Markdown> : <pre className="font-sans text-sm whitespace-pre-wrap text-fg">{shown.body}</pre>}
       </div>
     </div>
@@ -75,7 +75,7 @@ export function FilePreviewDialog({ file, url, onClose, onDownload, actions }: F
       title={file?.title ?? ''}
       description={
         file ? (
-          <span className="inline-flex flex-wrap items-center gap-1.5">
+          <span className="inline-flex flex-wrap items-center gap-2">
             <span>{describeFile(file)}</span>
             {file.pageCount ? <span>· {file.pageCount} sayfa</span> : null}
             {file.courseName ? <span>· {file.courseName}{file.topicTitle ? ` › ${file.topicTitle}` : ''}</span> : null}
@@ -88,10 +88,10 @@ export function FilePreviewDialog({ file, url, onClose, onDownload, actions }: F
       footer={
         file ? (
           <>
-            <div className="mr-auto flex flex-wrap items-center gap-1.5">
+            <div className="mr-auto flex flex-wrap items-center gap-2">
               <CategoryBadge category={file.category} />
               <ReadingBadge file={file} />
-              {file.sizeBytes ? <span className="text-xs text-fg-subtle">{formatBytes(file.sizeBytes)}</span> : null}
+              {file.sizeBytes ? <span className="text-xs text-fg-muted">{formatBytes(file.sizeBytes)}</span> : null}
             </div>
             {actions}
             {type !== 'link' ? (
@@ -104,7 +104,7 @@ export function FilePreviewDialog({ file, url, onClose, onDownload, actions }: F
                 href={url}
                 target="_blank"
                 rel="noopener noreferrer"
-                className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-surface px-3.5 text-sm font-medium text-fg shadow-soft hover:bg-surface-hover"
+                className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-medium text-fg shadow-soft hover:bg-surface-hover"
               >
                 <ExternalLink className="size-4" aria-hidden />
                 Yeni sekmede aç
@@ -117,7 +117,7 @@ export function FilePreviewDialog({ file, url, onClose, onDownload, actions }: F
       {file ? (
         <div>
           {hasText ? (
-            <div className="flex items-center justify-between gap-3 border-b border-border px-5 py-2">
+            <div className="flex items-center justify-between gap-3 border-b border-border px-4 py-2">
               <SegmentedControl<Tab>
                 label="Görünüm"
                 value={tab}
@@ -133,7 +133,7 @@ export function FilePreviewDialog({ file, url, onClose, onDownload, actions }: F
           {tab === 'text' && file.contentSha256 ? (
             <KeptText sha256={file.contentSha256} />
           ) : url === null ? (
-            <div className="p-5">
+            <div className="p-4">
               <Skeleton className="h-[60dvh] w-full rounded-lg" />
             </div>
           ) : type === 'pdf' ? (

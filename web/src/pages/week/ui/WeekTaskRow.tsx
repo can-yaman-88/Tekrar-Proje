@@ -17,7 +17,7 @@ function Flagged({ tone, children }: { tone: 'danger' | 'warning' | 'neutral' | 
   return (
     <span
       className={cn(
-        'inline-flex h-[18px] items-center gap-1 rounded px-1.5 text-[11px] font-medium whitespace-nowrap',
+        'inline-flex h-[18px] items-center gap-1 rounded px-2 text-xs font-medium whitespace-nowrap',
         tone === 'danger' && 'bg-danger-muted text-danger',
         tone === 'warning' && 'bg-warning-muted text-warning',
         tone === 'primary' && 'bg-primary-muted text-primary',
@@ -108,7 +108,7 @@ export const BoardTaskRow = memo(function BoardTaskRow({ item, onToggle, pending
   return (
     <article
       className={cn(
-        'group relative flex gap-1.5 rounded-lg border py-1.5 pr-2 pl-2.5 transition-colors',
+        'group relative flex gap-2 rounded-lg border py-2 pr-2 pl-3 transition-colors',
         card.isDone
           ? 'border-transparent hover:bg-surface-hover/60'
           : cn(
@@ -126,8 +126,8 @@ export const BoardTaskRow = memo(function BoardTaskRow({ item, onToggle, pending
       <div className="min-w-0 flex-1">
         <h3
           className={cn(
-            'text-[12.5px] leading-snug font-medium break-words',
-            card.isDone ? 'truncate text-fg-subtle line-through decoration-fg-subtle' : 'line-clamp-3 text-fg',
+            'text-xs leading-snug font-medium break-words',
+            card.isDone ? 'truncate text-fg-muted line-through decoration-border-strong' : 'line-clamp-3 text-fg',
           )}
           title={card.title}
         >
@@ -135,7 +135,7 @@ export const BoardTaskRow = memo(function BoardTaskRow({ item, onToggle, pending
         </h3>
         {card.isDone ? null : (
           <>
-            <p className="mt-0.5 flex gap-1.5 text-[11px] text-fg-muted">
+            <p className="mt-0.5 flex gap-2 text-xs text-fg-muted">
               <span className="min-w-0 truncate" title={`${item.course} · ${item.topic} · ${item.kind}`}>
                 {item.course}
               </span>
@@ -160,7 +160,7 @@ export const ListTaskRow = memo(function ListTaskRow({ item, onToggle, pendingId
   const { card } = item;
   const meta = `${item.course} · ${item.topic}`;
   return (
-    <div className="group relative flex gap-3 py-2.5 pr-3 pl-4 transition-colors hover:bg-surface-hover/50 focus-within:bg-surface-hover/50">
+    <div className="group relative flex gap-3 py-3 pr-3 pl-4 transition-colors hover:bg-surface-hover/50 focus-within:bg-surface-hover/50">
       <span
         aria-hidden
         className={cn('absolute top-3 bottom-3 left-0 w-[3px] rounded-r-full', card.isDone && 'opacity-40')}
@@ -172,7 +172,7 @@ export const ListTaskRow = memo(function ListTaskRow({ item, onToggle, pendingId
           <h3
             className={cn(
               'min-w-0 text-sm leading-snug font-medium break-words',
-              card.isDone ? 'text-fg-subtle line-through decoration-fg-subtle' : 'text-fg',
+              card.isDone ? 'text-fg-muted line-through decoration-border-strong' : 'text-fg',
             )}
           >
             <TitleLink item={item} />
@@ -189,7 +189,7 @@ export const ListTaskRow = memo(function ListTaskRow({ item, onToggle, pendingId
           </span>
         </p>
         {card.subtasks.length > 0 && !card.isDone ? (
-          <ul className="mt-1.5 space-y-1">
+          <ul className="mt-2 space-y-1">
             {card.subtasks.map((step) => (
               <li key={step.id} className="flex items-center gap-2">
                 <CheckButton
@@ -200,7 +200,7 @@ export const ListTaskRow = memo(function ListTaskRow({ item, onToggle, pendingId
                   label={`"${step.title}" adımını ${step.isDone ? 'geri al' : 'tamamla'}`}
                   className="relative z-10 size-4 [&_svg]:size-2.5"
                 />
-                <span className={cn('min-w-0 flex-1 truncate text-[13px]', step.isDone ? 'text-fg-subtle line-through' : 'text-fg-muted')}>
+                <span className={cn('min-w-0 flex-1 truncate text-xs', step.isDone ? 'text-fg-muted line-through' : 'text-fg-muted')}>
                   {step.title}
                 </span>
               </li>

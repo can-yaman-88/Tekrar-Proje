@@ -73,7 +73,7 @@ function RulesTab() {
       </form>
       {understood ? (
         <Callout title={`"${understood.label}" eklendi`} actions={<IconButton icon={X} size="sm" label="Kapat" onClick={() => setUnderstood(null)} />}>
-          <ul className="mt-1 space-y-0.5 text-[13px] text-fg-muted">
+          <ul className="mt-1 space-y-0.5 text-xs text-fg-muted">
             {understood.lines.map((line) => (
               <li key={line}>• {line}</li>
             ))}
@@ -92,11 +92,11 @@ function RulesTab() {
       ) : (
         <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
           {(rules.data ?? []).map((rule) => (
-            <li key={rule.id} className="flex items-start gap-3 px-3.5 py-2.5">
-              <ScrollText className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+            <li key={rule.id} className="flex items-start gap-3 px-4 py-3">
+              <ScrollText className="mt-0.5 size-4 shrink-0 text-fg-muted" aria-hidden />
               <div className="min-w-0 flex-1">
                 <p className="text-sm text-fg">{rule.label}</p>
-                <p className="text-xs text-fg-subtle">
+                <p className="text-xs text-fg-muted">
                   {formatShortDate(localDateOf(rule.createdAt))}
                   {rule.sourceMessageId ? ' · asistan ekledi' : ''}
                 </p>
@@ -132,7 +132,7 @@ function MemoryRow({ memory }: { memory: AssistantMemory }) {
 
   if (editing) {
     return (
-      <li className="space-y-2 px-3.5 py-2.5">
+      <li className="space-y-2 px-4 py-3">
         <select value={kind} onChange={(event) => setKind(event.target.value as AssistantMemoryKind)} className="h-8 rounded-md border border-border bg-surface px-2 text-sm text-fg">
           {KINDS.map((value) => (
             <option key={value} value={value}>
@@ -140,7 +140,7 @@ function MemoryRow({ memory }: { memory: AssistantMemory }) {
             </option>
           ))}
         </select>
-        <textarea value={body} onChange={(event) => setBody(event.target.value)} rows={2} maxLength={500} className="block w-full rounded-lg border border-border bg-surface px-2.5 py-1.5 text-sm text-fg outline-none focus:border-primary" />
+        <textarea value={body} onChange={(event) => setBody(event.target.value)} rows={2} maxLength={500} className="block w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg outline-none focus:border-primary" />
         <div className="flex gap-2">
           <Button
             size="sm"
@@ -165,12 +165,12 @@ function MemoryRow({ memory }: { memory: AssistantMemory }) {
     );
   }
   return (
-    <li className="group flex items-start gap-3 px-3.5 py-2.5">
-      <Sparkles className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+    <li className="group flex items-start gap-3 px-4 py-3">
+      <Sparkles className="mt-0.5 size-4 shrink-0 text-fg-muted" aria-hidden />
       <div className="min-w-0 flex-1">
         <p className="text-sm text-fg">{memory.body}</p>
-        <p className="mt-0.5 flex items-center gap-1.5 text-xs text-fg-subtle">
-          <Badge className="h-5 px-1.5 text-[10px]">{ASSISTANT_MEMORY_KIND_LABELS[memory.kind]}</Badge>
+        <p className="mt-0.5 flex items-center gap-2 text-xs text-fg-muted">
+          <Badge className="h-5 px-2 text-xs">{ASSISTANT_MEMORY_KIND_LABELS[memory.kind]}</Badge>
           {memory.source === 'assistant' ? 'asistan öğrendi' : 'sen ekledin'} · {formatShortDate(localDateOf(memory.createdAt))}
         </p>
       </div>
@@ -241,7 +241,7 @@ function MemoriesTab() {
             if (rows.length === 0) return null;
             return (
               <section key={value}>
-                <h3 className="mb-1 text-[11px] font-semibold tracking-wide text-fg-subtle uppercase">{ASSISTANT_MEMORY_KIND_LABELS[value]}</h3>
+                <h3 className="mb-1 text-xs font-semibold tracking-wide text-fg-muted uppercase">{ASSISTANT_MEMORY_KIND_LABELS[value]}</h3>
                 <ul className="divide-y divide-border rounded-xl border border-border bg-surface">
                   {rows.map((memory) => (
                     <MemoryRow key={memory.id} memory={memory} />

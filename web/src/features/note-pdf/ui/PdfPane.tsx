@@ -81,7 +81,7 @@ function PdfPageView({ doc, number, scale, root }: { doc: pdfjs.PDFDocumentProxy
     >
       <canvas ref={canvas} className="absolute inset-0 h-full w-full" aria-hidden />
       <div ref={text} className="textLayer" />
-      <span className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 translate-y-full text-[10px] text-fg-subtle">{number}</span>
+      <span className="absolute -bottom-0.5 left-1/2 -translate-x-1/2 translate-y-full text-xs text-fg-muted">{number}</span>
     </div>
   );
 }
@@ -167,7 +167,7 @@ export default function PdfPane({ file, page, onQuote, onClose }: PdfPaneProps) 
 
   return (
     <div className="flex h-full min-h-0 flex-col overflow-hidden rounded-xl border border-border bg-surface-muted/40">
-      <div className="flex items-center gap-1.5 border-b border-border bg-surface px-3 py-2">
+      <div className="flex items-center gap-2 border-b border-border bg-surface px-3 py-2">
         <span className="min-w-0 flex-1 truncate text-sm font-medium text-fg" title={file.title}>
           {file.title}
         </span>

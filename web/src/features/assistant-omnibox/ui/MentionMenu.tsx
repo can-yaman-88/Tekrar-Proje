@@ -47,7 +47,7 @@ export function MentionMenu({
           {picking ? (
             <>
               <span className="text-fg">{picking.command}</span> · {picking.pick ? PICK_PROMPT[picking.pick] : ''}
-              {pickQuery ? <span className="ml-1 rounded bg-surface-muted px-1.5 py-0.5 text-fg">{pickQuery}</span> : null}
+              {pickQuery ? <span className="ml-1 rounded bg-surface-muted px-2 py-0.5 text-fg">{pickQuery}</span> : null}
             </>
           ) : (
             'Seç: ↑ ↓ · Enter · Esc'
@@ -72,7 +72,7 @@ export function MentionMenu({
             const active = index === highlighted;
             return (
               <Fragment key={row.kind === 'template' ? row.template.command : `${row.option.kind}:${row.option.id}`}>
-                {showGroup ? <p className="px-2.5 pt-2 pb-1 text-[11px] font-semibold tracking-wide text-fg-subtle uppercase">{group}</p> : null}
+                {showGroup ? <p className="px-3 pt-2 pb-1 text-xs font-semibold tracking-wide text-fg-muted uppercase">{group}</p> : null}
                 <button
                   type="button"
                   role="option"
@@ -82,7 +82,7 @@ export function MentionMenu({
                   onMouseDown={(event) => event.preventDefault()}
                   onClick={() => onChoose(row)}
                   className={cn(
-                    'flex w-full items-center gap-2.5 rounded-lg px-2.5 py-2 text-left text-sm transition-colors',
+                    'flex w-full items-center gap-3 rounded-lg px-3 py-2 text-left text-sm transition-colors',
                     active ? 'bg-primary-muted text-fg' : 'text-fg hover:bg-surface-hover',
                   )}
                 >
@@ -93,7 +93,7 @@ export function MentionMenu({
                       </span>
                       <span className="min-w-0 flex-1">
                         <span className="block font-medium">
-                          {row.template.label} <span className="font-normal text-fg-subtle">{row.template.command}</span>
+                          {row.template.label} <span className="font-normal text-fg-muted">{row.template.command}</span>
                         </span>
                         <span className="block truncate text-xs text-fg-muted">{row.template.description}</span>
                       </span>
@@ -115,7 +115,7 @@ export function MentionMenu({
                       </span>
                     </>
                   )}
-                  {active ? <CornerDownLeft className="size-3.5 shrink-0 text-fg-subtle" aria-hidden /> : null}
+                  {active ? <CornerDownLeft className="size-3.5 shrink-0 text-fg-muted" aria-hidden /> : null}
                 </button>
               </Fragment>
             );

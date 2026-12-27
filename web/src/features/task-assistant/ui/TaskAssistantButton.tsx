@@ -15,7 +15,7 @@ export function TaskAssistantButton({ taskId }: { taskId: string }) {
       to={assistantTaskPath(taskId)}
       className="flex w-full items-center gap-3 rounded-xl border border-primary/30 bg-primary-muted/40 px-4 py-3 text-left transition-colors hover:border-primary/60 hover:bg-primary-muted"
     >
-      <Sparkles className="size-[18px] shrink-0 text-primary" aria-hidden />
+      <Sparkles className="size-[18px] shrink-0 text-fg-muted" aria-hidden />
       <span className="min-w-0 flex-1">
         <span className="block text-sm font-medium text-primary">Asistanla çalış</span>
         <span className="block text-xs text-fg-muted">Bu görev etiketli yeni bir sohbet açar; sohbet eklerde kalır</span>

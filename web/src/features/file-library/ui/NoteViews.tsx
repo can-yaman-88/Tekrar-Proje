@@ -186,11 +186,11 @@ export function NoteList({
         const snippet = snippetOf?.(note) ?? null;
         const preview = snippet ? `…${snippet}…` : notePreview(note.body, compact ? 110 : 180, note.title);
         return (
-          <li key={note.id} className="group flex items-center gap-3 px-3 py-2.5 hover:bg-surface-hover/60">
+          <li key={note.id} className="group flex items-center gap-3 px-3 py-3 hover:bg-surface-hover/60">
             <Link to={notePath(note.id)} className="flex min-w-0 flex-1 items-start gap-3 text-left">
               <NoteGlyph size={compact ? 'sm' : 'md'} />
               <span className="min-w-0 flex-1">
-                <span className="flex items-center gap-1.5">
+                <span className="flex items-center gap-2">
                   {note.starredAt ? <Star className="size-3.5 shrink-0 fill-warning text-warning" aria-label="Yıldızlı" /> : null}
                   <span className="truncate text-sm font-medium text-fg">{noteDisplayTitle(note)}</span>
                 </span>
@@ -206,12 +206,12 @@ export function NoteList({
                     <TagChip key={tag} tag={tag} />
                   ))}
                   {backlinks?.get(note.id) ? (
-                    <span className="inline-flex items-center gap-0.5 text-xs text-fg-subtle" title="Bu nota bağlanan not sayısı">
+                    <span className="inline-flex items-center gap-0.5 text-xs text-fg-muted" title="Bu nota bağlanan not sayısı">
                       <ArrowDownLeft className="size-3" aria-hidden />
                       {backlinks.get(note.id)}
                     </span>
                   ) : null}
-                  <span className="text-xs text-fg-subtle">
+                  <span className="text-xs text-fg-muted">
                     {compact ? (placeLabel?.(note) ? `${placeLabel(note)} · ` : '') : `${placeOfNote(note)} · `}
                     {note.taskTitle && !compact ? `${note.taskTitle} · ` : ''}
                     {changedLabel(note.updatedAt, today)}

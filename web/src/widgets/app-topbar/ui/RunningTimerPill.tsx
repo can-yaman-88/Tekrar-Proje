@@ -54,10 +54,10 @@ export function RunningTimerPill() {
   if (!running) return null;
   const elapsed = formatElapsed(running.startedAt, new Date(now));
   return (
-    <span className="inline-flex h-8 max-w-72 items-center rounded-full border border-primary/30 bg-primary-muted text-[13px] font-medium text-primary">
+    <span className="inline-flex h-8 max-w-72 items-center rounded-full border border-primary/30 bg-primary-muted text-xs font-medium text-primary">
       <Link
         to={taskPath(task?.id ?? running.taskId)}
-        className="inline-flex h-full min-w-0 items-center gap-2 rounded-l-full pr-1.5 pl-3 hover:text-primary-hover"
+        className="inline-flex h-full min-w-0 items-center gap-2 rounded-l-full pr-2 pl-3 hover:text-primary-hover"
         title={timed ? `${task && task.id !== timed.id ? `${task.title} › ` : ''}${timed.title} — sayaç açık` : 'Sayaç açık'}
       >
         <Timer className="size-3.5 shrink-0 animate-pulse" aria-hidden />

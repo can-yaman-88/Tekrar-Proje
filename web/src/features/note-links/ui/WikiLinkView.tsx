@@ -29,13 +29,13 @@ function PreviewCard({ note, anchor, onEnter, onLeave }: { note: Note; anchor: D
       onMouseEnter={onEnter}
       onMouseLeave={onLeave}
       style={style}
-      className="fixed z-50 rounded-xl border border-border bg-surface p-3.5 text-left shadow-raised"
+      className="fixed z-50 rounded-xl border border-border bg-surface p-4 text-left shadow-raised"
     >
       <p className="truncate text-sm font-semibold text-fg">{noteDisplayTitle(note)}</p>
       <p className="mt-0.5 truncate text-xs text-fg-muted">
         {note.kind === 'general' ? 'Not' : NOTE_KIND_LABEL[note.kind]} · {placeOfNote(note)}
       </p>
-      <p className="mt-2 line-clamp-6 text-[13px] leading-relaxed text-fg-muted">{preview ? <MathText>{preview}</MathText> : <span className="italic">Boş not.</span>}</p>
+      <p className="mt-2 line-clamp-6 text-xs leading-relaxed text-fg-muted">{preview ? <MathText>{preview}</MathText> : <span className="italic">Boş not.</span>}</p>
     </div>,
     document.body,
   );
@@ -115,7 +115,7 @@ export function WikiLinkView({ resolved, label, aliased, onCreate, onHeading }: 
     }
     case 'missing':
       return (
-        <span className="text-fg-muted line-through decoration-fg-subtle" title="Bağlandığı kayıt artık yok">
+        <span className="text-fg-muted line-through decoration-border-strong" title="Bağlandığı kayıt artık yok">
           {label}
         </span>
       );

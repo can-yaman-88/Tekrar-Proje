@@ -261,13 +261,13 @@ export function ExamTab({
             }}
           />
           {draft.sources.length === 0 ? (
-            <div className="mx-5 mb-4 rounded-lg border border-dashed border-border-strong px-4 py-6 text-center text-sm text-fg-muted">
+            <div className="mx-4 mb-4 rounded-lg border border-dashed border-border-strong px-4 py-6 text-center text-sm text-fg-muted">
               Henüz kaynak yok. Aşağıdan ekle; sınav bu kaynaklardan yazılır.
             </div>
           ) : (
-            <div className="mx-5 mb-4 overflow-x-auto rounded-lg border border-border">
+            <div className="mx-4 mb-4 overflow-x-auto rounded-lg border border-border">
               <table className="w-full text-left text-sm">
-                <thead className="bg-surface-muted/60 text-[11px] tracking-wide text-fg-muted uppercase">
+                <thead className="bg-surface-muted/60 text-xs tracking-wide text-fg-muted uppercase">
                   <tr>
                     <th className="px-3 py-2 font-semibold">Dosya</th>
                     <th className="px-3 py-2 font-semibold">Tür</th>
@@ -299,10 +299,10 @@ export function ExamTab({
                             : '—';
                     return (
                       <tr key={source.key} className="align-top">
-                        <td className="max-w-[16rem] px-3 py-2.5">
+                        <td className="max-w-[16rem] px-3 py-3">
                           <span className="flex items-center gap-2">
                             {source.type === 'job' ? (
-                              <FileCode2 className="size-4 shrink-0 text-primary" aria-hidden />
+                              <FileCode2 className="size-4 shrink-0 text-fg-muted" aria-hidden />
                             ) : (
                               <FileText className="size-4 shrink-0 text-fg-muted" aria-hidden />
                             )}
@@ -312,13 +312,13 @@ export function ExamTab({
                           </span>
                           {source.type === 'job' && !note ? <span className="mt-0.5 block text-xs text-warning">Bu not artık yok</span> : null}
                           {source.type === 'file' ? (
-                            <span className="mt-0.5 block text-xs text-fg-subtle">bilgisayardan · bu ziyaret için</span>
+                            <span className="mt-0.5 block text-xs text-fg-muted">bilgisayardan · bu ziyaret için</span>
                           ) : null}
                         </td>
-                        <td className="px-3 py-2.5 whitespace-nowrap">
+                        <td className="px-3 py-3 whitespace-nowrap">
                           <Badge tone={source.type === 'job' ? 'primary' : 'neutral'}>{kindOf(source)}</Badge>
                         </td>
-                        <td className="hidden px-3 py-2.5 whitespace-nowrap text-fg-muted sm:table-cell">{size}</td>
+                        <td className="hidden px-3 py-3 whitespace-nowrap text-fg-muted sm:table-cell">{size}</td>
                         <td className="px-3 py-2">
                           {isPdfSource(source) && source.type !== 'job' ? (
                             <>
@@ -329,7 +329,7 @@ export function ExamTab({
                                 aria-label={`${source.name}: sayfa aralığı`}
                                 aria-invalid={error ? true : undefined}
                                 className={cn(
-                                  'h-8 w-28 rounded-md border bg-surface px-2 font-mono text-[13px] text-fg shadow-soft outline-none placeholder:font-sans placeholder:text-fg-subtle focus-visible:border-primary',
+                                  'h-8 w-28 rounded-md border bg-surface px-2 font-mono text-xs text-fg shadow-soft outline-none placeholder:font-sans placeholder:text-fg-muted focus-visible:border-primary',
                                   error ? 'border-danger' : 'border-border',
                                 )}
                               />
@@ -342,7 +342,7 @@ export function ExamTab({
                               ) : null}
                             </>
                           ) : (
-                            <span className="text-fg-subtle">—</span>
+                            <span className="text-fg-muted">—</span>
                           )}
                         </td>
                         <td className="px-2 py-2">
@@ -350,7 +350,7 @@ export function ExamTab({
                             type="button"
                             onClick={() => draft.remove(source.key)}
                             aria-label={`${source.name} kaynağını kaldır`}
-                            className="rounded p-1 text-fg-subtle hover:bg-surface-hover hover:text-fg"
+                            className="rounded p-1 text-fg-muted hover:bg-surface-hover hover:text-fg"
                           >
                             <X className="size-4" aria-hidden />
                           </button>
@@ -362,7 +362,7 @@ export function ExamTab({
               </table>
             </div>
           )}
-          <div className="flex flex-wrap gap-2 px-5 pb-5">
+          <div className="flex flex-wrap gap-2 px-4 pb-4">
             <Button size="sm" variant="secondary" icon={Sparkles} onClick={() => setPicker('notes')}>
               Temiz notlarımdan
             </Button>
@@ -381,7 +381,7 @@ export function ExamTab({
             title="Bu isteğe özel mesaj"
             description="İsteğe bağlı. Yalnızca bu sınav için; sistem promptuyla çelişirse bu mesaj öncelikli olur (LaTeX derleme güvenliği kuralları hariç)."
           />
-          <div className="px-5 pb-5">
+          <div className="px-4 pb-4">
             <TextArea
               label="Ek talimat"
               hideLabel
@@ -396,18 +396,18 @@ export function ExamTab({
 
         <Card>
           <CardHeader icon={Settings2} title="Çıktı ve seçenekler" />
-          <div className="space-y-4 px-5 pb-5">
+          <div className="space-y-4 px-4 pb-4">
             <div>
-              <p className="mb-2 text-[13px] font-medium text-fg">Sınav PDF’i Dosyalar’da nereye gitsin?</p>
+              <p className="mb-2 text-xs font-medium text-fg">Sınav PDF’i Dosyalar’da nereye gitsin?</p>
               <DestinationPicker places={places} value={place} onChange={setDestination} />
             </div>
             <OptionSwitches options={options} onChange={setOptions} hint="Sınav başına bir model çağrısı daha." defaultModel={defaultModel} writes="sınavı" />
-            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-muted/60 px-3 py-2.5 text-[13px]">
+            <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-muted/60 px-3 py-3 text-xs">
               <span className="text-fg-muted">
                 Sınavlarda kullanılan: <strong className="font-semibold text-fg">{prompt.custom ? 'özel prompt' : 'varsayılan prompt'}</strong>
-                {prompt.dirty ? <span className="ml-1.5 font-semibold text-warning">· kaydedilmemiş değişiklik var</span> : null}
+                {prompt.dirty ? <span className="ml-2 font-semibold text-warning">· kaydedilmemiş değişiklik var</span> : null}
               </span>
-              <button type="button" onClick={onOpenPrompt} className="font-medium text-primary hover:underline">
+              <button type="button" onClick={onOpenPrompt} className="font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
                 Sistem promptu
               </button>
             </div>
@@ -426,7 +426,7 @@ export function ExamTab({
       </div>
 
       <section className="min-w-0 space-y-3" aria-label="Sınavların">
-        <h2 className="text-[13px] font-semibold tracking-wide text-fg-muted uppercase">Sınavların</h2>
+        <h2 className="text-xs font-semibold tracking-wide text-fg-muted uppercase">Sınavların</h2>
         {loading ? (
           <div className="space-y-3" aria-busy>
             {[0, 1].map((index) => (

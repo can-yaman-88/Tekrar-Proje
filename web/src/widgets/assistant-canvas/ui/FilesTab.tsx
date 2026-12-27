@@ -30,12 +30,12 @@ export function FilesTab({
   const sources = artifact?.kind === 'research_report' ? new Map(artifact.sources.map((source) => [source.ref, source])) : null;
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       {artifact && messageId ? (
         <>
           <header className="flex flex-wrap items-start justify-between gap-3">
             <div className="min-w-0">
-              <Badge tone="primary" className="mb-1.5">
+              <Badge tone="primary" className="mb-2">
                 {artifact.kind === 'material' ? (
                   <>
                     <FileText className="size-3" aria-hidden /> {STUDY_MATERIAL_LABELS[artifact.materialKind]}
@@ -52,7 +52,7 @@ export function FilesTab({
                 </button>
               </h2>
             </div>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               <Button size="sm" icon={Maximize2} onClick={() => actions.openDocument(messageId)}>
                 Tam sayfa
               </Button>
@@ -65,7 +65,7 @@ export function FilesTab({
             </div>
           </header>
           <SaveDocumentPdf threadId={actions.threadId} messageId={messageId} artifact={artifact} mentionables={mentionables} />
-          <article className="rounded-xl border border-border bg-surface px-5 py-4 shadow-soft">
+          <article className="rounded-xl border border-border bg-surface px-4 py-4 shadow-soft">
             <Markdown
               renderCitation={(ref) => {
                 const source = sources?.get(ref);
@@ -75,7 +75,7 @@ export function FilesTab({
                     citation={{ ref, kind: 'web', label: source.title, targetId: null, topicId: null, url: source.url, detail: source.site }}
                   />
                 ) : (
-                  <span className="rounded bg-surface-muted px-1 text-[0.85em] text-fg-muted">{ref}</span>
+                  <span className="rounded bg-surface-muted px-1 text-[0.87em] text-fg-muted">{ref}</span>
                 );
               }}
             >
@@ -84,12 +84,12 @@ export function FilesTab({
             {artifact.kind === 'research_report' && artifact.sources.length > 0 ? (
               <section className="mt-6 border-t border-border pt-4">
                 <h3 className="mb-2 text-sm font-semibold text-fg">Kaynaklar</h3>
-                <ol className="space-y-1.5 text-sm">
+                <ol className="space-y-2 text-sm">
                   {artifact.sources.map((source) => (
                     <li key={source.ref} className="flex gap-2">
-                      <span className="shrink-0 rounded bg-primary-muted px-1.5 text-xs font-semibold text-primary">{source.ref}</span>
+                      <span className="shrink-0 rounded bg-primary-muted px-2 text-xs font-semibold text-primary">{source.ref}</span>
                       <a href={source.url} target="_blank" rel="noopener noreferrer nofollow" className="min-w-0 text-fg hover:text-primary">
-                        {source.title} <span className="text-xs text-fg-subtle">· {source.site}</span>
+                        {source.title} <span className="text-xs text-fg-muted">· {source.site}</span>
                       </a>
                     </li>
                   ))}
@@ -99,8 +99,8 @@ export function FilesTab({
           </article>
         </>
       ) : (
-        <div className="rounded-xl border border-dashed border-border px-5 py-8 text-center">
-          <FileText className="mx-auto mb-2 size-8 text-fg-subtle" aria-hidden />
+        <div className="rounded-xl border border-dashed border-border px-4 py-8 text-center">
+          <FileText className="mx-auto mb-2 size-8 text-fg-muted" aria-hidden />
           <p className="text-sm font-medium text-fg">Henüz bir belge yok</p>
           <p className="mt-1 text-xs text-fg-muted">
             "📄 Dosya & Sınav Üretici"yi açıp çalışma kâğıdı, formül özeti ya da deneme sınavı iste; ya da "🌐 Web" ile derin araştırma yaptır.

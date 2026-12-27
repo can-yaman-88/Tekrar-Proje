@@ -134,7 +134,7 @@ export const Markdown = memo(function Markdown({ children, renderCitation, class
         );
       }
       return (
-        <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="text-primary underline-offset-2 hover:underline">
+        <a href={href} target="_blank" rel="noopener noreferrer nofollow" className="text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
           {label}
         </a>
       );
@@ -144,7 +144,7 @@ export const Markdown = memo(function Markdown({ children, renderCitation, class
         <table className="w-full border-collapse text-left text-[0.92em]">{rows}</table>
       </div>
     ),
-    img: ({ alt }) => <span className="text-fg-subtle italic">[görsel{alt ? `: ${alt}` : ''}]</span>,
+    img: ({ alt }) => <span className="text-fg-muted italic">[görsel{alt ? `: ${alt}` : ''}]</span>,
     // A fenced block: coloured for its language (loaded only when one is shown), a ```mermaid one drawn.
     pre: ({ node, children: inner }) => {
       const code = node?.children.find((child) => child.type === 'element' && child.tagName === 'code');

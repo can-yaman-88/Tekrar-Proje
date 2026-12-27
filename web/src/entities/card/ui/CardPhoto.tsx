@@ -35,7 +35,7 @@ export function CardPhoto({ path, masks, asked, revealed, className }: CardPhoto
           <div
             key={index}
             className={cn(
-              'absolute flex items-center justify-center rounded-[3px] text-center text-[11px] font-semibold leading-tight transition-colors',
+              'absolute flex items-center justify-center rounded-[3px] text-center text-xs font-semibold leading-tight transition-colors',
               asked === null
                 ? 'border-2 border-primary bg-primary/15 text-primary'
                 : open
@@ -48,7 +48,7 @@ export function CardPhoto({ path, masks, asked, revealed, className }: CardPhoto
           >
             {isAsked && !revealed ? '?' : null}
             {open && mask.label ? (
-              <span className="absolute top-full left-1/2 mt-1 -translate-x-1/2 rounded-md bg-success px-1.5 py-0.5 whitespace-nowrap text-on-primary shadow-soft">
+              <span className="absolute top-full left-1/2 mt-1 -translate-x-1/2 rounded-md bg-success px-2 py-0.5 whitespace-nowrap text-on-primary shadow-soft">
                 {mask.label}
               </span>
             ) : null}

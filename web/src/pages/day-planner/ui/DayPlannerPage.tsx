@@ -51,13 +51,13 @@ export function DayPlannerPage() {
   const add = (defaults: MasTaskDefaults = {}) => setDialog({ open: true, task: null, defaults: { scheduledDate: vm.day, ...defaults } });
 
   return (
-    <div className="mx-auto w-full max-w-7xl space-y-5 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
+    <div className="mx-auto w-full max-w-7xl space-y-3 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0 space-y-1">
-          <p className="font-mono text-xs tracking-[0.3em] text-fg-subtle uppercase">MAS · Günlük planlayıcı</p>
-          <h1 className="font-mono text-3xl font-bold tracking-tight">
+          <p className="font-mono text-xs tracking-[0.3em] text-fg-muted uppercase">MAS · Günlük planlayıcı</p>
+          <h1 className="font-mono text-2xl font-bold tracking-tight">
             <span className="neon-text">Günüm</span>
-            <span className="text-fg-subtle">_</span>
+            <span className="text-fg-muted">_</span>
           </h1>
           <p className="text-sm text-fg-muted first-letter:uppercase">
             {formatLongDate(vm.day)}
@@ -89,14 +89,14 @@ export function DayPlannerPage() {
       {vm.error ? (
         <ErrorState title="Günüm yüklenemedi" message={describeError(vm.error).message} action={{ label: 'Tekrar dene', onClick: vm.retry }} />
       ) : (
-        <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_minmax(300px,380px)]">
+        <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_minmax(300px,380px)]">
           <div className="min-w-0 space-y-4">
             <Intention key={`${vm.day}:${vm.plansReady}`} vm={vm} />
             <QuickCapture vm={vm} />
             <DaySummary vm={vm} />
             <section className="neon-panel min-w-0">
               <header className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
-                <CalendarClock className="size-[18px] text-primary" aria-hidden />
+                <CalendarClock className="size-[18px] text-fg-muted" aria-hidden />
                 <h2 className="font-mono text-sm font-semibold tracking-wide uppercase">Günün planı</h2>
                 <SegmentedControl<Layout>
                   label="Görünüm"
@@ -118,7 +118,7 @@ export function DayPlannerPage() {
                 <div className="space-y-3 p-3">
                   {vm.view.untimed.length > 0 ? (
                     <div>
-                      <h3 className="px-1 font-mono text-xs tracking-wider text-fg-subtle uppercase">Saatsiz · {vm.view.untimed.length}</h3>
+                      <h3 className="px-1 font-mono text-xs tracking-wider text-fg-muted uppercase">Saatsiz · {vm.view.untimed.length}</h3>
                       <ul className="divide-y divide-border">
                         {vm.view.untimed.map((task) => (
                           <li key={task.id}>
@@ -172,8 +172,8 @@ function Intention({ vm }: { vm: DayPlannerModel }) {
     if (text.trim() !== (vm.plan?.intention ?? '')) vm.saveWords({ intention: text.trim() || null });
   };
   return (
-    <label className="neon-panel flex items-center gap-2.5 px-4 py-3">
-      <Target className="size-4 shrink-0 text-primary" aria-hidden />
+    <label className="neon-panel flex items-center gap-3 px-4 py-3">
+      <Target className="size-4 shrink-0 text-fg-muted" aria-hidden />
       <span className="sr-only">Günün odağı</span>
       <input
         value={text}
@@ -188,7 +188,7 @@ function Intention({ vm }: { vm: DayPlannerModel }) {
           }
         }}
         placeholder="Günün odağı: bugünü iyi bir gün yapacak tek şey…"
-        className="h-8 min-w-0 flex-1 bg-transparent text-sm font-medium text-fg placeholder:font-normal placeholder:text-fg-subtle focus-visible:outline-none"
+        className="h-8 min-w-0 flex-1 bg-transparent text-sm font-medium text-fg placeholder:font-normal placeholder:text-fg-muted focus-visible:outline-none"
       />
     </label>
   );
@@ -216,7 +216,7 @@ function DaySummary({ vm }: { vm: DayPlannerModel }) {
         to={vm.isToday ? paths.home : paths.week}
         className="neon-panel flex items-center gap-3 px-4 py-3 text-sm transition-colors hover:border-primary"
       >
-        <BookOpen className="size-4 shrink-0 text-fg-subtle" aria-hidden />
+        <BookOpen className="size-4 shrink-0 text-fg-muted" aria-hidden />
         <span className="min-w-0 flex-1">
           <span className="block text-fg">Çalışma tarafı</span>
           <span className="block truncate text-xs text-fg-muted">

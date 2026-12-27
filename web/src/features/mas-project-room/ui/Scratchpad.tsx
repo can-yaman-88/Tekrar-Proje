@@ -53,7 +53,7 @@ export function Scratchpad({ projectId, pages }: { projectId: string; pages: rea
   return (
     <section aria-labelledby="scratchpad-title" className="neon-panel space-y-3 p-4">
       <div className="flex flex-wrap items-center gap-2">
-        <NotebookPen className="size-[18px] text-primary" aria-hidden />
+        <NotebookPen className="size-[18px] text-fg-muted" aria-hidden />
         <h2 id="scratchpad-title" className="font-mono text-sm font-semibold tracking-wide text-fg uppercase">
           Karalama defteri
         </h2>
@@ -76,16 +76,16 @@ export function Scratchpad({ projectId, pages }: { projectId: string; pages: rea
           spellCheck={false}
           aria-label="Karalama defteri"
           placeholder={'Mimari kararlar, fikirler, komutlar, hata kayıtları…\n- [ ] yapılacak bir iş (45 dk)\nTODO: README güncelle'}
-          className="min-h-56 w-full resize-y rounded-xl border border-border bg-background/70 px-3 py-2.5 font-mono text-[13px] leading-relaxed text-fg placeholder:text-fg-subtle focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary-muted focus-visible:outline-none"
+          className="min-h-56 w-full resize-y rounded-xl border border-border bg-background/70 px-3 py-3 font-mono text-xs leading-relaxed text-fg placeholder:text-fg-muted focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary-muted focus-visible:outline-none"
         />
       ) : pad.text.trim() ? (
         <div className="min-h-56 rounded-xl border border-border bg-background/40 px-4 py-3">
           <Markdown>{pad.text}</Markdown>
         </div>
       ) : (
-        <p className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-[13px] text-fg-subtle">Defter boş.</p>
+        <p className="rounded-xl border border-dashed border-border px-4 py-8 text-center text-xs text-fg-muted">Defter boş.</p>
       )}
-      <p className="text-xs text-fg-subtle">
+      <p className="text-xs text-fg-muted">
         Kendiliğinden kaydedilir. "Notlardan görev çıkar" yazdıklarını okur, havuza eklenecek işleri önerir; sen işaretlediklerini eklersin.
       </p>
       <ScratchTasksDialog projectId={projectId} pages={pages} found={found} onClose={() => setFound(null)} />

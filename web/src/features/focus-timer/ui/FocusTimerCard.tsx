@@ -11,7 +11,7 @@ export function FocusTimerCard({ link }: { link: FocusTimerLinkController }) {
         title="Focus Timer cihaz bağlantısı"
         description="Focus Timer'da ders, konu ya da görev seçip çalıştığında süre buraya gelir; ders ve konu ekranlarında, haftalık özette görünür. Timer'ı en fazla 5 cihazda kullanabilirsin. Bağlantı yalnızca ders, konu ve görev adlarını okuyup çalışma süresi yazabilir."
       />
-      <div className="space-y-3 px-5 pb-5">
+      <div className="space-y-3 px-4 pb-4">
         {link.isLoading ? (
           <Skeleton className="h-9 w-full" />
         ) : link.devices.length === 0 ? (
@@ -19,11 +19,11 @@ export function FocusTimerCard({ link }: { link: FocusTimerLinkController }) {
         ) : (
           <ul className="divide-y divide-border rounded-lg border border-border">
             {link.devices.map((device) => (
-              <li key={device.id} className="flex items-center gap-3 px-3 py-2.5">
-                <Smartphone className="size-4 shrink-0 text-fg-subtle" aria-hidden />
+              <li key={device.id} className="flex items-center gap-3 px-3 py-3">
+                <Smartphone className="size-4 shrink-0 text-fg-muted" aria-hidden />
                 <div className="min-w-0 flex-1">
                   <p className="truncate text-sm text-fg">{device.name}</p>
-                  <p className="text-[13px] text-fg-muted">{device.status}</p>
+                  <p className="text-xs text-fg-muted">{device.status}</p>
                 </div>
                 <Button
                   variant="ghost"
@@ -64,7 +64,7 @@ export function FocusTimerCard({ link }: { link: FocusTimerLinkController }) {
           </Button>
         ) : null}
         {link.isFull && link.code === null ? (
-          <p className="text-[13px] text-fg-muted">
+          <p className="text-xs text-fg-muted">
             5 cihaz bağlı. Yeni bir cihaz bağlamak için önce listeden birini kaldır.
           </p>
         ) : null}
@@ -98,7 +98,7 @@ function CodePanel({ code, link }: { code: CodeState; link: FocusTimerLinkContro
 
   return (
     <div className="space-y-2 rounded-lg bg-surface-muted p-3">
-      <p className="text-[13px] text-fg-muted">
+      <p className="text-xs text-fg-muted">
         Diğer cihazda Focus Timer&apos;ı aç: DATA → TEKRAR → CONNECT WITH CODE, ve bu kodu yaz.
       </p>
       <p
@@ -107,7 +107,7 @@ function CodePanel({ code, link }: { code: CodeState; link: FocusTimerLinkContro
       >
         {code.code}
       </p>
-      <p className="text-center text-[13px] text-fg-muted">
+      <p className="text-center text-xs text-fg-muted">
         Bir kez kullanılır; son geçerlilik saati {code.validUntil}. Cihaz bağlanınca yukarıda görünür.
       </p>
       <Button variant="ghost" size="sm" onClick={link.onCloseCode}>

@@ -31,14 +31,14 @@ export function DayDebriefsCard({ on }: { on: IsoDate }) {
       />
       <ul className="divide-y divide-border border-t border-border" aria-label="Sayaç notları">
         {list.map((note) => (
-          <li key={note.id} className="group flex items-start gap-3 px-5 py-3">
+          <li key={note.id} className="group flex items-start gap-3 px-4 py-3">
             <div className="min-w-0 flex-1 space-y-1">
-              <p className="text-[13px] text-fg-muted">
+              <p className="text-xs text-fg-muted">
                 <span className="font-medium text-fg">{note.taskTitle ?? note.topicTitle}</span> · {note.courseLabel} ›{' '}
                 {note.topicTitle} · <span className="tabular-nums">{minutesLine(note)}</span>
               </p>
               {note.body ? <p className="text-sm text-fg">“{note.body}”</p> : null}
-              <div className="flex flex-wrap items-center gap-1.5">
+              <div className="flex flex-wrap items-center gap-2">
                 {note.cause ? <Badge tone="neutral">{DEBRIEF_CAUSE_LABEL[note.cause]}</Badge> : null}
                 {note.label ? <Badge tone="neutral">{note.label}</Badge> : null}
                 <Badge tone={note.book === 'added' || note.book === 'duplicate' ? 'primary' : 'neutral'}>

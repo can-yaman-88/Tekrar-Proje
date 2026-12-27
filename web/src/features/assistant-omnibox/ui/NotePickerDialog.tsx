@@ -80,20 +80,20 @@ export function NotePickerDialog({
         </>
       }
     >
-      <div className="space-y-3 border-b border-border px-5 py-3">
+      <div className="space-y-3 border-b border-border px-4 py-3">
         <label className="flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-3 focus-within:border-primary">
-          <Search className="size-4 text-fg-subtle" aria-hidden />
+          <Search className="size-4 text-fg-muted" aria-hidden />
           <span className="sr-only">Ara</span>
           <input
             data-autofocus
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Notun adı ya da içinde geçen bir söz…"
-            className="min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-subtle"
+            className="min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-muted"
           />
         </label>
         {courses.length > 1 ? (
-          <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+          <div className="flex gap-2 overflow-x-auto pb-0.5">
             <ToggleChip selected={courseId === 'all'} onClick={() => setCourseId('all')}>
               Tümü
             </ToggleChip>
@@ -130,7 +130,7 @@ export function NotePickerDialog({
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-sm font-medium text-fg">{note.title}</span>
                       <span className="block truncate text-xs text-fg-muted">{placeOfNote(note)}</span>
-                      <span className="mt-0.5 line-clamp-1 block text-xs text-fg-subtle">
+                      <span className="mt-0.5 line-clamp-1 block text-xs text-fg-muted">
                         <MathText>{notePreview(note.body, 140, note.title)}</MathText>
                       </span>
                       <span className="mt-1 flex flex-wrap gap-1">

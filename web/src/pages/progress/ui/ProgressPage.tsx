@@ -83,7 +83,7 @@ export function ProgressPage() {
                     <>
                       {row.accuracyLabel ? <Badge tone="neutral">{row.accuracyLabel}</Badge> : null}
                       <Badge tone={badge.tone}>{badge.label}</Badge>
-                      <Link to={coursePath(row.id)} className="text-xs font-medium text-primary hover:underline">
+                      <Link to={coursePath(row.id)} className="text-xs font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
                         Derse git ›
                       </Link>
                     </>
@@ -104,14 +104,14 @@ export function ProgressPage() {
 
                   {row.examLabel ? (
                     <div className="flex flex-wrap items-center justify-between gap-2 text-xs text-fg-muted">
-                      <span className="inline-flex items-center gap-1.5">
-                        <GraduationCap className="size-3.5 text-primary" aria-hidden />
+                      <span className="inline-flex items-center gap-2">
+                        <GraduationCap className="size-3.5 text-fg-muted" aria-hidden />
                         {row.examLabel}
                       </span>
                       {row.nextExamId ? (
                         <Link
                           to={examPath(row.nextExamId)}
-                          className="font-medium text-primary hover:underline"
+                          className="font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg"
                         >
                           Sınav modu ›
                         </Link>

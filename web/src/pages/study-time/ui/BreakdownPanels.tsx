@@ -32,7 +32,7 @@ export function CoursesCard({ courses }: CoursesCardProps) {
     <Card>
       <CardHeader icon={BookOpen} title="Derslere göre" description="Ders ve konulara göre harcanan toplam süre." />
       {courses.length === 0 ? (
-        <p className="border-t border-border px-5 py-4 text-sm text-fg-muted">Bu aralıkta kayıtlı süre yok.</p>
+        <p className="border-t border-border px-4 py-4 text-sm text-fg-muted">Bu aralıkta kayıtlı süre yok.</p>
       ) : (
         <ul className="divide-y divide-border border-t border-border">
           {courses.map((course) => {
@@ -43,7 +43,7 @@ export function CoursesCard({ courses }: CoursesCardProps) {
             const hiddenCount = course.topics.length - shownTopics.length;
 
             return (
-              <li key={key} className="space-y-2 px-5 py-3.5">
+              <li key={key} className="space-y-2 px-4 py-4">
                 <div className="flex items-baseline justify-between gap-3 text-sm">
                   {course.courseId !== null ? (
                     <Link
@@ -57,8 +57,8 @@ export function CoursesCard({ courses }: CoursesCardProps) {
                   )}
                   <span className="shrink-0 text-right tabular-nums">
                     <span className="font-semibold text-fg">{formatMinutes(course.minutes)}</span>
-                    <span className="ml-1.5 text-xs text-fg-muted">%{pct}</span>
-                    <span className="ml-1.5 text-xs text-fg-subtle">· {course.sessions} oturum</span>
+                    <span className="ml-2 text-xs text-fg-muted">%{pct}</span>
+                    <span className="ml-2 text-xs text-fg-muted">· {course.sessions} oturum</span>
                   </span>
                 </div>
 
@@ -76,9 +76,9 @@ export function CoursesCard({ courses }: CoursesCardProps) {
                             {topic.title}
                           </Link>
                         ) : (
-                          <span className="min-w-0 truncate text-fg-subtle">{topic.title}</span>
+                          <span className="min-w-0 truncate text-fg-muted">{topic.title}</span>
                         )}
-                        <span className="shrink-0 text-fg-subtle tabular-nums">
+                        <span className="shrink-0 text-fg-muted tabular-nums">
                           {formatMinutes(topic.minutes)} · {topic.sessions}
                         </span>
                       </li>
@@ -88,7 +88,7 @@ export function CoursesCard({ courses }: CoursesCardProps) {
                         <button
                           type="button"
                           onClick={() => toggleExpanded(key)}
-                          className="text-xs font-medium text-primary hover:underline"
+                          className="text-xs font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg"
                         >
                           +{hiddenCount} konu daha göster
                         </button>
@@ -140,8 +140,8 @@ export function SourcesCard({ sources }: SourcesCardProps) {
                 </span>
                 <span className="shrink-0 text-xs tabular-nums">
                   <span className="font-semibold text-fg">{formatMinutes(row.minutes)}</span>
-                  <span className="ml-1.5 text-fg-muted">%{pct}</span>
-                  <span className="ml-1.5 text-fg-subtle">· {row.sessions}</span>
+                  <span className="ml-2 text-fg-muted">%{pct}</span>
+                  <span className="ml-2 text-fg-muted">· {row.sessions}</span>
                 </span>
               </div>
               <div
@@ -184,7 +184,7 @@ export function DaysCard({ items, today, totalCount, hasMore, remaining, onShowM
         description={`${totalCount} aktif gün, en yeniden eskiye.`}
       />
       {items.length === 0 ? (
-        <p className="border-t border-border px-5 py-4 text-sm text-fg-muted">Bu aralıkta aktif gün yok.</p>
+        <p className="border-t border-border px-4 py-4 text-sm text-fg-muted">Bu aralıkta aktif gün yok.</p>
       ) : (
         <>
           <ul className="divide-y divide-border border-t border-border">
@@ -194,20 +194,20 @@ export function DaysCard({ items, today, totalCount, hasMore, remaining, onShowM
                 : null;
               const nonZeroSources = STUDY_SOURCES.filter((source) => day.bySource[source] > 0);
               return (
-                <li key={day.date} className="space-y-1 px-5 py-3">
+                <li key={day.date} className="space-y-1 px-4 py-3">
                   <div className="flex items-baseline justify-between gap-2 text-sm">
                     <span className="min-w-0 truncate font-medium text-fg">
                       {formatDayShort(day.date)}
-                      {relative ? <span className="ml-1.5 text-xs font-normal text-fg-subtle">({relative})</span> : null}
+                      {relative ? <span className="ml-2 text-xs font-normal text-fg-muted">({relative})</span> : null}
                     </span>
                     <span className="shrink-0 tabular-nums">
                       <span className="font-semibold text-fg">{formatMinutes(day.total)}</span>
-                      <span className="ml-1.5 text-xs text-fg-subtle">· {day.sessions} oturum</span>
+                      <span className="ml-2 text-xs text-fg-muted">· {day.sessions} oturum</span>
                     </span>
                   </div>
                   <div className="flex flex-wrap gap-x-3 gap-y-0.5 text-xs text-fg-muted tabular-nums">
                     {nonZeroSources.map((source) => (
-                      <span key={source} className="inline-flex items-center gap-1.5">
+                      <span key={source} className="inline-flex items-center gap-2">
                         <span
                           className="inline-block size-2 shrink-0 rounded-full"
                           style={{ backgroundColor: SOURCE_COLOR[source] }}
@@ -222,7 +222,7 @@ export function DaysCard({ items, today, totalCount, hasMore, remaining, onShowM
             })}
           </ul>
           {hasMore ? (
-            <div className="border-t border-border px-5 py-3">
+            <div className="border-t border-border px-4 py-3">
               <Button variant="secondary" size="sm" fullWidth onClick={onShowMore}>
                 Daha fazla ({remaining} gün kaldı)
               </Button>

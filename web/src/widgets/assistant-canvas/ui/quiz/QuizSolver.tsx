@@ -37,14 +37,14 @@ function QuestionCard({ artifact, attempt, large }: { artifact: QuizArtifact; at
   const part = question.letter ? artifact.parts.find((item) => item.letter === question.letter) : undefined;
 
   return (
-    <div className={cn('rounded-xl border border-border bg-surface shadow-soft', large ? 'p-5 sm:p-7' : 'p-4')}>
+    <div className={cn('rounded-xl border border-border bg-surface shadow-soft', large ? 'p-4 sm:p-7' : 'p-4')}>
       <div className={cn('flex items-center justify-between text-xs text-fg-muted', large ? 'mb-3' : 'mb-2')}>
         <span className="font-semibold">
           Soru {attempt.index + 1} / {attempt.total}
         </span>
         {question.letter ? <Badge tone="primary">{part?.title ?? question.letter}</Badge> : null}
       </div>
-      <div className={large ? 'text-[17px] leading-relaxed' : undefined}>
+      <div className={large ? 'text-lg leading-relaxed' : undefined}>
         <Markdown>{question.prompt}</Markdown>
       </div>
 
@@ -61,7 +61,7 @@ function QuestionCard({ artifact, attempt, large }: { artifact: QuizArtifact; at
                 onClick={() => update({ choiceIndex })}
                 className={cn(
                   'flex w-full items-start gap-3 rounded-xl border text-left transition-all',
-                  large ? 'px-4 py-3 text-[15px]' : 'px-3 py-2.5 text-sm',
+                  large ? 'px-4 py-3 text-sm' : 'px-3 py-3 text-sm',
                   chosen ? 'border-primary bg-primary-muted/60 ring-2 ring-primary/20' : 'border-border hover:border-border-strong hover:bg-surface-hover',
                 )}
               >
@@ -96,7 +96,7 @@ function QuestionCard({ artifact, attempt, large }: { artifact: QuizArtifact; at
               <p className="text-sm font-medium text-fg">Doğru cevap</p>
               <Markdown compact>{question.answer}</Markdown>
               {question.explanation ? (
-                <div className="text-[13px] text-fg-muted">
+                <div className="text-xs text-fg-muted">
                   <Markdown compact>{question.explanation}</Markdown>
                 </div>
               ) : null}
@@ -124,7 +124,7 @@ function QuestionCard({ artifact, attempt, large }: { artifact: QuizArtifact; at
 function QuestionMap({ artifact, attempt, noted }: { artifact: QuizArtifact; attempt: QuizAttempt; noted: ReadonlySet<string> }) {
   return (
     <div>
-      <div className="grid grid-cols-6 gap-1.5" aria-label="Sorular">
+      <div className="grid grid-cols-6 gap-2" aria-label="Sorular">
         {artifact.questions.map((item, position) => {
           const done = isAnswered(item, attempt.drafts[item.id]);
           const current = position === attempt.index;
@@ -147,13 +147,13 @@ function QuestionMap({ artifact, attempt, noted }: { artifact: QuizArtifact; att
               )}
             >
               {position + 1}
-              {item.letter ? <span className="absolute top-0.5 right-1 text-[9px] leading-none font-medium opacity-70">{item.letter}</span> : null}
+              {item.letter ? <span className="absolute top-0.5 right-1 text-xs leading-none font-medium opacity-70">{item.letter}</span> : null}
               {noted.has(item.id) ? <span className="absolute bottom-1 left-1 size-1.5 rounded-full bg-warning" aria-hidden /> : null}
             </button>
           );
         })}
       </div>
-      <div className="mt-2 flex gap-3 text-[11px] text-fg-subtle">
+      <div className="mt-2 flex gap-3 text-xs text-fg-muted">
         <span className="inline-flex items-center gap-1">
           <span className="size-2 rounded-sm bg-primary-muted ring-1 ring-primary/30" aria-hidden />
           Cevaplandı
@@ -329,8 +329,8 @@ export function QuizSolver({
   );
   const hints = (
     <>
-      {practice ? <p className="text-xs text-fg-subtle">Pratik turu: cevapların kaydedilmez, ilk sonucun yerinde kalır.</p> : null}
-      {artifact.taskId && !practice ? <p className="text-xs text-fg-subtle">Bitirince sonuç bağlı göreve işlenir; boş bırakılan sorular yanlış sayılır.</p> : null}
+      {practice ? <p className="text-xs text-fg-muted">Pratik turu: cevapların kaydedilmez, ilk sonucun yerinde kalır.</p> : null}
+      {artifact.taskId && !practice ? <p className="text-xs text-fg-muted">Bitirince sonuç bağlı göreve işlenir; boş bırakılan sorular yanlış sayılır.</p> : null}
     </>
   );
   // Drawn once the quiz's notes are read, so the box starts from the note already written.
@@ -393,7 +393,7 @@ export function QuizSolver({
       <aside className="space-y-4 lg:sticky lg:top-0">
         <div className="space-y-4 rounded-xl border border-border bg-surface p-4 shadow-soft">
           <div>
-            <div className="mb-1.5 flex items-baseline justify-between text-xs">
+            <div className="mb-2 flex items-baseline justify-between text-xs">
               <span className="font-medium text-fg">İlerleme</span>
               <span className="text-fg-muted tabular-nums">
                 {answered}/{total} cevaplandı
@@ -405,7 +405,7 @@ export function QuizSolver({
           {finishButton(true)}
         </div>
         {notesPanel(false)}
-        <p className="flex items-start gap-1.5 text-[11px] leading-relaxed text-fg-subtle">
+        <p className="flex items-start gap-2 text-xs leading-relaxed text-fg-muted">
           <Keyboard className="mt-px size-3.5 shrink-0" aria-hidden />
           <span>
             <kbd className="font-sans font-semibold">←</kbd> <kbd className="font-sans font-semibold">→</kbd> soru değiştir ·{' '}

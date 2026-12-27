@@ -95,7 +95,7 @@ export function MistakeProposalsCardView({
             >
               Vazgeç
             </Button>
-            <span className="ml-auto text-xs text-fg-subtle">{formatProposalAge(createdAt)}</span>
+            <span className="ml-auto text-xs text-fg-muted">{formatProposalAge(createdAt)}</span>
           </>
         ) : card.error ? (
           <span className="text-xs text-danger">{card.error}</span>
@@ -113,7 +113,7 @@ export function MistakeProposalsCardView({
             <li
               key={item.id}
               className={cn(
-                'flex items-start gap-2.5 rounded-lg border border-border/70 bg-surface-muted/40 px-3 py-2 text-sm',
+                'flex items-start gap-3 rounded-lg border border-border/70 bg-surface-muted/40 px-3 py-2 text-sm',
                 dimmed && 'opacity-55',
               )}
             >
@@ -126,7 +126,7 @@ export function MistakeProposalsCardView({
                 className="mt-1 size-4 shrink-0 accent-primary"
               />
               <div className="min-w-0 flex-1 space-y-1">
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-2">
                   <Badge tone={badge.tone}>{badge.text}</Badge>
                   {item.topicTitle ? (
                     <span className="text-xs text-fg-muted">{item.topicTitle}</span>

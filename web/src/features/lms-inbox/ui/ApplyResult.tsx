@@ -20,7 +20,7 @@ export function ApplyResult({ result, onClose }: { result: LmsApplyResponse; onC
         </ul>
       ) : null}
       {result.filed > 0 ? <p className="mt-1">{result.filed} okul dosyası ilgili göreve bağlandı.</p> : null}
-      <p className="mt-1.5">
+      <p className="mt-2">
         "/okul" değerlendirmesi olarak kaydedildi;{' '}
         <Link to={paths.history} className="font-medium underline underline-offset-2">
           Geçmiş → Değerlendirmeler

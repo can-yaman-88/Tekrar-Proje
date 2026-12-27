@@ -26,8 +26,11 @@ export { PasswordField, TextField, type TextFieldProps } from './components/Text
 export { ToggleChip, type ToggleChipProps } from './components/ToggleChip';
 export { ToastHost } from './components/ToastHost';
 export {
+  accentNames,
   accentPalette,
   applyTheme,
+  courseTone,
+  paletteColorOf,
   useApplyTheme,
   useThemeStore,
   type ColorScheme,

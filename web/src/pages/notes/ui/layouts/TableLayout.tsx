@@ -69,7 +69,7 @@ export function TableLayout({
 
   return (
     <div className="overflow-x-auto">
-      <table className="w-full border-collapse text-left text-[13px]">
+      <table className="w-full border-collapse text-left text-xs">
         <thead className="border-b border-border bg-surface-muted/50 text-xs text-fg-muted">
           <tr>
             {COLUMNS.map((column) => (
@@ -99,13 +99,13 @@ export function TableLayout({
                 </td>
                 <td className="hidden px-3 py-2 text-fg-muted md:table-cell">{NOTE_KIND_LABEL[note.kind]}</td>
                 <td className="hidden max-w-56 truncate px-3 py-2 text-fg-muted lg:table-cell">{placeOfNote(note)}</td>
-                <td className="px-3 py-1.5">
+                <td className="px-3 py-2">
                   {note.kind === 'daily' ? null : (
                     <select
                       aria-label={`${note.title} durumu`}
                       value={status ?? ''}
                       onChange={(event) => setProperty(note, 'status', event.target.value || null)}
-                      className="h-7 rounded-md border border-transparent bg-transparent px-1 text-[13px] text-fg hover:border-border"
+                      className="h-7 rounded-md border border-transparent bg-transparent px-1 text-xs text-fg hover:border-border"
                     >
                       <option value="">—</option>
                       {NOTE_STATUSES.map((option) => (
@@ -116,7 +116,7 @@ export function TableLayout({
                     </select>
                   )}
                 </td>
-                <td className="hidden px-3 py-1.5 sm:table-cell">
+                <td className="hidden px-3 py-2 sm:table-cell">
                   {note.kind === 'daily' ? null : (
                     <span className="inline-flex" role="radiogroup" aria-label={`${note.title} güveni`}>
                       {[1, 2, 3, 4, 5].map((level) => (
@@ -127,7 +127,7 @@ export function TableLayout({
                           aria-checked={confidence === level}
                           aria-label={`${level}/5`}
                           onClick={() => setProperty(note, 'confidence', confidence === level ? null : level)}
-                          className={cn('px-0.5 text-sm leading-none', confidence !== null && level <= confidence ? 'text-warning' : 'text-fg-subtle/50 hover:text-warning/70')}
+                          className={cn('px-0.5 text-sm leading-none', confidence !== null && level <= confidence ? 'text-warning' : 'text-border-strong hover:text-warning/70')}
                         >
                           ★
                         </button>

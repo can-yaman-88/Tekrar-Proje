@@ -86,11 +86,11 @@ export function ConfidenceDialog({ open, title, subtitle, onSelect, onDismiss, s
             >
               {rating}
             </span>
-            <span className="text-center text-[11px] leading-tight text-fg-muted">{CONFIDENCE_LABEL[rating]}</span>
+            <span className="text-center text-xs leading-tight text-fg-muted">{CONFIDENCE_LABEL[rating]}</span>
           </button>
         ))}
       </div>
-      <p className="mt-4 text-[13px] text-fg-muted">
+      <p className="mt-4 text-xs text-fg-muted">
         1 dersen konu yarın yeniden karşına gelir; 4–5 aralığı uzatır. Klavyeden 1–5 tuşlarıyla da seçebilirsin.
       </p>
     </Dialog>

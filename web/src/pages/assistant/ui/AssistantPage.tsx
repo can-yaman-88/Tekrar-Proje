@@ -101,20 +101,20 @@ export function AssistantPage() {
           {activeHandoff?.status === 'done' ? (
             <div
               role="status"
-              className="shrink-0 border-b border-success/30 bg-success-muted/40 px-3 py-2.5 sm:px-4"
+              className="shrink-0 border-b border-success/30 bg-success-muted/40 px-3 py-3 sm:px-4"
             >
-              <div className="mx-auto flex max-w-3xl items-start gap-2.5 text-sm">
+              <div className="mx-auto flex max-w-3xl items-start gap-3 text-sm">
                 <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
                 <div className="min-w-0 flex-1">
                   <div className="flex flex-wrap items-center gap-2">
                     <span className="font-semibold text-fg">Claude yanıtladı</span>
                     <Badge tone="success">{activeHandoff.code}</Badge>
                     {activeHandoff.doneAt ? (
-                      <span className="text-xs text-fg-subtle">{seenLabel(activeHandoff.doneAt)}</span>
+                      <span className="text-xs text-fg-muted">{seenLabel(activeHandoff.doneAt)}</span>
                     ) : null}
                   </div>
                   {activeHandoff.doneSummary ? (
-                    <p className="mt-1 text-[13px] text-fg-muted whitespace-pre-wrap">{activeHandoff.doneSummary}</p>
+                    <p className="mt-1 text-xs text-fg-muted whitespace-pre-wrap">{activeHandoff.doneSummary}</p>
                   ) : null}
                 </div>
               </div>
@@ -163,7 +163,7 @@ export function AssistantPage() {
           <div className="border-t border-border/60 bg-linear-to-t from-background via-background to-background/80 px-3 pt-2 pb-3 sm:px-4">
             <div className="mx-auto max-w-3xl space-y-2">
               {vm.draftTask ? (
-                <div className="flex items-center gap-2 rounded-lg bg-primary-muted px-3 py-1.5 text-xs text-primary">
+                <div className="flex items-center gap-2 rounded-lg bg-primary-muted px-3 py-2 text-xs text-primary">
                   <Paperclip className="size-3.5 shrink-0" aria-hidden />
                   <span className="min-w-0 flex-1">
                     Bu sohbet <span className="font-semibold">“{vm.draftTask.title}”</span> görevinin eklerinde durur.
@@ -174,7 +174,7 @@ export function AssistantPage() {
                 </div>
               ) : null}
               {vm.thread?.outsideClient ? (
-                <div className="flex items-center gap-2 rounded-lg bg-primary-muted px-3 py-1.5 text-xs text-primary">
+                <div className="flex items-center gap-2 rounded-lg bg-primary-muted px-3 py-2 text-xs text-primary">
                   <Plug className="size-3.5 shrink-0" aria-hidden />
                   <span className="min-w-0 flex-1">
                     Bu sohbeti <span className="font-semibold">{vm.thread.outsideClient}</span> MCP ile yürütüyor; kartlardaki düğmeler burada da
@@ -188,7 +188,7 @@ export function AssistantPage() {
                 </div>
               ) : null}
               {vm.editing ? (
-                <div className="flex items-center gap-2 rounded-lg bg-primary-muted px-3 py-1.5 text-xs text-primary">
+                <div className="flex items-center gap-2 rounded-lg bg-primary-muted px-3 py-2 text-xs text-primary">
                   <GitBranch className="size-3.5" aria-hidden />
                   <span className="flex-1">Soruyu düzenliyorsun — gönderince yeni bir dal açılır, eskisi kaybolmaz.</span>
                   <button type="button" onClick={vm.cancelEditing} className="font-medium hover:underline">
@@ -208,7 +208,7 @@ export function AssistantPage() {
                 busy={vm.busy}
                 onStop={vm.onStop}
               />
-              <p className="text-center text-[11px] text-fg-subtle">
+              <p className="text-center text-xs text-fg-muted">
                 Asistan tarih saymaz, puan hesaplamaz, görev yazmaz: hepsini Tekrar'ın planlayıcıları yapar. Her değişiklik geri alınabilir.
               </p>
             </div>

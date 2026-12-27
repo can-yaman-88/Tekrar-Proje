@@ -22,9 +22,9 @@ export function CheckinGuide({ open, onClose, onUse }: CheckinGuideProps) {
       title="Neler yazabilirim?"
       description="Bir arkadaşına anlatır gibi yaz; aşağıdakilerin hepsi anlaşılır. Bir satıra tıklayınca raporuna eklenir."
     >
-      <div className="space-y-5">
+      <div className="space-y-3">
         {EXAMPLES.map((group) => (
-          <section key={group.title} className="space-y-1.5">
+          <section key={group.title} className="space-y-2">
             <h3 className="text-xs font-semibold tracking-wide text-fg-muted uppercase">{group.title}</h3>
             <ul className="space-y-1">
               {group.lines.map((line) => (
@@ -32,11 +32,11 @@ export function CheckinGuide({ open, onClose, onUse }: CheckinGuideProps) {
                   <button
                     type="button"
                     onClick={() => onUse(line)}
-                    className="group flex w-full items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-sm text-fg hover:bg-surface-hover"
+                    className="group flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-sm text-fg hover:bg-surface-hover"
                   >
                     <span className="min-w-0 flex-1">“{line}”</span>
                     <CornerDownLeft
-                      className="size-3.5 shrink-0 text-fg-subtle opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
+                      className="size-3.5 shrink-0 text-fg-muted opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100"
                       aria-hidden
                     />
                   </button>

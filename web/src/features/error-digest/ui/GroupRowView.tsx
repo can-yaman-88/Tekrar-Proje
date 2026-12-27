@@ -23,10 +23,10 @@ export function GroupRowView({ group, digest }: { group: GroupRow; digest: Error
           <span className="min-w-0 flex-1 truncate text-sm font-medium text-fg">{group.place}</span>
           <Badge tone={STATUS_TONE[group.status]}>{group.statusLabel}</Badge>
         </span>
-        <span className="line-clamp-3 text-[13px] text-fg">
+        <span className="line-clamp-3 text-xs text-fg">
           {group.message}
         </span>
-        <span className="block text-[13px] text-fg-muted">
+        <span className="block text-xs text-fg-muted">
           {group.origin} · {group.countLabel} · {group.seenLabel}
         </span>
       </button>
@@ -34,17 +34,17 @@ export function GroupRowView({ group, digest }: { group: GroupRow; digest: Error
         <div className="space-y-2 border-t border-border p-3">
           {digest.detail.isLoading ? <Skeleton className="h-14 w-full" /> : null}
           {digest.detail.error ? <Callout tone="danger">{digest.detail.error}</Callout> : null}
-          {digest.detail.note ? <p className="text-[13px] text-fg-muted">Not: {digest.detail.note}</p> : null}
+          {digest.detail.note ? <p className="text-xs text-fg-muted">Not: {digest.detail.note}</p> : null}
           {digest.detail.reports.map((report) => (
             <div key={report.id} className="space-y-0.5 rounded-md bg-surface-muted p-2">
-              <p className="text-[12px] text-fg-muted">
+              <p className="text-xs text-fg-muted">
                 {report.timeLabel}
                 {report.reporter ? ` · #${report.reporter}` : ''}
               </p>
-              <p className="text-[13px] text-fg">{report.message}</p>
-              {report.facts.length > 0 ? <p className="text-[12px] text-fg-muted">{report.facts.join(' · ')}</p> : null}
+              <p className="text-xs text-fg">{report.message}</p>
+              {report.facts.length > 0 ? <p className="text-xs text-fg-muted">{report.facts.join(' · ')}</p> : null}
               {report.stack ? (
-                <pre className="overflow-x-auto font-mono text-[11px] leading-4 text-fg-muted">{report.stack}</pre>
+                <pre className="overflow-x-auto font-mono text-xs leading-4 text-fg-muted">{report.stack}</pre>
               ) : null}
             </div>
           ))}

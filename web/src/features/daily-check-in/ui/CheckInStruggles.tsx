@@ -27,7 +27,7 @@ export function CheckInStruggles({ struggles }: { struggles: readonly CheckinStr
       />
       <ul className="divide-y divide-border border-t border-border">
         {sortStruggles(struggles).map((struggle) => (
-          <li key={`${struggle.topicId}:${struggle.label}`} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-5 py-3">
+          <li key={`${struggle.topicId}:${struggle.label}`} className="flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3">
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium text-fg">
                 {struggle.label}
@@ -35,7 +35,7 @@ export function CheckInStruggles({ struggles }: { struggles: readonly CheckinStr
                   <span className="font-normal text-fg-muted"> · {struggle.topicTitle}</span>
                 ) : null}
               </p>
-              {struggle.detail ? <p className="text-[13px] text-fg-muted">“{struggle.detail}”</p> : null}
+              {struggle.detail ? <p className="text-xs text-fg-muted">“{struggle.detail}”</p> : null}
             </div>
             {struggle.inMistakeBook ? (
               <Badge tone="primary">Hata defterinde</Badge>

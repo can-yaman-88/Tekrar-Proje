@@ -18,8 +18,8 @@ export function TextField({ label, hideLabel = false, hint, error, trailing, cla
   const errorId = error ? `${id}-error` : undefined;
 
   return (
-    <div className={cn('flex flex-col gap-1.5', className)}>
-      <label htmlFor={id} className={cn('text-[13px] font-medium text-fg', hideLabel && 'sr-only')}>
+    <div className={cn('flex flex-col gap-2', className)}>
+      <label htmlFor={id} className={cn('text-xs font-medium text-fg', hideLabel && 'sr-only')}>
         {label}
       </label>
       <div className="relative">
@@ -28,8 +28,8 @@ export function TextField({ label, hideLabel = false, hint, error, trailing, cla
           aria-invalid={error ? true : undefined}
           aria-describedby={[errorId, hintId].filter(Boolean).join(' ') || undefined}
           className={cn(
-            'h-10 w-full rounded-lg border bg-surface px-3 text-[15px] text-fg shadow-soft transition-colors',
-            'placeholder:text-fg-subtle focus-visible:border-primary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-primary-muted',
+            'h-10 w-full rounded-lg border pointer-coarse:h-11 bg-surface px-3 text-sm text-fg shadow-soft transition-colors',
+            'placeholder:text-fg-muted focus-visible:border-primary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-primary-muted',
             'disabled:cursor-not-allowed disabled:opacity-60',
             error ? 'border-danger' : 'border-border hover:border-border-strong',
             trailing !== undefined && 'pr-10',
@@ -39,11 +39,11 @@ export function TextField({ label, hideLabel = false, hint, error, trailing, cla
         {trailing !== undefined ? <div className="absolute inset-y-0 right-1 flex items-center">{trailing}</div> : null}
       </div>
       {error ? (
-        <p id={errorId} className="text-[13px] text-danger">
+        <p id={errorId} className="text-xs text-danger">
           {error}
         </p>
       ) : hint ? (
-        <p id={hintId} className="text-[13px] text-fg-muted">
+        <p id={hintId} className="text-xs text-fg-muted">
           {hint}
         </p>
       ) : null}
@@ -65,7 +65,7 @@ export function PasswordField(props: Omit<TextFieldProps, 'type' | 'trailing'>) 
           onClick={() => setVisible((v) => !v)}
           aria-label={visible ? 'Şifreyi gizle' : 'Şifreyi göster'}
           aria-pressed={visible}
-          className="inline-flex size-8 items-center justify-center rounded-md text-fg-subtle hover:bg-surface-hover hover:text-fg"
+          className="inline-flex size-8 items-center justify-center rounded-md text-fg-muted hover:bg-surface-hover hover:text-fg"
         >
           <Icon className="size-4" aria-hidden />
         </button>

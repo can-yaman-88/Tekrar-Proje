@@ -35,7 +35,7 @@ export function SegmentedControl<T extends string>({ label, options, value, onCh
           <label
             key={optionValue}
             className={cn(
-              'relative inline-flex h-8 items-center gap-1.5 rounded-md px-3 text-[13px] font-medium transition-colors',
+              'relative inline-flex h-8 pointer-coarse:h-11 items-center gap-2 rounded-md px-3 text-xs font-medium transition-colors',
               'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-primary',
               disabled ? 'cursor-not-allowed' : 'cursor-pointer',
               checked ? 'bg-surface text-fg shadow-soft' : cn('text-fg-muted', !disabled && 'hover:text-fg'),

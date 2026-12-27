@@ -156,7 +156,7 @@ function PaletteBox({ onClose }: { onClose: () => void }) {
         onMouseDown={(event) => event.stopPropagation()}
       >
         <div className="flex items-center gap-2 border-b border-border px-4">
-          <Search className="size-4 shrink-0 text-fg-subtle" aria-hidden />
+          <Search className="size-4 shrink-0 text-fg-muted" aria-hidden />
           <input
             autoFocus
             value={query}
@@ -169,17 +169,17 @@ function PaletteBox({ onClose }: { onClose: () => void }) {
             aria-label="Ara"
             aria-controls="palette-results"
             aria-activedescendant={rows[current] ? `palette-${current}` : undefined}
-            className="h-12 min-w-0 flex-1 bg-transparent text-[15px] text-fg outline-none placeholder:text-fg-subtle"
+            className="h-12 min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-muted"
           />
-          {search.isFetching ? <Spinner /> : <kbd className="rounded border border-border px-1.5 text-[11px] text-fg-subtle">Esc</kbd>}
+          {search.isFetching ? <Spinner /> : <kbd className="rounded border border-border px-2 text-xs text-fg-muted">Esc</kbd>}
         </div>
-        <ul id="palette-results" ref={list} role="listbox" className="max-h-[60vh] overflow-y-auto p-1.5">
+        <ul id="palette-results" ref={list} role="listbox" className="max-h-[60vh] overflow-y-auto p-2">
           {rows.length === 0 ? <li className="px-3 py-6 text-center text-sm text-fg-muted">{deferred.trim().length >= 2 && search.isFetching ? 'Aranıyor…' : 'Bir şey bulunamadı.'}</li> : null}
           {rows.map((row, index) => {
             const heading = headings[index];
             return (
               <li key={row.key} role="presentation">
-                {heading ? <p className="px-2.5 pt-2 pb-1 text-[11px] font-semibold tracking-wide text-fg-subtle uppercase">{heading}</p> : null}
+                {heading ? <p className="px-3 pt-2 pb-1 text-xs font-semibold tracking-wide text-fg-muted uppercase">{heading}</p> : null}
                 <button
                   type="button"
                   id={`palette-${index}`}
@@ -188,13 +188,13 @@ function PaletteBox({ onClose }: { onClose: () => void }) {
                   data-index={index}
                   onMouseMove={() => setActive(index)}
                   onClick={row.run}
-                  className={cn('flex w-full items-start gap-2.5 rounded-lg px-2.5 py-2 text-left', index === current ? 'bg-primary-muted' : 'hover:bg-surface-hover')}
+                  className={cn('flex w-full items-start gap-3 rounded-lg px-3 py-2 text-left', index === current ? 'bg-primary-muted' : 'hover:bg-surface-hover')}
                 >
                   {createElement(row.icon, { className: cn('mt-0.5 size-4 shrink-0', index === current ? 'text-primary' : 'text-fg-muted'), 'aria-hidden': true })}
                   <span className="min-w-0 flex-1">
                     <span className="flex items-baseline gap-2">
                       <span className="truncate text-sm font-medium text-fg">{row.label}</span>
-                      {row.detail ? <span className="truncate text-xs text-fg-subtle">{row.detail}</span> : null}
+                      {row.detail ? <span className="truncate text-xs text-fg-muted">{row.detail}</span> : null}
                     </span>
                     {row.snippet ? (
                       <span className="mt-0.5 line-clamp-1 block text-xs text-fg-muted">
@@ -202,13 +202,13 @@ function PaletteBox({ onClose }: { onClose: () => void }) {
                       </span>
                     ) : null}
                   </span>
-                  {index === current ? <CornerDownLeft className="mt-0.5 size-3.5 shrink-0 text-fg-subtle" aria-hidden /> : null}
+                  {index === current ? <CornerDownLeft className="mt-0.5 size-3.5 shrink-0 text-fg-muted" aria-hidden /> : null}
                 </button>
               </li>
             );
           })}
         </ul>
-        <p className="border-t border-border px-4 py-2 text-[11px] text-fg-subtle">↑↓ gez · Enter aç · Ctrl+K kapat · notların metni ve dosyaların içi de aranır</p>
+        <p className="border-t border-border px-4 py-2 text-xs text-fg-muted">↑↓ gez · Enter aç · Ctrl+K kapat · notların metni ve dosyaların içi de aranır</p>
       </div>
     </div>
   );

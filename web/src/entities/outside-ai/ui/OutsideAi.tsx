@@ -27,7 +27,7 @@ function AskPreview({ ask }: { ask: HandoffAsk }) {
   return (
     <blockquote className="rounded-lg border-l-2 border-primary bg-surface-muted/60 px-3 py-2 text-sm text-fg-muted">
       {ask.text.length > 400 ? `${ask.text.slice(0, 399)}…` : ask.text}
-      {ask.refs.length > 0 ? <span className="mt-1 block text-xs text-fg-subtle">{ask.refs.length} etiketli satırla birlikte</span> : null}
+      {ask.refs.length > 0 ? <span className="mt-1 block text-xs text-fg-muted">{ask.refs.length} etiketli satırla birlikte</span> : null}
     </blockquote>
   );
 }
@@ -39,7 +39,7 @@ function NoConnection({ onClose }: { onClose: () => void }) {
         Henüz Tekrar'a bağlı bir yapay zekâ yok. Claude, ChatGPT, Gemini CLI, Claude Code ya da Cursor'a Tekrar'ı bir MCP
         bağlayıcısı olarak ekleyip Tekrar hesabınla izin verdiğinde burada görünür.
       </p>
-      <Link to={`${paths.settings}#dis-yapay-zeka`} onClick={onClose} className="inline-flex items-center gap-1.5 font-medium text-primary hover:underline">
+      <Link to={`${paths.settings}#dis-yapay-zeka`} onClick={onClose} className="inline-flex items-center gap-2 font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
         <Plug className="size-4" aria-hidden />
         Ayarlar → Dış yapay zekâ bağlantıları
       </Link>
@@ -53,19 +53,19 @@ function ConnectionChoice({ connection, onPick, disabled }: { connection: Outsid
       type="button"
       onClick={onPick}
       disabled={disabled}
-      className="flex w-full items-center gap-3 rounded-xl border border-border bg-surface px-3.5 py-3 text-left transition-colors hover:border-primary hover:bg-surface-hover disabled:opacity-60"
+      className="flex w-full items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3 text-left transition-colors hover:border-primary hover:bg-surface-hover disabled:opacity-60"
     >
-      <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-muted text-primary">
+      <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-fg-muted">
         <OutsideAiGlyph kind={connection.kind} className="size-4" />
       </span>
       <span className="min-w-0 flex-1">
         <span className="block truncate text-sm font-semibold text-fg">{connection.name}</span>
-        <span className="block truncate text-xs text-fg-subtle">
+        <span className="block truncate text-xs text-fg-muted">
           {connection.label ? `${OUTSIDE_AI_LABEL[connection.kind]} · ` : ''}son görülme {seenLabel(connection.lastSeenAt)}
         </span>
       </span>
       {connection.canWrite ? null : <Badge tone="neutral">salt okunur</Badge>}
-      <ExternalLink className="size-4 shrink-0 text-fg-subtle" aria-hidden />
+      <ExternalLink className="size-4 shrink-0 text-fg-muted" aria-hidden />
     </button>
   );
 }
@@ -160,12 +160,12 @@ export function OutsideAiDialogHost() {
                   type="button"
                   aria-label="Kopyala"
                   onClick={() => void navigator.clipboard.writeText(sent.copy).catch(() => undefined)}
-                  className="absolute top-2 right-2 rounded-md p-1.5 text-fg-subtle hover:bg-surface-hover hover:text-fg"
+                  className="absolute top-2 right-2 rounded-md p-2 text-fg-muted hover:bg-surface-hover hover:text-fg"
                 >
                   <ClipboardCopy className="size-4" aria-hidden />
                 </button>
               </div>
-              <p className="text-xs text-fg-subtle">
+              <p className="text-xs text-fg-muted">
                 {sent.copied ? 'Panoya kopyalandı. ' : ''}Bu sekmede Dış Asistan'ı açık bırakırsan yapay zekânın her adımı ve senden onay bekleyen kartları orada belirir.
               </p>
             </div>

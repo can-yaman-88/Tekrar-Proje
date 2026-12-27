@@ -13,12 +13,12 @@ export function AccountDataCard({ account }: { account: AccountDataController })
         title="Verilerin ve hesabın"
         description="Tekrar'da tutulan bütün kayıtlarını indirebilir ya da hesabını tamamen silebilirsin."
       />
-      <div className="space-y-4 px-5 pb-5">
+      <div className="space-y-4 px-4 pb-4">
         <div className="flex flex-wrap items-center gap-3">
           <Button variant="secondary" icon={Download} loading={account.isExporting} onClick={account.onExport}>
             Verilerimi indir
           </Button>
-          <p className="text-[13px] text-fg-muted">
+          <p className="text-xs text-fg-muted">
             {progress
               ? `Hazırlanıyor: ${progress.done} / ${progress.total}`
               : 'Tek bir JSON dosyası iner. Yüklediğin dosyaları Dosyalar sayfasından ayrıca indirebilirsin.'}
@@ -55,9 +55,9 @@ export function AccountDataCard({ account }: { account: AccountDataController })
           </Button>
         )}
 
-        <p className="text-[13px] text-fg-muted">
+        <p className="text-xs text-fg-muted">
           Verilerinin nasıl işlendiğini{' '}
-          <Link to={paths.privacy} className="text-primary underline-offset-2 hover:underline">
+          <Link to={paths.privacy} className="text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
             Aydınlatma Metni
           </Link>
           'nde okuyabilirsin.

@@ -49,7 +49,7 @@ function MasTaskDialogBody({ onClose, projects, task, projectId, milestones = []
 
   return (
     <form
-      className="space-y-5"
+      className="space-y-3"
       onSubmit={(event) => {
         event.preventDefault();
         submit();
@@ -57,45 +57,45 @@ function MasTaskDialogBody({ onClose, projects, task, projectId, milestones = []
       noValidate
     >
       <TextField label="Görev" value={form.title} onChange={(event) => patch({ title: event.target.value })} maxLength={200} data-autofocus error={error} />
-      <div className="space-y-1.5">
-        <p className="text-[13px] font-medium text-fg">Proje</p>
+      <div className="space-y-2">
+        <p className="text-xs font-medium text-fg">Proje</p>
         <ProjectSelect projects={projects} value={form.projectId} onChange={setProject} className="w-full" />
       </div>
       {projectPages.length > 0 ? (
-        <div className="space-y-1.5">
-          <p className="text-[13px] font-medium text-fg">Sayfa</p>
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-fg">Sayfa</p>
           <PageSelect pages={projectPages} value={form.pageId} onChange={setPage} className="w-full" />
         </div>
       ) : null}
       {milestones.length > 0 || form.milestoneId !== null ? (
-        <div className="space-y-1.5">
-          <p className="text-[13px] font-medium text-fg">Haftalık hedef</p>
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-fg">Haftalık hedef</p>
           <MilestoneSelect milestones={milestones} value={form.milestoneId} onChange={setMilestone} className="w-full" />
         </div>
       ) : null}
-      <div className="space-y-1.5">
-        <p className="text-[13px] font-medium text-fg">Gün</p>
+      <div className="space-y-2">
+        <p className="text-xs font-medium text-fg">Gün</p>
         <DayChoices controller={controller} />
       </div>
-      <div className="space-y-1.5">
-        <p className="text-[13px] font-medium text-fg">Saat</p>
+      <div className="space-y-2">
+        <p className="text-xs font-medium text-fg">Saat</p>
         <TimeField controller={controller} />
       </div>
-      <div className="space-y-1.5">
-        <p className="text-[13px] font-medium text-fg">Tahmini süre</p>
+      <div className="space-y-2">
+        <p className="text-xs font-medium text-fg">Tahmini süre</p>
         <MinuteChoices controller={controller} />
       </div>
-      <div className="space-y-1.5">
-        <p className="text-[13px] font-medium text-fg">Öncelik</p>
+      <div className="space-y-2">
+        <p className="text-xs font-medium text-fg">Öncelik</p>
         <PriorityChoices value={form.priority} onChange={(priority) => patch({ priority })} />
       </div>
       <CapacitySwitch controller={controller} />
-      <div className="space-y-1.5">
-        <p className="text-[13px] font-medium text-fg">Kontrol listesi</p>
+      <div className="space-y-2">
+        <p className="text-xs font-medium text-fg">Kontrol listesi</p>
         <ChecklistEditor items={form.checklist} onChange={(checklist) => patch({ checklist })} />
       </div>
       {fromRoutine ? (
-        <p className="flex items-center gap-1.5 rounded-lg bg-surface-hover/60 px-3 py-2 text-xs text-fg-muted">
+        <p className="flex items-center gap-2 rounded-lg bg-surface-hover/60 px-3 py-2 text-xs text-fg-muted">
           <Repeat className="size-3.5" aria-hidden /> Bu görev bir rutinden geldi. Burada değiştirdiğin yalnız bu günü etkiler; rutinin kendisi Günüm › Rutinler'de.
         </p>
       ) : null}

@@ -98,7 +98,7 @@ export function BoardLayout({ notes, group, onUpdate }: BoardLayoutProps) {
           onDrop={onDrop(column)}
           className={cn('flex w-64 shrink-0 flex-col rounded-xl border bg-surface-muted/40 p-2', over === column.key ? 'border-primary bg-primary-muted/30' : 'border-border')}
         >
-          <h3 className="mb-2 flex items-center justify-between px-1.5 text-xs font-semibold text-fg-muted">
+          <h3 className="mb-2 flex items-center justify-between px-2 text-xs font-semibold text-fg-muted">
             {column.label}
             <span className="tabular-nums">{column.notes.length}</span>
           </h3>
@@ -114,9 +114,9 @@ export function BoardLayout({ notes, group, onUpdate }: BoardLayoutProps) {
                     event.dataTransfer.setData('text/x-note-id', note.id);
                     event.dataTransfer.effectAllowed = 'move';
                   }}
-                  className="cursor-grab rounded-lg border border-border bg-surface p-2.5 shadow-soft active:cursor-grabbing"
+                  className="cursor-grab rounded-lg border border-border bg-surface p-3 shadow-soft active:cursor-grabbing"
                 >
-                  <Link to={notePath(note.id)} className="block text-[13px] font-medium text-fg hover:text-primary" draggable={false}>
+                  <Link to={notePath(note.id)} className="block text-xs font-medium text-fg hover:text-primary" draggable={false}>
                     {noteDisplayTitle(note)}
                   </Link>
                   {preview ? (
@@ -124,7 +124,7 @@ export function BoardLayout({ notes, group, onUpdate }: BoardLayoutProps) {
                       <MathText>{preview}</MathText>
                     </p>
                   ) : null}
-                  <p className="mt-1.5 flex items-center justify-between text-[11px] text-fg-subtle">
+                  <p className="mt-2 flex items-center justify-between text-xs text-fg-muted">
                     <span className="truncate">{notePlaceName(note)}</span>
                     {confidence ? <span className="text-warning">{'★'.repeat(confidence)}</span> : null}
                   </p>

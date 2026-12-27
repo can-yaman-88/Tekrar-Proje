@@ -22,7 +22,7 @@ function nextLabel(card: Card): string {
 }
 
 const selectClass =
-  'h-9 rounded-lg border border-border bg-surface px-2.5 text-sm text-fg shadow-soft hover:border-border-strong focus-visible:border-primary focus-visible:outline-none';
+  'h-9 rounded-lg border border-border bg-surface px-3 text-sm text-fg shadow-soft hover:border-border-strong focus-visible:border-primary focus-visible:outline-none';
 
 /** Every card, searched and filtered, one line each; several at once can be paused, relearned or deleted. */
 export function CardBrowser({ vm }: { vm: CardsPageModel }) {
@@ -34,7 +34,7 @@ export function CardBrowser({ vm }: { vm: CardsPageModel }) {
   return (
     <Panel>
       <CardHeader icon={ListFilter} title="Bütün kartlar" description={`${vm.filtered.length} kart`} />
-      <div className="flex flex-wrap items-end gap-2 px-5 pb-3">
+      <div className="flex flex-wrap items-end gap-2 px-4 pb-3">
         <div className="min-w-48 flex-1">
           <TextField
             label="Kartlarda ara"
@@ -42,7 +42,7 @@ export function CardBrowser({ vm }: { vm: CardsPageModel }) {
             value={filters.query}
             onChange={(event) => filters.setQuery(event.target.value)}
             placeholder="Kartlarda ara…"
-            trailing={<Search className="size-4 text-fg-subtle" aria-hidden />}
+            trailing={<Search className="size-4 text-fg-muted" aria-hidden />}
           />
         </div>
         <select aria-label="Ders" value={filters.courseId ?? ''} onChange={(event) => filters.setCourseId(event.target.value || null)} className={selectClass}>
@@ -69,8 +69,8 @@ export function CardBrowser({ vm }: { vm: CardsPageModel }) {
         <SegmentedControl<StatusFilter> label="Durum" options={STATUS_OPTIONS} value={filters.status} onChange={filters.setStatus} />
       </div>
       {vm.topicFilter ? (
-        <div className="px-5 pb-3">
-          <button type="button" onClick={vm.clearTopicFilter} className="inline-flex items-center gap-1.5 rounded-full bg-success-muted px-2.5 py-1 text-xs font-medium text-success">
+        <div className="px-4 pb-3">
+          <button type="button" onClick={vm.clearTopicFilter} className="inline-flex items-center gap-2 rounded-full bg-success-muted px-3 py-1 text-xs font-medium text-success">
             Yalnızca bir konunun kartları
             <X className="size-3.5" aria-hidden />
           </button>
@@ -78,7 +78,7 @@ export function CardBrowser({ vm }: { vm: CardsPageModel }) {
       ) : null}
 
       {vm.loading ? (
-        <div className="space-y-2 px-5 pb-5">
+        <div className="space-y-2 px-4 pb-4">
           <Skeleton className="h-12 w-full" />
           <Skeleton className="h-12 w-full" />
           <Skeleton className="h-12 w-full" />
@@ -98,7 +98,7 @@ export function CardBrowser({ vm }: { vm: CardsPageModel }) {
         />
       ) : (
         <>
-          <div className="flex items-center gap-3 border-y border-border bg-surface-muted/50 px-5 py-2 text-xs text-fg-muted">
+          <div className="flex items-center gap-3 border-y border-border bg-surface-muted/50 px-4 py-2 text-xs text-fg-muted">
             <input
               type="checkbox"
               aria-label="Hepsini seç"
@@ -114,7 +114,7 @@ export function CardBrowser({ vm }: { vm: CardsPageModel }) {
             {vm.visible.map((card) => {
               const Icon = KIND_ICON[card.kind];
               return (
-                <li key={card.id} className={cn('group flex items-center gap-3 px-5 py-2.5', card.status === 'suspended' && 'opacity-60')}>
+                <li key={card.id} className={cn('group flex items-center gap-3 px-4 py-3', card.status === 'suspended' && 'opacity-60')}>
                   <input
                     type="checkbox"
                     aria-label="Seç"
@@ -122,8 +122,8 @@ export function CardBrowser({ vm }: { vm: CardsPageModel }) {
                     onChange={() => vm.toggle(card.id)}
                     className="size-4 shrink-0 accent-[var(--primary)]"
                   />
-                  <button type="button" onClick={() => vm.openEditor(card)} className="flex min-w-0 flex-1 items-start gap-2.5 text-left">
-                    <Icon className="mt-0.5 size-4 shrink-0 text-fg-subtle" aria-label={CARD_KIND_LABELS[card.kind]} />
+                  <button type="button" onClick={() => vm.openEditor(card)} className="flex min-w-0 flex-1 items-start gap-3 text-left">
+                    <Icon className="mt-0.5 size-4 shrink-0 text-fg-muted" aria-label={CARD_KIND_LABELS[card.kind]} />
                     <span className="min-w-0">
                       <span className="line-clamp-1 text-sm text-fg">
                         <CardLine>{cardQuestion(card)}</CardLine>
@@ -145,7 +145,7 @@ export function CardBrowser({ vm }: { vm: CardsPageModel }) {
             })}
           </ul>
           {vm.visible.length < vm.filtered.length ? (
-            <div className="border-t border-border px-5 py-3 text-center">
+            <div className="border-t border-border px-4 py-3 text-center">
               <Button size="sm" variant="ghost" onClick={vm.showMore}>
                 Daha fazla göster ({vm.filtered.length - vm.visible.length})
               </Button>
@@ -158,7 +158,7 @@ export function CardBrowser({ vm }: { vm: CardsPageModel }) {
         <div
           role="toolbar"
           aria-label="Seçili kartlar"
-          className="sticky bottom-4 z-20 mx-auto mb-4 flex w-fit max-w-full flex-wrap items-center gap-1.5 rounded-2xl border border-border bg-surface px-3 py-2 shadow-raised"
+          className="sticky bottom-4 z-20 mx-auto mb-4 flex w-fit max-w-full flex-wrap items-center gap-2 rounded-2xl border border-border bg-surface px-3 py-2 shadow-raised"
         >
           <span className="px-1 text-sm font-medium text-fg tabular-nums">{selected.length} seçili</span>
           <Button size="sm" variant="ghost" icon={Pause} onClick={() => vm.suspend(selected, true)}>

@@ -30,15 +30,15 @@ export function SessionForm({ form, courses }: { form: ScheduleEditorController;
         description="Ders, uygulama, laboratuvar ya da derssiz sabit bloklar (antrenman, iş). Katılmadığın blokları işaretlemeden bırakırsan kapasiteyi daraltmaz."
       />
       <form
-        className="space-y-4 px-5 pb-5"
+        className="space-y-4 px-4 pb-4"
         onSubmit={(event) => {
           event.preventDefault();
           void form.onSubmit();
         }}
       >
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <div className="space-y-1.5">
-            <span className="text-[13px] font-medium text-fg">Tür</span>
+          <div className="space-y-2">
+            <span className="text-xs font-medium text-fg">Tür</span>
             <Controller
               control={form.control}
               name="kind"
@@ -48,7 +48,7 @@ export function SessionForm({ form, courses }: { form: ScheduleEditorController;
                   value={field.value ?? 'lecture'}
                   onChange={(event) => field.onChange(event.target.value as ScheduleBlockKind)}
                   onBlur={field.onBlur}
-                  className="h-10 w-full rounded-lg border border-border bg-surface px-3 text-[15px] text-fg"
+                  className="h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-fg"
                 >
                   {SCHEDULE_BLOCK_KINDS.map((kind) => (
                     <option key={kind} value={kind}>
@@ -60,8 +60,8 @@ export function SessionForm({ form, courses }: { form: ScheduleEditorController;
             />
           </div>
 
-          <div className="space-y-1.5">
-            <span className="text-[13px] font-medium text-fg">Ders (isteğe bağlı)</span>
+          <div className="space-y-2">
+            <span className="text-xs font-medium text-fg">Ders (isteğe bağlı)</span>
             <Controller
               control={form.control}
               name="courseId"
@@ -71,7 +71,7 @@ export function SessionForm({ form, courses }: { form: ScheduleEditorController;
                   value={field.value ?? ''}
                   onChange={(event) => field.onChange(event.target.value)}
                   onBlur={field.onBlur}
-                  className="h-10 w-full rounded-lg border border-border bg-surface px-3 text-[15px] text-fg"
+                  className="h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-fg"
                 >
                   <option value="">Derssiz blok (antrenman, iş…)</option>
                   {courses.map((course) => (
@@ -82,7 +82,7 @@ export function SessionForm({ form, courses }: { form: ScheduleEditorController;
                 </select>
               )}
             />
-            {form.errors.courseId ? <p className="text-[13px] text-danger">{form.errors.courseId}</p> : null}
+            {form.errors.courseId ? <p className="text-xs text-danger">{form.errors.courseId}</p> : null}
           </div>
         </div>
 
@@ -103,13 +103,13 @@ export function SessionForm({ form, courses }: { form: ScheduleEditorController;
           )}
         />
 
-        <fieldset className="space-y-1.5">
-          <legend className="text-[13px] font-medium text-fg">Gün</legend>
+        <fieldset className="space-y-2">
+          <legend className="text-xs font-medium text-fg">Gün</legend>
           <Controller
             control={form.control}
             name="weekday"
             render={({ field }) => (
-              <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Gün">
+              <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Gün">
                 {WEEKDAY_OPTIONS.map((option) => {
                   const selected = String(field.value) === option.value;
                   return (
@@ -121,8 +121,8 @@ export function SessionForm({ form, courses }: { form: ScheduleEditorController;
                       onClick={() => field.onChange(Number(option.value) as Weekday)}
                       className={
                         selected
-                          ? 'h-8 rounded-md bg-primary px-3 text-[13px] font-medium text-on-primary'
-                          : 'h-8 rounded-md border border-border bg-surface px-3 text-[13px] font-medium text-fg-muted hover:text-fg'
+                          ? 'h-8 rounded-md bg-primary px-3 text-xs font-medium text-on-primary'
+                          : 'h-8 rounded-md border border-border bg-surface px-3 text-xs font-medium text-fg-muted hover:text-fg'
                       }
                     >
                       {option.label}
@@ -219,7 +219,7 @@ export function SessionForm({ form, courses }: { form: ScheduleEditorController;
               />
               <span>
                 <span className="block text-sm font-medium text-fg">Bu bloğa katılıyorum</span>
-                <span className="block text-[13px] text-fg-muted">
+                <span className="block text-xs text-fg-muted">
                   İşaretliyse günlük kapasiteden ve boş aralıklardan düşer; işaretli değilse listede kalır ama günü meşgul saymaz.
                 </span>
               </span>

@@ -76,7 +76,7 @@ function BackLink() {
     <button
       type="button"
       onClick={() => void (canGoBack ? navigate(-1) : navigate(paths.notebook))}
-      className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-fg-muted hover:text-fg"
+      className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-fg-muted hover:text-fg"
     >
       <ArrowLeft className="size-4" aria-hidden />
       {canGoBack ? 'Geri' : 'Defter'}
@@ -155,7 +155,7 @@ export function TopicReviewPage() {
             />
           </div>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           <Badge tone={MASTERY_BADGE[status.mastery] ?? 'neutral'}>{status.masteryLabel}</Badge>
           <Badge tone={MEMORY_BADGE[status.memory] ?? 'neutral'}>{status.memoryLabel}</Badge>
           {vm.advanced.hasAdvancedMaterial ? (
@@ -169,7 +169,7 @@ export function TopicReviewPage() {
       </header>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
-        <div className="min-w-0 space-y-5">
+        <div className="min-w-0 space-y-3">
           <TopicBriefingCard topicId={topicId} />
           {vm.cycle.inStudyCycle ? <ReviewStatusCard vm={vm} /> : null}
           <ReviewHistoryCard vm={vm} />
@@ -177,7 +177,7 @@ export function TopicReviewPage() {
           <TasksCard vm={vm} />
         </div>
 
-        <aside className="space-y-5" aria-label="Konu ayarları ve ekler">
+        <aside className="space-y-3" aria-label="Konu ayarları ve ekler">
           {vm.cycle.inStudyCycle && vm.review.loopFinished ? (
             <Card className="p-4">
               <Button
@@ -225,9 +225,9 @@ function TopicBriefingCard({ topicId }: { topicId: string }) {
       <CardBody className="space-y-4 border-t border-border pt-4">
         <Markdown>{markdown}</Markdown>
         {preQuestions.length > 0 ? (
-          <div className="rounded-xl border border-primary/20 bg-primary-muted/25 p-3.5">
+          <div className="rounded-xl border border-primary/20 bg-primary-muted/25 p-4">
             <p className="mb-2 text-xs font-semibold tracking-wide text-primary uppercase">3 ön soru</p>
-            <ol className="list-decimal space-y-1.5 pl-4 text-sm text-fg">
+            <ol className="list-decimal space-y-2 pl-4 text-sm text-fg">
               {preQuestions.map((question, idx) => (
                 <li key={idx}>{question}</li>
               ))}
@@ -266,7 +266,7 @@ function ReviewStatusCard({ vm }: { vm: TopicReviewController }) {
         <CardRow label="Çalışma süresi">{vm.studyLabel}</CardRow>
       </dl>
 
-      <dl className="grid grid-cols-3 gap-3 border-t border-border bg-surface-muted/30 px-5 py-4">
+      <dl className="grid grid-cols-3 gap-3 border-t border-border bg-surface-muted/30 px-4 py-4">
         {status.stats.map((stat) => (
           <div key={stat.label} className="text-center">
             <dt className="text-xs text-fg-muted">{stat.label}</dt>
@@ -275,7 +275,7 @@ function ReviewStatusCard({ vm }: { vm: TopicReviewController }) {
         ))}
       </dl>
 
-      <p className="border-t border-border px-5 py-3 text-xs text-fg-muted">
+      <p className="border-t border-border px-4 py-3 text-xs text-fg-muted">
         {vm.review.loopFinished
           ? 'Tekrar günü geldiğinde 5 soruluk tekrar görevi Görevler ekranına kendiliğinden düşer. Vaktinden önce çalışırsan aralık uzamaz, saat yeniden başlar; takılırsan konu ertesi güne döner.'
           : 'Tekrarlar döngü bitince başlar. Feynman sayfası ve 10 soruluk sınav bitince ilk tekrar 6 gün sonraya kurulur; sınavda soruların %60’ından azını doğru yaptıysan ertesi güne.'}
@@ -304,8 +304,8 @@ function TopicSwitchesCard({ vm }: { vm: TopicReviewController }) {
   return (
     <Card className="divide-y divide-border">
       {vm.cycle.inStudyCycle ? (
-        <div className="flex items-start gap-3 px-5 py-4">
-          <span className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-muted text-primary">
+        <div className="flex items-start gap-3 px-4 py-4">
+          <span className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-fg-muted">
             <Sparkles className="size-4" aria-hidden />
           </span>
           <div className="min-w-0 flex-1 space-y-0.5">
@@ -325,8 +325,8 @@ function TopicSwitchesCard({ vm }: { vm: TopicReviewController }) {
         </div>
       ) : null}
 
-      <div className="flex items-start gap-3 px-5 py-4">
-        <span className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-muted text-primary">
+      <div className="flex items-start gap-3 px-4 py-4">
+        <span className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-fg-muted">
           <Repeat className="size-4" aria-hidden />
         </span>
         <div className="min-w-0 flex-1 space-y-0.5">
@@ -406,7 +406,7 @@ function ReviewHistoryCard({ vm }: { vm: TopicReviewController }) {
                 <div className="min-w-0 flex-1 space-y-0.5">
                   <p className={cn('text-sm font-semibold', VERDICT_TONE[row.tone])}>{row.verdict}</p>
                   {row.detail ? <p className="text-xs text-fg-muted">{row.detail}</p> : null}
-                  <p className="text-xs text-fg-subtle">{row.change}</p>
+                  <p className="text-xs text-fg-muted">{row.change}</p>
                 </div>
               </li>
             ))}
@@ -448,7 +448,7 @@ function MistakesCard({ topicId, vm }: { topicId: string; vm: TopicReviewControl
           <button
             type="button"
             onClick={vm.mistakes.onStartAdding}
-            className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+            className="inline-flex items-center gap-1 text-xs font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg"
           >
             + Madde ekle
           </button>
@@ -478,7 +478,7 @@ function TasksCard({ vm }: { vm: TopicReviewController }) {
             ) : null}
 
             {vm.doneTasks.length > 0 ? (
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <p className="text-xs font-semibold tracking-wide text-fg-muted uppercase">Son bitenler</p>
                 <ul className="divide-y divide-border">
                   {vm.doneTasks.map((task) => (
@@ -500,7 +500,7 @@ function TaskLine({ task }: { task: TopicTaskRow }) {
   return (
     <Link
       to={taskPath(task.id)}
-      className="flex items-center justify-between gap-3 py-2.5 transition-colors hover:text-primary"
+      className="flex items-center justify-between gap-3 py-3 transition-colors hover:text-primary"
     >
       <div className="min-w-0 flex-1">
         <p className={cn('truncate text-sm font-medium text-fg', task.isDone && 'line-through opacity-70')}>
@@ -508,7 +508,7 @@ function TaskLine({ task }: { task: TopicTaskRow }) {
         </p>
         <p className={cn('text-xs', task.isLate ? 'font-medium text-warning' : 'text-fg-muted')}>{task.meta}</p>
       </div>
-      <ChevronRight className="size-4 shrink-0 text-fg-subtle" aria-hidden />
+      <ChevronRight className="size-4 shrink-0 text-fg-muted" aria-hidden />
     </Link>
   );
 }

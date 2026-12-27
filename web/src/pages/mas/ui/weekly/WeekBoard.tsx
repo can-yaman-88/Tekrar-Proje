@@ -13,7 +13,7 @@ export function WeekBoard({ vm }: { vm: MasWeeklyModel }) {
   return (
     <section aria-labelledby="mas-board-title" className="space-y-3">
       <div className="flex items-center gap-2">
-        <LayoutList className="size-[18px] text-primary" aria-hidden />
+        <LayoutList className="size-[18px] text-fg-muted" aria-hidden />
         <h2 id="mas-board-title" className="font-mono text-sm font-semibold tracking-wide text-fg uppercase">
           Haftalık görev panosu
         </h2>
@@ -58,12 +58,12 @@ function DayGroup({
   const open = tasks.filter((task) => task.status === 'todo');
   const minutes = open.reduce((sum, task) => sum + task.estimatedMinutes, 0);
   return (
-    <div className="min-w-0 space-y-1.5">
-      <h3 className={cn('flex items-center gap-1.5 font-mono text-xs tracking-wider uppercase', isToday ? 'text-primary' : 'text-fg-subtle')}>
+    <div className="min-w-0 space-y-2">
+      <h3 className={cn('flex items-center gap-2 font-mono text-xs tracking-wider uppercase', isToday ? 'text-primary' : 'text-fg-muted')}>
         {icon ? <Inbox className="size-3.5" aria-hidden /> : null}
         {title}
-        {isToday ? <span className="rounded-full bg-primary-muted px-1.5 text-[10px] text-primary">bugün</span> : null}
-        <span className="text-fg-subtle">
+        {isToday ? <span className="rounded-full bg-primary-muted px-2 text-xs text-primary">bugün</span> : null}
+        <span className="text-fg-muted">
           · {tasks.length}
           {minutes > 0 ? ` · ${formatMinutes(minutes)}` : ''}
         </span>
@@ -71,13 +71,13 @@ function DayGroup({
           type="button"
           onClick={onAdd}
           aria-label={`${title}: görev ekle`}
-          className="ml-auto grid size-6 place-items-center rounded-md text-fg-subtle hover:bg-surface-hover hover:text-primary"
+          className="ml-auto grid size-6 place-items-center rounded-md text-fg-muted hover:bg-surface-hover hover:text-primary"
         >
           <Plus className="size-3.5" aria-hidden />
         </button>
       </h3>
       {tasks.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-border px-3 py-3 text-[13px] text-fg-subtle">Boş.</p>
+        <p className="rounded-xl border border-dashed border-border px-3 py-3 text-xs text-fg-muted">Boş.</p>
       ) : (
         <ul className="neon-panel divide-y divide-border overflow-hidden">
           {tasks.map((task) => (

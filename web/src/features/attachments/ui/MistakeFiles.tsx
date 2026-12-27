@@ -63,9 +63,9 @@ export function MistakeFiles({ mistakeId, topicId }: MistakeFilesProps) {
         dragDepth > 0 && 'border-primary ring-2 ring-primary/30',
       )}
     >
-      <div className="flex flex-wrap items-center justify-between gap-2 px-3 pt-2.5">
+      <div className="flex flex-wrap items-center justify-between gap-2 px-3 pt-3">
         <h4 className="text-xs font-medium text-fg-muted">{items.length > 0 ? `Ekler · ${items.length}` : 'Ekler'}</h4>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           <Button size="sm" variant="ghost" icon={FileUp} onClick={() => inputRef.current?.click()}>
             Dosya ekle
           </Button>
@@ -88,11 +88,11 @@ export function MistakeFiles({ mistakeId, topicId }: MistakeFilesProps) {
         }}
       />
 
-      <div className="px-1.5 pt-1 pb-2">
+      <div className="px-2 pt-1 pb-2">
         {vm.isLoading ? (
-          <Skeleton className="mx-1.5 h-11" />
+          <Skeleton className="mx-2 h-11" />
         ) : vm.error ? (
-          <div className="flex items-center gap-3 px-1.5 py-1">
+          <div className="flex items-center gap-3 px-2 py-1">
             <p className="flex-1 text-sm text-danger">{vm.error}</p>
             <Button size="sm" variant="ghost" onClick={vm.retry}>
               Tekrar dene
@@ -102,9 +102,9 @@ export function MistakeFiles({ mistakeId, topicId }: MistakeFilesProps) {
           <button
             type="button"
             onClick={() => inputRef.current?.click()}
-            className="flex w-full items-center gap-2.5 rounded-lg px-2 py-2 text-left text-[13px] text-fg-muted hover:bg-surface-hover"
+            className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left text-xs text-fg-muted hover:bg-surface-hover"
           >
-            <Upload className="size-4 shrink-0 text-fg-subtle" aria-hidden />
+            <Upload className="size-4 shrink-0 text-fg-muted" aria-hidden />
             Sorunun fotoğrafını, çözümünü ya da notunu ekle — sürükle-bırak ya da Ctrl+V da olur.
           </button>
         ) : (

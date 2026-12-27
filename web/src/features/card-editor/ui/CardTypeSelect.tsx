@@ -21,15 +21,15 @@ export interface CardTypeSelectProps {
 export function CardTypeSelect({ value, onChange, options }: CardTypeSelectProps) {
   const id = useId();
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-[13px] font-medium text-fg">
+    <div className="flex flex-col gap-2">
+      <label htmlFor={id} className="text-xs font-medium text-fg">
         Kart tipi
       </label>
       <select
         id={id}
         value={value ?? ''}
         onChange={(event) => onChange((event.target.value || null) as CardType | null)}
-        className="h-10 rounded-lg border border-border bg-surface px-3 text-[15px] text-fg shadow-soft hover:border-border-strong focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary-muted focus-visible:outline-none"
+        className="h-10 rounded-lg border border-border bg-surface px-3 text-sm text-fg shadow-soft hover:border-border-strong focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary-muted focus-visible:outline-none"
       >
         <option value="">Düz kart (tanım, bilgi)</option>
         {options.map((type) => (

@@ -41,16 +41,16 @@ export function CardDraftsCardView({ messageId, card, createdAt }: { messageId: 
             <Button size="sm" icon={Check} loading={pending('apply')} disabled={anyPending} onClick={() => actions.cardAction(messageId, card.id, 'apply')}>
               Hepsini onayla
             </Button>
-            <Link to={cardsPath({ drafts: true })} className="text-xs font-medium text-primary hover:underline">
+            <Link to={cardsPath({ drafts: true })} className="text-xs font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
               Kartlar'da tek tek gör
             </Link>
             <Button size="sm" variant="ghost" icon={X} loading={pending('dismiss')} disabled={anyPending} onClick={() => actions.cardAction(messageId, card.id, 'dismiss')} className="ml-auto">
               Vazgeç
             </Button>
-            <span className="w-full text-xs text-fg-subtle sm:w-auto">{formatProposalAge(createdAt)}</span>
+            <span className="w-full text-xs text-fg-muted sm:w-auto">{formatProposalAge(createdAt)}</span>
           </>
         ) : card.status === 'approved' ? (
-          <Link to={cardsPath()} className="text-xs font-medium text-primary hover:underline">
+          <Link to={cardsPath()} className="text-xs font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
             Kartlar'a git
           </Link>
         ) : undefined
@@ -63,11 +63,11 @@ export function CardDraftsCardView({ messageId, card, createdAt }: { messageId: 
               <Markdown compact>{row.front}</Markdown>
             </div>
             {row.back ? (
-              <div className="mt-1 border-t border-border pt-1 text-[13px] text-fg-muted">
+              <div className="mt-1 border-t border-border pt-1 text-xs text-fg-muted">
                 <Markdown compact>{row.back}</Markdown>
               </div>
             ) : null}
-            <p className="mt-1 text-[11px] text-fg-subtle">
+            <p className="mt-1 text-xs text-fg-muted">
               {CARD_KIND_LABELS[row.kind]}
               {row.topicTitle ? ` · ${row.topicTitle}` : ''}
             </p>

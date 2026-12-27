@@ -77,7 +77,7 @@ export function MasTaskRow({
   const open = task.status === 'todo';
   const otherDays = (weekDays ?? []).filter((day) => day !== task.scheduledDate && day !== today && day !== tomorrow);
   return (
-    <div className={cn('group flex items-center gap-3 px-3 py-2.5 transition-colors hover:bg-surface-hover/60', (done || skipped) && 'opacity-60')}>
+    <div className={cn('group flex items-center gap-3 px-3 py-3 transition-colors hover:bg-surface-hover/60', (done || skipped) && 'opacity-60')}>
       <button
         type="button"
         role="checkbox"
@@ -92,7 +92,7 @@ export function MasTaskRow({
         {done ? <Check className="size-3.5" aria-hidden /> : null}
       </button>
       <button type="button" onClick={() => onEdit(task)} className="min-w-0 flex-1 text-left">
-        <span className={cn('flex items-center gap-1.5 truncate text-sm text-fg', (done || skipped) && 'line-through decoration-fg-subtle')}>
+        <span className={cn('flex items-center gap-2 truncate text-sm text-fg', (done || skipped) && 'line-through decoration-border-strong')}>
           {task.priority > 0 ? (
             <span
               className={cn('shrink-0 font-mono text-xs font-bold', task.priority === 3 ? 'text-danger' : task.priority === 2 ? 'text-warning' : 'text-fg-muted')}
@@ -151,7 +151,7 @@ export function MasTaskRow({
           {skipped ? <span>atlandı</span> : null}
         </span>
       </button>
-      <span className="flex shrink-0 items-center gap-1.5 font-mono text-xs text-fg-muted tabular-nums">
+      <span className="flex shrink-0 items-center gap-2 font-mono text-xs text-fg-muted tabular-nums">
         {task.consumesCapacity ? <Zap className="size-3.5 text-primary" aria-label="akademik kapasiteden düşer" /> : null}
         {measuredMinutes ? (
           <span
@@ -171,7 +171,7 @@ export function MasTaskRow({
           <button
             {...props}
             aria-label={`${task.title} işlemleri`}
-            className="grid size-7 shrink-0 place-items-center rounded-md text-fg-subtle opacity-70 group-hover:opacity-100 hover:bg-surface-hover hover:text-fg"
+            className="grid size-7 shrink-0 place-items-center rounded-md text-fg-muted opacity-70 group-hover:opacity-100 hover:bg-surface-hover hover:text-fg"
           >
             <MoreHorizontal className="size-4" aria-hidden />
           </button>

@@ -70,10 +70,10 @@ export function ClassScheduleCard({ editor }: ClassScheduleCardProps) {
         title="Sabit program ve gün penceresi"
         description="Katıldığın bloklar günlük kapasiteden ve boş aralıklardan düşer; katılmadığın bloklar ya da tek günlük iptal istisnaları günü meşgul saymaz."
       />
-      <div className="space-y-5 px-5 pb-5">
-        <div className="space-y-2.5 rounded-xl border border-border bg-surface-muted/50 p-3.5">
+      <div className="space-y-3 px-4 pb-4">
+        <div className="space-y-3 rounded-xl border border-border bg-surface-muted/50 p-4">
           <div className="flex items-center gap-2 text-xs font-semibold text-fg">
-            <Clock className="size-3.5 text-primary" aria-hidden />
+            <Clock className="size-3.5 text-fg-muted" aria-hidden />
             Aktif gün penceresi (boş aralık hesabı)
           </div>
           <p className="text-xs text-fg-muted">
@@ -81,7 +81,7 @@ export function ClassScheduleCard({ editor }: ClassScheduleCardProps) {
               ? 'Bu ayar için veritabanı güncellemesi gerekiyor (supabase db push).'
               : 'Varsayılan 08:00–22:00. Gece yarısını aşan bitiş saatleri (ör. 02:30) ertesi geceye taşarak desteklenir.'}
           </p>
-          <div className="flex flex-wrap items-end gap-2.5">
+          <div className="flex flex-wrap items-end gap-3">
             <TextField
               label="Başlangıç"
               placeholder="08:00"
@@ -124,9 +124,9 @@ export function ClassScheduleCard({ editor }: ClassScheduleCardProps) {
               <section key={day.weekday} aria-label={day.label} className="space-y-2">
                 <div className="flex items-baseline justify-between">
                   <h3 className="text-sm font-semibold text-fg">{day.label}</h3>
-                  {day.totalLabel ? <p className="text-[13px] text-fg-muted">{day.totalLabel}</p> : null}
+                  {day.totalLabel ? <p className="text-xs text-fg-muted">{day.totalLabel}</p> : null}
                 </div>
-                <ul className="space-y-1.5">
+                <ul className="space-y-2">
                   {day.sessions.map((session) => (
                     <ClassSessionRow
                       key={session.id}

@@ -16,7 +16,7 @@ export interface TaskAddDialogProps {
 
 const LABELS = TASK_GROUPS.map((group) => ({ value: group, label: TASK_GROUP_LABEL[group] }));
 const selectClass =
-  'h-10 w-full rounded-lg border border-border bg-surface px-2.5 text-[15px] text-fg shadow-soft hover:border-border-strong focus-visible:border-primary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-primary-muted';
+  'h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-fg shadow-soft hover:border-border-strong focus-visible:border-primary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-primary-muted';
 
 /** A task by hand. Mount it only while it is open. */
 export function TaskAddDialog({ courseId, topicId, onClose }: TaskAddDialogProps) {
@@ -72,8 +72,8 @@ export function TaskAddDialog({ courseId, topicId, onClose }: TaskAddDialogProps
             {...vm.form.register('title', { onChange: (event: { target: { value: string } }) => vm.onTitle(event.target.value) })}
             data-autofocus
           />
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor={courseFieldId} className="text-[13px] font-medium text-fg">
+          <div className="flex flex-col gap-2">
+            <label htmlFor={courseFieldId} className="text-xs font-medium text-fg">
               Ders
             </label>
             <select id={courseFieldId} value={vm.courseId} onChange={(event) => vm.onCourse(event.target.value)} className={selectClass}>
@@ -87,11 +87,11 @@ export function TaskAddDialog({ courseId, topicId, onClose }: TaskAddDialogProps
                 </option>
               ))}
             </select>
-            {errors.courseId ? <p className="text-[13px] text-danger">{errors.courseId.message}</p> : null}
+            {errors.courseId ? <p className="text-xs text-danger">{errors.courseId.message}</p> : null}
           </div>
           {vm.topics.length > 0 ? (
-            <div className="flex flex-col gap-1.5">
-              <label htmlFor={topicFieldId} className="text-[13px] font-medium text-fg">
+            <div className="flex flex-col gap-2">
+              <label htmlFor={topicFieldId} className="text-xs font-medium text-fg">
                 Konu (isteğe bağlı)
               </label>
               <select id={topicFieldId} {...vm.form.register('topicId')} className={selectClass}>
@@ -104,8 +104,8 @@ export function TaskAddDialog({ courseId, topicId, onClose }: TaskAddDialogProps
               </select>
             </div>
           ) : null}
-          <div className="space-y-1.5">
-            <p className="text-[13px] font-medium text-fg">Etiket</p>
+          <div className="space-y-2">
+            <p className="text-xs font-medium text-fg">Etiket</p>
             <SegmentedControl<TaskGroup> label="Etiket" options={LABELS} value={vm.group} onChange={vm.onGroup} className="flex-wrap" />
           </div>
           <div className="grid grid-cols-[1fr_7rem] gap-3">

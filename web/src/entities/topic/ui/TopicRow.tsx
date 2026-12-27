@@ -61,7 +61,7 @@ export function TopicRow({ model, to, onClick, onToggleAdvanced, toggleDisabled 
   );
 
   const sideContent = (
-    <div className="flex shrink-0 items-center gap-2.5">
+    <div className="flex shrink-0 items-center gap-3">
       {model.hasAdvancedMaterial && inCycle && !onToggleAdvanced ? (
         <Badge tone="primary">
           <Sparkles className="size-3" aria-hidden />
@@ -74,9 +74,9 @@ export function TopicRow({ model, to, onClick, onToggleAdvanced, toggleDisabled 
       </Badge>
       {selection ? (
         selection.selected ? (
-          <CheckSquare className="size-5 text-primary" aria-hidden />
+          <CheckSquare className="size-5 text-fg-muted" aria-hidden />
         ) : (
-          <Square className="size-5 text-fg-subtle" aria-hidden />
+          <Square className="size-5 text-fg-muted" aria-hidden />
         )
       ) : onToggleAdvanced && inCycle ? (
         <button
@@ -91,7 +91,7 @@ export function TopicRow({ model, to, onClick, onToggleAdvanced, toggleDisabled 
             onToggleAdvanced(model.id, !model.hasAdvancedMaterial);
           }}
           className={cn(
-            'inline-flex h-7 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium transition-colors disabled:opacity-50',
+            'inline-flex h-7 items-center gap-2 rounded-full border px-3 text-xs font-medium transition-colors disabled:opacity-50',
             model.hasAdvancedMaterial
               ? 'border-primary bg-primary-muted text-primary'
               : 'border-border bg-surface-muted text-fg-muted hover:text-fg',
@@ -101,13 +101,13 @@ export function TopicRow({ model, to, onClick, onToggleAdvanced, toggleDisabled 
           Zor soru
         </button>
       ) : to || onClick ? (
-        <ChevronRight className="size-4 text-fg-subtle" aria-hidden />
+        <ChevronRight className="size-4 text-fg-muted" aria-hidden />
       ) : null}
     </div>
   );
 
   const containerClass = cn(
-    'flex items-center justify-between gap-4 rounded-xl border bg-surface px-4 py-3.5 transition-colors',
+    'flex items-center justify-between gap-4 rounded-xl border bg-surface px-4 py-4 transition-colors',
     selection?.selected
       ? 'border-primary bg-primary-muted/20'
       : 'border-border hover:border-border-strong',

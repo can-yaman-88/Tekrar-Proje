@@ -39,7 +39,7 @@ function AiKeyDialog() {
     >
       <div className="space-y-4">
         <LlmApiKeyForm apiKey={apiKey} />
-        <p className="text-[13px] text-fg-muted">Anahtarsız da ders, konu, sınav ve görev ekler, haftanı planlar, sayaçla çalışırsın.</p>
+        <p className="text-xs text-fg-muted">Anahtarsız da ders, konu, sınav ve görev ekler, haftanı planlar, sayaçla çalışırsın.</p>
       </div>
     </Dialog>
   );

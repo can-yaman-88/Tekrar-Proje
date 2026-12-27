@@ -41,7 +41,7 @@ export function SelectionTray({ vm }: { vm: ExamAnalysisPageModel }) {
     <div
       role="region"
       aria-label="Seçilen sorular"
-      className="sticky bottom-3 z-20 mx-auto mt-6 w-full max-w-5xl animate-slide-up rounded-2xl border border-primary/30 bg-surface/95 px-3 py-2.5 shadow-raised backdrop-blur"
+      className="sticky bottom-3 z-20 mx-auto mt-6 w-full max-w-5xl animate-slide-up rounded-2xl border border-primary/30 bg-surface/95 px-3 py-3 shadow-raised backdrop-blur"
     >
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         <span className="inline-flex size-7 shrink-0 items-center justify-center rounded-lg bg-primary text-on-primary">
@@ -76,7 +76,7 @@ export function SelectionTray({ vm }: { vm: ExamAnalysisPageModel }) {
       </div>
 
       {untagged.length > 0 ? (
-        <p role="note" className="mt-2 flex items-start gap-2 rounded-lg bg-warning-muted px-2.5 py-1.5 text-xs text-fg">
+        <p role="note" className="mt-2 flex items-start gap-2 rounded-lg bg-warning-muted px-3 py-2 text-xs text-fg">
           <TriangleAlert className="mt-px size-3.5 shrink-0 text-warning" aria-hidden />
           <span>
             <span className="font-medium">

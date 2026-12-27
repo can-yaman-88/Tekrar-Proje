@@ -38,7 +38,7 @@ export function WelcomePage() {
               key={title}
               aria-current={index === vm.step ? 'step' : undefined}
               className={cn(
-                'flex items-center gap-1.5 border-t-2 pt-2 text-[13px]',
+                'flex items-center gap-2 border-t-2 pt-2 text-xs',
                 index <= vm.step ? 'border-primary' : 'border-border',
                 index === vm.step ? 'font-semibold text-fg' : 'text-fg-muted',
               )}
@@ -53,10 +53,10 @@ export function WelcomePage() {
           <ErrorState title={vm.error.title} message={vm.error.message} action={{ label: 'Tekrar dene', onClick: vm.retry }} />
         ) : (
           <Card>
-            <div className="space-y-5 p-4 sm:p-6">
+            <div className="space-y-3 p-4 sm:p-6">
               <header className="space-y-1">
-                <h1 className="text-[21px] font-semibold text-fg">{question.title}</h1>
-                <p className="text-[15px] text-fg-muted">{question.text}</p>
+                <h1 className="text-xl font-semibold text-fg">{question.title}</h1>
+                <p className="text-sm text-fg-muted">{question.text}</p>
               </header>
 
               {vm.step === 0 ? <CoursesStep courses={vm.courses} /> : null}

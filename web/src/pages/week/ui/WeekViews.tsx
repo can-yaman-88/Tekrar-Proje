@@ -31,7 +31,7 @@ function BudgetControl({ day, onSetBudget, budgetPending }: { day: WeekDayView }
 function OwnBudgetTag({ day }: { day: WeekDayView }) {
   if (day.ownBudget === null) return null;
   return (
-    <span className="shrink-0 text-[11px] text-primary" title="Bu güne özel bütçe">
+    <span className="shrink-0 text-xs text-primary" title="Bu güne özel bütçe">
       güne özel
     </span>
   );
@@ -82,19 +82,19 @@ export function WeekBoardView({ days, weekStart, isLoading, onToggle, pendingId,
               data-today={day.isToday || undefined}
               aria-label={dayLong(day.date)}
               className={cn(
-                'flex min-w-0 flex-col rounded-xl border p-1.5',
+                'flex min-w-0 flex-col rounded-xl border p-2',
                 day.isToday ? 'border-primary/50 bg-primary-muted/25' : 'border-border bg-surface-muted/40',
               )}
             >
-              <header className="space-y-1.5 px-1.5 pt-1 pb-2">
-                <div className="flex items-baseline gap-1.5">
-                  <span className={cn('text-[11px] font-semibold tracking-wide uppercase', day.isToday ? 'text-primary' : 'text-fg-muted')}>
+              <header className="space-y-2 px-2 pt-1 pb-2">
+                <div className="flex items-baseline gap-2">
+                  <span className={cn('text-xs font-semibold tracking-wide uppercase', day.isToday ? 'text-primary' : 'text-fg-muted')}>
                     {weekday}
                   </span>
                   <span className={cn('text-lg leading-none font-semibold tabular-nums', day.isToday ? 'text-primary' : 'text-fg')}>{number}</span>
                   <span className="ml-auto flex items-center gap-1">
                     {day.items.length > 0 ? (
-                      <span className="text-[11px] text-fg-muted tabular-nums" title={`${day.doneCount}/${day.items.length} tamam`}>
+                      <span className="text-xs text-fg-muted tabular-nums" title={`${day.doneCount}/${day.items.length} tamam`}>
                         {day.doneCount}/{day.items.length}
                       </span>
                     ) : null}
@@ -102,27 +102,27 @@ export function WeekBoardView({ days, weekStart, isLoading, onToggle, pendingId,
                   </span>
                 </div>
                 <DayLoadBar load={day.load} />
-                <p className="flex h-4 gap-1.5 text-[11px] tabular-nums" title={day.load.label ?? undefined}>
+                <p className="flex h-4 gap-2 text-xs tabular-nums" title={day.load.label ?? undefined}>
                   {day.load.planned ? <span className="min-w-0 truncate text-fg-muted">{day.load.planned}</span> : null}
                   {day.load.note ? (
-                    <span className={cn('truncate', day.load.planned && 'ml-auto shrink-0', day.load.tone === 'warning' ? 'text-warning' : 'text-fg-subtle')}>
+                    <span className={cn('truncate', day.load.planned && 'ml-auto shrink-0', day.load.tone === 'warning' ? 'text-warning' : 'text-fg-muted')}>
                       {day.load.note}
                     </span>
                   ) : null}
                 </p>
                 {day.ownBudget !== null ? (
-                  <p className="text-[11px] text-primary">güne özel bütçe</p>
+                  <p className="text-xs text-primary">güne özel bütçe</p>
                 ) : null}
               </header>
               {isLoading ? (
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <Skeleton className="h-14 w-full rounded-lg" />
                   <Skeleton className="h-14 w-full rounded-lg" />
                 </div>
               ) : day.items.length === 0 ? (
-                <p className="px-1.5 pb-1 text-xs text-fg-subtle">Boş</p>
+                <p className="px-2 pb-1 text-xs text-fg-muted">Boş</p>
               ) : (
-                <ul className="space-y-1.5">
+                <ul className="space-y-2">
                   {day.items.map((item) => (
                     <li key={item.card.id}>
                       <BoardTaskRow item={item} onToggle={onToggle} pendingId={pendingId} />
@@ -144,7 +144,7 @@ export function WeekBoardView({ days, weekStart, isLoading, onToggle, pendingId,
  */
 export function WeekListView({ days, isLoading, onToggle, pendingId, onSetBudget, budgetPending, className }: WeekViewProps) {
   return (
-    <div className={cn('space-y-5', className)}>
+    <div className={cn('space-y-3', className)}>
       {days.map((day) => (
         <ListDay
           key={day.date}
@@ -181,13 +181,13 @@ function ListDay({
           {dayLong(day.date)}
         </h2>
         {day.isToday ? <Badge tone="primary">bugün</Badge> : null}
-        {empty ? <span className="text-xs text-fg-subtle">boş</span> : null}
+        {empty ? <span className="text-xs text-fg-muted">boş</span> : null}
         {settled ? (
           <button
             type="button"
             onClick={() => setUnfolded((value) => !value)}
             aria-expanded={open}
-            className="inline-flex items-center gap-1 rounded-md px-1.5 py-0.5 text-xs text-success hover:bg-surface-hover"
+            className="inline-flex items-center gap-1 rounded-md px-2 py-0.5 text-xs text-success hover:bg-surface-hover"
           >
             <Check className="size-3.5" aria-hidden />
             {day.items.length} görev tamam
@@ -198,7 +198,7 @@ function ListDay({
             {day.doneCount}/{day.items.length} tamam
           </span>
         ) : null}
-        <div className="ml-auto flex min-w-0 items-center gap-2.5 text-xs">
+        <div className="ml-auto flex min-w-0 items-center gap-3 text-xs">
           <OwnBudgetTag day={day} />
           <LoadLabel day={day} />
           {empty && !day.load.label ? null : <DayLoadBar load={day.load} className="w-16 shrink-0 sm:w-28" />}

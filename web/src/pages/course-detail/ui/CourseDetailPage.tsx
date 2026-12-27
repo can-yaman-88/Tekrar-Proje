@@ -87,17 +87,17 @@ export function CourseDetailPage() {
           <div key={stat.label} className="rounded-xl border border-border bg-surface px-4 py-3 shadow-soft">
             <p className="text-xs font-medium text-fg-muted">{stat.label}</p>
             <p className="mt-0.5 text-2xl font-semibold tracking-tight text-fg tabular-nums">{stat.value}</p>
-            {stat.hint ? <p className="text-xs text-fg-subtle">{stat.hint}</p> : null}
+            {stat.hint ? <p className="text-xs text-fg-muted">{stat.hint}</p> : null}
           </div>
         ))}
       </div>
 
-      <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="space-y-5">
+      <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_22rem]">
+        <div className="space-y-3">
           {view.weakTopics.length > 0 ? (
             <Card className="border-danger/30">
               <CardHeader icon={TriangleAlert} title="Zayıf konular" description="Kolaylığı düşen ya da takıldığın konular; plan bunlara öncelik verir." />
-              <CardBody className="space-y-1.5">
+              <CardBody className="space-y-2">
                 {view.weakTopics.map((topic) => (
                   <TopicRow key={topic.id} model={topic} to={topicPath(topic.id)} />
                 ))}
@@ -128,7 +128,7 @@ export function CourseDetailPage() {
               }
             />
             {editor.isEditing ? (
-              <div className="mx-5 mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-primary-muted/60 px-3 py-2 text-sm">
+              <div className="mx-4 mb-3 flex flex-wrap items-center gap-2 rounded-lg bg-primary-muted/60 px-3 py-2 text-sm">
                 <span className="flex-1 text-fg">{editor.selected.size} konu seçili. Dersin tanıtımı gibi çalışılacak bir şeyi olmayanları döngüden çıkar.</span>
                 <Button size="sm" variant="secondary" disabled={editor.only === null} onClick={() => vm.onOpenDialog('topic')}>
                   Adı ve haftası
@@ -166,8 +166,8 @@ export function CourseDetailPage() {
               ) : (
                 view.weeks.map(([week, rows]) => (
                   <section key={week ?? 'none'}>
-                    <h3 className="mb-1.5 text-[11px] font-semibold tracking-wide text-fg-subtle uppercase">{week === null ? 'Haftası belirsiz' : `${week}. hafta`}</h3>
-                    <div className="space-y-1.5">
+                    <h3 className="mb-2 text-xs font-semibold tracking-wide text-fg-muted uppercase">{week === null ? 'Haftası belirsiz' : `${week}. hafta`}</h3>
+                    <div className="space-y-2">
                       {rows.map((topic) => (
                         <TopicRow
                           key={topic.id}
@@ -186,7 +186,7 @@ export function CourseDetailPage() {
           </Card>
         </div>
 
-        <div className="space-y-5">
+        <div className="space-y-3">
           <Card>
             <CardHeader
               icon={CalendarClock}
@@ -205,7 +205,7 @@ export function CourseDetailPage() {
                 {view.exams.map((exam) => (
                   <li
                     key={exam.id}
-                    className={cn('group rounded-xl border px-3 py-2.5', exam.isPast ? 'border-border opacity-70' : exam.soon ? 'border-warning/40 bg-warning-muted/30' : 'border-border')}
+                    className={cn('group rounded-xl border px-3 py-3', exam.isPast ? 'border-border opacity-70' : exam.soon ? 'border-warning/40 bg-warning-muted/30' : 'border-border')}
                   >
                     <div className="flex items-start gap-2">
                       <Link to={examPath(exam.id)} className="min-w-0 flex-1">
@@ -234,7 +234,7 @@ export function CourseDetailPage() {
                           onBlur={(event) => {
                             if (event.target.value && event.target.value !== exam.date) vm.examEditor.onMove(exam.id, event.target.value);
                           }}
-                          className="h-7 rounded-md border border-border bg-surface px-1.5 text-xs text-fg"
+                          className="h-7 rounded-md border border-border bg-surface px-2 text-xs text-fg"
                         />
                       </label>
                     ) : null}
@@ -253,7 +253,7 @@ export function CourseDetailPage() {
                 ) : !view.study.hasAny ? (
                   <p className="text-sm text-fg-muted">Bu derste henüz ölçülen süre yok.</p>
                 ) : (
-                  <ul className="space-y-2.5">
+                  <ul className="space-y-3">
                     {view.study.rows.map((row) => (
                       <li key={row.key}>
                         <div className="flex items-baseline justify-between gap-2 text-sm">
@@ -269,10 +269,10 @@ export function CourseDetailPage() {
                         <div className="mt-1 h-1.5 overflow-hidden rounded-full bg-surface-muted">
                           <div className="h-full rounded-full" style={{ width: `${Math.round(row.ratio * 100)}%`, backgroundColor: view.accent }} />
                         </div>
-                        <p className="mt-0.5 text-[11px] text-fg-subtle">{row.meta}</p>
+                        <p className="mt-0.5 text-xs text-fg-muted">{row.meta}</p>
                       </li>
                     ))}
-                    {view.study.hiddenCount > 0 ? <li className="text-xs text-fg-subtle">… {view.study.hiddenCount} konu daha</li> : null}
+                    {view.study.hiddenCount > 0 ? <li className="text-xs text-fg-muted">… {view.study.hiddenCount} konu daha</li> : null}
                   </ul>
                 )}
               </CardBody>
@@ -280,7 +280,7 @@ export function CourseDetailPage() {
           ) : null}
 
           <Card>
-            <CardBody className="flex items-center justify-between gap-3 pt-5">
+            <CardBody className="flex items-center justify-between gap-3 pt-4">
               <p className="text-xs text-fg-muted">
                 {view.isArchived
                   ? 'Bu ders arşivde: verileri durur ama planlayıcıya ve aktif listelere girmez.'
@@ -299,7 +299,7 @@ export function CourseDetailPage() {
           </Card>
 
           <Card className="border-danger/25">
-            <CardBody className="flex items-center justify-between gap-3 pt-5">
+            <CardBody className="flex items-center justify-between gap-3 pt-4">
               <p className="text-xs text-fg-muted">Dersi silmek konularını, sınavlarını ve görevlerini de siler.</p>
               <Button size="sm" variant="danger-soft" icon={Trash2} loading={vm.isDeleting} onClick={() => void vm.onDelete()}>
                 Dersi sil

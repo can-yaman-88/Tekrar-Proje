@@ -58,18 +58,18 @@ function NoteEmbed({ note, link, world, label }: { note: Note; link: WikiLink; w
         </Link>
       </div>
       {looped || deep ? (
-        <p className="flex items-center gap-1.5 text-[13px] text-fg-muted">
+        <p className="flex items-center gap-2 text-xs text-fg-muted">
           <Repeat2 className="size-3.5" aria-hidden />
           {looped ? 'Bu not kendini gömüyor; döngü burada durdu.' : 'Gömme çok derin; açmak için başlığa tıkla.'} ({label})
         </p>
       ) : text === null ? (
-        <p className="text-[13px] text-fg-muted italic">{link.heading?.startsWith('^') ? `Bu notta ^${link.heading.slice(1)} kimlikli bir blok yok.` : `Bu notta “${link.heading}” başlığı yok.`}</p>
+        <p className="text-xs text-fg-muted italic">{link.heading?.startsWith('^') ? `Bu notta ^${link.heading.slice(1)} kimlikli bir blok yok.` : `Bu notta “${link.heading}” başlığı yok.`}</p>
       ) : text.trim() ? (
         <EmbedChain.Provider value={[...chain, note.id]}>
           <Body body={text} world={world} source={note} compact />
         </EmbedChain.Provider>
       ) : (
-        <p className="text-[13px] text-fg-subtle italic">Boş not.</p>
+        <p className="text-xs text-fg-muted italic">Boş not.</p>
       )}
     </div>
   );

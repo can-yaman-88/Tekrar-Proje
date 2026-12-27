@@ -11,7 +11,7 @@ export interface NotePropertiesEditorProps {
   ready: boolean;
 }
 
-const FIELD = 'h-7 rounded-md border border-transparent bg-transparent px-1.5 text-[13px] text-fg hover:border-border focus:border-primary focus:outline-none';
+const FIELD = 'h-7 rounded-md border border-transparent bg-transparent px-2 text-xs text-fg hover:border-border focus:border-primary focus:outline-none';
 
 /** One property's value, edited the way its type asks. */
 function ValueEditor({ def, value, onChange }: { def: PropertyDef; value: NotePropertyValue; onChange: (value: NotePropertyValue) => void }) {
@@ -39,7 +39,7 @@ function ValueEditor({ def, value, onChange }: { def: PropertyDef; value: NotePr
               aria-checked={level === step}
               aria-label={`${step}/5`}
               onClick={() => onChange(level === step ? null : step)}
-              className={cn('px-0.5 text-base leading-none', step <= level ? 'text-warning' : 'text-fg-subtle/50 hover:text-warning/70')}
+              className={cn('px-0.5 text-sm leading-none', step <= level ? 'text-warning' : 'text-border-strong hover:text-warning/70')}
             >
               ★
             </button>
@@ -134,10 +134,10 @@ export function NotePropertiesEditor({ note, onChange, ready }: NotePropertiesEd
             onBlur={() => setAdding(false)}
             aria-label="Yeni özelliğin adı"
             placeholder="Özelliğin adı, Enter"
-            className="h-7 w-48 rounded-md border border-border bg-surface px-1.5 text-[13px] text-fg"
+            className="h-7 w-48 rounded-md border border-border bg-surface px-2 text-xs text-fg"
           />
         ) : (
-          <button type="button" onClick={() => setAdding(true)} className="inline-flex items-center gap-1 text-xs text-fg-subtle hover:text-fg">
+          <button type="button" onClick={() => setAdding(true)} className="inline-flex items-center gap-1 text-xs text-fg-muted hover:text-fg">
             <Plus className="size-3.5" aria-hidden /> Özellik ekle
           </button>
         )}

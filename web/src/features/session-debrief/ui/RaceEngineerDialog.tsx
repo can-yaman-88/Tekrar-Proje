@@ -26,7 +26,7 @@ const HINT_TONE = {
   topic_full: 'text-warning',
   session_cause: 'text-fg-muted',
   chip_only: 'text-fg-muted',
-  empty: 'text-fg-subtle',
+  empty: 'text-fg-muted',
 } as const;
 
 /**
@@ -130,20 +130,20 @@ export function RaceEngineerDialog({ pending, onSave, onComplete, onClose }: Rac
           save();
         }}
       >
-        <div className="space-y-1.5">
-          <p className="flex items-start gap-2 text-[15px] leading-snug font-medium text-fg" aria-live="polite">
+        <div className="space-y-2">
+          <p className="flex items-start gap-2 text-sm leading-snug font-medium text-fg" aria-live="polite">
             {engineer.isModelQuestion ? <Sparkles className="mt-0.5 size-4 shrink-0 text-primary" aria-label="Konuya özel soru" /> : null}
             <span>{engineer.question}</span>
           </p>
           {engineer.isAsking ? (
-            <p className="inline-flex items-center gap-1.5 text-xs text-fg-subtle">
+            <p className="inline-flex items-center gap-2 text-xs text-fg-muted">
               <LoaderCircle className="size-3 animate-spin" aria-hidden />
               Konuna özel bir soru hazırlanıyor…
             </p>
           ) : null}
         </div>
 
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Seni ne yavaşlattı?">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Seni ne yavaşlattı?">
           {engineer.chips.map((cause) => (
             <ToggleChip key={cause} selected={engineer.cause === cause} onClick={() => engineer.onPickCause(cause)}>
               {DEBRIEF_CAUSE_LABEL[cause]}
@@ -151,7 +151,7 @@ export function RaceEngineerDialog({ pending, onSave, onComplete, onClose }: Rac
           ))}
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <label htmlFor={inputId} className="text-xs font-medium text-fg-muted">
             Sıcağı sıcağına, kendi cümlenle
           </label>
@@ -164,7 +164,7 @@ export function RaceEngineerDialog({ pending, onSave, onComplete, onClose }: Rac
             autoComplete="off"
             aria-describedby={hintId}
             placeholder="örn. Verimde sıcaklıkları Kelvin’e çevirmeyi unuttum"
-            className="h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-fg placeholder:text-fg-subtle focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary-muted focus-visible:outline-none"
+            className="h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-fg placeholder:text-fg-muted focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary-muted focus-visible:outline-none"
           />
           <p id={hintId} className={cn('text-xs', HINT_TONE[engineer.hint])}>
             {engineer.hintText}

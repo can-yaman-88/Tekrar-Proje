@@ -30,7 +30,7 @@ export function ReviewRadarPage() {
       }
     >
       {vm.isLoading ? (
-        <div className="grid gap-5 lg:grid-cols-2" aria-busy>
+        <div className="grid gap-3 lg:grid-cols-2" aria-busy>
           <Skeleton className="h-56 w-full" />
           <Skeleton className="h-56 w-full" />
           <Skeleton className="h-56 w-full" />
@@ -61,7 +61,7 @@ export function ReviewRadarPage() {
                 {section.data.length === 0 ? (
                   <p className="py-2 text-sm text-fg-muted">Bu grupta konu yok.</p>
                 ) : (
-                  <ul className="space-y-2.5">
+                  <ul className="space-y-3">
                     {section.data.map((item) => (
                       <li key={item.id}>
                         <TopicRow model={item} to={topicPath(item.id)} />

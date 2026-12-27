@@ -32,7 +32,7 @@ export function LocalGraphPanel({ noteId }: { noteId: string }) {
       />
       <div className="px-3 pb-3">
         {graph.nodes.length <= 1 ? (
-          <p className="px-2 pb-2 text-[13px] text-fg-subtle">Bu not henüz hiçbir yere bağlı değil. [[ ile bir nota ya da konuya bağla.</p>
+          <p className="px-2 pb-2 text-xs text-fg-muted">Bu not henüz hiçbir yere bağlı değil. [[ ile bir nota ya da konuya bağla.</p>
         ) : (
           <GraphView graph={graph} colorBy="course" courseColors={courseColors} focusId={noteId} onOpen={(node) => navigate(graphNodePath(node))} className="h-64" />
         )}

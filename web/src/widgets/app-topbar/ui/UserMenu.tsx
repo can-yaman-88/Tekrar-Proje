@@ -23,7 +23,7 @@ export function UserMenu() {
             type="button"
             {...props}
             aria-label="Hesap menüsü"
-            className="inline-flex h-9 items-center gap-1.5 rounded-lg pr-1.5 pl-0.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
+            className="inline-flex h-9 items-center gap-2 rounded-lg pr-2 pl-0.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
           >
             <Avatar email={email} className="size-7 text-xs" />
             <ChevronDown className="size-3.5" aria-hidden />
@@ -31,7 +31,7 @@ export function UserMenu() {
         )}
       >
         <MenuLabel>
-          <span className="block text-fg-subtle">Giriş yapılan hesap</span>
+          <span className="block text-fg-muted">Giriş yapılan hesap</span>
           <span className="block truncate text-sm font-medium text-fg">{email}</span>
         </MenuLabel>
         <MenuSeparator />

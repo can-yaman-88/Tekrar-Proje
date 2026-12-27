@@ -92,7 +92,7 @@ export function WeekPlanDialog({ week: firstWeek, onClose }: WeekPlanDialogProps
           <ErrorState title={error.title} message={error.message} action={{ label: 'Tekrar dene', onClick: () => void preview.refetch() }} />
         ) : preview.isFetching || view === null ? (
           <div className="space-y-3" aria-busy>
-            <p className="text-[15px] text-fg-muted">Plan hazırlanıyor…</p>
+            <p className="text-sm text-fg-muted">Plan hazırlanıyor…</p>
             <Skeleton className="h-20 w-full rounded-xl" />
             <Skeleton className="h-20 w-full rounded-xl" />
           </div>
@@ -109,24 +109,24 @@ export function WeekPlanDialog({ week: firstWeek, onClose }: WeekPlanDialogProps
           </div>
         ) : (
           <>
-            <p className="text-[15px] font-semibold text-fg" aria-live="polite">
+            <p className="text-sm font-semibold text-fg" aria-live="polite">
               {view.summary}
             </p>
             <ul className="space-y-3">
               {view.days.map((day) => (
                 <li key={day.date} className="rounded-xl border border-border">
                   <div className="flex items-baseline justify-between gap-3 border-b border-border px-4 py-2">
-                    <h3 className="text-[15px] font-semibold text-fg">{day.label}</h3>
-                    <span className="text-[13px] text-fg-muted tabular-nums">{day.totalLabel}</span>
+                    <h3 className="text-sm font-semibold text-fg">{day.label}</h3>
+                    <span className="text-xs text-fg-muted tabular-nums">{day.totalLabel}</span>
                   </div>
                   <ul className="divide-y divide-border">
                     {day.items.map((item) => (
-                      <li key={item.key} className="px-4 py-2.5">
+                      <li key={item.key} className="px-4 py-3">
                         <div className="flex items-baseline justify-between gap-3">
-                          <p className="min-w-0 text-[15px] text-fg">{item.title}</p>
-                          {item.minutesLabel ? <span className="shrink-0 text-[13px] text-fg-muted tabular-nums">{item.minutesLabel}</span> : null}
+                          <p className="min-w-0 text-sm text-fg">{item.title}</p>
+                          {item.minutesLabel ? <span className="shrink-0 text-xs text-fg-muted tabular-nums">{item.minutesLabel}</span> : null}
                         </div>
-                        <p className="text-[13px] text-fg-muted">{[item.courseLabel, item.reason].filter(Boolean).join(' · ')}</p>
+                        <p className="text-xs text-fg-muted">{[item.courseLabel, item.reason].filter(Boolean).join(' · ')}</p>
                       </li>
                     ))}
                   </ul>
@@ -134,7 +134,7 @@ export function WeekPlanDialog({ week: firstWeek, onClose }: WeekPlanDialogProps
               ))}
             </ul>
             {view.replacedLabel || view.keptLabel || view.notes.length > 0 ? (
-              <div className="space-y-1.5 text-[13px] text-fg-muted">
+              <div className="space-y-2 text-xs text-fg-muted">
                 {view.replacedLabel ? (
                   <details>
                     <summary className="cursor-pointer py-1">{view.replacedLabel}</summary>

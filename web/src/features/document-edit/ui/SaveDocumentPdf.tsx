@@ -114,7 +114,7 @@ export function SaveDocumentPdf({
       </div>
       {blockedBy ? <p className="mt-2 text-xs text-warning">{blockedBy}</p> : null}
       {keptId ? (
-        <p className="mt-2 flex items-start gap-1.5 text-xs text-success">
+        <p className="mt-2 flex items-start gap-2 text-xs text-success">
           <CheckCircle2 className="mt-px size-3.5 shrink-0" aria-hidden />
           <span>
             {justSaved ? `"${justSaved.title}" kaydedildi.` : 'Bu belge daha önce eklere kaydedildi.'} Görev ve konu ekranlarında, telefonda da görünür.{' '}

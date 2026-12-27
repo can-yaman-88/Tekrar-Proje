@@ -43,7 +43,7 @@ const CATEGORY_TONE: Record<AttachmentCategory, BadgeTone> = {
 export function CategoryBadge({ category, className }: { category: AttachmentCategory; className?: string }) {
   const Icon = CATEGORY_ICON[category];
   return (
-    <Badge tone={CATEGORY_TONE[category]} className={cn('h-5 px-2 text-[11px]', className)}>
+    <Badge tone={CATEGORY_TONE[category]} className={cn('h-5 px-2 text-xs', className)}>
       <Icon className="size-3" aria-hidden />
       {CATEGORY_LABEL[category]}
     </Badge>
@@ -58,7 +58,7 @@ export function ReadingBadge({ file, className }: { file: Pick<LibraryFile, 'kin
   if (!reading) return null;
   const Icon = reading.tone === 'primary' ? Type : ScanText;
   return (
-    <Badge tone={READING_TONE[reading.tone]} title={reading.hint} className={cn('h-5 px-2 text-[11px]', className)}>
+    <Badge tone={READING_TONE[reading.tone]} title={reading.hint} className={cn('h-5 px-2 text-xs', className)}>
       <Icon className="size-3" aria-hidden />
       {reading.label}
     </Badge>

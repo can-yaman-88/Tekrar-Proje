@@ -70,7 +70,7 @@ export function TodayCards() {
         {finished ? <CheckCheck className="size-5" /> : <Layers className="size-5" />}
       </span>
       <div className="min-w-0 flex-1">
-        <p className={cn('text-[15px] font-semibold', finished ? 'text-success' : 'text-fg')}>
+        <p className={cn('text-sm font-semibold', finished ? 'text-success' : 'text-fg')}>
           {count > 0 ? (
             <>
               Kart Tekrarı · {count} kart · ~{minutes} dk
@@ -96,7 +96,7 @@ export function TodayCards() {
               : 'Kartların takvimi gelince burada görünür.'}
         </p>
         {queue.rested.cards > 0 ? (
-          <p className="mt-1 flex items-start gap-1.5 text-xs text-fg-muted">
+          <p className="mt-1 flex items-start gap-2 text-xs text-fg-muted">
             <Moon className="mt-0.5 size-3.5 shrink-0" aria-hidden />
             <span>
               {restedTitles.length > 0 ? restedTitles.join(', ') : 'Bir konu'} bugün yüksek başarıyla çalışıldı: {queue.rested.cards} kartı

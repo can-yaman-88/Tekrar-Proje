@@ -37,7 +37,7 @@ const theme = EditorView.theme({
   '&.cm-focused > .cm-scroller > .cm-selectionLayer .cm-selectionBackground, .cm-selectionBackground, ::selection': {
     backgroundColor: 'color-mix(in oklab, var(--primary) 24%, transparent) !important',
   },
-  '.cm-placeholder': { color: 'var(--fg-subtle)', fontStyle: 'normal' },
+  '.cm-placeholder': { color: 'var(--fg-muted)', fontStyle: 'normal' },
   '.cm-wikilink': { color: 'var(--primary)', textDecoration: 'underline', textDecorationColor: 'color-mix(in oklab, var(--primary) 35%, transparent)' },
   '.cm-math': { color: 'var(--success)', fontFamily: MONO, fontSize: '0.92em' },
   '.cm-rowkind': {
@@ -45,7 +45,7 @@ const theme = EditorView.theme({
     margin: '0 4px 0 1px',
     padding: '0 5px',
     borderRadius: '5px',
-    fontSize: '0.75em',
+    fontSize: '0.87em',
     lineHeight: '1.5',
     verticalAlign: '1px',
     backgroundColor: 'var(--primary-muted)',
@@ -64,15 +64,15 @@ const theme = EditorView.theme({
   '.cm-tooltip.cm-tooltip-autocomplete > ul > li[aria-selected]': { backgroundColor: 'var(--primary-muted)', color: 'var(--fg)' },
   '.cm-tooltip.cm-tooltip-autocomplete > ul > completion-section': {
     padding: '6px 10px 2px',
-    fontSize: '11px',
+    fontSize: '13px',
     fontWeight: '600',
     textTransform: 'uppercase',
     letterSpacing: '0.04em',
-    color: 'var(--fg-subtle)',
+    color: 'var(--fg-muted)',
     borderBottom: 'none',
   },
-  '.cm-completionLabel': { fontSize: '14px' },
-  '.cm-completionDetail': { display: 'block', marginLeft: '0', fontStyle: 'normal', fontSize: '12px', color: 'var(--fg-muted)' },
+  '.cm-completionLabel': { fontSize: '15px' },
+  '.cm-completionDetail': { display: 'block', marginLeft: '0', fontStyle: 'normal', fontSize: '13px', color: 'var(--fg-muted)' },
   '.cm-completionIcon': { display: 'none' },
   '.cm-completionMatchedText': { textDecoration: 'none', fontWeight: '600' },
 });
@@ -87,10 +87,10 @@ const highlight = HighlightStyle.define([
   { tag: t.emphasis, fontStyle: 'italic' },
   { tag: t.strikethrough, textDecoration: 'line-through', color: 'var(--fg-muted)' },
   { tag: t.link, color: 'var(--primary)' },
-  { tag: t.url, color: 'var(--fg-subtle)' },
+  { tag: t.url, color: 'var(--fg-muted)' },
   { tag: t.monospace, fontFamily: MONO, fontSize: '0.92em' },
   { tag: t.quote, color: 'var(--fg-muted)' },
-  { tag: [t.processingInstruction, t.meta, t.contentSeparator], color: 'var(--fg-subtle)' },
+  { tag: [t.processingInstruction, t.meta, t.contentSeparator], color: 'var(--fg-muted)' },
   { tag: t.list, color: 'var(--fg)' },
 ]);
 

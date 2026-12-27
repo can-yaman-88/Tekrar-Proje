@@ -87,14 +87,14 @@ function RepairBody({ request, onClose, onSaved }: { request: CardRepairRequest;
   return (
     <div className="space-y-4">
       <section>
-        <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-fg-subtle">Şimdiki kart</h3>
+        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-muted">Şimdiki kart</h3>
         <div className="rounded-xl border border-border bg-surface-muted/50 px-4 py-3">
           <CardContent card={card} revealed compact />
         </div>
       </section>
 
       <section aria-live="polite">
-        <h3 className="mb-1.5 text-xs font-semibold uppercase tracking-wide text-fg-subtle">{mode === 'split' ? 'Yeni kartlar' : 'Yeni hali'}</h3>
+        <h3 className="mb-2 text-xs font-semibold uppercase tracking-wide text-fg-muted">{mode === 'split' ? 'Yeni kartlar' : 'Yeni hali'}</h3>
         {preview.isPending || (preview.isIdle && !preview.data) ? (
           <div className="flex items-center gap-3 rounded-xl border border-dashed border-border px-4 py-6 text-sm text-fg-muted">
             <Spinner />

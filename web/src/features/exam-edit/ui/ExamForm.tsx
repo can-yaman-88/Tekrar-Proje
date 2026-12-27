@@ -17,11 +17,11 @@ export function ExamForm({ editor }: { editor: ExamEditorController }) {
       noValidate
     >
       <div className="grid gap-3 sm:grid-cols-[9rem_1fr_11rem]">
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={kindId} className="text-[13px] font-medium text-fg">
+        <div className="flex flex-col gap-2">
+          <label htmlFor={kindId} className="text-xs font-medium text-fg">
             Tür
           </label>
-          <select id={kindId} {...editor.register('kind')} className="h-10 rounded-lg border border-border bg-surface px-2.5 text-[15px] text-fg shadow-soft">
+          <select id={kindId} {...editor.register('kind')} className="h-10 rounded-lg border border-border bg-surface px-3 text-sm text-fg shadow-soft">
             {SELECTABLE_EXAM_KINDS.map((kind) => (
               <option key={kind} value={kind}>
                 {EXAM_KIND_LABEL[kind]}

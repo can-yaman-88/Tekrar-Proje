@@ -18,7 +18,7 @@ export interface ExamChipProps {
 /** One upcoming exam: course, title and how many days are left. */
 export function ExamChip({ model, to }: ExamChipProps) {
   const className = cn(
-    'flex items-center gap-3 rounded-xl border px-3 py-2.5 transition-colors',
+    'flex items-center gap-3 rounded-xl border px-3 py-3 transition-colors',
     model.urgency === 'critical'
       ? 'border-danger/40 bg-danger-muted hover:border-danger'
       : 'border-border bg-surface hover:border-border-strong',
@@ -50,9 +50,9 @@ export function ExamChip({ model, to }: ExamChipProps) {
 
 export function ExamChipSkeleton() {
   return (
-    <div className="flex items-center gap-3 rounded-xl border border-border bg-surface px-3 py-2.5">
+    <div className="flex items-center gap-3 rounded-xl border border-border bg-surface px-3 py-3">
       <Skeleton className="h-8 w-1" />
-      <div className="flex-1 space-y-1.5">
+      <div className="flex-1 space-y-2">
         <Skeleton className="h-3 w-12" />
         <Skeleton className="h-4 w-28" />
       </div>

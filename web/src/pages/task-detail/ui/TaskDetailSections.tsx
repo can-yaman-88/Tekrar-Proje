@@ -65,7 +65,7 @@ export function TaskNotesSection({ taskId }: { taskId: string }) {
         title="Notlar"
         description="Takıldığın yeri yazarsan bu görevi bir dahaki açışında karşına çıkar."
       />
-      <div className="space-y-4 border-t border-border px-5 py-4">
+      <div className="space-y-4 border-t border-border px-4 py-4">
         <NoteComposer form={form} />
         {notes.isPending ? (
           <Skeleton className="h-16 w-full" />

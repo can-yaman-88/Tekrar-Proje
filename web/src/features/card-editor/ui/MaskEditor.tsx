@@ -97,7 +97,7 @@ export function MaskEditor({ src, masks, onChange, fixed = false }: MaskEditorPr
       {masks.length === 0 ? (
         <p className="text-center text-sm text-fg-muted">Hatırlamak istediğin her yerin üstüne sürükleyerek bir kutu çiz.</p>
       ) : (
-        <ol className="space-y-1.5">
+        <ol className="space-y-2">
           {masks.map((mask, index) => (
             <li key={index} className={cn('flex items-center gap-2 rounded-lg px-2 py-1', selected === index && 'bg-primary-muted')}>
               <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-primary text-xs font-bold text-on-primary">{index + 1}</span>
@@ -107,7 +107,7 @@ export function MaskEditor({ src, masks, onChange, fixed = false }: MaskEditorPr
                 onFocus={() => setSelected(index)}
                 placeholder="Altında ne var? (cevapta gösterilir)"
                 aria-label={`${index + 1}. yerin adı`}
-                className="h-9 min-w-0 flex-1 rounded-md border border-border bg-surface px-2.5 text-sm text-fg focus-visible:border-primary focus-visible:outline-none"
+                className="h-9 min-w-0 flex-1 rounded-md border border-border bg-surface px-3 text-sm text-fg focus-visible:border-primary focus-visible:outline-none"
               />
               {!fixed ? (
                 <IconButton

@@ -39,7 +39,7 @@ export function DraftsPanel({ vm }: { vm: CardsPageModel }) {
       />
       <ul className="divide-y divide-border border-t border-border">
         {shown.map((card) => (
-          <li key={card.id} className="flex items-start gap-3 px-5 py-3.5">
+          <li key={card.id} className="flex items-start gap-3 px-4 py-4">
             <div className="min-w-0 flex-1">
               <CardContent card={card} revealed compact />
               <p className="mt-2 text-xs text-fg-muted">
@@ -55,7 +55,7 @@ export function DraftsPanel({ vm }: { vm: CardsPageModel }) {
         ))}
       </ul>
       {vm.drafts.length > DRAFTS_SHOWN && !all ? (
-        <div className="border-t border-border px-5 py-3 text-center">
+        <div className="border-t border-border px-4 py-3 text-center">
           <Button size="sm" variant="ghost" onClick={() => setAll(true)}>
             {vm.drafts.length - DRAFTS_SHOWN} taslak daha göster
           </Button>
@@ -77,12 +77,12 @@ export function LeechPanel({ vm }: { vm: CardsPageModel }) {
       />
       <ul className="divide-y divide-border border-t border-border">
         {vm.leeches.slice(0, 8).map((card: Card) => (
-          <li key={card.id} className="flex flex-wrap items-center gap-3 px-5 py-3">
+          <li key={card.id} className="flex flex-wrap items-center gap-3 px-4 py-3">
             <div className="min-w-0 flex-1">
               <p className="line-clamp-2 text-sm text-fg">
                 <CardLine>{cardQuestion(card)}</CardLine>
               </p>
-              <p className="mt-0.5 flex items-center gap-1.5 text-xs text-fg-muted">
+              <p className="mt-0.5 flex items-center gap-2 text-xs text-fg-muted">
                 {card.topicTitle ?? 'Konusuz'} <CardTypeBadge type={card.cardType} />
               </p>
             </div>

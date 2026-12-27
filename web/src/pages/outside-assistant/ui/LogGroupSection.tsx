@@ -32,7 +32,7 @@ export function LogGroupSection({ group, conversationLinks, defaultOpen, forceOp
 
   return (
     <section aria-label={group.title} className="rounded-xl border border-border bg-surface-muted/30">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 p-2 sm:p-2.5">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-1 p-2 sm:p-3">
         <button
           type="button"
           onClick={() => setOpen(!shown)}
@@ -41,7 +41,7 @@ export function LogGroupSection({ group, conversationLinks, defaultOpen, forceOp
           className="flex min-w-0 flex-1 items-center gap-2 rounded-lg px-1 py-0.5 text-left focus-visible:ring-3 focus-visible:ring-primary-muted focus-visible:outline-none"
         >
           <ChevronDown
-            className={cn('size-4 shrink-0 text-fg-subtle transition-transform', !shown && '-rotate-90')}
+            className={cn('size-4 shrink-0 text-fg-muted transition-transform', !shown && '-rotate-90')}
             aria-hidden
           />
           <span className="min-w-0 flex-1">
@@ -50,7 +50,7 @@ export function LogGroupSection({ group, conversationLinks, defaultOpen, forceOp
               {unread > 0 ? <Badge tone="primary">{unread} yeni</Badge> : null}
               {failed > 0 ? <Badge tone="danger">{failed} hata</Badge> : null}
             </span>
-            <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-fg-subtle">
+            <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-fg-muted">
               <span>{group.entries.length} işlem</span>
               {cards > 0 ? <span>· {cards} kart</span> : null}
               {group.subtitle ? <span className="min-w-0 truncate">· {group.subtitle}</span> : null}
@@ -61,7 +61,7 @@ export function LogGroupSection({ group, conversationLinks, defaultOpen, forceOp
           <span className="flex items-center gap-3 pr-1">
             <Link
               to={outsideConversationPath(group.threadId)}
-              className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+              className="inline-flex items-center gap-1 text-xs font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg"
             >
               <ScrollText className="size-3.5" aria-hidden /> İzle
             </Link>
@@ -75,7 +75,7 @@ export function LogGroupSection({ group, conversationLinks, defaultOpen, forceOp
         ) : null}
       </div>
       {shown ? (
-        <ul id={bodyId} className="space-y-1.5 border-t border-border p-2 sm:p-2.5">
+        <ul id={bodyId} className="space-y-2 border-t border-border p-2 sm:p-3">
           {children}
         </ul>
       ) : null}

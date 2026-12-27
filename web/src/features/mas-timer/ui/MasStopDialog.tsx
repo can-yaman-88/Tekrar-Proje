@@ -58,9 +58,9 @@ function StopForm({ stopped, onClose }: { stopped: StoppedSession; onClose: () =
         {estimate ? ` (tahmin ${formatMinutes(estimate)})` : ''}.
       </p>
       {stopped.taskId ? (
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-3">
           <Switch checked={done} onChange={setDone} labelledBy={doneId} />
-          <span id={doneId} className="text-[13px] text-fg">
+          <span id={doneId} className="text-xs text-fg">
             Görev bitti
           </span>
         </div>
@@ -84,7 +84,7 @@ function StopForm({ stopped, onClose }: { stopped: StoppedSession; onClose: () =
             rows={2}
             placeholder="ör. session.test.ts dosyasını açıp iki senaryo yaz."
           />
-          <p className="text-xs text-fg-subtle">{project.title} projesinin Bağlam çapasına yazılır; projeye döndüğünde ilk bunu görürsün.</p>
+          <p className="text-xs text-fg-muted">{project.title} projesinin Bağlam çapasına yazılır; projeye döndüğünde ilk bunu görürsün.</p>
         </>
       ) : null}
       <div className="flex justify-end gap-2 border-t border-border pt-4">

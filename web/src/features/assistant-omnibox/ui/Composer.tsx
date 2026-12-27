@@ -85,11 +85,11 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
         )}
       >
         {composer.intent !== 'chat' || composer.refs.length > 0 || composer.files.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5 px-3 pt-3">
+          <div className="flex flex-wrap gap-2 px-3 pt-3">
             {composer.intent === 'guide' ? (
               <span
                 title="Rehber uygulamanın kullanımını anlatır; hiçbir şeyi değiştirmez."
-                className="inline-flex h-7 items-center gap-1.5 rounded-full bg-primary-muted pr-1 pl-2.5 text-xs font-medium text-primary"
+                className="inline-flex h-7 items-center gap-2 rounded-full bg-primary-muted pr-1 pl-3 text-xs font-medium text-primary"
               >
                 <CircleHelp className="size-3.5" aria-hidden />
                 Rehber
@@ -99,7 +99,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
               </span>
             ) : null}
             {composer.intent === 'feynman' ? (
-              <span className="inline-flex h-7 items-center gap-1.5 rounded-full bg-primary-muted pr-1 pl-2.5 text-xs font-medium text-primary">
+              <span className="inline-flex h-7 items-center gap-2 rounded-full bg-primary-muted pr-1 pl-3 text-xs font-medium text-primary">
                 <Brain className="size-3.5" aria-hidden />
                 Feynman kontrolü
                 <button type="button" aria-label="Feynman kontrolünü kaldır" onClick={composer.clearIntent} className="rounded-full p-0.5 hover:bg-primary/10">
@@ -114,7 +114,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
                 <span
                   key={`${option.kind}:${option.id}`}
                   title={option.tag ? `${option.tag} · ${option.label} — ${option.detail}` : option.detail}
-                  className={cn('inline-flex h-7 max-w-72 items-center gap-1.5 rounded-full pr-1 pl-2.5 text-xs font-medium', visual.tone)}
+                  className={cn('inline-flex h-7 max-w-72 items-center gap-2 rounded-full pr-1 pl-3 text-xs font-medium', visual.tone)}
                 >
                   <Icon className="size-3.5 shrink-0" aria-hidden />
                   {option.tag ? <span className="shrink-0 font-semibold tabular-nums">{option.tag}</span> : null}
@@ -137,12 +137,12 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
                 <span
                   key={entry.key}
                   title={entry.name}
-                  className="inline-flex h-7 max-w-full items-center gap-1.5 rounded-full border border-border bg-surface-muted pr-1 pl-2.5 text-xs whitespace-nowrap text-fg @md:max-w-sm"
+                  className="inline-flex h-7 max-w-full items-center gap-2 rounded-full border border-border bg-surface-muted pr-1 pl-3 text-xs whitespace-nowrap text-fg @md:max-w-sm"
                 >
                   {entry.file ? <Icon className="size-3.5 shrink-0 text-fg-muted" aria-hidden /> : <Spinner className="size-3.5 shrink-0" />}
                   {/* Only the name gives way when room runs out; size and mark stay whole. */}
                   <span className="min-w-0 truncate">{entry.name}</span>
-                  {entry.file ? <span className="shrink-0 text-fg-subtle tabular-nums">{sizeLabel(entry.file.sizeBytes)}</span> : null}
+                  {entry.file ? <span className="shrink-0 text-fg-muted tabular-nums">{sizeLabel(entry.file.sizeBytes)}</span> : null}
                   {entry.file?.mimeType === 'application/pdf' ? (
                     <button
                       type="button"
@@ -154,7 +154,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
                           : 'El yazısı var: asistan bir kez tarar (el yazısı, formül, şekil). Tıkla: el yazısı yok, yalnızca metin.'
                       }
                       className={cn(
-                        'inline-flex h-5 shrink-0 items-center gap-1 rounded-full px-1.5 text-[11px] leading-none font-medium',
+                        'inline-flex h-5 shrink-0 items-center gap-1 rounded-full px-2 text-xs leading-none font-medium',
                         entry.textOnly ? 'bg-primary-muted text-primary' : 'bg-warning-muted text-warning',
                       )}
                     >
@@ -193,11 +193,11 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           placeholder={placeholder ?? 'Sor ya da yaz…  @ ders/konu/sınav/görev · # ek/hata · / hazır sorular'}
           aria-expanded={composer.menuOpen}
           aria-autocomplete="list"
-          className="block max-h-60 min-h-[52px] w-full resize-none bg-transparent px-4 pt-3.5 pb-2 text-[15px] leading-relaxed text-fg outline-none placeholder:text-fg-subtle"
+          className="block max-h-60 min-h-[52px] w-full resize-none bg-transparent px-4 pt-4 pb-2 text-sm leading-relaxed text-fg outline-none placeholder:text-fg-muted"
         />
 
         {/* The toggles wrap onto a second line when the box is narrow: none of them is ever cut off. */}
-        <div className="flex items-end gap-2 px-2.5 pb-2.5">
+        <div className="flex items-end gap-2 px-3 pb-3">
           <button
             type="button"
             onClick={composer.openFilePicker}
@@ -213,7 +213,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             onClick={composer.openLibrary}
             aria-label="Dosyalarımdan ekle"
             title="Dosyalarımdan ekle — kütüphanendeki PDF ve fotoğraflar"
-            className="-ml-1.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
+            className="-ml-2 inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
           >
             <FolderOpen className="size-[18px]" aria-hidden />
           </button>
@@ -222,7 +222,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
             onClick={composer.openNotes}
             aria-label="Notlarımdan ekle"
             title="Notlarımdan ekle — kaydettiğin cevaplar ve kendi notların"
-            className="-ml-1.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
+            className="-ml-2 inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
           >
             <StickyNote className="size-[18px]" aria-hidden />
           </button>
@@ -251,7 +251,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
               disabled={!composer.canSend}
               aria-label="Gönder"
               title="Gönder (Enter) · yeni satır: Shift+Enter"
-              className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-on-primary shadow-soft transition-all hover:bg-primary-hover disabled:bg-surface-muted disabled:text-fg-subtle disabled:shadow-none"
+              className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl bg-primary text-on-primary shadow-soft transition-all hover:bg-primary-hover disabled:bg-surface-muted disabled:text-fg-muted disabled:shadow-none"
             >
               {composer.uploading ? <Spinner className="size-4" /> : <ArrowUp className="size-[18px]" aria-hidden />}
             </button>

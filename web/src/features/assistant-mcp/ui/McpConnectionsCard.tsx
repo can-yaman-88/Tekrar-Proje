@@ -60,7 +60,7 @@ function AddServerForm({ onDone }: { onDone: () => void }) {
           <input value={label} onChange={(event) => setLabel(event.target.value)} maxLength={60} placeholder="Notion" className="mt-1 block h-9 w-full rounded-lg border border-border bg-surface px-3 text-sm text-fg outline-none focus:border-primary" />
         </label>
         <label className="text-xs font-medium text-fg-muted">
-          Kısa ad <span className="font-normal text-fg-subtle">({NAME_HINT})</span>
+          Kısa ad <span className="font-normal text-fg-muted">({NAME_HINT})</span>
           <input
             value={name}
             onChange={(event) => setName(event.target.value.toLowerCase().replace(/[^a-z0-9_]/g, ''))}
@@ -83,7 +83,7 @@ function AddServerForm({ onDone }: { onDone: () => void }) {
           </select>
         </label>
         <label className="text-xs font-medium text-fg-muted">
-          Token <span className="font-normal text-fg-subtle">(isteğe bağlı, kasada saklanır)</span>
+          Token <span className="font-normal text-fg-muted">(isteğe bağlı, kasada saklanır)</span>
           <input value={token} onChange={(event) => setToken(event.target.value)} type="password" autoComplete="off" placeholder="Bearer token" className="mt-1 block h-9 w-full rounded-lg border border-border bg-surface px-3 text-sm text-fg outline-none focus:border-primary" />
         </label>
       </div>
@@ -113,12 +113,12 @@ function ServerRow({ server }: { server: McpServer }) {
   return (
     <li className="rounded-xl border border-border bg-surface">
       <div className="flex flex-wrap items-center gap-3 px-4 py-3">
-        <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-muted text-primary">
+        <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-fg-muted">
           <Plug className="size-4" aria-hidden />
         </span>
         <div className="min-w-0 flex-1">
           <p className="flex items-center gap-2 text-sm font-semibold text-fg">
-            {server.label} <span className="font-mono text-xs font-normal text-fg-subtle">{server.name}</span>
+            {server.label} <span className="font-mono text-xs font-normal text-fg-muted">{server.name}</span>
             {server.lastError ? <Badge tone="danger">hata</Badge> : server.tools.length > 0 ? <Badge tone="success">{server.tools.length} araç</Badge> : <Badge>araç yok</Badge>}
           </p>
           <p className="truncate text-xs text-fg-muted">
@@ -127,7 +127,7 @@ function ServerRow({ server }: { server: McpServer }) {
           </p>
           {server.lastError ? <p className="mt-0.5 text-xs text-danger">{server.lastError}</p> : null}
         </div>
-        <label className="inline-flex items-center gap-1.5 text-xs text-fg-muted">
+        <label className="inline-flex items-center gap-2 text-xs text-fg-muted">
           <input type="checkbox" className="size-4 accent-primary" checked={server.enabled} onChange={(event) => update.mutate({ id: server.id, enabled: event.target.checked }, { onError })} />
           Açık
         </label>
@@ -180,11 +180,11 @@ function ServerRow({ server }: { server: McpServer }) {
             ) : null}
           </form>
           <div>
-            <p className="mb-1.5 flex items-center gap-1.5 text-xs font-semibold text-fg-muted">
+            <p className="mb-2 flex items-center gap-2 text-xs font-semibold text-fg-muted">
               <Wrench className="size-3.5" aria-hidden /> Asistanın kullanabileceği araçlar
             </p>
             {server.tools.length === 0 ? (
-              <p className="text-xs text-fg-subtle">Araç listesi boş; "Yenile" ile sunucuya sor.</p>
+              <p className="text-xs text-fg-muted">Araç listesi boş; "Yenile" ile sunucuya sor.</p>
             ) : (
               <ul className="max-h-64 space-y-1 overflow-y-auto">
                 {server.tools.map((tool) => (
@@ -204,7 +204,7 @@ function ServerRow({ server }: { server: McpServer }) {
                         }}
                       />
                       <span className="min-w-0">
-                        <span className="font-mono text-[13px] text-fg">{tool.name}</span>
+                        <span className="font-mono text-xs text-fg">{tool.name}</span>
                         {tool.description ? <span className="block truncate text-xs text-fg-muted">{tool.description}</span> : null}
                       </span>
                     </label>

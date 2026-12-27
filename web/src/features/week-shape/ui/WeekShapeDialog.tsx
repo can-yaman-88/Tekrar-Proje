@@ -56,15 +56,15 @@ export function WeekShapeDialog({ open, onClose, shape }: WeekShapeDialogProps) 
           message="Konsept ve Feynman aynı günde, sınavlar da onlardan sonra. Taşınacak bir şey yok."
         />
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-3">
           <p className="rounded-xl bg-primary-muted/60 px-4 py-3 text-sm text-fg">{shape.preview.summary}</p>
           {shape.preview.moveRows.length > 0 ? (
             <section className="space-y-2">
               <h3 className="text-xs font-semibold tracking-wide text-fg-muted uppercase">Taşınacak görevler</h3>
               <ul className="divide-y divide-border rounded-xl border border-border">
                 {shape.preview.moveRows.map((row) => (
-                  <li key={row.id} className="flex items-start gap-3 px-4 py-2.5">
-                    <ArrowRight className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                  <li key={row.id} className="flex items-start gap-3 px-4 py-3">
+                    <ArrowRight className="mt-0.5 size-4 shrink-0 text-fg-muted" aria-hidden />
                     <div className="min-w-0">
                       <p className="text-sm text-fg">{row.title}</p>
                       <p className="text-xs text-fg-muted">{row.detail}</p>
@@ -77,13 +77,13 @@ export function WeekShapeDialog({ open, onClose, shape }: WeekShapeDialogProps) 
           {shape.preview.groupRows.length > 0 ? (
             <section className="space-y-2">
               <h3 className="text-xs font-semibold tracking-wide text-fg-muted uppercase">Tek göreve toplanacaklar</h3>
-              <p className="text-[13px] text-fg-muted">
+              <p className="text-xs text-fg-muted">
                 Konsept sayfası ve Feynman anlatımı arka arkaya yapılan tek bir oturum; listede de tek kart olarak duracaklar.
               </p>
               <ul className="divide-y divide-border rounded-xl border border-border">
                 {shape.preview.groupRows.map((row) => (
-                  <li key={row.id} className="flex items-start gap-3 px-4 py-2.5">
-                    <Layers className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                  <li key={row.id} className="flex items-start gap-3 px-4 py-3">
+                    <Layers className="mt-0.5 size-4 shrink-0 text-fg-muted" aria-hidden />
                     <div className="min-w-0">
                       <p className="text-sm text-fg">{row.title}</p>
                       <p className="text-xs text-fg-muted">{row.detail}</p>
@@ -94,10 +94,10 @@ export function WeekShapeDialog({ open, onClose, shape }: WeekShapeDialogProps) 
             </section>
           ) : null}
           {shape.preview.notes.length > 0 ? (
-            <section className="space-y-1.5">
+            <section className="space-y-2">
               <h3 className="text-xs font-semibold tracking-wide text-fg-muted uppercase">Çözülemeyenler</h3>
               {shape.preview.notes.map((note) => (
-                <p key={note} className="flex items-start gap-2 text-[13px] text-fg-muted">
+                <p key={note} className="flex items-start gap-2 text-xs text-fg-muted">
                   <TriangleAlert className="mt-0.5 size-3.5 shrink-0 text-warning" aria-hidden />
                   {note}
                 </p>

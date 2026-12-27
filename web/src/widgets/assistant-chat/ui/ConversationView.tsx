@@ -151,15 +151,15 @@ export function ConversationView({ threadId, messages, leafId, pending, mentiona
       {pendingShown && pending ? (
         <>
           <div className="flex justify-end">
-            <div className="max-w-[85%] rounded-2xl rounded-br-md bg-primary/85 px-4 py-2.5 text-[15px] leading-relaxed whitespace-pre-wrap text-on-primary shadow-soft">
+            <div className="max-w-[85%] rounded-2xl rounded-br-md bg-primary/85 px-4 py-3 text-sm leading-relaxed whitespace-pre-wrap text-on-primary shadow-soft">
               {pending.text}
             </div>
           </div>
           <div className="flex gap-3">
-            <span className="inline-flex size-8 shrink-0 animate-pulse items-center justify-center rounded-xl bg-primary-muted text-primary">
+            <span className="inline-flex size-8 shrink-0 animate-pulse items-center justify-center rounded-xl bg-surface-muted text-fg-muted">
               <Brain className="size-4" aria-hidden />
             </span>
-            <p className="pt-1.5 text-sm text-fg-muted">Durumun okunuyor…</p>
+            <p className="pt-2 text-sm text-fg-muted">Durumun okunuyor…</p>
           </div>
         </>
       ) : null}

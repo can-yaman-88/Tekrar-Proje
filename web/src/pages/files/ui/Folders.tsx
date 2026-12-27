@@ -22,10 +22,10 @@ import { addedLabel, placeOf } from '../model/format';
 
 function Section({ title, hint, children }: { title: string; hint?: string; children: ReactNode }) {
   return (
-    <section className="space-y-2.5">
+    <section className="space-y-3">
       <div className="flex items-baseline justify-between gap-3">
-        <h2 className="text-[13px] font-semibold tracking-wide text-fg-muted uppercase">{title}</h2>
-        {hint ? <p className="hidden text-xs text-fg-subtle sm:block">{hint}</p> : null}
+        <h2 className="text-xs font-semibold tracking-wide text-fg-muted uppercase">{title}</h2>
+        {hint ? <p className="hidden text-xs text-fg-muted sm:block">{hint}</p> : null}
       </div>
       {children}
     </section>
@@ -52,7 +52,7 @@ function Tile({
       type="button"
       onClick={onClick}
       className={cn(
-        'flex min-w-0 items-center gap-3 rounded-xl border bg-surface px-3.5 py-3 text-left shadow-soft transition-colors hover:border-border-strong hover:bg-surface-hover/60',
+        'flex min-w-0 items-center gap-3 rounded-xl border bg-surface px-4 py-3 text-left shadow-soft transition-colors hover:border-border-strong hover:bg-surface-hover/60',
         tone === 'warning' ? 'border-warning/30' : 'border-border',
       )}
       style={accent ? { borderLeftColor: accent, borderLeftWidth: 3 } : undefined}
@@ -89,10 +89,10 @@ export function RecentStrip({
               <span className="flex h-20 items-center justify-center overflow-hidden bg-surface-muted">
                 <FileGlyph file={file} previewUri={thumbnailOf(file)} size="lg" className={thumbnailOf(file) ? 'rounded-none border-0' : 'bg-transparent'} />
               </span>
-              <span className="flex flex-col gap-0.5 p-2.5">
-                <span className="line-clamp-2 text-[13px] font-medium text-fg">{file.title}</span>
-                <span className="truncate text-[11px] text-fg-muted">{placeOf(file)}</span>
-                <span className="truncate text-[11px] text-fg-subtle">
+              <span className="flex flex-col gap-0.5 p-3">
+                <span className="line-clamp-2 text-xs font-medium text-fg">{file.title}</span>
+                <span className="truncate text-xs text-fg-muted">{placeOf(file)}</span>
+                <span className="truncate text-xs text-fg-muted">
                   {describeFile(file)} · {addedLabel(file.createdAt, today)}
                 </span>
               </span>
@@ -111,7 +111,7 @@ export function ExamFolders({ exams, onOpen }: { exams: readonly ExamFolder[]; o
   if (exams.length === 0) return null;
   return (
     <Section title="Yaklaşan sınavlar" hint="Sınavın konularındaki ve dersin genelindeki her şey, tek klasörde">
-      <div className="grid gap-2.5 sm:grid-cols-2 xl:grid-cols-3">
+      <div className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
         {exams.map((exam) => (
           <Tile
             key={exam.id}
@@ -150,7 +150,7 @@ export function CourseFolders({
 }) {
   return (
     <Section title="Klasörler">
-      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {courses.map((course) => {
           const accent = courseAccent({ id: course.id, name: course.name, code: course.code, colorHex: course.color });
           return (
@@ -158,7 +158,7 @@ export function CourseFolders({
               key={course.id}
               accent={accent}
               icon={
-                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg" style={{ backgroundColor: `${accent}1f`, color: accent }}>
+                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-fg-muted">
                   {course.count > 0 ? <FolderOpen className="size-5" aria-hidden /> : <Folder className="size-5" aria-hidden />}
                 </span>
               }
@@ -195,7 +195,7 @@ export function CourseFolders({
         {assistantCount > 0 ? (
           <Tile
             icon={
-              <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary-muted text-primary">
+              <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-fg-muted">
                 <Sparkles className="size-5" aria-hidden />
               </span>
             }
@@ -226,7 +226,7 @@ export function TopicFolders({ topics, onOpen }: { topics: readonly TopicFolder[
   if (topics.length === 0) return null;
   return (
     <Section title="Konular">
-      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {topics.map((topic) => (
           <Tile
             key={topic.id}
@@ -250,7 +250,7 @@ export function ProjectFolders({ projects, onOpen }: { projects: readonly Projec
   if (projects.length === 0) return null;
   return (
     <Section title="Projeler" hint="MAS projelerinin dosyaları; ders asistanı bunları görmez">
-      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {projects.map((project) => {
           const ink = projectInk(project.color);
           return (
@@ -285,7 +285,7 @@ export function ProjectPageFolders({
 }) {
   return (
     <Section title="Sayfalar">
-      <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
+      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4">
         {pages.map((page) => (
           <Tile
             key={page.id}
@@ -301,7 +301,7 @@ export function ProjectPageFolders({
         ))}
         <Link
           to={projectPath(projectId)}
-          className="flex min-w-0 items-center gap-3 rounded-xl border border-dashed border-border-strong px-3.5 py-3 text-sm text-fg-muted transition-colors hover:border-primary hover:text-primary"
+          className="flex min-w-0 items-center gap-3 rounded-xl border border-dashed border-border-strong px-4 py-3 text-sm text-fg-muted transition-colors hover:border-primary hover:text-primary"
         >
           <FolderKanban className="size-5 shrink-0" aria-hidden />
           <span className="min-w-0 flex-1">

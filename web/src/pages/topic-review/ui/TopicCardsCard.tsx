@@ -38,17 +38,17 @@ export function TopicCardsCard({ topicId }: { topicId: string }) {
         }
       />
       {own.length > 0 ? (
-        <ul className="space-y-1 px-5 pb-3">
+        <ul className="space-y-1 px-4 pb-3">
           {own.slice(0, 4).map((card) => (
             <li key={card.id}>
-              <Link to={cardsPath({ card: card.id })} className="line-clamp-1 text-[13px] text-fg-muted hover:text-primary">
+              <Link to={cardsPath({ card: card.id })} className="line-clamp-1 text-xs text-fg-muted hover:text-primary">
                 <CardLine>{cardQuestion(card)}</CardLine>
               </Link>
             </li>
           ))}
         </ul>
       ) : null}
-      <div className="flex flex-wrap gap-2 px-5 pb-5">
+      <div className="flex flex-wrap gap-2 px-4 pb-4">
         {own.length > 0 ? (
           <Link to={cardReviewPath({ topic: topicId })} className={buttonStyles({ size: 'sm' })}>
             <Play className="size-4" aria-hidden />

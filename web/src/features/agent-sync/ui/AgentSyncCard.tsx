@@ -12,7 +12,7 @@ function CopyBlock({ text, label }: { text: string; label: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="relative">
-      <pre className="overflow-x-auto rounded-lg border border-border bg-surface-muted/60 p-2.5 pr-10 font-mono text-xs whitespace-pre text-fg">
+      <pre className="overflow-x-auto rounded-lg border border-border bg-surface-muted/60 p-3 pr-10 font-mono text-xs whitespace-pre text-fg">
         {text}
       </pre>
       <button
@@ -27,7 +27,7 @@ function CopyBlock({ text, label }: { text: string; label: string }) {
             () => showToast('Kopyalanamadı; metni seçip kopyala.', 'danger'),
           )
         }
-        className="absolute top-1.5 right-1.5 rounded-md p-1.5 text-fg-subtle hover:bg-surface-hover hover:text-fg"
+        className="absolute top-1.5 right-1.5 rounded-md p-2 text-fg-muted hover:bg-surface-hover hover:text-fg"
       >
         {copied ? <Check className="size-4 text-success" aria-hidden /> : <ClipboardCopy className="size-4" aria-hidden />}
       </button>
@@ -87,7 +87,7 @@ export function AgentSyncCard() {
           )
         }
       />
-      <CardBody className="space-y-5">
+      <CardBody className="space-y-3">
         {conflicts.length > 0 ? (
           <Callout tone="warning" title={`${conflicts.length} çakışma kopyası kaydedildi`}>
             <p className="text-xs text-fg-muted">
@@ -118,7 +118,7 @@ export function AgentSyncCard() {
           </Callout>
         ) : null}
 
-        <form onSubmit={onCreate} className="flex flex-wrap items-end gap-2.5">
+        <form onSubmit={onCreate} className="flex flex-wrap items-end gap-3">
           <TextField
             label="Cihaz etiketi"
             placeholder="örn. Linux dizüstü"
@@ -145,14 +145,14 @@ export function AgentSyncCard() {
               {tokens.map((tok) => (
                 <li
                   key={tok.id}
-                  className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface px-4 py-2.5"
+                  className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3"
                 >
-                  <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-muted text-primary">
+                  <span className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-fg-muted">
                     <KeyRound className="size-4" aria-hidden />
                   </span>
                   <div className="min-w-0 flex-1">
                     <p className="truncate text-sm font-medium text-fg">{tok.label}</p>
-                    <p className="truncate text-xs text-fg-subtle">
+                    <p className="truncate text-xs text-fg-muted">
                       Oluşturulma {seenLabel(tok.createdAt)} ·{' '}
                       {tok.lastUsedAt ? `son kullanım ${seenLabel(tok.lastUsedAt)}` : 'henüz kullanılmadı'}
                     </p>
@@ -181,13 +181,13 @@ export function AgentSyncCard() {
           )}
         </div>
 
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <p className="text-xs font-medium text-fg-muted">Kurulum komutu</p>
           <CopyBlock
             text={buildSetupCommand()}
             label="Kurulum komutunu kopyala"
           />
-          <p className="text-xs text-fg-subtle">
+          <p className="text-xs text-fg-muted">
             Depo klasöründe çalıştır; ilk komut jetonu görünmeden sorar ve 600 izniyle kaydeder. Ayrıntılı systemd
             kurulumu:{' '}
             <code className="font-mono">automation/tekrar-sync/README.md</code>

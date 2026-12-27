@@ -46,7 +46,7 @@ function ProjectRoom({ projectId }: { projectId: string }) {
       <div className="mx-auto max-w-3xl px-4 py-8">
         <EmptyState icon={FolderKanban} title="Proje bulunamadı" message="Silinmiş ya da başka bir hesaba ait olabilir." />
         <p className="mt-4 text-center">
-          <Link to={paths.projects} className="text-sm text-primary hover:underline">
+          <Link to={paths.projects} className="text-sm text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
             Projelere dön
           </Link>
         </p>
@@ -57,16 +57,16 @@ function ProjectRoom({ projectId }: { projectId: string }) {
   return (
     <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8" style={projectVars(project.color)}>
       <header className="space-y-3">
-        <Link to={paths.projects} className="inline-flex items-center gap-1.5 text-sm font-medium text-fg-muted hover:text-fg">
+        <Link to={paths.projects} className="inline-flex items-center gap-2 text-sm font-medium text-fg-muted hover:text-fg">
           <ArrowLeft className="size-4" aria-hidden /> Projeler
         </Link>
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="min-w-0 space-y-1">
-            <h1 className="flex min-w-0 items-center gap-2.5 font-mono text-2xl font-bold tracking-tight sm:text-3xl">
+            <h1 className="flex min-w-0 items-center gap-3 font-mono text-2xl font-bold tracking-tight sm:text-2xl">
               <span className="size-3 shrink-0 rounded-full bg-[var(--project)] neon:shadow-[0_0_12px_var(--project)]" aria-hidden />
               <span className="truncate">{project.title}</span>
               {vm.handle ? (
-                <span className="inline-flex h-6 shrink-0 items-center rounded-md border border-primary/40 px-1.5 font-mono text-xs font-semibold text-primary">{vm.handle}</span>
+                <span className="inline-flex h-6 shrink-0 items-center rounded-md border border-primary/40 px-2 font-mono text-xs font-semibold text-primary">{vm.handle}</span>
               ) : null}
             </h1>
             <p className="text-sm text-fg-muted">

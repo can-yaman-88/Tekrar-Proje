@@ -18,8 +18,8 @@ const ago = (iso: string): string => {
 export function GmailRadarPanel({ radar }: { radar: GmailRadarController }) {
   return (
     <section aria-labelledby="mas-radar-title" className="neon-panel flex min-w-0 flex-col">
-      <header className="flex items-center gap-2.5 border-b border-border px-4 py-3">
-        <Radar className="size-[18px] text-primary neon-blink" aria-hidden />
+      <header className="flex items-center gap-3 border-b border-border px-4 py-3">
+        <Radar className="size-[18px] text-fg-muted neon-blink" aria-hidden />
         <h2 id="mas-radar-title" className="font-mono text-sm font-semibold tracking-wide text-fg uppercase">
           Gmail Radarı
         </h2>
@@ -111,7 +111,7 @@ function RadarBody({ radar }: { radar: GmailRadarController }) {
               </Button>
             ) : null}
           </div>
-          {radar.lastScanError ? <p className="text-[13px] text-warning">{radar.lastScanError}</p> : null}
+          {radar.lastScanError ? <p className="text-xs text-warning">{radar.lastScanError}</p> : null}
         </div>
       );
     case 'connected':
@@ -123,18 +123,18 @@ function AlertList({ radar }: { radar: GmailRadarController }) {
   if (radar.alertsLoading) return <Skeleton className="h-20 w-full" />;
   return (
     <div className="space-y-3">
-      <p className="flex flex-wrap items-center gap-x-2 text-xs text-fg-subtle">
-        <ShieldCheck className="size-3.5 text-primary" aria-hidden />
+      <p className="flex flex-wrap items-center gap-x-2 text-xs text-fg-muted">
+        <ShieldCheck className="size-3.5 text-fg-muted" aria-hidden />
         <span>salt-okunur · {radar.email ?? 'Gmail'}</span>
         <span aria-hidden>·</span>
         <span>{radar.lastScanAt ? `son tarama ${ago(radar.lastScanAt)}` : 'henüz taranmadı'}</span>
       </p>
-      {radar.lastScanError ? <p className="text-[13px] text-warning">{radar.lastScanError}</p> : null}
+      {radar.lastScanError ? <p className="text-xs text-warning">{radar.lastScanError}</p> : null}
       {radar.alerts.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border px-4 py-8 text-center">
-          <MailCheck className="size-6 text-primary" aria-hidden />
+          <MailCheck className="size-6 text-fg-muted" aria-hidden />
           <p className="text-sm text-fg">Radar temiz.</p>
-          <p className="text-[13px] text-fg-muted">Yanıt bekleyen ya da kaçırmaman gereken bir mail yok. "Tara" ile yeniden bak.</p>
+          <p className="text-xs text-fg-muted">Yanıt bekleyen ya da kaçırmaman gereken bir mail yok. "Tara" ile yeniden bak.</p>
         </div>
       ) : (
         <AlertCards radar={radar} />
@@ -145,7 +145,7 @@ function AlertList({ radar }: { radar: GmailRadarController }) {
 
 function AlertCards({ radar }: { radar: GmailRadarController }) {
   return (
-    <ul className="space-y-2.5" aria-label="Bekleyen Gmail uyarıları">
+    <ul className="space-y-3" aria-label="Bekleyen Gmail uyarıları">
       {radar.alerts.map((alert) => (
         <li key={alert.id}>
           <AlertCard alert={alert} radar={radar} />
@@ -160,20 +160,20 @@ function AlertCard({ alert, radar }: { alert: RadarAlert; radar: GmailRadarContr
   return (
     <article className="group rounded-xl border border-border bg-background/60 p-3 transition-colors hover:border-border-strong">
       <div className="flex items-start gap-2">
-        <span className={cn('mt-1.5 size-2 shrink-0 rounded-full', reply ? 'bg-primary neon-ring' : 'bg-warning')} aria-hidden />
+        <span className={cn('mt-2 size-2 shrink-0 rounded-full', reply ? 'bg-primary neon-ring' : 'bg-warning')} aria-hidden />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
             <p className="truncate text-sm font-semibold text-fg">{senderName(alert.sender)}</p>
-            <Badge tone={reply ? 'success' : 'warning'} className="h-5 px-2 text-[11px]">
+            <Badge tone={reply ? 'success' : 'warning'} className="h-5 px-2 text-xs">
               {RADAR_CATEGORY_LABEL[alert.category]}
             </Badge>
-            <span className="text-[11px] text-fg-subtle">{ago(alert.receivedAt)}</span>
+            <span className="text-xs text-fg-muted">{ago(alert.receivedAt)}</span>
           </div>
-          <p className="mt-0.5 truncate text-[13px] text-fg-muted">{alert.subject}</p>
-          <p className="mt-1.5 text-[13px] text-fg">{alert.summary}</p>
+          <p className="mt-0.5 truncate text-xs text-fg-muted">{alert.subject}</p>
+          <p className="mt-2 text-xs text-fg">{alert.summary}</p>
         </div>
       </div>
-      <div className="mt-2.5 flex flex-wrap gap-1.5 pl-4">
+      <div className="mt-3 flex flex-wrap gap-2 pl-4">
         <Button size="sm" icon={ListPlus} onClick={() => radar.toTask(alert)}>
           Görev yap
         </Button>
@@ -198,7 +198,7 @@ function GmailSetup({ radar }: { radar: GmailRadarController }) {
     return (
       <div className="flex flex-col items-start gap-3">
         <div className="flex items-start gap-3">
-          <Inbox className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
+          <Inbox className="mt-0.5 size-5 shrink-0 text-fg-muted" aria-hidden />
           <p className="text-sm text-fg-muted">
             Radar, Gmail'inde <strong className="text-fg">yanıt bekleyen</strong> ve <strong className="text-fg">kaçırmaman gereken</strong> mailleri
             bulur. Yalnızca okur (gmail.readonly); kimlik bilgileri şifreli kasada (Vault) durur.
@@ -222,7 +222,7 @@ function GmailSetup({ radar }: { radar: GmailRadarController }) {
         });
       }}
     >
-      <ol className="list-decimal space-y-1.5 pl-5 text-[13px] text-fg-muted marker:text-primary">
+      <ol className="list-decimal space-y-2 pl-5 text-xs text-fg-muted marker:text-primary">
         <li>Google Cloud Console'da bir proje aç, Gmail API'yi etkinleştir.</li>
         <li>OAuth izin ekranında kapsam olarak yalnızca <code className="font-mono text-primary">gmail.readonly</code> ekle, kendini test kullanıcısı yap.</li>
         <li>

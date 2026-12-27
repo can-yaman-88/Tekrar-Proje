@@ -28,7 +28,7 @@ export function CitationBadge({ refName, citation }: { refName: string; citation
   const actions = useChatActions();
   const [open, setOpen] = useState(false);
   const tipId = useId();
-  if (!citation) return <span className="text-fg-subtle">[{refName}]</span>;
+  if (!citation) return <span className="text-fg-muted">[{refName}]</span>;
   const visual = REF_VISUAL[citation.kind];
   const Icon = visual.icon;
   // Short enough that two badges share a line in a narrow column; the hover card has the whole name.
@@ -46,7 +46,7 @@ export function CitationBadge({ refName, citation }: { refName: string; citation
         // otherwise break "T26" into "T2 / 6" and stand the badge two lines tall.
         // Baseline-aligned through the handle, so it sits on the text's line.
         className={cn(
-          'mx-0.5 inline-flex max-w-[17rem] items-baseline gap-1 rounded-md px-1.5 py-px align-baseline text-[0.82em] leading-snug font-medium whitespace-nowrap [overflow-wrap:normal] transition-shadow hover:ring-2 hover:ring-primary/25',
+          'mx-0.5 inline-flex max-w-[17rem] items-baseline gap-1 rounded-md px-2 py-px align-baseline text-[0.87em] leading-snug font-medium whitespace-nowrap [overflow-wrap:normal] transition-shadow hover:ring-2 hover:ring-primary/25',
           visual.tone,
         )}
       >
@@ -58,15 +58,15 @@ export function CitationBadge({ refName, citation }: { refName: string; citation
         <span
           id={tipId}
           role="tooltip"
-          className="absolute bottom-full left-0 z-40 mb-1.5 block w-72 animate-fade-in rounded-xl border border-border bg-surface p-3 text-left whitespace-normal shadow-raised"
+          className="absolute bottom-full left-0 z-40 mb-2 block w-72 animate-fade-in rounded-xl border border-border bg-surface p-3 text-left whitespace-normal shadow-raised"
         >
-          <span className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-fg-subtle uppercase">
+          <span className="flex items-center gap-2 text-xs font-semibold tracking-wide text-fg-muted uppercase">
             <Icon className="size-3" aria-hidden /> {visual.label} · {citation.ref}
           </span>
           <span className="mt-1 block text-sm font-medium text-fg">{citation.label}</span>
           {citation.detail ? <span className="mt-0.5 block text-xs text-fg-muted">{citation.detail}</span> : null}
           {citation.url ? <span className="mt-1 block truncate text-xs text-primary">{citation.url}</span> : null}
-          <span className="mt-2 flex items-center gap-1 text-xs text-fg-subtle">
+          <span className="mt-2 flex items-center gap-1 text-xs text-fg-muted">
             <ExternalLink className="size-3" aria-hidden /> {KIND_ACTION[citation.kind] ?? 'Aç'}
           </span>
         </span>

@@ -20,9 +20,9 @@ export function LogoMark({ className }: { className?: string }) {
 
 export function Logo({ className, collapsed = false }: { className?: string; collapsed?: boolean }) {
   return (
-    <span className={cn('inline-flex items-center gap-2.5', className)}>
+    <span className={cn('inline-flex items-center gap-3', className)}>
       <LogoMark />
-      {collapsed ? <span className="sr-only">Tekrar</span> : <span className="text-[17px] font-semibold tracking-tight text-fg">Tekrar</span>}
+      {collapsed ? <span className="sr-only">Tekrar</span> : <span className="text-lg font-semibold tracking-tight text-fg">Tekrar</span>}
     </span>
   );
 }

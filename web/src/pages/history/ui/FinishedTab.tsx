@@ -59,7 +59,7 @@ export function FinishedTab() {
                 Daha eskileri yükle
               </Button>
             ) : (
-              <p className="text-xs text-fg-subtle">Hepsi bu kadar.</p>
+              <p className="text-xs text-fg-muted">Hepsi bu kadar.</p>
             )}
           </div>
         </>

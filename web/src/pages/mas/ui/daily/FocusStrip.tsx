@@ -19,7 +19,7 @@ export function FocusStrip({ vm }: { vm: MasDailyModel }) {
         to={masMonthPath()}
         className="neon-panel group flex items-center gap-3 px-4 py-3 text-sm text-fg-muted transition-colors hover:border-primary/60 hover:text-fg"
       >
-        <Target className="size-4 shrink-0 text-fg-subtle group-hover:text-primary" aria-hidden />
+        <Target className="size-4 shrink-0 text-fg-muted group-hover:text-primary" aria-hidden />
         <span className="min-w-0 flex-1">Bu haftaya bağlı bir aylık hedef yok. Aylık sekmesinde bir hedef koy, dört haftaya bölünsün.</span>
         <ChevronRight className="size-4 shrink-0" aria-hidden />
       </Link>
@@ -31,17 +31,17 @@ export function FocusStrip({ vm }: { vm: MasDailyModel }) {
         <Link
           key={milestone.id}
           to={masWeekPath(weekStartOf(vm.today))}
-          className="group flex flex-wrap items-center gap-x-3 gap-y-1.5 px-4 py-2.5 transition-colors hover:bg-surface-hover/60"
+          className="group flex flex-wrap items-center gap-x-3 gap-y-2 px-4 py-3 transition-colors hover:bg-surface-hover/60"
         >
-          <Target className="size-4 shrink-0 text-primary" aria-hidden />
-          <span className="font-mono text-xs tracking-wide text-fg-subtle uppercase">
+          <Target className="size-4 shrink-0 text-fg-muted" aria-hidden />
+          <span className="font-mono text-xs tracking-wide text-fg-muted uppercase">
             Bu hafta (Hafta {milestone.weekNumber}/4){handle ? ` · ${handle}` : ''}
           </span>
           <span className="min-w-0 flex-1 truncate text-sm font-medium text-fg" title={`${goalHandle ? `${goalHandle} · ` : ''}${goal.title}`}>
             {milestone.title}
           </span>
           {milestone.isExamWeek ? (
-            <span className="inline-flex items-center gap-1 rounded-full bg-warning-muted px-2 py-0.5 text-[11px] text-warning" title={milestone.examSummary ?? undefined}>
+            <span className="inline-flex items-center gap-1 rounded-full bg-warning-muted px-2 py-0.5 text-xs text-warning" title={milestone.examSummary ?? undefined}>
               <GraduationCap className="size-3" aria-hidden /> sınav haftası
             </span>
           ) : null}
@@ -56,7 +56,7 @@ export function FocusStrip({ vm }: { vm: MasDailyModel }) {
               %{progress.percent} tamamlandı · {formatMinutes(progress.doneMinutes)}/{formatMinutes(milestone.allocatedMinutes)}
             </span>
           </span>
-          <ChevronRight className="hidden size-4 shrink-0 text-fg-subtle group-hover:text-primary sm:block" aria-hidden />
+          <ChevronRight className="hidden size-4 shrink-0 text-fg-muted group-hover:text-primary sm:block" aria-hidden />
         </Link>
       ))}
     </section>

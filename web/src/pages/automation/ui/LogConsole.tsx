@@ -190,7 +190,7 @@ export function LogConsole({
         aria-label={label}
         aria-live="off"
         tabIndex={0}
-        className="h-full overflow-auto px-3 py-2.5 font-mono text-[12.5px] leading-[1.6] focus-visible:outline-none"
+        className="h-full overflow-auto px-3 py-3 font-mono text-xs leading-[1.6] focus-visible:outline-none"
         style={{ color: PALETTE.foreground }}
       >
         {hasOlder && onLoadOlder ? (
@@ -199,7 +199,7 @@ export function LogConsole({
               type="button"
               onClick={onLoadOlder}
               disabled={loadingOlder}
-              className="inline-flex items-center gap-1.5 rounded-md border border-white/10 px-2.5 py-1 font-sans text-xs text-[#9aa3af] hover:bg-white/5 hover:text-white disabled:opacity-60"
+              className="inline-flex items-center gap-2 rounded-md border border-white/10 px-3 py-1 font-sans text-xs text-[#9aa3af] hover:bg-white/5 hover:text-white disabled:opacity-60"
             >
               {loadingOlder ? <Spinner className="size-3.5" /> : <ChevronUp className="size-3.5" aria-hidden />}
               Daha eski satırlar
@@ -224,7 +224,7 @@ export function LogConsole({
           return (
             <Fragment key={line.id}>
               {dayBreak ? (
-                <div className="my-2 flex items-center gap-2 font-sans text-[11px] tracking-wide uppercase" style={{ color: PALETTE.dim }}>
+                <div className="my-2 flex items-center gap-2 font-sans text-xs tracking-wide uppercase" style={{ color: PALETTE.dim }}>
                   <span className="h-px flex-1 bg-white/10" />
                   {dayBreak}
                   <span className="h-px flex-1 bg-white/10" />
@@ -241,7 +241,7 @@ export function LogConsole({
                 <div
                   className={cn(
                     'group flex gap-2 [contain-intrinsic-size:auto_20px] [content-visibility:auto]',
-                    line.level === 'sub' && 'mt-1.5 font-semibold',
+                    line.level === 'sub' && 'mt-2 font-semibold',
                   )}
                 >
                   <span className="shrink-0 tabular-nums select-none" style={{ color: PALETTE.dim }}>
@@ -249,7 +249,7 @@ export function LogConsole({
                   </span>
                   {!compact ? (
                     <span
-                      className="w-[3.25rem] shrink-0 truncate font-sans text-[11px] leading-[1.9] font-medium select-none"
+                      className="w-[3.25rem] shrink-0 truncate font-sans text-xs leading-[1.9] font-medium select-none"
                       style={{ color: SOURCE_COLOR[line.source] }}
                       title={LOG_SOURCE_FILE[line.source]}
                     >
@@ -289,7 +289,7 @@ export function LogConsole({
                     <button
                       type="button"
                       onClick={() => line.jobId && onJobClick?.(line.jobId)}
-                      className="hidden max-w-[14rem] shrink-0 truncate rounded px-1.5 font-sans text-[11px] leading-[1.9] text-[#9aa3af] opacity-70 group-hover:opacity-100 hover:bg-white/10 hover:text-white sm:block"
+                      className="hidden max-w-[14rem] shrink-0 truncate rounded px-2 font-sans text-xs leading-[1.9] text-[#9aa3af] opacity-70 group-hover:opacity-100 hover:bg-white/10 hover:text-white sm:block"
                       title={`Yalnızca bu işin logları: ${jobTitle}`}
                     >
                       {jobTitle}
@@ -306,7 +306,7 @@ export function LogConsole({
         <button
           type="button"
           onClick={toBottom}
-          className="absolute right-4 bottom-3 inline-flex items-center gap-1.5 rounded-full bg-[#61afef] px-3 py-1.5 font-sans text-xs font-semibold text-[#1e1f22] shadow-raised hover:bg-[#7cbdf2]"
+          className="absolute right-4 bottom-3 inline-flex items-center gap-2 rounded-full bg-[#61afef] px-3 py-2 font-sans text-xs font-semibold text-[#1e1f22] shadow-raised hover:bg-[#7cbdf2]"
         >
           <ArrowDownToLine className="size-3.5" aria-hidden />
           {unseen > 0 ? `${unseen} yeni satır` : 'En alta in'}

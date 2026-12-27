@@ -14,7 +14,7 @@ export function WeekMilestones({ vm }: { vm: MasWeeklyModel }) {
   return (
     <section aria-labelledby="mas-milestones-title" className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <Flag className="size-[18px] text-primary" aria-hidden />
+        <Flag className="size-[18px] text-fg-muted" aria-hidden />
         <h2 id="mas-milestones-title" className="font-mono text-sm font-semibold tracking-wide text-fg uppercase">
           Bu haftanın kilometre taşları
         </h2>
@@ -38,13 +38,13 @@ export function WeekMilestones({ vm }: { vm: MasWeeklyModel }) {
             const over = milestone.weekEnd < vm.today;
             return (
               <li key={milestone.id} className={cn('neon-panel flex min-w-0 flex-col gap-3 p-4', done && 'opacity-75')}>
-                <div className="flex flex-wrap items-center gap-1.5">
+                <div className="flex flex-wrap items-center gap-2">
                   <HandleChip handle={row.handle} />
                   <HandleChip handle={row.goalHandle} className="border-border text-fg-muted" />
                   <span className="min-w-0 truncate text-xs text-fg-muted" title={goal.title}>
                     {goal.title}
                   </span>
-                  <span className="ml-auto font-mono text-[11px] text-fg-subtle tabular-nums">
+                  <span className="ml-auto font-mono text-xs text-fg-muted tabular-nums">
                     {milestone.weekNumber}/4 · {formatShortDate(milestone.weekStart)} – {formatShortDate(milestone.weekEnd)}
                   </span>
                 </div>
@@ -53,10 +53,10 @@ export function WeekMilestones({ vm }: { vm: MasWeeklyModel }) {
                     {done ? <CheckCircle2 className="mt-0.5 size-4 shrink-0 text-primary" aria-label="tamamlandı" /> : null}
                     <span>{milestone.title}</span>
                   </p>
-                  {milestone.focusNote ? <p className="text-[13px] text-fg-muted">{milestone.focusNote}</p> : null}
+                  {milestone.focusNote ? <p className="text-xs text-fg-muted">{milestone.focusNote}</p> : null}
                   {milestone.isExamWeek ? <ExamWeekBadge summary={milestone.examSummary} /> : null}
                 </div>
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <ProgressLine percent={progress.percent} />
                   <p className="flex flex-wrap justify-between gap-x-3 font-mono text-xs text-fg-muted tabular-nums">
                     <span>

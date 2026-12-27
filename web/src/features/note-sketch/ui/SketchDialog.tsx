@@ -164,7 +164,7 @@ export function SketchDialog({ place, onClose, onDone }: SketchDialogProps) {
         </>
       }
     >
-      <div className="mb-2 flex flex-wrap items-center gap-1.5">
+      <div className="mb-2 flex flex-wrap items-center gap-2">
         {COLORS.map((one) => (
           <button
             key={one}

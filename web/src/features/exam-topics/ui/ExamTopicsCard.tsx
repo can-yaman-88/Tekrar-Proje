@@ -81,7 +81,7 @@ export function ExamTopicsCard({ examId, courseId }: ExamTopicsCardProps) {
               <Button onClick={editor.onStart}>Konuları seç</Button>
             </div>
           ) : (
-            <div className="space-y-1.5">
+            <div className="space-y-2">
               <ul className="grid gap-1 sm:grid-cols-2">
                 {editor.summary.titles.map((title) => (
                   <li key={title} className="truncate text-sm text-fg">
@@ -120,8 +120,8 @@ function ExamTopicsEditorBody({ editor }: { editor: ExamTopicsEditor }) {
           </Button>
         </div>
 
-        <div className="rounded-xl border border-border bg-surface-muted/40 p-3.5">
-          <div className="flex flex-wrap items-end gap-2.5">
+        <div className="rounded-xl border border-border bg-surface-muted/40 p-4">
+          <div className="flex flex-wrap items-end gap-3">
             <div className="w-28">
               <TextField
                 label="İlk hafta"
@@ -147,9 +147,9 @@ function ExamTopicsEditorBody({ editor }: { editor: ExamTopicsEditor }) {
             </Button>
           </div>
           {editor.weekRange.error ? (
-            <p className="mt-1.5 text-xs text-danger">{editor.weekRange.error}</p>
+            <p className="mt-2 text-xs text-danger">{editor.weekRange.error}</p>
           ) : (
-            <p className="mt-1.5 text-xs text-fg-muted">
+            <p className="mt-2 text-xs text-fg-muted">
               Boş uç dersin başına ya da sonuna uzanır (örn. son hafta 5 = 1–5. haftalar).
             </p>
           )}
@@ -168,10 +168,10 @@ function ExamTopicsEditorBody({ editor }: { editor: ExamTopicsEditor }) {
                   aria-checked={state === 'all' ? true : state === 'some' ? 'mixed' : false}
                   aria-label={`${group.label}: bütün konular`}
                   onClick={() => editor.onToggleWeek(ids)}
-                  className="flex w-full items-center gap-2.5 text-left text-sm font-semibold text-fg hover:text-primary"
+                  className="flex w-full items-center gap-3 text-left text-sm font-semibold text-fg hover:text-primary"
                 >
                   <WeekIcon
-                    className={cn('size-4.5 shrink-0', state === 'none' ? 'text-fg-subtle' : 'text-primary')}
+                    className={cn('size-4.5 shrink-0', state === 'none' ? 'text-fg-muted' : 'text-primary')}
                     aria-hidden
                   />
                   <span>{group.label}</span>
@@ -188,10 +188,10 @@ function ExamTopicsEditorBody({ editor }: { editor: ExamTopicsEditor }) {
                           aria-checked={checked}
                           aria-label={`${topic.title}${topic.inStudyCycle ? '' : ' (döngü dışı)'}`}
                           onClick={() => editor.onToggle(topic.id)}
-                          className="flex min-w-0 flex-1 items-center gap-2.5 py-1 text-left text-sm hover:text-primary"
+                          className="flex min-w-0 flex-1 items-center gap-3 py-1 text-left text-sm hover:text-primary"
                         >
                           <TopicIcon
-                            className={cn('size-4 shrink-0', checked ? 'text-primary' : 'text-fg-subtle')}
+                            className={cn('size-4 shrink-0', checked ? 'text-primary' : 'text-fg-muted')}
                             aria-hidden
                           />
                           <span className={cn('truncate', topic.inStudyCycle ? 'text-fg' : 'text-fg-muted')}>
@@ -202,7 +202,7 @@ function ExamTopicsEditorBody({ editor }: { editor: ExamTopicsEditor }) {
                           {topic.inStudyCycle ? null : <Badge tone="neutral">döngü dışı</Badge>}
                           <Link
                             to={topicPath(topic.id)}
-                            className="text-xs text-fg-subtle hover:text-primary"
+                            className="text-xs text-fg-muted hover:text-primary"
                             title="Konu detayına git"
                           >
                             Konu ›

@@ -22,8 +22,8 @@ export function TopicSelect({ value, onChange, label = 'Konu' }: TopicSelectProp
   }, [options.data]);
 
   return (
-    <div className="flex flex-col gap-1.5">
-      <label htmlFor={id} className="text-[13px] font-medium text-fg">
+    <div className="flex flex-col gap-2">
+      <label htmlFor={id} className="text-xs font-medium text-fg">
         {label}
       </label>
       <select
@@ -31,7 +31,7 @@ export function TopicSelect({ value, onChange, label = 'Konu' }: TopicSelectProp
         value={value ?? ''}
         onChange={(event) => onChange(event.target.value || null)}
         disabled={options.isPending}
-        className="h-10 rounded-lg border border-border bg-surface px-3 text-[15px] text-fg shadow-soft hover:border-border-strong focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary-muted focus-visible:outline-none"
+        className="h-10 rounded-lg border border-border bg-surface px-3 text-sm text-fg shadow-soft hover:border-border-strong focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary-muted focus-visible:outline-none"
       >
         <option value="">{options.isPending ? 'Konular yükleniyor…' : 'Konusuz'}</option>
         {groups.map(([course, topics]) => (

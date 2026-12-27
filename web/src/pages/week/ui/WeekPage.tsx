@@ -69,7 +69,7 @@ export function WeekPage() {
           <div className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
             <TaskGroupFilter value={vm.filter.value} counts={vm.filter.counts} onChange={vm.filter.onChange} />
             {vm.isLoading || vm.isEmpty ? null : (
-              <div className="flex min-w-48 items-center gap-2.5">
+              <div className="flex min-w-48 items-center gap-3">
                 <ProgressBar value={vm.header.progress} tone="success" label="Haftanın ilerlemesi" className="w-24" />
                 <p className="text-sm whitespace-nowrap text-fg-muted">{vm.header.progressLabel}</p>
               </div>

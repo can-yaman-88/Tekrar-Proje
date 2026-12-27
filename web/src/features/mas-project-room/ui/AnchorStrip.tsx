@@ -35,9 +35,9 @@ export function AnchorStrip({
   return (
     <section aria-label="Bağlam çapası" className="neon-panel overflow-hidden">
       <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2">
-        <span className="font-mono text-[11px] tracking-[0.25em] text-fg-subtle uppercase">Bağlam çapası</span>
+        <span className="font-mono text-xs tracking-[0.25em] text-fg-muted uppercase">Bağlam çapası</span>
         {project.anchorUpdatedAt ? (
-          <span className="font-mono text-[11px] text-fg-subtle">· {formatShortDate(localDateOf(project.anchorUpdatedAt))}</span>
+          <span className="font-mono text-xs text-fg-muted">· {formatShortDate(localDateOf(project.anchorUpdatedAt))}</span>
         ) : null}
         <span className="ml-auto flex items-center gap-2">
           {paused ? (
@@ -110,9 +110,9 @@ function AnchorLine({
   };
   return (
     <div className="flex gap-3 px-4 py-3">
-      <Icon className={cn('mt-0.5 size-4 shrink-0', strong ? 'text-primary' : 'text-fg-subtle')} aria-hidden />
+      <Icon className={cn('mt-0.5 size-4 shrink-0', strong ? 'text-primary' : 'text-fg-muted')} aria-hidden />
       <div className="min-w-0 flex-1 space-y-1">
-        <dt className="text-[11px] tracking-[0.2em] text-fg-subtle uppercase">{label}</dt>
+        <dt className="text-xs tracking-[0.2em] text-fg-muted uppercase">{label}</dt>
         <dd>
           {editing ? (
             <textarea
@@ -124,7 +124,7 @@ function AnchorLine({
               rows={2}
               aria-label={label}
               autoFocus
-              className="w-full resize-y rounded-md border border-primary bg-background/70 px-2 py-1.5 text-sm text-fg focus:outline-none"
+              className="w-full resize-y rounded-md border border-primary bg-background/70 px-2 py-2 text-sm text-fg focus:outline-none"
             />
           ) : (
             <button
@@ -132,7 +132,7 @@ function AnchorLine({
               onClick={() => setDraft(value ?? '')}
               className={cn(
                 'w-full rounded-md px-1 py-0.5 text-left text-sm transition-colors hover:bg-surface-hover',
-                value ? (strong ? 'text-primary neon-text' : 'text-fg') : 'text-fg-subtle italic',
+                value ? (strong ? 'text-primary neon-text' : 'text-fg') : 'text-fg-muted italic',
               )}
             >
               {value ?? placeholder}

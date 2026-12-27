@@ -121,7 +121,7 @@ export function MistakeEntry({ entry, actions, files, defaultOpen = false }: Mis
   return (
     <div className={cn('group border-t border-border first:border-t-0', entry.isResolved && !open && 'opacity-70')}>
       {editing ? (
-        <form onSubmit={onSave} className="space-y-3 py-3.5">
+        <form onSubmit={onSave} className="space-y-3 py-4">
           <TextArea
             label="Ne oldu? (kendi cümlen)"
             value={body}
@@ -162,10 +162,10 @@ export function MistakeEntry({ entry, actions, files, defaultOpen = false }: Mis
             aria-expanded={open}
             aria-controls={panelId}
             onClick={() => setOpen((value) => !value)}
-            className="-mx-1.5 flex min-w-0 flex-1 items-start gap-1.5 rounded-lg px-1.5 py-0.5 text-left hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-primary"
+            className="-mx-2 flex min-w-0 flex-1 items-start gap-2 rounded-lg px-2 py-0.5 text-left hover:bg-surface-hover focus-visible:outline-2 focus-visible:outline-primary"
           >
             <ChevronRight
-              className={cn('mt-0.5 size-4 shrink-0 text-fg-subtle transition-transform', open && 'rotate-90')}
+              className={cn('mt-0.5 size-4 shrink-0 text-fg-muted transition-transform', open && 'rotate-90')}
               aria-hidden
             />
             <span className="min-w-0 flex-1 space-y-1">
@@ -200,7 +200,7 @@ export function MistakeEntry({ entry, actions, files, defaultOpen = false }: Mis
                 <MathText lines={open}>{entry.body}</MathText>
               </span>
               {!open && entry.correction ? (
-                <span className="flex items-start gap-1 text-[13px] text-success">
+                <span className="flex items-start gap-1 text-xs text-success">
                   <CircleCheckBig className="mt-0.5 size-3.5 shrink-0" aria-hidden />
                   <span className="line-clamp-1 min-w-0">
                     Doğrusu: <MathText>{entry.correction.replace(/\s*\n+\s*/g, ' ')}</MathText>
@@ -224,7 +224,7 @@ export function MistakeEntry({ entry, actions, files, defaultOpen = false }: Mis
               </span>
             </span>
           </button>
-          <div className="flex shrink-0 items-center gap-1.5">
+          <div className="flex shrink-0 items-center gap-2">
             {entry.isResolved ? (
               <Button
                 size="sm"
@@ -286,10 +286,10 @@ export function MistakeEntry({ entry, actions, files, defaultOpen = false }: Mis
       )}
 
       {open ? (
-        <div id={panelId} className="space-y-3 pb-3.5 sm:pl-6">
+        <div id={panelId} className="space-y-3 pb-4 sm:pl-6">
           {!editing && entry.vague && !entry.isResolved ? (
-            <div className="space-y-2 rounded-lg bg-warning-muted px-3 py-2.5">
-              <p className="text-[13px] text-fg">
+            <div className="space-y-2 rounded-lg bg-warning-muted px-3 py-3">
+              <p className="text-xs text-fg">
                 Bu kayıt neyi yanlış yaptığını söylemiyor; tekrar okumak bir şeyi düzeltmez. Kısa bir teşhis sınavıyla asıl hatayı bulalım ya da kaydı sil.
               </p>
               <div className="flex flex-wrap gap-2">

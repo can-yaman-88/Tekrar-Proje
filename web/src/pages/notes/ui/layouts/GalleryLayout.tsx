@@ -15,17 +15,17 @@ export function GalleryLayout({ notes }: { notes: readonly Note[] }) {
           <li key={note.id}>
             <Link
               to={notePath(note.id)}
-              className="flex h-full flex-col rounded-xl border border-border bg-surface p-3.5 transition-colors hover:border-primary/50 hover:shadow-soft"
+              className="flex h-full flex-col rounded-xl border border-border bg-surface p-4 transition-colors hover:border-primary/50 hover:shadow-soft"
               style={notePlaceColor(note) ? { borderTopColor: notePlaceColor(note) ?? undefined, borderTopWidth: 3 } : undefined}
             >
-              <span className="mb-1.5 flex items-center gap-1.5 text-[11px] text-fg-muted">
+              <span className="mb-2 flex items-center gap-2 text-xs text-fg-muted">
                 {createElement(NOTE_KIND_ICON[note.kind], { className: 'size-3.5', 'aria-hidden': true })}
                 {NOTE_KIND_LABEL[note.kind]} · <span className="truncate">{placeOfNote(note)}</span>
               </span>
               <span className="mb-1 line-clamp-2 text-sm font-semibold text-fg">{noteDisplayTitle(note)}</span>
-              <span className="line-clamp-4 flex-1 text-[13px] leading-relaxed text-fg-muted">{preview ? <MathText>{preview}</MathText> : <i>Boş not.</i>}</span>
+              <span className="line-clamp-4 flex-1 text-xs leading-relaxed text-fg-muted">{preview ? <MathText>{preview}</MathText> : <i>Boş not.</i>}</span>
               <span className="mt-2 flex flex-wrap items-center gap-1">
-                {status ? <span className="rounded-md bg-surface-muted px-1.5 py-0.5 text-[11px] text-fg">{propertyText({ key: 'status', label: 'Durum', type: 'status' }, status)}</span> : null}
+                {status ? <span className="rounded-md bg-surface-muted px-2 py-0.5 text-xs text-fg">{propertyText({ key: 'status', label: 'Durum', type: 'status' }, status)}</span> : null}
                 {note.tags.slice(0, 3).map((tag) => (
                   <TagChip key={tag} tag={tag} />
                 ))}

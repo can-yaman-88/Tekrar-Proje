@@ -35,8 +35,8 @@ export function MentioningNotes({ kind, id }: MentioningNotesProps) {
       <ul className="space-y-1 px-3 pb-4">
         {rows.slice(0, SHOWN).map(({ note, contexts }) => (
           <li key={note.id}>
-            <Link to={notePath(note.id)} className="block rounded-lg px-2 py-1.5 hover:bg-surface-hover">
-              <span className="flex items-center gap-1.5 text-[13px] font-medium text-fg">
+            <Link to={notePath(note.id)} className="block rounded-lg px-2 py-2 hover:bg-surface-hover">
+              <span className="flex items-center gap-2 text-xs font-medium text-fg">
                 <StickyNote className="size-4 shrink-0 text-warning" aria-hidden />
                 <span className="truncate">{note.title}</span>
               </span>
@@ -51,7 +51,7 @@ export function MentioningNotes({ kind, id }: MentioningNotesProps) {
           </li>
         ))}
       </ul>
-      {rows.length > SHOWN ? <p className="px-5 pb-4 text-xs text-fg-subtle">ve {rows.length - SHOWN} not daha</p> : null}
+      {rows.length > SHOWN ? <p className="px-4 pb-4 text-xs text-fg-muted">ve {rows.length - SHOWN} not daha</p> : null}
     </Card>
   );
 }

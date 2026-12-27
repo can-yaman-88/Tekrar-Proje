@@ -45,20 +45,20 @@ export function ConversationPanel({ conversation, loading, onBack, onOpen, onTog
           <Button size="sm" variant="ghost" icon={ArrowLeft} onClick={onBack}>
             Tüm günlük
           </Button>
-          <span className="ml-auto flex items-center gap-1.5 text-xs text-fg-muted">
+          <span className="ml-auto flex items-center gap-2 text-xs text-fg-muted">
             {conversation.running ? (
               <>
-                <Radio className="size-3.5 animate-pulse text-primary" aria-hidden /> Şu an çalışıyor
+                <Radio className="size-3.5 animate-pulse text-fg-muted" aria-hidden /> Şu an çalışıyor
               </>
             ) : (
               'Canlı izleniyor'
             )}
           </span>
         </div>
-        <h2 className="mt-2 flex items-center gap-2 text-base font-semibold text-fg">
-          <Plug className="size-4 text-primary" aria-hidden /> {conversation.client} ile konuşma
+        <h2 className="mt-2 flex items-center gap-2 text-lg font-semibold text-fg">
+          <Plug className="size-4 text-fg-muted" aria-hidden /> {conversation.client} ile konuşma
         </h2>
-        <p className="mt-0.5 text-[13px] text-fg-muted">
+        <p className="mt-0.5 text-xs text-fg-muted">
           {entries.length === 0
             ? 'Yapay zekâ ilk adımını attığında burada belirir. Bu sekmeyi açık bırakabilirsin.'
             : [
@@ -73,7 +73,7 @@ export function ConversationPanel({ conversation, loading, onBack, onOpen, onTog
         </p>
         <Link
           to={assistantThreadPath(conversation.threadId)}
-          className="mt-2 inline-flex items-center gap-1.5 text-[13px] text-primary hover:underline"
+          className="mt-2 inline-flex items-center gap-2 text-xs text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg"
         >
           <MessagesSquare className="size-3.5" aria-hidden /> Yazdıklarını sohbet olarak gör
         </Link>
@@ -86,7 +86,7 @@ export function ConversationPanel({ conversation, loading, onBack, onOpen, onTog
       ) : entries.length === 0 ? (
         <EmptyState icon={Plug} title="Henüz adım yok" message="Yapay zekâ Tekrar'da bir şey yaptığı anda bu listeye eklenir." />
       ) : (
-        <ol className="space-y-1.5" aria-label="Adımlar, ilk yapılan üstte">
+        <ol className="space-y-2" aria-label="Adımlar, ilk yapılan üstte">
           {entries.map((entry) => (
             <LogEntryItem
               key={entry.key}

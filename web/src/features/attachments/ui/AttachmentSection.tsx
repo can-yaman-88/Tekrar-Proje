@@ -191,8 +191,8 @@ export function AttachmentSection({ topicId, taskId = null, title = 'Ekler', ext
             onClick={() => inputRef.current?.click()}
             className="flex w-full flex-col items-center gap-2 rounded-xl border border-dashed border-border-strong px-4 py-6 text-center hover:border-primary hover:bg-primary-muted/30"
           >
-            <Upload className="size-5 text-fg-subtle" aria-hidden />
-            <span className="max-w-md text-[13px] text-fg-muted">
+            <Upload className="size-5 text-fg-muted" aria-hidden />
+            <span className="max-w-md text-xs text-fg-muted">
               {vm.onTaskScreen
                 ? 'Ders notunun PDF’i, tahtanın fotoğrafı ya da konu anlatım videosu: buraya eklediğin her şey bu konunun sonraki tekrarlarında da karşına çıkar.'
                 : 'Bu konuya ya da görevlerine eklenen PDF, fotoğraf ve linkler burada toplanır.'}
@@ -224,7 +224,7 @@ export function AttachmentSection({ topicId, taskId = null, title = 'Ekler', ext
         )}
       </div>
 
-      <p className="border-t border-border px-5 py-2.5 text-xs text-fg-subtle">
+      <p className="border-t border-border px-4 py-3 text-xs text-fg-muted">
         PDF, JPEG, PNG, WebP · dosya başı 20 MB · sürükleyip bırakabilirsin
       </p>
 

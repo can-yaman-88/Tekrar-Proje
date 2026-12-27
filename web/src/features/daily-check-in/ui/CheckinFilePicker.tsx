@@ -19,7 +19,7 @@ export function CheckinFilePicker({ files, disabled }: { files: CheckinFilesCont
   return (
     <div
       className={cn(
-        'rounded-xl border border-dashed px-3 py-2.5 transition-colors',
+        'rounded-xl border border-dashed px-3 py-3 transition-colors',
         isOver ? 'border-primary bg-primary-muted/40' : 'border-border-strong',
       )}
       onDragOver={(event) => {
@@ -45,7 +45,7 @@ export function CheckinFilePicker({ files, disabled }: { files: CheckinFilesCont
         >
           Dosya ekle
         </Button>
-        <span className="text-xs text-fg-subtle">
+        <span className="text-xs text-fg-muted">
           PDF ya da fotoğraf · en fazla {files.max} dosya, her biri 10 MB · sürükleyip bırakabilirsin
         </span>
       </div>
@@ -69,16 +69,16 @@ export function CheckinFilePicker({ files, disabled }: { files: CheckinFilesCont
             return (
               <li
                 key={entry.key}
-                className="flex max-w-full items-center gap-2 rounded-lg border border-border bg-surface py-1 pr-1 pl-2 text-[13px]"
+                className="flex max-w-full items-center gap-2 rounded-lg border border-border bg-surface py-1 pr-1 pl-2 text-xs"
               >
-                <span className="rounded bg-primary-muted px-1.5 font-mono text-xs font-semibold text-primary">
+                <span className="rounded bg-primary-muted px-2 font-mono text-xs font-semibold text-primary">
                   F{index + 1}
                 </span>
                 <Icon className="size-3.5 shrink-0 text-fg-muted" aria-hidden />
                 <span className="max-w-56 truncate text-fg" title={entry.file.name}>
                   {entry.file.name}
                 </span>
-                <span className="text-xs text-fg-subtle">{formatBytes(entry.file.size)}</span>
+                <span className="text-xs text-fg-muted">{formatBytes(entry.file.size)}</span>
                 <IconButton
                   icon={X}
                   size="sm"

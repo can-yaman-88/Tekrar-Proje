@@ -28,24 +28,24 @@ function Section({ icon: Icon, title, count, empty, children, open: startOpen = 
   const [open, setOpen] = useState(startOpen);
   return (
     <section className="border-t border-border first:border-t-0">
-      <button type="button" onClick={() => setOpen((was) => !was)} aria-expanded={open} className="flex w-full items-center gap-2 px-4 py-2.5 text-left text-[13px] font-medium text-fg hover:bg-surface-hover">
+      <button type="button" onClick={() => setOpen((was) => !was)} aria-expanded={open} className="flex w-full items-center gap-2 px-4 py-3 text-left text-xs font-medium text-fg hover:bg-surface-hover">
         <Icon className="size-4 text-fg-muted" aria-hidden />
         <span className="flex-1">{title}</span>
-        <span className="rounded-md bg-surface-muted px-1.5 text-xs text-fg-muted tabular-nums">{count}</span>
-        <ChevronDown className={cn('size-4 text-fg-subtle transition-transform', !open && '-rotate-90')} aria-hidden />
+        <span className="rounded-md bg-surface-muted px-2 text-xs text-fg-muted tabular-nums">{count}</span>
+        <ChevronDown className={cn('size-4 text-fg-muted transition-transform', !open && '-rotate-90')} aria-hidden />
       </button>
-      {open ? <div className="px-4 pb-3">{count === 0 ? <p className="text-xs text-fg-subtle">{empty}</p> : <ul className="space-y-2.5">{children}</ul>}</div> : null}
+      {open ? <div className="px-4 pb-3">{count === 0 ? <p className="text-xs text-fg-muted">{empty}</p> : <ul className="space-y-3">{children}</ul>}</div> : null}
     </section>
   );
 }
 
 function NoteRowLink({ note }: { note: Note }) {
   return (
-    <span className="flex min-w-0 items-center gap-1.5">
-      <Link to={notePath(note.id)} className="min-w-0 truncate text-[13px] font-medium text-fg hover:text-primary hover:underline">
+    <span className="flex min-w-0 items-center gap-2">
+      <Link to={notePath(note.id)} className="min-w-0 truncate text-xs font-medium text-fg hover:text-primary hover:underline">
         {noteDisplayTitle(note)}
       </Link>
-      <NoteTypeBadge kind={note.kind} className="h-4 shrink-0 px-1.5 text-[10px]" />
+      <NoteTypeBadge kind={note.kind} className="h-4 shrink-0 px-2 text-xs" />
     </span>
   );
 }
@@ -94,7 +94,7 @@ export function LinksPanel({ note, backlinks, mentions, outgoing }: LinksPanelPr
         </Section>
         <Section icon={Unlink} title="Bağlantısız bahsetmeler" count={mentions.length} empty="Bu notun adı başka notlarda bağlantısız geçmiyor." open={mentions.length > 0}>
           {mentions.map((mention) => (
-            <li key={mention.note.id} className="space-y-1.5">
+            <li key={mention.note.id} className="space-y-2">
               <div className="flex items-center gap-2">
                 <NoteRowLink note={mention.note} />
                 {mention.count > 1 ? (
@@ -123,7 +123,7 @@ export function LinksPanel({ note, backlinks, mentions, outgoing }: LinksPanelPr
                 <NoteRowLink note={resolved.note} />
               ) : (
                 <>
-                  <span className="min-w-0 truncate text-[13px] text-fg-muted underline decoration-dashed underline-offset-2">{link.target}</span>
+                  <span className="min-w-0 truncate text-xs text-fg-muted underline decoration-dashed underline-offset-2">{link.target}</span>
                   <Button size="sm" variant="ghost" icon={PenLine} className="ml-auto h-6 shrink-0 px-2 text-xs" onClick={() => void createLinked(link.target, note)}>
                     Yaz
                   </Button>
@@ -132,8 +132,8 @@ export function LinksPanel({ note, backlinks, mentions, outgoing }: LinksPanelPr
             </li>
           ))}
           {rowsOut.map(({ link, resolved }) => (
-            <li key={`${link.kind}:${link.target}`} className="flex min-w-0 items-center gap-1.5 text-[13px]">
-              <span className="shrink-0 text-xs text-fg-subtle">{kindWord(link.kind)}</span>
+            <li key={`${link.kind}:${link.target}`} className="flex min-w-0 items-center gap-2 text-xs">
+              <span className="shrink-0 text-xs text-fg-muted">{kindWord(link.kind)}</span>
               {resolved.kind === 'row' ? (
                 <Link to={resolved.row.path} className="min-w-0 truncate font-medium text-fg hover:text-primary hover:underline">
                   {resolved.row.label}
@@ -164,7 +164,7 @@ export function OutlinePanel({ items, onJump }: { items: readonly OutlineItem[];
                 type="button"
                 onClick={() => onJump(item, index)}
                 style={{ paddingLeft: `${(item.level - top) * 14 + 8}px` }}
-                className={cn('block w-full truncate rounded-md py-1 pr-2 text-left text-[13px] hover:bg-surface-hover hover:text-fg', item.level === top ? 'font-medium text-fg' : 'text-fg-muted')}
+                className={cn('block w-full truncate rounded-md py-1 pr-2 text-left text-xs hover:bg-surface-hover hover:text-fg', item.level === top ? 'font-medium text-fg' : 'text-fg-muted')}
               >
                 <MathText>{item.text}</MathText>
               </button>

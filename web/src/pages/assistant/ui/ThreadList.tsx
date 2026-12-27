@@ -160,11 +160,11 @@ function FolderDialog({
           hint={clean && folders.includes(clean) && (state?.mode !== 'rename' || clean !== state.folder) ? 'Bu adda bir grup var; sohbetler ona katılır.' : undefined}
         />
         {state?.mode === 'create' && candidates.length > 0 ? (
-          <fieldset className="space-y-1.5">
-            <legend className="mb-1 text-[13px] font-medium text-fg">İçine koyulacak sohbetler</legend>
+          <fieldset className="space-y-2">
+            <legend className="mb-1 text-xs font-medium text-fg">İçine koyulacak sohbetler</legend>
             <div className="max-h-64 space-y-0.5 overflow-y-auto rounded-lg border border-border p-1">
               {candidates.map((thread) => (
-                <label key={thread.id} className="flex cursor-pointer items-center gap-2.5 rounded-md px-2 py-1.5 text-sm hover:bg-surface-hover">
+                <label key={thread.id} className="flex cursor-pointer items-center gap-3 rounded-md px-2 py-2 text-sm hover:bg-surface-hover">
                   <input
                     type="checkbox"
                     checked={picked.has(thread.id)}
@@ -179,7 +179,7 @@ function FolderDialog({
                     className="size-4 accent-primary"
                   />
                   <span className="min-w-0 flex-1 truncate text-fg">{thread.title}</span>
-                  {thread.folder ? <span className="shrink-0 truncate text-xs text-fg-subtle">{thread.folder}</span> : null}
+                  {thread.folder ? <span className="shrink-0 truncate text-xs text-fg-muted">{thread.folder}</span> : null}
                 </label>
               ))}
             </div>
@@ -251,16 +251,16 @@ function ThreadRow({
       <NavLink
         to={assistantThreadPath(thread.id)}
         draggable={false}
-        className={cn('min-w-0 flex-1 truncate px-2.5 py-1.5 text-sm', active ? 'font-medium text-primary' : 'text-fg')}
+        className={cn('min-w-0 flex-1 truncate px-3 py-2 text-sm', active ? 'font-medium text-primary' : 'text-fg')}
         title={thread.outsideClient ? `${thread.outsideClient} ile (MCP): ${thread.title}` : thread.title}
       >
-        {thread.outsideClient ? <Plug className="mr-1.5 inline size-3.5 align-[-2px] text-primary" aria-label={`${thread.outsideClient} ile`} /> : null}
+        {thread.outsideClient ? <Plug className="mr-2 inline size-3.5 align-[-2px] text-primary" aria-label={`${thread.outsideClient} ile`} /> : null}
         {thread.title}
       </NavLink>
       {handoff?.status === 'done' ? (
         <span
           title={handoff.doneSummary ? `Claude yanıtladı: ${handoff.doneSummary}` : 'Claude yanıtladı'}
-          className="mr-1 shrink-0 rounded-full bg-success-muted px-1.5 py-0.5 text-[10px] font-medium text-success"
+          className="mr-1 shrink-0 rounded-full bg-success-muted px-2 py-0.5 text-xs font-medium text-success"
         >
           Yanıtladı
         </span>
@@ -372,14 +372,14 @@ function SectionHeader({
         onClick={onToggle}
         aria-expanded={!folded}
         className={cn(
-          'flex min-w-0 flex-1 items-center gap-1.5 px-1.5 py-1 text-left',
-          section.folder ? 'text-xs font-semibold text-fg-muted hover:text-fg' : 'text-[11px] font-semibold tracking-wide text-fg-subtle uppercase hover:text-fg-muted',
+          'flex min-w-0 flex-1 items-center gap-2 px-2 py-1 text-left',
+          section.folder ? 'text-xs font-semibold text-fg-muted hover:text-fg' : 'text-xs font-semibold tracking-wide text-fg-muted uppercase hover:text-fg',
         )}
       >
         <ChevronRight className={cn('size-3.5 shrink-0 transition-transform', !folded && 'rotate-90')} aria-hidden />
-        {section.folder ? <FolderIcon className="size-3.5 shrink-0 text-primary" aria-hidden /> : null}
+        {section.folder ? <FolderIcon className="size-3.5 shrink-0 text-fg-muted" aria-hidden /> : null}
         <span className="min-w-0 truncate">{section.label}</span>
-        <span className="shrink-0 font-normal text-fg-subtle tabular-nums">{section.threads.length}</span>
+        <span className="shrink-0 font-normal text-fg-muted tabular-nums">{section.threads.length}</span>
         {folded && hasActive ? <span className="size-1.5 shrink-0 rounded-full bg-primary" aria-label="Açık sohbet bu grupta" /> : null}
       </button>
       {folder !== null ? (
@@ -490,7 +490,7 @@ export function ThreadList({
   return (
     <div className="flex h-full min-h-0 flex-col">
       <div className="space-y-2 p-3">
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           <Button fullWidth icon={MessageSquarePlus} onClick={onNew} className="min-w-0 flex-1">
             Yeni sohbet
           </Button>
@@ -498,9 +498,9 @@ export function ThreadList({
             <IconButton icon={PanelLeftClose} label="Sohbet listesini gizle" onClick={onHide} className="hidden lg:inline-flex" />
           ) : null}
         </div>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           <label className="relative block min-w-0 flex-1">
-            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-fg-subtle" aria-hidden />
+            <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-fg-muted" aria-hidden />
             <input
               ref={searchRef}
               value={search}
@@ -516,9 +516,9 @@ export function ThreadList({
       {outsideCount > 0 ? (
         <Link
           to={paths.outsideAssistant}
-          className="mx-3 mb-2 flex items-center gap-2 rounded-lg border border-border bg-surface-muted/50 px-2.5 py-1.5 text-xs text-fg-muted hover:border-primary/50 hover:text-fg"
+          className="mx-3 mb-2 flex items-center gap-2 rounded-lg border border-border bg-surface-muted/50 px-3 py-2 text-xs text-fg-muted hover:border-primary/50 hover:text-fg"
         >
-          <Plug className="size-3.5 shrink-0 text-primary" aria-hidden />
+          <Plug className="size-3.5 shrink-0 text-fg-muted" aria-hidden />
           <span className="min-w-0 flex-1">
             Dış yapay zekâ sohbetleri ({outsideCount}) artık Dış Asistan'da
           </span>
@@ -529,7 +529,7 @@ export function ThreadList({
         {loading ? (
           Array.from({ length: 6 }, (_, index) => <Skeleton key={index} className="mx-1 h-7 rounded-lg" />)
         ) : sections.length === 0 ? (
-          <p className="px-3 py-4 text-center text-xs text-fg-subtle">{search ? 'Eşleşen sohbet yok.' : 'Henüz sohbet yok.'}</p>
+          <p className="px-3 py-4 text-center text-xs text-fg-muted">{search ? 'Eşleşen sohbet yok.' : 'Henüz sohbet yok.'}</p>
         ) : (
           sections.map((section) => {
             // A search opens every section; a folded one still shows the conversation on screen.
@@ -554,7 +554,7 @@ export function ThreadList({
                   }
                 />
                 {rows.length > 0 ? (
-                  <div className={cn('space-y-0.5', section.folder && 'ml-3 border-l border-border pl-1.5')}>
+                  <div className={cn('space-y-0.5', section.folder && 'ml-3 border-l border-border pl-2')}>
                     {rows.map((thread) => (
                       <ThreadRow
                         key={thread.id}
@@ -576,7 +576,7 @@ export function ThreadList({
       <button
         type="button"
         onClick={onToggleArchived}
-        className="flex items-center gap-2 border-t border-border px-4 py-2.5 text-xs text-fg-muted hover:text-fg"
+        className="flex items-center gap-2 border-t border-border px-4 py-3 text-xs text-fg-muted hover:text-fg"
       >
         <Archive className="size-3.5" aria-hidden />
         {showArchived ? 'Arşivi gizle' : 'Arşivi göster'}

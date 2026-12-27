@@ -18,7 +18,7 @@ function Chip({ tone = 'neutral', children }: { tone?: 'neutral' | 'warning' | '
   return (
     <span
       className={cn(
-        'inline-flex h-5 items-center gap-1 rounded-md px-1.5 text-[11.5px] font-medium whitespace-nowrap',
+        'inline-flex h-5 items-center gap-1 rounded-md px-2 text-xs font-medium whitespace-nowrap',
         tone === 'warning' && 'bg-warning-muted text-warning',
         tone === 'danger' && 'bg-danger-muted text-danger',
         tone === 'primary' && 'bg-primary-muted text-primary',
@@ -45,7 +45,7 @@ export const TaskCard = memo(function TaskCard({
     <article
       className={cn(
         'group relative flex gap-3 rounded-xl border bg-surface shadow-soft transition-colors hover:border-border-strong',
-        'focus-within:border-primary/50 p-3.5 pl-4',
+        'focus-within:border-primary/50 p-4 pl-4',
         model.isOverdue ? 'border-warning/40' : 'border-border',
         model.isUrgent && 'border-danger/40',
       )}
@@ -66,13 +66,13 @@ export const TaskCard = memo(function TaskCard({
         />
       ) : null}
 
-      <div className="min-w-0 flex-1 space-y-1.5">
+      <div className="min-w-0 flex-1 space-y-2">
         <div className="min-w-0">
           <p className="truncate text-xs text-fg-muted">{model.subtitle}</p>
           <h3
             className={cn(
-              'text-[15px] leading-snug font-medium text-fg',
-              model.isDone && 'text-fg-muted line-through decoration-fg-subtle',
+              'text-sm leading-snug font-medium text-fg',
+              model.isDone && 'text-fg-muted line-through decoration-border-strong',
             )}
           >
             <Link
@@ -132,14 +132,14 @@ export const TaskCard = memo(function TaskCard({
                 ) : null}
                 <span
                   className={cn(
-                    'min-w-0 flex-1 truncate text-[13px]',
+                    'min-w-0 flex-1 truncate text-xs',
                     step.isToday ? 'text-fg' : 'text-fg-muted',
                     step.isDone && 'text-fg-muted line-through',
                   )}
                 >
                   {step.title}
                 </span>
-                {step.dueLabel ? <span className="shrink-0 text-xs text-fg-subtle">{step.dueLabel}</span> : null}
+                {step.dueLabel ? <span className="shrink-0 text-xs text-fg-muted">{step.dueLabel}</span> : null}
               </li>
             ))}
           </ul>
@@ -148,7 +148,7 @@ export const TaskCard = memo(function TaskCard({
         {model.quotaLabel ? <Chip tone="primary">{model.quotaLabel}</Chip> : null}
 
         {model.progressLabel ? (
-          <div className="flex items-center gap-2.5">
+          <div className="flex items-center gap-3">
             <ProgressBar
               value={model.progress}
               tone={model.isDone ? 'success' : 'primary'}

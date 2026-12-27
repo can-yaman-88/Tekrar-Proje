@@ -150,8 +150,8 @@ export function DailyStackedChart({ series, range }: DailyStackedChartProps) {
                     x={PAD_LEFT - 8}
                     y={y + 4}
                     textAnchor="end"
-                    fill="var(--fg-subtle)"
-                    fontSize={11}
+                    fill="var(--fg-muted)"
+                    fontSize={13}
                     style={{ fontVariantNumeric: 'tabular-nums' }}
                   >
                     {tickLabel(tick)}
@@ -249,8 +249,8 @@ export function DailyStackedChart({ series, range }: DailyStackedChartProps) {
                   x={x}
                   y={VIEW_H - 8}
                   textAnchor={textAnchor}
-                  fill="var(--fg-subtle)"
-                  fontSize={11}
+                  fill="var(--fg-muted)"
+                  fontSize={13}
                 >
                   {label}
                 </text>
@@ -260,9 +260,9 @@ export function DailyStackedChart({ series, range }: DailyStackedChartProps) {
         </div>
 
         {/* Source and average-line legend */}
-        <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 border-t border-border pt-3 text-xs text-fg-muted">
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border pt-3 text-xs text-fg-muted">
           {STUDY_SOURCES.map((source) => (
-            <span key={source} className="inline-flex items-center gap-1.5">
+            <span key={source} className="inline-flex items-center gap-2">
               <span
                 className="inline-block size-2.5 shrink-0 rounded-xs"
                 style={{ backgroundColor: SOURCE_COLOR[source] }}
@@ -271,7 +271,7 @@ export function DailyStackedChart({ series, range }: DailyStackedChartProps) {
               {STUDY_SOURCE_LABEL[source]}
             </span>
           ))}
-          <span className="inline-flex items-center gap-1.5 tabular-nums">
+          <span className="inline-flex items-center gap-2 tabular-nums">
             <span className="inline-block w-4 border-t border-dashed border-fg-muted" aria-hidden />
             Günlük ort. ({formatMinutes(series.dailyAverage)})
           </span>

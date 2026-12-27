@@ -49,7 +49,7 @@ const STATUS_ICON = {
   running: { Icon: LoaderCircle, className: 'bg-primary-muted text-primary [&>svg]:animate-spin' },
   done: { Icon: CircleCheck, className: 'bg-success-muted text-success' },
   failed: { Icon: CircleX, className: 'bg-danger-muted text-danger' },
-  canceled: { Icon: Ban, className: 'bg-surface-muted text-fg-subtle' },
+  canceled: { Icon: Ban, className: 'bg-surface-muted text-fg-muted' },
 } as const;
 
 function clickDownload(url: string) {
@@ -141,9 +141,9 @@ export function JobCard({ job, place, waitReason, onPreview, onMakeExam, onShowL
             <status.Icon className="size-[18px]" />
           </span>
 
-          <div className="min-w-0 flex-1 space-y-1.5">
+          <div className="min-w-0 flex-1 space-y-2">
             <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <h3 className="min-w-0 truncate text-[15px] font-semibold text-fg" title={job.title}>
+              <h3 className="min-w-0 truncate text-sm font-semibold text-fg" title={job.title}>
                 {job.title}
               </h3>
               <Badge tone={JOB_STATUS_TONE[job.status]}>{job.cancelRequested && running ? 'Durduruluyor' : JOB_STATUS_LABEL[job.status]}</Badge>
@@ -169,12 +169,12 @@ export function JobCard({ job, place, waitReason, onPreview, onMakeExam, onShowL
             </p>
 
             {running ? (
-              <div className="space-y-1.5 pt-1">
+              <div className="space-y-2 pt-1">
                 <ProgressBar value={share ?? 0.04} label="İşin ilerlemesi" className={share === null ? 'opacity-60' : undefined} />
-                <p className="flex items-center justify-between gap-3 text-[13px] text-fg-muted">
+                <p className="flex items-center justify-between gap-3 text-xs text-fg-muted">
                   <span className="min-w-0 truncate">
                     {job.progress?.step && job.progress.total ? (
-                      <span className="mr-1.5 font-mono text-xs text-primary">
+                      <span className="mr-2 font-mono text-xs text-primary">
                         {job.progress.step}/{job.progress.total}
                       </span>
                     ) : null}
@@ -185,13 +185,13 @@ export function JobCard({ job, place, waitReason, onPreview, onMakeExam, onShowL
               </div>
             ) : null}
             {job.status === 'queued' ? (
-              <p className={cn('text-[13px]', waitReason ? 'text-warning' : 'text-fg-muted')}>
+              <p className={cn('text-xs', waitReason ? 'text-warning' : 'text-fg-muted')}>
                 {waitReason ?? 'Sırada: çalıştırıcı birazdan alacak.'}
               </p>
             ) : null}
-            {job.status === 'failed' && job.error ? <p className="text-[13px] break-words text-danger">{job.error}</p> : null}
+            {job.status === 'failed' && job.error ? <p className="text-xs break-words text-danger">{job.error}</p> : null}
             {job.status === 'done' && result ? (
-              <p className="text-[13px] text-fg-muted">
+              <p className="text-xs text-fg-muted">
                 {[
                   result.pages ? `${result.pages} sayfa PDF` : null,
                   job.kind === 'exam' && result.structure

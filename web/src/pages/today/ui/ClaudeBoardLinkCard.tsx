@@ -26,11 +26,11 @@ export function ClaudeBoardLinkCard() {
         description={`Son güncelleme ${seenLabel(board.updatedAt)}`}
         actions={<Badge tone="primary">sürüm {board.version}</Badge>}
       />
-      <CardBody className="space-y-2.5">
-        {previewLine ? <p className="line-clamp-2 text-[13px] text-fg-muted">{previewLine}</p> : null}
+      <CardBody className="space-y-3">
+        {previewLine ? <p className="line-clamp-2 text-xs text-fg-muted">{previewLine}</p> : null}
         <Link
           to={`${paths.outsideAssistant}?board=1`}
-          className="inline-flex items-center gap-1.5 text-[13px] font-medium text-primary hover:underline"
+          className="inline-flex items-center gap-2 text-xs font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg"
         >
           Panoyu aç
           <ArrowRight className="size-3.5" aria-hidden />

@@ -13,15 +13,15 @@ export function AutoPlanCard() {
 
   return (
     <Card>
-      <div className="flex items-start gap-3 px-5 py-4">
-        <span className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-muted text-primary">
+      <div className="flex items-start gap-3 px-4 py-4">
+        <span className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-fg-muted">
           <CalendarClock className="size-4" aria-hidden />
         </span>
         <div className="min-w-0 flex-1 space-y-0.5">
-          <p id="auto-plan-label" className="text-[15px] font-semibold text-fg">
+          <p id="auto-plan-label" className="text-sm font-semibold text-fg">
             Otomatik haftalık plan
           </p>
-          <p className="text-[13px] text-fg-muted">
+          <p className="text-xs text-fg-muted">
             {enabled
               ? 'Pazartesi sabahları plan kendiliğinden kurulur ve kalıcı talimatlarına uyar. Dokunduğun görevler korunur; her plan geri alınabilir.'
               : 'Kapalı. Haftayı “Haftayı planla” düğmesiyle sen kurarsın: önizlemeyi görür, beğenirsen uygularsın.'}

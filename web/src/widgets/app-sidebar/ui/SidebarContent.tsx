@@ -48,7 +48,7 @@ export function SidebarContent({ collapsed, onToggleCollapsed, onClose }: Sideba
             {collapsed ? (
               <div className="mx-2 mb-2 h-px bg-border" aria-hidden />
             ) : (
-              <p className="px-2.5 pb-1.5 text-[11px] font-semibold tracking-wide text-fg-subtle uppercase">
+              <p className="px-3 pb-2 text-xs font-semibold tracking-wide text-fg-muted uppercase">
                 {section.title}
               </p>
             )}
@@ -84,10 +84,10 @@ export function SidebarContent({ collapsed, onToggleCollapsed, onClose }: Sideba
             </li>
           ))}
         </ul>
-        <div className={cn('flex items-center gap-2.5 px-1.5 pt-2', collapsed && 'flex-col px-0')}>
+        <div className={cn('flex items-center gap-3 px-2 pt-2', collapsed && 'flex-col px-0')}>
           <Avatar email={email} />
           {collapsed ? null : (
-            <p className="min-w-0 flex-1 truncate text-[13px] text-fg-muted" title={email ?? undefined}>
+            <p className="min-w-0 flex-1 truncate text-xs text-fg-muted" title={email ?? undefined}>
               {email}
             </p>
           )}

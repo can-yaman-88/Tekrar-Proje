@@ -74,13 +74,13 @@ export function Dialog({
     >
       {open ? (
         <>
-          <header className="flex shrink-0 items-start gap-3 border-b border-border px-5 py-4">
+          <header className="flex shrink-0 items-start gap-3 border-b border-border px-4 py-4">
             <div className="min-w-0 flex-1">
-              <h2 id={titleId} className="text-base font-semibold text-fg">
+              <h2 id={titleId} className="text-lg font-semibold text-fg">
                 {title}
               </h2>
               {description ? (
-                <p id={descriptionId} className="mt-0.5 text-[13px] text-fg-muted">
+                <p id={descriptionId} className="mt-0.5 text-xs text-fg-muted">
                   {description}
                 </p>
               ) : null}
@@ -89,14 +89,14 @@ export function Dialog({
               type="button"
               onClick={onClose}
               aria-label="Kapat"
-              className="-mr-1.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-fg-subtle hover:bg-surface-hover hover:text-fg"
+              className="-mr-2 inline-flex size-8 shrink-0 pointer-coarse:size-11 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
             >
               <X className="size-4" aria-hidden />
             </button>
           </header>
-          <div className={cn('min-h-0 flex-1 overflow-y-auto', !flush && 'px-5 py-4')}>{children}</div>
+          <div className={cn('min-h-0 flex-1 overflow-y-auto', !flush && 'px-4 py-4')}>{children}</div>
           {footer ? (
-            <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-surface-muted/50 px-5 py-3">
+            <footer className="flex shrink-0 flex-wrap items-center justify-end gap-2 border-t border-border bg-surface-muted/50 px-4 py-3">
               {footer}
             </footer>
           ) : null}

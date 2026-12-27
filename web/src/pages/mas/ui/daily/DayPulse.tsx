@@ -9,9 +9,9 @@ import type { MasDailyModel } from '../../model/useMasDaily';
 export function DayPulse({ vm }: { vm: MasDailyModel }) {
   const { pulse, segments } = vm;
   return (
-    <section aria-labelledby="mas-pulse-title" className="neon-panel p-4 sm:p-5">
+    <section aria-labelledby="mas-pulse-title" className="neon-panel p-4 sm:p-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-1">
-        <Activity className="size-[18px] text-primary" aria-hidden />
+        <Activity className="size-[18px] text-fg-muted" aria-hidden />
         <h2 id="mas-pulse-title" className="font-mono text-sm font-semibold tracking-wide text-fg uppercase">
           Günün nabzı
         </h2>
@@ -40,9 +40,9 @@ export function DayPulse({ vm }: { vm: MasDailyModel }) {
             <Legend swatch="bg-[var(--neon-cyan)]" label="Akademik" value={pulse.academicMinutes} />
             <Legend swatch="bg-primary" label="MAS derin iş" value={pulse.deepMinutes} />
             <Legend swatch="border border-primary/50" label={pulse.overMinutes > 0 ? 'Aşım' : 'Kalan boşluk'} value={pulse.overMinutes > 0 ? pulse.overMinutes : pulse.freeMinutes} danger={pulse.overMinutes > 0} />
-            <div className="flex items-center gap-2 text-[13px] text-fg-muted">
+            <div className="flex items-center gap-2 text-xs text-fg-muted">
               <span className="font-mono text-fg">+ {pulse.routineCount}</span> rutin iş
-              {pulse.routineMinutes > 0 ? <span className="text-fg-subtle">(~{formatMinutes(pulse.routineMinutes)}, bütçeyi etkilemez)</span> : null}
+              {pulse.routineMinutes > 0 ? <span className="text-fg-muted">(~{formatMinutes(pulse.routineMinutes)}, bütçeyi etkilemez)</span> : null}
             </div>
           </dl>
         </>
@@ -55,7 +55,7 @@ export function DayPulse({ vm }: { vm: MasDailyModel }) {
 
 function Legend({ swatch, label, value, danger = false }: { swatch: string; label: string; value: number; danger?: boolean }) {
   return (
-    <div className="flex items-center gap-2 text-[13px]">
+    <div className="flex items-center gap-2 text-xs">
       <span className={cn('size-2.5 shrink-0 rounded-sm', danger ? 'bg-danger' : swatch)} aria-hidden />
       <dt className="text-fg-muted">{label}</dt>
       <dd className={cn('font-mono tabular-nums', danger ? 'text-danger' : 'text-fg')}>{formatMinutes(value)}</dd>

@@ -14,7 +14,7 @@ function Panel({ icon, title, count, children, action }: { icon: ReactNode; titl
       <header className="flex items-center gap-2 border-b border-border px-4 py-3">
         {icon}
         <h2 className="font-mono text-sm font-semibold tracking-wide uppercase">{title}</h2>
-        {count !== undefined ? <span className="font-mono text-xs text-fg-subtle tabular-nums">· {count}</span> : null}
+        {count !== undefined ? <span className="font-mono text-xs text-fg-muted tabular-nums">· {count}</span> : null}
         {action ? <span className="ml-auto">{action}</span> : null}
       </header>
       {children}
@@ -33,7 +33,7 @@ function DayClose({ vm }: { vm: DayPlannerModel }) {
   const open = vm.view.tasks.filter((task) => task.status === 'todo');
   const energy = vm.plan?.energy ?? null;
   return (
-    <Panel icon={<Moon className="size-[18px] text-primary" aria-hidden />} title="Gün sonu">
+    <Panel icon={<Moon className="size-[18px] text-fg-muted" aria-hidden />} title="Gün sonu">
       <div className="space-y-3 p-4">
         <textarea
           aria-label="Gün sonu notu"
@@ -43,9 +43,9 @@ function DayClose({ vm }: { vm: DayPlannerModel }) {
           placeholder="Bugün ne iyi gitti, ne takıldı?"
           onChange={(event) => setReflection(event.target.value)}
           onBlur={() => reflection !== (vm.plan?.reflection ?? '') && vm.saveWords({ reflection })}
-          className="w-full resize-y rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-subtle focus-visible:border-primary focus-visible:outline-none"
+          className="w-full resize-y rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg placeholder:text-fg-muted focus-visible:border-primary focus-visible:outline-none"
         />
-        <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Enerji">
+        <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Enerji">
           <span className="mr-1 text-xs text-fg-muted">Enerji</span>
           {ENERGY.map((level) => (
             <button
@@ -65,7 +65,7 @@ function DayClose({ vm }: { vm: DayPlannerModel }) {
         </div>
         {vm.closed ? (
           <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg bg-surface-hover/60 px-3 py-2">
-            <span className="inline-flex items-center gap-1.5 text-[13px] text-fg-muted">
+            <span className="inline-flex items-center gap-2 text-xs text-fg-muted">
               <Lock className="size-3.5" aria-hidden /> Gün kapandı.
             </span>
             <Button size="sm" variant="ghost" icon={RotateCcw} onClick={vm.reopenDay}>
@@ -75,7 +75,7 @@ function DayClose({ vm }: { vm: DayPlannerModel }) {
         ) : (
           <div className="space-y-2">
             {open.length > 0 ? (
-              <label className="flex items-center gap-2 text-[13px] text-fg-muted">
+              <label className="flex items-center gap-2 text-xs text-fg-muted">
                 <input type="checkbox" checked={toPool} onChange={(event) => setToPool(event.target.checked)} />
                 Açık işleri yarına değil, günsüz havuza bırak
               </label>
@@ -114,9 +114,9 @@ export function SideColumn({ vm, onEdit }: { vm: DayPlannerModel; onEdit: (task:
           </ul>
         </Panel>
       ) : null}
-      <Panel icon={<Inbox className="size-[18px] text-primary" aria-hidden />} title="Gelen kutusu" count={inbox.length}>
+      <Panel icon={<Inbox className="size-[18px] text-fg-muted" aria-hidden />} title="Gelen kutusu" count={inbox.length}>
         {inbox.length === 0 ? (
-          <p className="px-4 py-4 text-[13px] text-fg-subtle">Günü belli olmayan günlük işler burada bekler. Bir görevi düzenleyip "Günsüz" seçersen buraya düşer.</p>
+          <p className="px-4 py-4 text-xs text-fg-muted">Günü belli olmayan günlük işler burada bekler. Bir görevi düzenleyip "Günsüz" seçersen buraya düşer.</p>
         ) : (
           <ul className="divide-y divide-border px-1">
             {inbox.slice(0, 20).map((task) => (
@@ -136,7 +136,7 @@ export function SideColumn({ vm, onEdit }: { vm: DayPlannerModel; onEdit: (task:
           </ul>
         )}
         {inbox.length > 0 ? (
-          <p className="border-t border-border px-4 py-2 text-xs text-fg-subtle">
+          <p className="border-t border-border px-4 py-2 text-xs text-fg-muted">
             {inbox.length} iş · {formatMinutes(inbox.reduce((sum, task) => sum + task.estimatedMinutes, 0))}
           </p>
         ) : null}

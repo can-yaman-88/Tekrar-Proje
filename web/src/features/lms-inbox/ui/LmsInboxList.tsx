@@ -25,9 +25,9 @@ export function LmsInboxList({ inbox }: { inbox: LmsInboxController }) {
       {inbox.result ? <ApplyResult result={inbox.result} onClose={inbox.clearResult} /> : null}
       {inbox.inbox.length === 0 ? (
         <div className="flex flex-col items-center gap-2 rounded-xl border border-dashed border-border px-4 py-8 text-center">
-          <GraduationCap className="size-6 text-primary" aria-hidden />
+          <GraduationCap className="size-6 text-fg-muted" aria-hidden />
           <p className="text-sm text-fg">Okuldan bekleyen bir şey yok.</p>
-          <p className="text-[13px] text-fg-muted">Yeni ödev, duyuru ya da sınav tarihi gelince burada ve Bugün ekranında görünür.</p>
+          <p className="text-xs text-fg-muted">Yeni ödev, duyuru ya da sınav tarihi gelince burada ve Bugün ekranında görünür.</p>
         </div>
       ) : (
         <>

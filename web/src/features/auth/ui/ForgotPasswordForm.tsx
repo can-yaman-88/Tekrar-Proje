@@ -6,10 +6,10 @@ export function ForgotPasswordForm({ form, onBack }: { form: ForgotPasswordContr
   if (form.sentTo) {
     return (
       <div className="flex flex-col gap-4" role="status">
-        <span className="inline-flex size-11 items-center justify-center rounded-full bg-primary-muted text-primary">
+        <span className="inline-flex size-11 items-center justify-center rounded-full bg-surface-muted text-fg-muted">
           <MailCheck className="size-5" aria-hidden />
         </span>
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <h2 className="text-lg font-semibold text-fg">Gelen kutunu kontrol et</h2>
           <p className="text-sm text-fg-muted">
             <strong className="font-medium text-fg">{form.sentTo}</strong> adresiyle bir hesap varsa, şifreni yenileme
@@ -52,7 +52,7 @@ export function ForgotPasswordForm({ form, onBack }: { form: ForgotPasswordContr
         Bağlantı gönder
       </Button>
       <p className="text-center text-sm text-fg-muted">
-        <button type="button" onClick={onBack} className="font-medium text-primary hover:underline">
+        <button type="button" onClick={onBack} className="font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
           Girişe dön
         </button>
       </p>

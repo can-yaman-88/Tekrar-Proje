@@ -18,7 +18,7 @@ export interface LmsConnectPanelProps {
 export function LmsConnectPanel({ initialSite = null, onConnected }: LmsConnectPanelProps) {
   const vm = useLmsConnect(initialSite, onConnected);
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <form
         className="space-y-3"
         onSubmit={(event) => {
@@ -44,7 +44,7 @@ export function LmsConnectPanel({ initialSite = null, onConnected }: LmsConnectP
             Siteyi tanı
           </Button>
         </div>
-        <p className="text-[13px] text-fg-subtle">Moodle'a girdiğin sayfanın adresini yapıştırman da yeter; ana adresi Tekrar bulur.</p>
+        <p className="text-xs text-fg-muted">Moodle'a girdiğin sayfanın adresini yapıştırman da yeter; ana adresi Tekrar bulur.</p>
       </form>
 
       {vm.found ? <SiteCard found={vm.found} /> : null}
@@ -65,12 +65,12 @@ function StepTitle({ number, title }: { number: number; title: string }) {
 function SiteCard({ found }: { found: LmsProbeResponse }) {
   return (
     <div className="space-y-2">
-      <div className="flex items-start gap-3 rounded-xl border border-border bg-surface-muted/60 px-3.5 py-3">
-        <Globe className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
+      <div className="flex items-start gap-3 rounded-xl border border-border bg-surface-muted/60 px-4 py-3">
+        <Globe className="mt-0.5 size-5 shrink-0 text-fg-muted" aria-hidden />
         <div className="min-w-0">
           <p className="truncate text-sm font-medium text-fg">{found.siteName ?? new URL(found.siteUrl).host}</p>
-          <p className="truncate text-[13px] text-fg-muted">{found.siteUrl}</p>
-          <p className="mt-1 text-[13px] text-fg-muted">Okulun {LOGIN_TYPE_LABEL[found.loginType]} kullanıyor.</p>
+          <p className="truncate text-xs text-fg-muted">{found.siteUrl}</p>
+          <p className="mt-1 text-xs text-fg-muted">Okulun {LOGIN_TYPE_LABEL[found.loginType]} kullanıyor.</p>
         </div>
       </div>
       {found.mobileService === false ? (
@@ -99,9 +99,9 @@ function KeyStep({ vm, found }: { vm: LmsConnectController; found: LmsProbeRespo
   return (
     <div className="space-y-4">
       <StepTitle number={2} title="Moodle anahtarını al" />
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <SegmentedControl label="Anahtarı alma yolu" options={METHOD_OPTIONS} value={vm.method} onChange={vm.setMethod} className="max-w-full" />
-        <p className="text-[13px] text-fg-subtle">
+        <p className="text-xs text-fg-muted">
           {recommended === 'password'
             ? 'Okulun Moodle şifresiyle giriş kullanıyor: "Şifreyle" en kolayı.'
             : 'Okulun tek oturum açma (Microsoft/Google/okul hesabı) kullanıyor: "Okul girişiyle" yolunu seç.'}
@@ -134,7 +134,7 @@ function PasswordForm({ vm }: { vm: LmsConnectController }) {
         />
         <PasswordField label="Şifre" value={password} onChange={(event) => setPassword(event.target.value)} autoComplete="current-password" />
       </div>
-      <p className="flex items-start gap-2 text-[13px] text-fg-muted">
+      <p className="flex items-start gap-2 text-xs text-fg-muted">
         <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
         <span>
           Şifren yalnızca okulunun Moodle'ına, Moodle mobil uygulamasının kullandığı giriş adresine gider ve <strong className="text-fg">saklanmaz</strong>.
@@ -151,11 +151,11 @@ function PasswordForm({ vm }: { vm: LmsConnectController }) {
 function PastedStatus({ vm }: { vm: LmsConnectController }) {
   if (!vm.pasted.trim()) return null;
   return vm.parsed ? (
-    <p className="flex items-center gap-1.5 text-[13px] text-success">
+    <p className="flex items-center gap-2 text-xs text-success">
       <CheckCircle2 className="size-4" aria-hidden /> Anahtar bulundu (…{vm.parsed.token.slice(-4)}).
     </p>
   ) : (
-    <p className="flex items-center gap-1.5 text-[13px] text-danger">
+    <p className="flex items-center gap-2 text-xs text-danger">
       <XCircle className="size-4" aria-hidden /> Bu metinde anahtar yok. "moodlemobile://token=…" ile başlayan bağlantının tamamını kopyala.
     </p>
   );
@@ -165,7 +165,7 @@ function SsoSteps({ vm, found }: { vm: LmsConnectController; found: LmsProbeResp
   const providers = found.providers.filter((provider) => provider.id !== null);
   return (
     <div className="space-y-4">
-      <ol className="list-decimal space-y-3 pl-5 text-[13px] text-fg-muted marker:font-semibold marker:text-primary">
+      <ol className="list-decimal space-y-3 pl-5 text-xs text-fg-muted marker:font-semibold marker:text-primary">
         <li className="space-y-2">
           <p>Okulunun giriş sayfasını yeni sekmede aç ve her zamanki gibi oturum aç.</p>
           <div className="flex flex-wrap gap-2">
@@ -210,9 +210,9 @@ function SsoSteps({ vm, found }: { vm: LmsConnectController; found: LmsProbeResp
           Bağlan
         </Button>
       </form>
-      <details className="rounded-xl border border-border px-3.5 py-2.5 text-[13px] text-fg-muted">
+      <details className="rounded-xl border border-border px-4 py-3 text-xs text-fg-muted">
         <summary className="cursor-pointer font-medium text-fg">Bağlantıyı göremiyor musun?</summary>
-        <ul className="mt-2 list-disc space-y-1.5 pl-5">
+        <ul className="mt-2 list-disc space-y-2 pl-5">
           <li>
             Sayfa boş kaldıysa: <strong className="text-fg">F12 → Konsol (Console)</strong> sekmesinde "Failed to launch 'moodlemobile://token=…'" satırı
             görünür; o satırın tamamını kopyalayıp yapıştırman yeter.
@@ -239,7 +239,7 @@ function KeyForm({ vm }: { vm: LmsConnectController }) {
         vm.connectWithPasted();
       }}
     >
-      <p className="text-[13px] text-fg-muted">
+      <p className="text-xs text-fg-muted">
         Moodle'da Tercihler → Güvenlik anahtarları sayfası açıksa oradaki <strong className="text-fg">Moodle mobile web service</strong> anahtarını
         (32 karakter) ya da bir <code className="font-mono text-xs">moodlemobile://token=…</code> bağlantısını yapıştır.
       </p>

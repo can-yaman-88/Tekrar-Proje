@@ -24,7 +24,7 @@ function MaterialChip({ attachment, onOpen }: { attachment: Attachment; onOpen: 
       type="button"
       onClick={() => onOpen(attachment)}
       title={`${attachment.title} · ${where} — yeni sekmede açılır`}
-      className="inline-flex h-8 max-w-56 items-center gap-1.5 rounded-full border border-border bg-surface px-3 text-[13px] text-fg hover:border-primary hover:text-primary"
+      className="inline-flex h-8 max-w-56 items-center gap-2 rounded-full border border-border bg-surface px-3 text-xs text-fg hover:border-primary hover:text-primary"
     >
       <Icon className="size-3.5 shrink-0" aria-hidden />
       <span className="truncate">{attachment.title}</span>
@@ -58,22 +58,22 @@ export function CockpitDialog({ open, cockpit, fullscreen, busy, onStart, onClos
         </>
       }
     >
-      <div className="space-y-5">
+      <div className="space-y-3">
         <section className="space-y-2" aria-label="Görev">
-          <div className="flex flex-wrap items-center gap-1.5">
+          <div className="flex flex-wrap items-center gap-2">
             <Badge tone="primary">{target.typeLabel}</Badge>
             <span className="text-xs text-fg-muted">
               {target.courseLabel} › {target.topicTitle}
             </span>
           </div>
-          <p className="text-base font-semibold text-fg">{target.title}</p>
-          {target.groupTitle ? <p className="text-[13px] text-fg-muted">Adım · {target.groupTitle}</p> : null}
-          <div className="flex flex-wrap gap-x-4 gap-y-1 text-[13px] text-fg-muted">
-            <span className="inline-flex items-center gap-1.5">
+          <p className="text-lg font-semibold text-fg">{target.title}</p>
+          {target.groupTitle ? <p className="text-xs text-fg-muted">Adım · {target.groupTitle}</p> : null}
+          <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-fg-muted">
+            <span className="inline-flex items-center gap-2">
               <Target className="size-3.5" aria-hidden />
               Hedef süre: <strong className="font-semibold text-fg tabular-nums">{target.estimate ? formatMinutes(target.estimate) : 'yok'}</strong>
             </span>
-            <span className="inline-flex items-center gap-1.5">
+            <span className="inline-flex items-center gap-2">
               <Clock className="size-3.5" aria-hidden />
               Şimdiye kadar: <strong className="font-semibold text-fg tabular-nums">{formatMinutes(target.measured)}</strong>
             </span>
@@ -86,12 +86,12 @@ export function CockpitDialog({ open, cockpit, fullscreen, busy, onStart, onClos
             aria-label="Odak notu"
             aria-busy={cockpit.noteState === 'loading'}
           >
-            <p className="mb-1 inline-flex items-center gap-1.5 text-xs font-semibold tracking-wide text-primary uppercase">
+            <p className="mb-1 inline-flex items-center gap-2 text-xs font-semibold tracking-wide text-primary uppercase">
               <Sparkles className="size-3.5" aria-hidden />
               Odak notu
             </p>
             {cockpit.noteState === 'loading' ? (
-              <div className="space-y-1.5">
+              <div className="space-y-2">
                 <Skeleton className="h-4 w-11/12" />
                 <Skeleton className="h-4 w-2/3" />
                 <p className="text-xs text-fg-muted">Geçmişine bakılıyor; beklemeden başlayabilirsin, not tam ekranda da görünür.</p>
@@ -103,16 +103,16 @@ export function CockpitDialog({ open, cockpit, fullscreen, busy, onStart, onClos
         )}
 
         <section className="space-y-2" aria-label="Geçen sefer takıldığın yerler">
-          <p className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-muted">
+          <p className="inline-flex items-center gap-2 text-xs font-medium text-fg-muted">
             <MessageSquareWarning className="size-3.5" aria-hidden />
             Geçen sefer takıldığın yerler
           </p>
           {cockpit.isLoadingMistakes ? (
             <Skeleton className="h-10 w-full" />
           ) : cockpit.mistakes.length === 0 ? (
-            <p className="text-[13px] text-fg-muted">Bu konuda açık bir hata kaydın yok.</p>
+            <p className="text-xs text-fg-muted">Bu konuda açık bir hata kaydın yok.</p>
           ) : (
-            <ul className="space-y-1.5">
+            <ul className="space-y-2">
               {cockpit.mistakes.map((mistake) => (
                 <li
                   key={mistake.id}
@@ -123,7 +123,7 @@ export function CockpitDialog({ open, cockpit, fullscreen, busy, onStart, onClos
                 >
                   <p className="text-fg">{mistakeLabel(mistake)}</p>
                   {mistake.correction ? (
-                    <details className="mt-1 text-[13px] text-fg-muted">
+                    <details className="mt-1 text-xs text-fg-muted">
                       <summary className="cursor-pointer select-none hover:text-fg">Doğrusu</summary>
                       <p className="mt-0.5 text-fg">{mistake.correction}</p>
                     </details>
@@ -138,16 +138,16 @@ export function CockpitDialog({ open, cockpit, fullscreen, busy, onStart, onClos
         </section>
 
         <section className="space-y-2" aria-label="Kaynaklar">
-          <p className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-muted">
+          <p className="inline-flex items-center gap-2 text-xs font-medium text-fg-muted">
             <Paperclip className="size-3.5" aria-hidden />
             Elindeki kaynaklar
           </p>
           {cockpit.isLoadingMaterials ? (
             <Skeleton className="h-8 w-2/3" />
           ) : cockpit.materials.length === 0 ? (
-            <p className="text-[13px] text-fg-muted">Bu görevde ya da konusunda ek yok.</p>
+            <p className="text-xs text-fg-muted">Bu görevde ya da konusunda ek yok.</p>
           ) : (
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {cockpit.materials.map((attachment) => (
                 <MaterialChip key={attachment.id} attachment={attachment} onOpen={cockpit.openMaterial} />
               ))}

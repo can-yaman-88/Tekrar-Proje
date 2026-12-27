@@ -20,5 +20,5 @@ export function nextCourseColor(palette: readonly string[], used: readonly strin
     const key = color.toUpperCase();
     if (counts.has(key)) counts.set(key, (counts.get(key) ?? 0) + 1);
   }
-  return [...palette].sort((a, b) => (counts.get(a.toUpperCase()) ?? 0) - (counts.get(b.toUpperCase()) ?? 0))[0] ?? '#3451D1';
+  return [...palette].sort((a, b) => (counts.get(a.toUpperCase()) ?? 0) - (counts.get(b.toUpperCase()) ?? 0))[0] ?? '#2F5FC4';
 }

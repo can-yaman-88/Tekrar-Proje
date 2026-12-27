@@ -78,14 +78,14 @@ function TabBar({
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(tab.value)}
             className={cn(
-              'relative inline-flex h-11 shrink-0 items-center gap-2 rounded-t-lg px-3.5 text-sm font-medium transition-colors',
+              'relative inline-flex h-11 shrink-0 items-center gap-2 rounded-t-lg px-4 text-sm font-medium transition-colors',
               selected ? 'text-fg' : 'text-fg-muted hover:bg-surface-hover hover:text-fg',
             )}
           >
-            <tab.icon className={cn('size-4', selected ? 'text-primary' : 'text-fg-subtle')} aria-hidden />
+            <tab.icon className={cn('size-4', selected ? 'text-primary' : 'text-fg-muted')} aria-hidden />
             {tab.label}
             {tab.busy ? (
-              <span className="inline-flex h-5 min-w-5 items-center justify-center gap-1 rounded-full bg-primary-muted px-1.5 text-[11px] font-semibold text-primary tabular-nums">
+              <span className="inline-flex h-5 min-w-5 items-center justify-center gap-1 rounded-full bg-primary-muted px-2 text-xs font-semibold text-primary tabular-nums">
                 <span className="size-1.5 animate-pulse rounded-full bg-primary" aria-hidden />
                 {tab.busy}
               </span>
@@ -104,11 +104,11 @@ function ExamSwitch({ enabled, onChange }: { enabled: boolean; onChange: (enable
   const id = useId();
   return (
     <div
-      className="flex items-center gap-2.5 py-2"
+      className="flex items-center gap-3 py-2"
       title="Kapalıyken yalnızca not temizleme görünür. Prompt, seçenekler ve eski sınavlar silinmez; açınca geri gelir."
     >
-      <NotebookPen className={cn('size-4', enabled ? 'text-primary' : 'text-fg-subtle')} aria-hidden />
-      <span id={id} className="text-[13px] font-medium text-fg">
+      <NotebookPen className={cn('size-4', enabled ? 'text-primary' : 'text-fg-muted')} aria-hidden />
+      <span id={id} className="text-xs font-medium text-fg">
         Sınav oluşturucu
       </span>
       <Switch checked={enabled} onChange={onChange} labelledBy={id} />
@@ -207,7 +207,7 @@ export function AutomationPage() {
       }
       width="wide"
     >
-      <div className="space-y-5">
+      <div className="space-y-3">
         <WorkerPanel
           workers={vm.workers}
           kinds={kinds}

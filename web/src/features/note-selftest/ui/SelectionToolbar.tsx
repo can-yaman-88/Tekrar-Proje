@@ -68,10 +68,10 @@ export function SelectionToolbar({ container, onCard, onMistake }: SelectionTool
       // Pressing a button must not drop the selection before it is read.
       onMouseDown={(event) => event.preventDefault()}
     >
-      <button type="button" onClick={() => onCard(shown.text)} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium text-fg hover:bg-surface-hover">
-        <Layers className="size-3.5 text-primary" aria-hidden /> Karta çevir
+      <button type="button" onClick={() => onCard(shown.text)} className="inline-flex h-8 items-center gap-2 rounded-lg px-3 text-xs font-medium text-fg hover:bg-surface-hover">
+        <Layers className="size-3.5 text-fg-muted" aria-hidden /> Karta çevir
       </button>
-      <button type="button" onClick={() => onMistake(shown.text)} className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium text-fg hover:bg-surface-hover">
+      <button type="button" onClick={() => onMistake(shown.text)} className="inline-flex h-8 items-center gap-2 rounded-lg px-3 text-xs font-medium text-fg hover:bg-surface-hover">
         <BookMarked className="size-3.5 text-warning" aria-hidden /> Hata defterine gönder
       </button>
     </div>,

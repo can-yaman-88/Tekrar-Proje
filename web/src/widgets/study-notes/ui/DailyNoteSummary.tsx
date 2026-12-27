@@ -21,7 +21,7 @@ export interface DailyNoteSummaryProps {
 
 function Stat({ icon: Icon, children, tone = 'text-fg' }: { icon: typeof Timer; children: ReactNode; tone?: string }) {
   return (
-    <span className={`inline-flex items-center gap-1.5 rounded-full bg-surface-muted px-2.5 py-1 text-xs font-medium ${tone}`}>
+    <span className={`inline-flex items-center gap-2 rounded-full bg-surface-muted px-3 py-1 text-xs font-medium ${tone}`}>
       <Icon className="size-3.5" aria-hidden />
       {children}
     </span>
@@ -62,7 +62,7 @@ export function DailyNoteSummary({ date, onSendToCheckin, taskLines, onExtractTa
             Görevler <ChevronDown className={`size-3.5 transition-transform ${open ? 'rotate-180' : ''}`} aria-hidden />
           </button>
         ) : null}
-        <div className="ml-auto flex flex-wrap gap-1.5">
+        <div className="ml-auto flex flex-wrap gap-2">
           {taskLines > 0 ? (
             <Button size="sm" variant="secondary" icon={ListPlus} onClick={onExtractTasks}>
               Satırlardan görev çıkar ({taskLines})
@@ -74,20 +74,20 @@ export function DailyNoteSummary({ date, onSendToCheckin, taskLines, onExtractTa
         </div>
       </div>
       {open ? (
-        <div className="mt-3 grid gap-3 border-t border-border pt-3 text-[13px] sm:grid-cols-2">
+        <div className="mt-3 grid gap-3 border-t border-border pt-3 text-xs sm:grid-cols-2">
           {[
             { title: 'Biten', rows: summary.done, icon: CheckCircle2, tone: 'text-success' },
-            { title: 'Açık', rows: summary.open, icon: Circle, tone: 'text-fg-subtle' },
+            { title: 'Açık', rows: summary.open, icon: Circle, tone: 'text-fg-muted' },
           ].map((group) => (
             <div key={group.title}>
               <p className="mb-1 text-xs font-medium text-fg-muted">{group.title}</p>
               {group.rows.length === 0 ? (
-                <p className="text-xs text-fg-subtle">—</p>
+                <p className="text-xs text-fg-muted">—</p>
               ) : (
                 <ul className="space-y-0.5">
                   {group.rows.map((task) => (
                     <li key={task.id}>
-                      <Link to={taskPath(task.id)} className="flex items-center gap-1.5 text-fg hover:text-primary">
+                      <Link to={taskPath(task.id)} className="flex items-center gap-2 text-fg hover:text-primary">
                         <group.icon className={`size-3.5 shrink-0 ${group.tone}`} aria-hidden />
                         <span className="truncate">{task.title}</span>
                       </Link>

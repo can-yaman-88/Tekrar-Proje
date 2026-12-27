@@ -12,12 +12,12 @@ const MINUTES = [10, 15, 30, 45, 60, 90] as const;
 
 const chip = (selected: boolean) =>
   cn(
-    'h-8 rounded-full border px-3 text-[13px] font-medium transition-colors',
+    'h-8 rounded-full border px-3 text-xs font-medium transition-colors',
     selected ? 'border-primary bg-primary-muted text-primary neon-ring' : 'border-border text-fg-muted hover:border-border-strong hover:text-fg',
   );
 
 const inputClass =
-  'h-8 rounded-lg border border-border bg-surface px-2.5 text-sm text-fg shadow-soft transition-colors hover:border-border-strong focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary-muted focus-visible:outline-none';
+  'h-8 rounded-lg border border-border bg-surface px-3 text-sm text-fg shadow-soft transition-colors hover:border-border-strong focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary-muted focus-visible:outline-none';
 
 interface RoutineDialogProps {
   open: boolean;
@@ -43,7 +43,7 @@ function RoutineDialogBody({ onClose, projects, routine }: Omit<RoutineDialogPro
   const activeId = useId();
   return (
     <form
-      className="space-y-5"
+      className="space-y-3"
       noValidate
       onSubmit={(event) => {
         event.preventDefault();
@@ -51,16 +51,16 @@ function RoutineDialogBody({ onClose, projects, routine }: Omit<RoutineDialogPro
       }}
     >
       <TextField label="Rutin" value={form.title} onChange={(event) => patch({ title: event.target.value })} maxLength={200} data-autofocus error={error} placeholder="Sabah koşusu, ilaç, kitap okuma…" />
-      <div className="space-y-1.5">
-        <p className="text-[13px] font-medium text-fg">Günler</p>
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Günler">
+      <div className="space-y-2">
+        <p className="text-xs font-medium text-fg">Günler</p>
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Günler">
           {WEEKDAY_CHOICES.map(({ day, short }) => (
             <button key={day} type="button" aria-pressed={form.weekdays.includes(day)} className={chip(form.weekdays.includes(day))} onClick={() => toggleDay(day)}>
               {short}
             </button>
           ))}
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-2">
           {WEEKDAY_PRESETS.map((preset) => (
             <button key={preset.label} type="button" className="text-xs text-fg-muted underline-offset-2 hover:text-primary hover:underline" onClick={() => patch({ weekdays: preset.days })}>
               {preset.label}
@@ -69,13 +69,13 @@ function RoutineDialogBody({ onClose, projects, routine }: Omit<RoutineDialogPro
         </div>
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
-        <div className="space-y-1.5">
-          <p className="text-[13px] font-medium text-fg">Saat (isteğe bağlı)</p>
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-fg">Saat (isteğe bağlı)</p>
           <input type="time" aria-label="Saat" step={300} value={form.startTime} onChange={(event) => patch({ startTime: event.target.value })} className={cn(inputClass, 'w-32 tabular-nums')} />
         </div>
-        <div className="space-y-1.5">
-          <p className="text-[13px] font-medium text-fg">Süre</p>
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Süre">
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-fg">Süre</p>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Süre">
             {MINUTES.map((minutes) => (
               <button key={minutes} type="button" aria-pressed={form.minutes === minutes} className={chip(form.minutes === minutes)} onClick={() => patch({ minutes })}>
                 {formatMinutes(minutes)}
@@ -94,23 +94,23 @@ function RoutineDialogBody({ onClose, projects, routine }: Omit<RoutineDialogPro
           </div>
         </div>
       </div>
-      <div className="space-y-1.5">
-        <p className="text-[13px] font-medium text-fg">Proje</p>
+      <div className="space-y-2">
+        <p className="text-xs font-medium text-fg">Proje</p>
         <ProjectSelect projects={projects} value={form.projectId} onChange={setProject} className="w-full" />
       </div>
-      <div className="space-y-1.5">
-        <p className="text-[13px] font-medium text-fg">Öncelik</p>
+      <div className="space-y-2">
+        <p className="text-xs font-medium text-fg">Öncelik</p>
         <PriorityChoices value={form.priority} onChange={(priority) => patch({ priority })} />
       </div>
-      <div className="flex items-center gap-2.5">
+      <div className="flex items-center gap-3">
         <Switch checked={form.consumesCapacity} onChange={setConsumes} labelledBy={capacityId} />
-        <span id={capacityId} className="flex items-center gap-1.5 text-[13px] text-fg">
-          <Zap className={cn('size-3.5', form.consumesCapacity ? 'text-primary' : 'text-fg-subtle')} aria-hidden />
+        <span id={capacityId} className="flex items-center gap-2 text-xs text-fg">
+          <Zap className={cn('size-3.5', form.consumesCapacity ? 'text-primary' : 'text-fg-muted')} aria-hidden />
           Akademik kapasiteden düş
         </span>
       </div>
-      <div className="space-y-1.5">
-        <p className="text-[13px] font-medium text-fg">Her günün adımları</p>
+      <div className="space-y-2">
+        <p className="text-xs font-medium text-fg">Her günün adımları</p>
         <ChecklistEditor items={form.checklist} onChange={(checklist) => patch({ checklist })} />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">
@@ -119,9 +119,9 @@ function RoutineDialogBody({ onClose, projects, routine }: Omit<RoutineDialogPro
       </div>
       <TextArea label="Not" value={form.note} onChange={(event) => patch({ note: event.target.value })} rows={2} maxLength={2000} />
       {isEditing ? (
-        <div className="flex items-center gap-2.5">
+        <div className="flex items-center gap-3">
           <Switch checked={form.active} onChange={(active) => patch({ active })} labelledBy={activeId} />
-          <span id={activeId} className="text-[13px] text-fg">
+          <span id={activeId} className="text-xs text-fg">
             {form.active ? 'Etkin: günlerine görev yazılır' : 'Duraklatıldı: bugünden sonraki açık günleri kalkar'}
           </span>
         </div>

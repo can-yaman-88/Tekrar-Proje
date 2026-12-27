@@ -45,17 +45,17 @@ export function LinkShelf({ projectId, links }: { projectId: string; links: read
               target="_blank"
               rel="noopener noreferrer"
               title={link.url}
-              className="inline-flex min-w-0 items-center gap-1.5 pr-1 pl-3 text-[13px] font-medium text-fg hover:text-primary"
+              className="inline-flex min-w-0 items-center gap-2 pr-1 pl-3 text-xs font-medium text-fg hover:text-primary"
             >
-              <Icon className="size-4 shrink-0 text-primary" aria-hidden />
+              <Icon className="size-4 shrink-0 text-fg-muted" aria-hidden />
               <span className="truncate">{link.label}</span>
-              <ExternalLink className="size-3 shrink-0 text-fg-subtle" aria-hidden />
+              <ExternalLink className="size-3 shrink-0 text-fg-muted" aria-hidden />
             </a>
             <button
               type="button"
               onClick={() => setEditing({ open: true, link })}
               aria-label={`${link.label} bağlantısını düzenle`}
-              className="mr-1 grid size-7 place-items-center rounded-full text-fg-subtle opacity-60 group-hover:opacity-100 hover:bg-surface-hover hover:text-fg"
+              className="mr-1 grid size-7 place-items-center rounded-full text-fg-muted opacity-60 group-hover:opacity-100 hover:bg-surface-hover hover:text-fg"
             >
               <Pencil className="size-3" aria-hidden />
             </button>
@@ -66,7 +66,7 @@ export function LinkShelf({ projectId, links }: { projectId: string; links: read
         <button
           type="button"
           onClick={() => setEditing({ open: true, link: null })}
-          className="inline-flex h-9 items-center gap-1.5 rounded-full border border-dashed border-border-strong px-3 text-[13px] text-fg-muted hover:border-primary hover:text-primary"
+          className="inline-flex h-9 items-center gap-2 rounded-full border border-dashed border-border-strong px-3 text-xs text-fg-muted hover:border-primary hover:text-primary"
         >
           <Plus className="size-4" aria-hidden /> Bağlantı ekle
         </button>
@@ -137,8 +137,8 @@ function LinkForm({ projectId, link, position, onClose }: { projectId: string; l
         maxLength={MAS_LINK_LABEL_MAX}
         placeholder={kind === 'other' ? 'Boş kalırsa adresten' : LINK_KIND_LABEL[kind]}
       />
-      <div className="space-y-1.5">
-        <p className="text-[13px] font-medium text-fg">Tür</p>
+      <div className="space-y-2">
+        <p className="text-xs font-medium text-fg">Tür</p>
         <SegmentedControl
           label="Bağlantının türü"
           options={KIND_OPTIONS}
@@ -165,7 +165,7 @@ function LinkForm({ projectId, link, position, onClose }: { projectId: string; l
             Sil
           </Button>
         ) : (
-          <span className="inline-flex items-center gap-1 text-xs text-fg-subtle">
+          <span className="inline-flex items-center gap-1 text-xs text-fg-muted">
             <Link2 className="size-3.5" aria-hidden /> GitHub, Figma, Notion… türü kendiliğinden seçilir.
           </span>
         )}

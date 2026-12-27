@@ -66,21 +66,21 @@ export function TaskColumns(props: TaskColumnsProps) {
     <div className="grid gap-4 lg:grid-cols-2">
       <section aria-labelledby="dated-title" className="space-y-2">
         <h2 id="dated-title" className="flex items-center gap-2 font-mono text-sm font-semibold tracking-wide text-fg uppercase">
-          <CalendarDays className="size-[18px] text-primary" aria-hidden /> Takvimdekiler <span className="text-fg-subtle">· {dated.length}</span>
+          <CalendarDays className="size-[18px] text-fg-muted" aria-hidden /> Takvimdekiler <span className="text-fg-muted">· {dated.length}</span>
           <button
             type="button"
             onClick={props.onAdd}
             aria-label="Güne görev ekle"
-            className="ml-auto grid size-7 place-items-center rounded-md text-fg-subtle hover:bg-surface-hover hover:text-primary"
+            className="ml-auto grid size-7 place-items-center rounded-md text-fg-muted hover:bg-surface-hover hover:text-primary"
           >
             <Plus className="size-4" aria-hidden />
           </button>
         </h2>
-        <p className="text-xs text-fg-subtle">Günü belli işler: MAS kokpitinde görünür, derin işse o günün ders bütçesinden düşer.</p>
+        <p className="text-xs text-fg-muted">Günü belli işler: MAS kokpitinde görünür, derin işse o günün ders bütçesinden düşer.</p>
         {loading ? (
           <Skeleton className="h-32 w-full rounded-xl" />
         ) : dated.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-border px-3 py-4 text-[13px] text-fg-subtle">Takvimde bu projeden açık iş yok.</p>
+          <p className="rounded-xl border border-dashed border-border px-3 py-4 text-xs text-fg-muted">Takvimde bu projeden açık iş yok.</p>
         ) : (
           <ul className="neon-panel divide-y divide-border overflow-hidden">{dated.map((task) => row(task))}</ul>
         )}
@@ -94,9 +94,9 @@ export function TaskColumns(props: TaskColumnsProps) {
 
       <section aria-labelledby="pool-title" className="space-y-2">
         <h2 id="pool-title" className="flex items-center gap-2 font-mono text-sm font-semibold tracking-wide text-fg uppercase">
-          <Inbox className="size-[18px] text-primary" aria-hidden /> Proje havuzu <span className="text-fg-subtle">· {pool.length}</span>
+          <Inbox className="size-[18px] text-fg-muted" aria-hidden /> Proje havuzu <span className="text-fg-muted">· {pool.length}</span>
         </h2>
-        <p className="text-xs text-fg-subtle">
+        <p className="text-xs text-fg-muted">
           Günü belirsiz işler: kokpiti şişirmez, ders kapasitene dokunmaz. ⚡ ile bugüne çek ya da menüden bu haftanın bir gününe al
           {props.freestDay ? ` (en boş gün: ${formatDayShort(props.freestDay)})` : ''}.
         </p>
@@ -108,7 +108,7 @@ export function TaskColumns(props: TaskColumnsProps) {
         {loading ? (
           <Skeleton className="h-32 w-full rounded-xl" />
         ) : pool.length === 0 ? (
-          <p className="rounded-xl border border-dashed border-border px-3 py-4 text-[13px] text-fg-subtle">Havuz boş.</p>
+          <p className="rounded-xl border border-dashed border-border px-3 py-4 text-xs text-fg-muted">Havuz boş.</p>
         ) : (
           <ul className="neon-panel divide-y divide-border overflow-hidden">
             {pool.map((task) =>
@@ -119,7 +119,7 @@ export function TaskColumns(props: TaskColumnsProps) {
                   onClick={() => props.onMove(task, today)}
                   aria-label={`${task.title}: bugüne çek`}
                   title="Bugüne çek"
-                  className="grid size-7 shrink-0 place-items-center rounded-md text-fg-subtle hover:bg-primary-muted hover:text-primary"
+                  className="grid size-7 shrink-0 place-items-center rounded-md text-fg-muted hover:bg-primary-muted hover:text-primary"
                 >
                   <Zap className="size-3.5" aria-hidden />
                 </button>,

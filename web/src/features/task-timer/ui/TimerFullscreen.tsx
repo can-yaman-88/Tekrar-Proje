@@ -67,7 +67,7 @@ function MenuButton({ children, icon: Icon, onClick, danger = false }: { childre
       }}
       // The colours come from the palette, set on the full screen as --fx-* (see TimerFullscreen).
       className={cn(
-        'flex h-13 w-72 items-center justify-center gap-2.5 rounded-lg border bg-[var(--fx-shade)] font-mono text-[15px] font-bold tracking-[0.12em] uppercase transition-colors',
+        'flex h-13 w-72 items-center justify-center gap-3 rounded-lg border bg-[var(--fx-shade)] font-mono text-sm font-bold tracking-[0.12em] uppercase transition-colors',
         danger
           ? 'border-[var(--fx-dim)]/70 text-[var(--fx-dim)] hover:border-[var(--fx-danger)] hover:text-[var(--fx-danger)]'
           : 'border-[var(--fx-neon)] text-[var(--fx-neon)] hover:bg-[var(--fx-neon)]/10',
@@ -196,11 +196,11 @@ export function TimerFullscreen({
       <LaserRain palette={palette} intensity={0.55} />
 
       {!digitsOnly ? (
-        <div className="pointer-events-none absolute inset-x-0 top-8 flex flex-col items-center gap-1.5 px-6 text-center font-mono">
+        <div className="pointer-events-none absolute inset-x-0 top-8 flex flex-col items-center gap-2 px-6 text-center font-mono">
           <p className="text-sm tracking-[0.35em] uppercase" style={{ color: palette.neonDim }}>
             Odak · {busy ? 'kaydediliyor' : 'çalışıyor'}
           </p>
-          <p className="max-w-3xl truncate text-base" style={{ color: palette.neon }}>
+          <p className="max-w-3xl truncate text-sm" style={{ color: palette.neon }}>
             {title}
           </p>
           {step ? (
@@ -208,12 +208,12 @@ export function TimerFullscreen({
               Adım · {step}
             </p>
           ) : null}
-          <p className="max-w-3xl truncate text-[13px]" style={{ color: palette.neonDim }}>
+          <p className="max-w-3xl truncate text-xs" style={{ color: palette.neonDim }}>
             {context}
           </p>
           {focusNote ? (
-            <p className="mt-2 max-w-2xl text-[13px] leading-snug" style={{ color: palette.neon }}>
-              <span className="mr-1.5 tracking-[0.2em] uppercase" style={{ color: palette.neonDim }}>
+            <p className="mt-2 max-w-2xl text-xs leading-snug" style={{ color: palette.neon }}>
+              <span className="mr-2 tracking-[0.2em] uppercase" style={{ color: palette.neonDim }}>
                 Kokpit notu ·
               </span>
               {focusNote}
@@ -260,7 +260,7 @@ export function TimerFullscreen({
       ) : null}
 
       {!digitsOnly && !menuOpen ? (
-        <p className="pointer-events-none absolute bottom-4 left-5 font-mono text-[11px] tracking-[0.2em] uppercase" style={{ color: withAlpha(palette.neonDim, 0.65) }}>
+        <p className="pointer-events-none absolute bottom-4 left-5 font-mono text-xs tracking-[0.2em] uppercase" style={{ color: withAlpha(palette.neonDim, 0.65) }}>
           Menü: tıkla · Çık: Esc
         </p>
       ) : null}

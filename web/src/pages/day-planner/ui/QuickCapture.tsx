@@ -26,15 +26,15 @@ export function QuickCapture({ vm }: { vm: DayPlannerModel }) {
         if (vm.quickAdd(text)) setText('');
       }}
     >
-      <label className="flex items-center gap-2.5">
-        <Plus className="size-4 shrink-0 text-primary" aria-hidden />
+      <label className="flex items-center gap-3">
+        <Plus className="size-4 shrink-0 text-fg-muted" aria-hidden />
         <span className="sr-only">Hızlı görev ekle</span>
         <input
           value={text}
           onChange={(event) => setText(event.target.value)}
           maxLength={240}
           placeholder={vm.isToday ? 'Bugüne ekle: "Market 18:30 45dk !! #ev"' : 'Bu güne ekle: "Rapor yaz 10:00 1sa !"'}
-          className="h-9 min-w-0 flex-1 bg-transparent text-sm text-fg placeholder:text-fg-subtle focus-visible:outline-none"
+          className="h-9 min-w-0 flex-1 bg-transparent text-sm text-fg placeholder:text-fg-muted focus-visible:outline-none"
         />
         <button
           type="submit"
@@ -45,15 +45,15 @@ export function QuickCapture({ vm }: { vm: DayPlannerModel }) {
         </button>
       </label>
       {chips.length > 0 ? (
-        <p className="mt-1.5 flex flex-wrap gap-1.5 pl-6" aria-live="polite">
+        <p className="mt-2 flex flex-wrap gap-2 pl-6" aria-live="polite">
           {chips.map((chip) => (
-            <span key={chip} className="rounded-full bg-primary-muted px-2 py-0.5 font-mono text-[11px] text-primary">
+            <span key={chip} className="rounded-full bg-primary-muted px-2 py-0.5 font-mono text-xs text-primary">
               {chip}
             </span>
           ))}
         </p>
       ) : (
-        <p className="mt-1 pl-6 text-[11px] text-fg-subtle">Saat 18:30 · süre 45dk / 1,5sa · öncelik ! !! !!! · proje #ad · yarın</p>
+        <p className="mt-1 pl-6 text-xs text-fg-muted">Saat 18:30 · süre 45dk / 1,5sa · öncelik ! !! !!! · proje #ad · yarın</p>
       )}
     </form>
   );

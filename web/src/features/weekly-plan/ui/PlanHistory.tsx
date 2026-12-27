@@ -31,16 +31,16 @@ export function PlanHistory({ cards, isLoading, revertingId, onRevert }: PlanHis
     <Card>
       <CardHeader icon={History} title="Plan geçmişi" description="Uygulanan her plan; geri almak o günleri planın öncesine döndürür." />
       {isLoading ? (
-        <div className="space-y-2 px-5 pb-5">
+        <div className="space-y-2 px-4 pb-4">
           <Skeleton className="h-16 w-full" />
           <Skeleton className="h-16 w-full" />
         </div>
       ) : cards.length === 0 ? (
-        <p className="border-t border-border px-5 py-4 text-sm text-fg-muted">Henüz uygulanmış bir plan yok.</p>
+        <p className="border-t border-border px-4 py-4 text-sm text-fg-muted">Henüz uygulanmış bir plan yok.</p>
       ) : (
         <ul className="divide-y divide-border border-t border-border">
           {cards.map((card) => (
-            <li key={card.id} className={cn('space-y-1 px-5 py-3.5', card.isReverted && 'opacity-60')}>
+            <li key={card.id} className={cn('space-y-1 px-4 py-4', card.isReverted && 'opacity-60')}>
               <div className="flex items-start gap-2">
                 <p className="min-w-0 flex-1 text-sm font-medium text-fg">{card.title}</p>
                 {card.isReverted ? <Badge>Geri alındı</Badge> : null}
@@ -48,7 +48,7 @@ export function PlanHistory({ cards, isLoading, revertingId, onRevert }: PlanHis
               <p className="text-sm text-fg">“{card.request}”</p>
               <p className="text-xs text-fg-muted">{card.countsLabel}</p>
               {card.lines.map((line) => (
-                <p key={line} className="flex items-start gap-1.5 text-xs text-fg-muted">
+                <p key={line} className="flex items-start gap-2 text-xs text-fg-muted">
                   <Check className="mt-px size-3.5 shrink-0 text-success" aria-hidden />
                   {line}
                 </p>

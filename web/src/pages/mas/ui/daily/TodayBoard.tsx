@@ -17,12 +17,12 @@ export function TodayBoard({ vm }: { vm: MasDailyModel }) {
   const count = vm.sections.reduce((sum, { tasks }) => sum + tasks.length, 0);
   return (
     <section aria-labelledby="mas-tasks-title" className="neon-panel flex min-w-0 flex-col">
-      <header className="flex items-center gap-2.5 border-b border-border px-4 py-3">
-        <ListTodo className="size-[18px] text-primary" aria-hidden />
+      <header className="flex items-center gap-3 border-b border-border px-4 py-3">
+        <ListTodo className="size-[18px] text-fg-muted" aria-hidden />
         <h2 id="mas-tasks-title" className="font-mono text-sm font-semibold tracking-wide text-fg uppercase">
           Bugünün görevleri
         </h2>
-        {!vm.isLoading && count > 0 ? <span className="ml-auto font-mono text-xs text-fg-subtle tabular-nums">{count}</span> : null}
+        {!vm.isLoading && count > 0 ? <span className="ml-auto font-mono text-xs text-fg-muted tabular-nums">{count}</span> : null}
       </header>
 
       <div className="flex-1">
@@ -45,10 +45,10 @@ export function TodayBoard({ vm }: { vm: MasDailyModel }) {
                 <h3
                   className={cn(
                     'px-4 font-mono text-xs tracking-wider uppercase',
-                    section === 'overdue' ? 'text-warning' : 'text-fg-subtle',
+                    section === 'overdue' ? 'text-warning' : 'text-fg-muted',
                   )}
                 >
-                  {MAS_DAY_SECTION_LABEL[section]} <span className="text-fg-subtle">· {tasks.length}</span>
+                  {MAS_DAY_SECTION_LABEL[section]} <span className="text-fg-muted">· {tasks.length}</span>
                 </h3>
                 <ul className="divide-y divide-border px-1">
                   {tasks.map((task) => (
@@ -76,7 +76,7 @@ export function TodayBoard({ vm }: { vm: MasDailyModel }) {
       <footer className="border-t border-border px-2 py-2">
         <Link
           to={masWeekPath(weekStartOf(vm.today))}
-          className="inline-flex items-center gap-1.5 rounded-lg px-2 py-1 font-mono text-[13px] text-fg-muted transition-colors hover:bg-surface-hover hover:text-primary"
+          className="inline-flex items-center gap-2 rounded-lg px-2 py-1 font-mono text-xs text-fg-muted transition-colors hover:bg-surface-hover hover:text-primary"
         >
           {vm.laterCount > 0 ? `Bu haftanın diğer ${vm.laterCount} görevi Haftalık sekmesinde` : 'Haftanın planı Haftalık sekmesinde'}
           <ChevronRight className="size-4" aria-hidden />

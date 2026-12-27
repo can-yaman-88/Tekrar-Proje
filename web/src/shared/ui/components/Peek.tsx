@@ -53,19 +53,19 @@ export function Peek({ open, onClose, title, label, leading, trailing, children 
     >
       {open ? (
         <>
-          <header className="flex shrink-0 items-center gap-1.5 border-b border-border bg-surface px-3 py-2">
+          <header className="flex shrink-0 items-center gap-2 border-b border-border bg-surface px-3 py-2">
             <h2 id={titleId} className="sr-only">
               {title}
             </h2>
             {leading}
-            {label ? <div className="min-w-0 flex-1 truncate px-1 text-[13px] text-fg-muted">{label}</div> : <div className="flex-1" />}
+            {label ? <div className="min-w-0 flex-1 truncate px-1 text-xs text-fg-muted">{label}</div> : <div className="flex-1" />}
             {trailing}
             <button
               type="button"
               onClick={onClose}
               aria-label="Kapat"
               title="Kapat (Esc)"
-              className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-fg-subtle hover:bg-surface-hover hover:text-fg"
+              className="inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-fg-muted hover:bg-surface-hover hover:text-fg"
             >
               <X className="size-4" aria-hidden />
             </button>

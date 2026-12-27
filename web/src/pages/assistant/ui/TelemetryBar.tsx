@@ -57,7 +57,7 @@ export function TelemetryBar({
         <Link
           to={taskPath(task.id)}
           title={`Görev: ${task.title}`}
-          className="inline-flex h-7 max-w-48 min-w-0 shrink items-center gap-1.5 rounded-lg bg-primary-muted px-2 text-xs font-medium text-primary hover:underline"
+          className="inline-flex h-7 max-w-48 min-w-0 shrink items-center gap-2 rounded-lg bg-primary-muted px-2 text-xs font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg"
         >
           <ListTodo className="size-3.5 shrink-0" aria-hidden />
           <span className="truncate">{task.title}</span>
@@ -74,15 +74,15 @@ export function TelemetryBar({
         note="Yalnızca bu sohbet için. Varsayılanı Ayarlar → Yapay zekâ modeli bölümünden değiştirebilirsin."
       />
       {usage ? (
-        <div className="hidden items-center gap-3 text-[11px] text-fg-muted @3xl:flex" aria-label="Son cevabın telemetrisi">
+        <div className="hidden items-center gap-3 text-xs text-fg-muted @3xl:flex" aria-label="Son cevabın telemetrisi">
           <span className="inline-flex items-center gap-1" title="Bağlamdaki kısa tutamaçlar">
             {(['D', 'K', 'T', 'H'] as const).map((key) => (
-              <span key={key} title={`${HANDLE_LABEL[key]}: ${usage.handles[key]}`} className="rounded bg-surface-muted px-1.5 py-0.5 tabular-nums">
+              <span key={key} title={`${HANDLE_LABEL[key]}: ${usage.handles[key]}`} className="rounded bg-surface-muted px-2 py-0.5 tabular-nums">
                 <span className="font-semibold text-fg">{key}</span> {usage.handles[key]}
               </span>
             ))}
           </span>
-          <span className="inline-flex items-center gap-1.5" title={`İstem ${usage.promptChars.toLocaleString('tr-TR')} / ${usage.promptLimit.toLocaleString('tr-TR')} karakter`}>
+          <span className="inline-flex items-center gap-2" title={`İstem ${usage.promptChars.toLocaleString('tr-TR')} / ${usage.promptLimit.toLocaleString('tr-TR')} karakter`}>
             <Gauge className="size-3.5" aria-hidden />
             <span className="h-1.5 w-16 overflow-hidden rounded-full bg-surface-muted">
               <span className={cn('block h-full rounded-full', fill > 0.9 ? 'bg-danger' : fill > 0.7 ? 'bg-warning' : 'bg-primary')} style={{ width: `${Math.round(fill * 100)}%` }} />
@@ -103,7 +103,7 @@ export function TelemetryBar({
             </span>
           ) : null}
           {usage.stateSent === false ? (
-            <span className="rounded bg-surface-muted px-1.5 py-0.5" title="Son cevapta durum (dersler, görevler, sınavlar…) gönderilmedi.">
+            <span className="rounded bg-surface-muted px-2 py-0.5" title="Son cevapta durum (dersler, görevler, sınavlar…) gönderilmedi.">
               durum yok
             </span>
           ) : null}

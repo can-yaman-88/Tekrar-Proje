@@ -32,7 +32,7 @@ export function CardShell({
 }) {
   return (
     <section className={cn('overflow-hidden rounded-xl border border-border bg-surface shadow-soft', className)}>
-      <header className="flex items-start gap-3 px-4 pt-3.5 pb-2.5">
+      <header className="flex items-start gap-3 px-4 pt-4 pb-3">
         <span className={cn('mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg', ACCENTS[accent])}>
           <Icon className="size-4" aria-hidden />
         </span>
@@ -42,9 +42,9 @@ export function CardShell({
         </div>
         {badge ? <div className="shrink-0">{badge}</div> : null}
       </header>
-      {children ? <div className="px-4 pb-3.5">{children}</div> : null}
+      {children ? <div className="px-4 pb-4">{children}</div> : null}
       {footer ? (
-        <footer className="flex flex-wrap items-center gap-2 border-t border-border bg-surface-muted/40 px-4 py-2.5">{footer}</footer>
+        <footer className="flex flex-wrap items-center gap-2 border-t border-border bg-surface-muted/40 px-4 py-3">{footer}</footer>
       ) : null}
     </section>
   );

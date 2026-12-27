@@ -22,7 +22,7 @@ function Busy({ file, actions }: { file: LibraryFile; actions: LibraryActions })
   if (actions.busyId === file.id) return <Spinner className="size-4 text-primary" />;
   if (actions.scanning.has(file.id)) {
     return (
-      <span className="inline-flex items-center gap-1 text-[11px] text-primary">
+      <span className="inline-flex items-center gap-1 text-xs text-primary">
         <Spinner className="size-3.5" /> taranıyor
       </span>
     );
@@ -34,7 +34,7 @@ function Busy({ file, actions }: { file: LibraryFile; actions: LibraryActions })
 export function FileList({ files, today, actions, selected, onToggle, snippetOf, thumbnailOf }: FileViewProps) {
   return (
     <div className="overflow-hidden rounded-xl border border-border bg-surface shadow-soft">
-      <div className="hidden grid-cols-[2rem_minmax(0,1fr)_14rem_8rem_6.5rem_2.25rem] items-center gap-3 border-b border-border bg-surface-muted/60 px-3 py-2 text-[11px] font-semibold tracking-wide text-fg-subtle uppercase lg:grid">
+      <div className="hidden grid-cols-[2rem_minmax(0,1fr)_14rem_8rem_6.5rem_2.25rem] items-center gap-3 border-b border-border bg-surface-muted/60 px-3 py-2 text-xs font-semibold tracking-wide text-fg-muted uppercase lg:grid">
         <span />
         <span>Ad</span>
         <span>Yer</span>
@@ -50,7 +50,7 @@ export function FileList({ files, today, actions, selected, onToggle, snippetOf,
             <li
               key={file.id}
               className={cn(
-                'group grid grid-cols-[2rem_minmax(0,1fr)_2.25rem] items-center gap-3 px-3 py-2.5 lg:grid-cols-[2rem_minmax(0,1fr)_14rem_8rem_6.5rem_2.25rem]',
+                'group grid grid-cols-[2rem_minmax(0,1fr)_2.25rem] items-center gap-3 px-3 py-3 lg:grid-cols-[2rem_minmax(0,1fr)_14rem_8rem_6.5rem_2.25rem]',
                 isSelected ? 'bg-primary-muted/50' : 'hover:bg-surface-hover/60',
               )}
             >
@@ -64,7 +64,7 @@ export function FileList({ files, today, actions, selected, onToggle, snippetOf,
               <Link to={filePath(file.id)} className="flex min-w-0 items-center gap-3 text-left">
                 <FileGlyph file={file} previewUri={thumbnailOf(file)} />
                 <span className="min-w-0 flex-1">
-                  <span className="flex items-center gap-1.5">
+                  <span className="flex items-center gap-2">
                     {file.starredAt ? <Star className="size-3.5 shrink-0 fill-warning text-warning" aria-label="Yıldızlı" /> : null}
                     <span className="truncate text-sm font-medium text-fg">{file.title}</span>
                   </span>
@@ -76,23 +76,23 @@ export function FileList({ files, today, actions, selected, onToggle, snippetOf,
                     </span>
                     <Busy file={file} actions={actions} />
                   </span>
-                  {snippet ? <span className="mt-1 line-clamp-2 block text-xs text-fg-subtle">“…{snippet}…”</span> : null}
+                  {snippet ? <span className="mt-1 line-clamp-2 block text-xs text-fg-muted">“…{snippet}…”</span> : null}
                 </span>
               </Link>
-              <span className="hidden min-w-0 text-[13px] text-fg-muted lg:block">
+              <span className="hidden min-w-0 text-xs text-fg-muted lg:block">
                 <span className="block truncate">{placeOf(file)}</span>
                 {file.taskTitle ? (
-                  <span className="flex items-center gap-1 truncate text-xs text-fg-subtle">
+                  <span className="flex items-center gap-1 truncate text-xs text-fg-muted">
                     <ListChecks className="size-3 shrink-0" aria-hidden />
                     <span className="truncate">{file.taskTitle}</span>
                   </span>
                 ) : null}
               </span>
-              <span className="hidden text-[13px] text-fg-muted lg:block">
+              <span className="hidden text-xs text-fg-muted lg:block">
                 {describeFile(file)}
-                {file.pageCount ? <span className="block text-xs text-fg-subtle">{file.pageCount} sayfa</span> : null}
+                {file.pageCount ? <span className="block text-xs text-fg-muted">{file.pageCount} sayfa</span> : null}
               </span>
-              <span className="hidden text-[13px] text-fg-muted tabular-nums lg:block">{addedLabel(file.createdAt, today)}</span>
+              <span className="hidden text-xs text-fg-muted tabular-nums lg:block">{addedLabel(file.createdAt, today)}</span>
               <FileMenu file={file} actions={actions} />
             </li>
           );
@@ -127,10 +127,10 @@ export function FileGrid({ files, today, actions, selected, onToggle, snippetOf,
                   {file.title}
                 </span>
                 <span className="truncate text-xs text-fg-muted">{placeOf(file)}</span>
-                <span className="truncate text-xs text-fg-subtle">
+                <span className="truncate text-xs text-fg-muted">
                   {describeFile(file)} · {addedLabel(file.createdAt, today)}
                 </span>
-                {snippet ? <span className="line-clamp-2 text-xs text-fg-subtle">“…{snippet}…”</span> : null}
+                {snippet ? <span className="line-clamp-2 text-xs text-fg-muted">“…{snippet}…”</span> : null}
                 <span className="mt-auto flex flex-wrap gap-1 pt-1">
                   <CategoryBadge category={file.category} />
                   <ReadingBadge file={file} />

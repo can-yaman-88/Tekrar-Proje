@@ -34,14 +34,14 @@ export function SubtaskSection({ subtasks, onToggleStep, pendingStepId }: Subtas
       />
 
       {subtasks.isLoading ? (
-        <div className="space-y-2 px-5 pb-5">
+        <div className="space-y-2 px-4 pb-4">
           <Skeleton className="h-9 w-full" />
           <Skeleton className="h-9 w-full" />
         </div>
       ) : subtasks.rows.length > 0 ? (
         <ul className="divide-y divide-border border-t border-border">
           {subtasks.rows.map((step) => (
-            <li key={step.id} className="group flex items-center gap-3 px-5 py-2.5">
+            <li key={step.id} className="group flex items-center gap-3 px-4 py-3">
               {subtasks.canEdit ? (
                 <CheckButton
                   checked={step.isDone}
@@ -75,7 +75,7 @@ export function SubtaskSection({ subtasks, onToggleStep, pendingStepId }: Subtas
 
       {subtasks.canEdit ? (
         <form
-          className="flex items-end gap-2 border-t border-border px-5 py-4"
+          className="flex items-end gap-2 border-t border-border px-4 py-4"
           onSubmit={(event) => {
             event.preventDefault();
             subtasks.onAdd();

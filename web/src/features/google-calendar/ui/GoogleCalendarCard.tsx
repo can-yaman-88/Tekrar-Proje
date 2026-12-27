@@ -48,7 +48,7 @@ export function GoogleCalendarCard() {
               <Callout tone="info" title="Önce Google OAuth istemcisi gerekiyor">
                 <p className="text-xs text-fg-muted">
                   Takvim bağlantısı Gmail radarıyla aynı Google OAuth istemcisini kullanır.{' '}
-                  <Link to={paths.radar} className="font-medium text-primary hover:underline">
+                  <Link to={paths.radar} className="font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
                     Radar sayfasından
                   </Link>{' '}
                   istemci kimliği ve sırrını kaydettikten sonra buradan bağlanabilirsin.
@@ -123,7 +123,7 @@ export function GoogleCalendarCard() {
                 />
                 <span>
                   <span className="block text-sm font-medium text-fg">Sabit ders programını da eşitle</span>
-                  <span className="block text-[13px] text-fg-muted">
+                  <span className="block text-xs text-fg-muted">
                     Açıkken katıldığın haftalık ders/blok oturumları (iptal edilen günler hariç) önümüzdeki 28 gün için &ldquo;Tekrar&rdquo; takvimine yazılır.
                   </span>
                 </span>

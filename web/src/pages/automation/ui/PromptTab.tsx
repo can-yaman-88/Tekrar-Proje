@@ -51,10 +51,10 @@ export function PromptDiffDialog({
         </>
       }
     >
-      <div className="max-h-[60vh] overflow-auto rounded-lg bg-[#1e1f22] py-2 font-mono text-[12.5px] leading-[1.6] text-[#d7dae0]">
+      <div className="max-h-[60vh] overflow-auto rounded-lg bg-[#1e1f22] py-2 font-mono text-xs leading-[1.6] text-[#d7dae0]">
         {blocks.map((block, index) =>
           block.kind === 'skipped' ? (
-            <div key={index} className="my-1 px-3 text-[11px] text-[#7f848e] select-none">
+            <div key={index} className="my-1 px-3 text-xs text-[#7f848e] select-none">
               ⋯ {block.count} satır değişmedi
             </div>
           ) : (
@@ -129,14 +129,14 @@ export function PromptTab({ editor, jobs, waitReason, onShowDiff }: PromptTabPro
   return (
     <div className="grid gap-6 xl:grid-cols-[minmax(0,1fr)_minmax(0,24rem)]">
       <Card className="min-w-0">
-        <div className="flex flex-wrap items-center justify-between gap-3 px-5 pt-5 pb-3">
+        <div className="flex flex-wrap items-center justify-between gap-3 px-4 pt-4 pb-3">
           <p className="text-sm text-fg-muted">
             Sınavlarda kullanılan: <strong className="font-semibold text-fg">{editor.custom ? 'özel prompt' : 'varsayılan prompt'}</strong>
-            {editor.dirty ? <span className="ml-1.5 font-semibold text-warning">· kaydedilmemiş değişiklik var</span> : null}
+            {editor.dirty ? <span className="ml-2 font-semibold text-warning">· kaydedilmemiş değişiklik var</span> : null}
           </p>
-          <span className="text-xs text-fg-subtle tabular-nums">{editor.text.length.toLocaleString('tr-TR')} karakter</span>
+          <span className="text-xs text-fg-muted tabular-nums">{editor.text.length.toLocaleString('tr-TR')} karakter</span>
         </div>
-        <div className="px-5">
+        <div className="px-4">
           {noDefault && !editor.custom ? (
             <Callout tone="info" className="mb-3">
               Varsayılan prompt (examiner_5.py’deki) çalıştırıcı ilk kez bağlandığında burada görünür. İstersen kendi promptunu şimdiden yazıp
@@ -150,16 +150,16 @@ export function PromptTab({ editor, jobs, waitReason, onShowDiff }: PromptTabPro
             spellCheck={false}
             aria-label="Sistem promptu"
             className={cn(
-              'h-[58vh] min-h-80 w-full resize-y rounded-lg border border-border bg-surface px-3.5 py-3 font-mono text-[12.5px] leading-relaxed text-fg shadow-soft',
+              'h-[58vh] min-h-80 w-full resize-y rounded-lg border border-border bg-surface px-4 py-3 font-mono text-xs leading-relaxed text-fg shadow-soft',
               'focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary-muted focus-visible:outline-none',
               pending && 'opacity-70',
             )}
           />
           {pending ? (
-            <p className="mt-1.5 text-xs text-fg-muted">AI önerisi hazırlanırken editör kilitli: öneri bu metin üzerinden yapılıyor.</p>
+            <p className="mt-2 text-xs text-fg-muted">AI önerisi hazırlanırken editör kilitli: öneri bu metin üzerinden yapılıyor.</p>
           ) : null}
         </div>
-        <div className="flex flex-wrap gap-2 p-5">
+        <div className="flex flex-wrap gap-2 p-4">
           <Button icon={Save} disabled={!editor.dirty} loading={editor.saving} onClick={() => void editor.save()}>
             Kaydet
           </Button>
@@ -175,7 +175,7 @@ export function PromptTab({ editor, jobs, waitReason, onShowDiff }: PromptTabPro
       <div className="min-w-0 space-y-4">
         <Card>
           <CardHeader icon={WandSparkles} title="AI ile değiştir" description="Promptta neyi eksik buluyorsun, nasıl değişmesini istiyorsun?" />
-          <div className="space-y-3 px-5 pb-5">
+          <div className="space-y-3 px-4 pb-4">
             <TextArea
               label="İstenen değişiklik"
               hideLabel
@@ -186,7 +186,7 @@ export function PromptTab({ editor, jobs, waitReason, onShowDiff }: PromptTabPro
               placeholder="Örn: Cevap anahtarında her adımda birim analizi de yapılsın. Zor sorulardan biri tablo/diyagram okuma gerektirsin."
             />
             {pending ? (
-              <div className="flex items-center gap-3 rounded-lg border border-primary/25 bg-primary-muted/50 px-3 py-2.5 text-[13px] text-fg">
+              <div className="flex items-center gap-3 rounded-lg border border-primary/25 bg-primary-muted/50 px-3 py-3 text-xs text-fg">
                 <Spinner className="size-4 shrink-0 text-primary" />
                 <span className="min-w-0 flex-1">
                   {pending.status === 'queued'
@@ -212,9 +212,9 @@ export function PromptTab({ editor, jobs, waitReason, onShowDiff }: PromptTabPro
             <CardHeader title="Son öneriler" />
             <ul className="divide-y divide-border border-t border-border">
               {recent.map((job) => (
-                <li key={job.id} className="flex items-center gap-3 px-5 py-2.5">
+                <li key={job.id} className="flex items-center gap-3 px-4 py-3">
                   <div className="min-w-0 flex-1">
-                    <p className="truncate text-[13px] text-fg" title={job.input?.request}>
+                    <p className="truncate text-xs text-fg" title={job.input?.request}>
                       {job.input?.request ?? job.title}
                     </p>
                     <p className="text-xs text-fg-muted">

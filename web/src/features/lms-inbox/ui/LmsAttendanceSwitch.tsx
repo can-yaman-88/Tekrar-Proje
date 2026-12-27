@@ -7,12 +7,12 @@ export function LmsAttendanceSwitch({ inbox }: { inbox: LmsInboxController }) {
   const labelId = useId();
   const hintId = useId();
   return (
-    <div className="flex items-start gap-3 rounded-xl border border-border px-3.5 py-2.5">
+    <div className="flex items-start gap-3 rounded-xl border border-border px-4 py-3">
       <div className="min-w-0 flex-1">
         <p id={labelId} className="text-sm font-medium text-fg">
           Yoklamaları göster
         </p>
-        <p id={hintId} className="text-[13px] text-fg-muted">
+        <p id={hintId} className="text-xs text-fg-muted">
           {inbox.showAttendance
             ? 'Moodle her ders oturumu için bir yoklama kaydı açar; açıkken bunlar da radara düşer.'
             : 'Kapalı: derslerin yoklama kayıtları radara düşmez.'}

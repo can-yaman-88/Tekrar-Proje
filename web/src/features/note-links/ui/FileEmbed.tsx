@@ -24,13 +24,13 @@ export function FileEmbed({ fileId, label }: { fileId: string; label: string }) 
         {url.data ? (
           <img src={url.data} alt={label} className="mx-auto max-h-[28rem] rounded-lg" loading="lazy" />
         ) : url.isError ? (
-          <p className="flex items-center gap-1.5 text-[13px] text-fg-muted">
+          <p className="flex items-center gap-2 text-xs text-fg-muted">
             <ImageOff className="size-4" aria-hidden /> Görsel yüklenemedi.
           </p>
         ) : (
           <div className="h-40 animate-pulse rounded-lg bg-skeleton" />
         )}
-        <figcaption className="mt-1.5 text-center text-xs text-fg-muted">
+        <figcaption className="mt-2 text-center text-xs text-fg-muted">
           <Link to={filePath(fileId)} className="hover:text-primary">
             {label}
           </Link>

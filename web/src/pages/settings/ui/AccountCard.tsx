@@ -28,12 +28,12 @@ export function AccountCard() {
         </CardRow>
         {createdAt ? <CardRow label="Katılma tarihi">{formatJoined(createdAt)}</CardRow> : null}
         <CardRow label="Şifre">
-          <Link to={paths.resetPassword} className="font-medium text-primary hover:underline">
+          <Link to={paths.resetPassword} className="font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
             Şifreyi değiştir
           </Link>
         </CardRow>
         <CardRow label="İlk kurulum">
-          <Link to={paths.welcome} className="font-medium text-primary hover:underline">
+          <Link to={paths.welcome} className="font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
             Dört soruyu yeniden aç
           </Link>
         </CardRow>

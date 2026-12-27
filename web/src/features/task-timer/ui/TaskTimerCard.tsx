@@ -13,7 +13,7 @@ function StepPicker({ timer }: { timer: TaskTimerController }) {
   if (timer.targets.length === 0) return null;
   return (
     <div className="flex flex-wrap items-center gap-2">
-      <label htmlFor={id} className="inline-flex items-center gap-1.5 text-xs font-medium text-fg-muted">
+      <label htmlFor={id} className="inline-flex items-center gap-2 text-xs font-medium text-fg-muted">
         <ListChecks className="size-3.5" aria-hidden />
         {timer.isRunning ? 'Sayaç bu adım için çalışıyor' : 'Hangi adım için?'}
       </label>
@@ -94,15 +94,15 @@ export function TaskTimerCard({ timer }: { timer: TaskTimerController }) {
         }
       />
 
-      <div className="space-y-4 px-5 pb-5">
+      <div className="space-y-4 px-4 pb-4">
         {timer.estimate ? (
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <ProgressBar
               value={timer.estimate.ratio}
               tone={timer.estimate.isOver ? 'warning' : 'primary'}
               label="Tahmine göre ölçülen süre"
             />
-            <p className={cn('text-[13px]', timer.estimate.isOver ? 'text-warning' : 'text-fg-muted')}>
+            <p className={cn('text-xs', timer.estimate.isOver ? 'text-warning' : 'text-fg-muted')}>
               {timer.estimate.label}
             </p>
           </div>
@@ -112,7 +112,7 @@ export function TaskTimerCard({ timer }: { timer: TaskTimerController }) {
           <div className="space-y-3 rounded-xl border border-primary/30 bg-primary-muted/50 p-4">
             <StepPicker timer={timer} />
             <p
-              className="text-center font-mono text-4xl font-semibold tracking-tight text-fg tabular-nums"
+              className="text-center font-mono text-2xl font-semibold tracking-tight text-fg tabular-nums"
               role="timer"
               aria-label={`Geçen süre ${timer.elapsedLabel}`}
             >
@@ -136,7 +136,7 @@ export function TaskTimerCard({ timer }: { timer: TaskTimerController }) {
             </button>
           </div>
         ) : timer.isOpen ? (
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             <StepPicker timer={timer} />
             <div className="flex flex-wrap gap-2">
               <Button icon={Play} className="min-w-40 flex-1" loading={timer.isBusy} onClick={() => setBriefing('card')}>
@@ -157,13 +157,13 @@ export function TaskTimerCard({ timer }: { timer: TaskTimerController }) {
             </button>
           </div>
         ) : (
-          <p className="text-[13px] text-fg-muted">
+          <p className="text-xs text-fg-muted">
             Görev kapandı. Görevden uzakta çalıştıysan süreyi aşağıdan elle ekleyebilirsin.
           </p>
         )}
 
         {timer.runningElsewhere ? (
-          <p className="rounded-lg bg-warning-muted px-3 py-2 text-[13px] text-warning" role="status">
+          <p className="rounded-lg bg-warning-muted px-3 py-2 text-xs text-warning" role="status">
             Başka bir görevde sayaç açık. Buradan başlatırsan o oturum ölçtüğü süreyle kapatılır.
           </p>
         ) : null}
@@ -171,7 +171,7 @@ export function TaskTimerCard({ timer }: { timer: TaskTimerController }) {
         {timer.isRunning ? null : (
           <div className="space-y-2">
             <p className="text-xs font-medium text-fg-muted">Elle ekle{timer.stepTitle ? ` · ${timer.stepTitle}` : ''}</p>
-            <div className="flex flex-wrap items-center gap-1.5">
+            <div className="flex flex-wrap items-center gap-2">
               {timer.quickMinutes.map((minutes) => (
                 <Button
                   key={minutes}
@@ -186,7 +186,7 @@ export function TaskTimerCard({ timer }: { timer: TaskTimerController }) {
                 </Button>
               ))}
               <form
-                className="flex items-center gap-1.5"
+                className="flex items-center gap-2"
                 onSubmit={(event) => {
                   event.preventDefault();
                   timer.custom.onSubmit();
@@ -212,11 +212,11 @@ export function TaskTimerCard({ timer }: { timer: TaskTimerController }) {
         )}
 
         {timer.isGroup && timer.stepTimes.length > 0 ? (
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <p className="text-xs font-medium text-fg-muted">Adım adım</p>
             <ul className="divide-y divide-border rounded-lg border border-border">
               {timer.stepTimes.map((step) => (
-                <li key={step.id} className={cn('flex items-center gap-3 px-3 py-1.5 text-sm', step.isRunning && 'bg-primary-muted/50')}>
+                <li key={step.id} className={cn('flex items-center gap-3 px-3 py-2 text-sm', step.isRunning && 'bg-primary-muted/50')}>
                   {step.isRunning ? <span className="size-2 shrink-0 animate-pulse rounded-full bg-primary" aria-label="Sayaç bu adımda" /> : null}
                   <span className={cn('min-w-0 flex-1 truncate', step.isDone ? 'text-fg-muted line-through' : 'text-fg')}>
                     {step.title}
@@ -247,14 +247,14 @@ export function TaskTimerCard({ timer }: { timer: TaskTimerController }) {
         {timer.isLoading ? (
           <Skeleton className="h-10 w-full" />
         ) : timer.sessions.length > 0 ? (
-          <div className="space-y-1.5">
+          <div className="space-y-2">
             <p className="text-xs font-medium text-fg-muted">Oturumlar</p>
             <ul className="space-y-0.5">
               {timer.sessions.map((session) => {
                 const Icon = session.clock === 'focus_timer' ? Smartphone : Timer;
                 return (
-                  <li key={`${session.clock}-${session.id}`} className="group flex items-center gap-3 rounded-lg px-1 py-1.5">
-                    <Icon className="size-4 shrink-0 text-fg-subtle" aria-hidden />
+                  <li key={`${session.clock}-${session.id}`} className="group flex items-center gap-3 rounded-lg px-1 py-2">
+                    <Icon className="size-4 shrink-0 text-fg-muted" aria-hidden />
                     <div className="min-w-0 flex-1">
                       <p className="text-sm text-fg">
                         {session.whenLabel} · <span className="tabular-nums">{session.minutesLabel}</span>
@@ -274,7 +274,7 @@ export function TaskTimerCard({ timer }: { timer: TaskTimerController }) {
               })}
             </ul>
             {timer.hiddenSessions > 0 ? (
-              <button type="button" onClick={timer.onShowAll} className="text-[13px] font-medium text-primary hover:underline">
+              <button type="button" onClick={timer.onShowAll} className="text-xs font-medium text-primary hover:underline">
                 Tümünü göster (+{timer.hiddenSessions})
               </button>
             ) : null}

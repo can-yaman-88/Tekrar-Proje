@@ -23,14 +23,14 @@ export function EffortSlider({
   disabled?: boolean;
 }) {
   if (view.steps === null || view.shown === null) {
-    return <p className="text-[13px] text-fg-muted">{view.unavailable}</p>;
+    return <p className="text-xs text-fg-muted">{view.unavailable}</p>;
   }
   const sourceLabel = view.source === 'own' ? null : view.source === 'inherited' ? inheritedLabel : 'modelin varsayılanı';
   return (
     <div className="space-y-2">
-      <p className="text-[13px] text-fg-muted">
+      <p className="text-xs text-fg-muted">
         Düşünme seviyesi: <span className="font-semibold whitespace-nowrap text-fg">{stepLabel(view, view.shown)}</span>
-        {sourceLabel ? <span className="whitespace-nowrap text-fg-subtle"> · {sourceLabel}</span> : null}
+        {sourceLabel ? <span className="whitespace-nowrap text-fg-muted"> · {sourceLabel}</span> : null}
       </p>
       <StepSlider
         label="Düşünme seviyesi"
@@ -42,19 +42,19 @@ export function EffortSlider({
       />
       <p className="text-xs text-fg-muted">{EFFORT_HINT[view.shown]}</p>
       {view.movedFrom ? (
-        <p className="text-xs text-fg-subtle">
+        <p className="text-xs text-fg-muted">
           Seçtiğin “{EFFORT_LABEL[view.movedFrom]}” bu modelde yok; en yakını “{EFFORT_LABEL[view.shown]}” kullanılır.
         </p>
       ) : null}
       {view.unknownModel ? (
-        <p className="text-xs text-fg-subtle">Bu modelin seviyeleri listede yok; kabul etmezse model kendi varsayılanıyla cevap verir.</p>
+        <p className="text-xs text-fg-muted">Bu modelin seviyeleri listede yok; kabul etmezse model kendi varsayılanıyla cevap verir.</p>
       ) : null}
       {view.source === 'own' ? (
         <button
           type="button"
           disabled={disabled}
           onClick={() => onChange(null)}
-          className="text-xs font-medium text-primary hover:underline disabled:opacity-60"
+          className="text-xs font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg disabled:opacity-60"
         >
           {resetLabel}
         </button>

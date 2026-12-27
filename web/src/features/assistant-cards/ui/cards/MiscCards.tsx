@@ -101,7 +101,7 @@ export function ChangeSetCardView({ messageId, card, createdAt }: { messageId: s
             <Button size="sm" variant="ghost" icon={X} loading={pending('dismiss')} disabled={anyPending} onClick={() => actions.cardAction(messageId, card.id, 'dismiss')}>
               Vazgeç
             </Button>
-            <span className="ml-auto text-xs text-fg-subtle">{formatProposalAge(createdAt)}</span>
+            <span className="ml-auto text-xs text-fg-muted">{formatProposalAge(createdAt)}</span>
           </>
         ) : card.status === 'applied' && (card.dailyLogId || card.undoBatchId) ? (
           <>
@@ -192,7 +192,7 @@ export function QuickRepliesView({ card }: { card: QuickRepliesCard }) {
           disabled={actions.busy}
           title={reply.message}
           onClick={() => actions.ask({ text: reply.message, send: true })}
-          className="inline-flex h-8 items-center gap-1.5 rounded-full border border-primary/30 bg-primary-muted/50 px-3 text-[13px] font-medium text-primary transition-colors hover:border-primary hover:bg-primary-muted disabled:opacity-50"
+          className="inline-flex h-8 items-center gap-2 rounded-full border border-primary/30 bg-primary-muted/50 px-3 text-xs font-medium text-primary transition-colors hover:border-primary hover:bg-primary-muted disabled:opacity-50"
         >
           <MessageSquareReply className="size-3.5" aria-hidden />
           {reply.label}
@@ -218,7 +218,7 @@ export function WeakSpotsCardView({ card }: { card: WeakSpotsCard }) {
           <li key={topic.topicId} className="py-2 first:pt-0 last:pb-0">
             <div className="flex flex-wrap items-baseline justify-between gap-2">
               <Link to={topicPath(topic.topicId)} className="text-sm font-medium text-fg hover:text-primary">
-                <span className="mr-1 text-xs text-fg-subtle">{topic.handle}</span>
+                <span className="mr-1 text-xs text-fg-muted">{topic.handle}</span>
                 {topic.title}
               </Link>
               <span className="text-xs text-fg-muted">
@@ -229,13 +229,13 @@ export function WeakSpotsCardView({ card }: { card: WeakSpotsCard }) {
             </div>
             <div className="mt-1 flex flex-wrap gap-1">
               {topic.reasons.map((reason) => (
-                <Badge key={reason} tone={REASON_LABEL[reason].tone} className="h-5 px-2 text-[11px]">
+                <Badge key={reason} tone={REASON_LABEL[reason].tone} className="h-5 px-2 text-xs">
                   {REASON_LABEL[reason].label}
                 </Badge>
               ))}
             </div>
             {topic.mistakes.length > 0 ? (
-              <ul className="mt-1.5 space-y-0.5">
+              <ul className="mt-2 space-y-0.5">
                 {topic.mistakes.slice(0, 3).map((mistake) => (
                   <li key={mistake.id} className="text-xs text-fg-muted">
                     <span className="font-medium text-danger">{mistake.handle}</span> <MathText>{mistake.body}</MathText>
@@ -261,8 +261,8 @@ export function WorkloadGapCardView({ card }: { card: WorkloadGapCard }) {
           { label: tight ? 'Açık' : 'Fazla', value: Math.abs(card.gapMinutes), tone: tight ? 'text-danger' : 'text-success' },
         ].map((item) => (
           <div key={item.label} className="rounded-lg bg-surface-muted/70 px-2 py-2">
-            <p className={cn('text-base font-semibold tabular-nums', item.tone)}>{formatMinutes(item.value)}</p>
-            <p className="text-[11px] text-fg-muted">{item.label}</p>
+            <p className={cn('text-lg font-semibold tabular-nums', item.tone)}>{formatMinutes(item.value)}</p>
+            <p className="text-xs text-fg-muted">{item.label}</p>
           </div>
         ))}
       </div>
@@ -270,7 +270,7 @@ export function WorkloadGapCardView({ card }: { card: WorkloadGapCard }) {
         {card.items.slice(0, 12).map((item) => (
           <li key={item.taskId} className="flex items-center justify-between gap-2 text-sm">
             <Link to={taskPath(item.taskId)} className="min-w-0 truncate text-fg hover:text-primary">
-              <span className="mr-1 text-xs text-fg-subtle">{item.handle}</span>
+              <span className="mr-1 text-xs text-fg-muted">{item.handle}</span>
               {item.title}
             </Link>
             <span className={cn('shrink-0 text-xs tabular-nums', item.daysLate > 0 ? 'text-danger' : 'text-fg-muted')}>
@@ -278,7 +278,7 @@ export function WorkloadGapCardView({ card }: { card: WorkloadGapCard }) {
             </span>
           </li>
         ))}
-        {card.items.length > 12 ? <li className="text-xs text-fg-subtle">… {card.items.length - 12} görev daha</li> : null}
+        {card.items.length > 12 ? <li className="text-xs text-fg-muted">… {card.items.length - 12} görev daha</li> : null}
       </ul>
     </CardShell>
   );
@@ -306,7 +306,7 @@ export function ResearchCardView({ messageId, card, hasReport }: { messageId: st
         ) : undefined
       }
     >
-      <ol className="relative space-y-2.5 border-l border-border pl-5">
+      <ol className="relative space-y-3 border-l border-border pl-5">
         {card.phases.map((phase) => (
           <li key={phase.phase} className="relative">
             <span
@@ -317,7 +317,7 @@ export function ResearchCardView({ messageId, card, hasReport }: { messageId: st
             >
               {phase.status === 'done' ? <Check className="size-2.5" aria-hidden /> : phase.status === 'failed' ? <CircleX className="size-2.5" aria-hidden /> : phase.status === 'running' ? <Spinner className="size-2.5" /> : null}
             </span>
-            <p className={cn('text-sm font-medium', phase.status === 'pending' ? 'text-fg-subtle' : 'text-fg')}>{PHASE_LABEL[phase.phase]}</p>
+            <p className={cn('text-sm font-medium', phase.status === 'pending' ? 'text-fg-muted' : 'text-fg')}>{PHASE_LABEL[phase.phase]}</p>
             {phase.detail ? <p className="text-xs text-fg-muted">{phase.detail}</p> : null}
           </li>
         ))}
@@ -329,7 +329,7 @@ export function ResearchCardView({ messageId, card, hasReport }: { messageId: st
 
 function SourceList({ sources }: { sources: WebSourcesCard['sources'] }) {
   return (
-    <ul className="mt-3 grid gap-1.5 sm:grid-cols-2">
+    <ul className="mt-3 grid gap-2 sm:grid-cols-2">
       {sources.map((source) => (
         <li key={source.ref}>
           <a
@@ -337,12 +337,12 @@ function SourceList({ sources }: { sources: WebSourcesCard['sources'] }) {
             target="_blank"
             rel="noopener noreferrer nofollow"
             title={source.snippet}
-            className="flex h-full items-start gap-2 rounded-lg border border-border px-2.5 py-1.5 transition-colors hover:border-primary/40 hover:bg-primary-muted/30"
+            className="flex h-full items-start gap-2 rounded-lg border border-border px-3 py-2 transition-colors hover:border-primary/40 hover:bg-primary-muted/30"
           >
-            <span className="mt-0.5 rounded bg-primary-muted px-1 text-[10px] font-semibold text-primary">{source.ref}</span>
+            <span className="mt-0.5 rounded bg-primary-muted px-1 text-xs font-semibold text-primary">{source.ref}</span>
             <span className="min-w-0">
               <span className="block truncate text-xs font-medium text-fg">{source.title}</span>
-              <span className="block truncate text-[11px] text-fg-subtle">{source.site}</span>
+              <span className="block truncate text-xs text-fg-muted">{source.site}</span>
             </span>
           </a>
         </li>
@@ -361,7 +361,7 @@ export function WebSourcesCardView({ card }: { card: WebSourcesCard }) {
     >
       {card.sources.length > 0 ? <SourceList sources={card.sources} /> : null}
       {card.notes.length > 0 ? (
-        <ul className="mt-2 space-y-0.5 text-[11px] text-fg-subtle">
+        <ul className="mt-2 space-y-0.5 text-xs text-fg-muted">
           {card.notes.map((note) => (
             <li key={note}>⚠ {note}</li>
           ))}
@@ -377,18 +377,18 @@ export function FilesFiledCardView({ card }: { card: FilesFiledCard }) {
       <ul className="space-y-1">
         {card.files.map((file) => (
           <li key={file.fileId} className="flex items-start gap-2 text-sm">
-            {file.status === 'filed' ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden /> : <CircleMinus className="mt-0.5 size-4 shrink-0 text-fg-subtle" aria-hidden />}
+            {file.status === 'filed' ? <CircleCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden /> : <CircleMinus className="mt-0.5 size-4 shrink-0 text-fg-muted" aria-hidden />}
             <span className="min-w-0">
               <span className="font-medium text-fg">{file.name}</span>{' '}
               {file.status === 'filed' ? (
                 <>
                   →{' '}
                   {file.taskId ? (
-                    <Link to={taskPath(file.taskId)} className="text-primary hover:underline">
+                    <Link to={taskPath(file.taskId)} className="text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
                       {file.targetTitle}
                     </Link>
                   ) : file.topicId ? (
-                    <Link to={topicPath(file.topicId)} className="text-primary hover:underline">
+                    <Link to={topicPath(file.topicId)} className="text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
                       {file.targetTitle}
                     </Link>
                   ) : (
@@ -416,8 +416,8 @@ const MEMORY_ACTION: Record<MemoryUpdatesCard['items'][number]['action'], string
 export function MemoryUpdatesCardView({ card }: { card: MemoryUpdatesCard }) {
   const actions = useChatActions();
   return (
-    <div className="rounded-xl border border-dashed border-border bg-surface-muted/40 px-3.5 py-2.5">
-      <p className="mb-1 flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-fg-subtle uppercase">
+    <div className="rounded-xl border border-dashed border-border bg-surface-muted/40 px-4 py-3">
+      <p className="mb-1 flex items-center gap-2 text-xs font-semibold tracking-wide text-fg-muted uppercase">
         <NotebookPen className="size-3.5" aria-hidden /> Not alındı
       </p>
       <ul className="space-y-1">
@@ -427,20 +427,20 @@ export function MemoryUpdatesCardView({ card }: { card: MemoryUpdatesCard }) {
           const tab = kind.tab;
           return (
             <li key={item.id ?? index} className="flex items-start gap-2 text-sm">
-              <Icon className={cn('mt-0.5 size-3.5 shrink-0', item.note ? 'text-fg-subtle' : 'text-primary')} aria-hidden />
+              <Icon className={cn('mt-0.5 size-3.5 shrink-0', item.note ? 'text-fg-muted' : 'text-primary')} aria-hidden />
               <span className="min-w-0 text-fg">
                 <span className="text-fg-muted">
                   {kind.label} {item.note ? 'yazılamadı' : MEMORY_ACTION[item.action]}:
                 </span>{' '}
                 {item.label}
-                {item.note ? <span className="text-xs text-fg-subtle"> ({item.note})</span> : null}
+                {item.note ? <span className="text-xs text-fg-muted"> ({item.note})</span> : null}
                 {tab && !item.note ? (
-                  <button type="button" onClick={() => actions.openMemory(tab)} className="ml-1.5 text-xs text-primary hover:underline">
+                  <button type="button" onClick={() => actions.openMemory(tab)} className="ml-2 text-xs text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
                     düzenle
                   </button>
                 ) : null}
                 {item.kind === 'mistake' && !item.note ? (
-                  <Link to={`${paths.notebook}?tab=mistakes`} className="ml-1.5 text-xs text-primary hover:underline">
+                  <Link to={`${paths.notebook}?tab=mistakes`} className="ml-2 text-xs text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
                     deftere git
                   </Link>
                 ) : null}

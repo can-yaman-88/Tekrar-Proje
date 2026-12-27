@@ -37,17 +37,17 @@ export function AppTopBar({ onOpenNav }: AppTopBarProps) {
   return (
     <header className="relative z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface/80 px-3 backdrop-blur sm:px-4 lg:px-6">
       <IconButton icon={MenuIcon} label="Menüyü aç" className="lg:hidden" onClick={onOpenNav} />
-      <p className="min-w-0 flex-1 truncate text-[15px] font-semibold text-fg">{title}</p>
+      <p className="min-w-0 flex-1 truncate text-sm font-semibold text-fg">{title}</p>
 
       <button
         type="button"
         onClick={openPalette}
-        className="hidden h-8 items-center gap-2 rounded-lg border border-border bg-surface px-2.5 text-[13px] text-fg-muted hover:border-border-strong hover:text-fg md:inline-flex"
+        className="hidden h-8 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-xs text-fg-muted hover:border-border-strong hover:text-fg md:inline-flex"
         title="Ara ve komutlar (Ctrl+K)"
       >
         <Search className="size-3.5" aria-hidden />
         Ara
-        <kbd className="rounded border border-border px-1 text-[10px] text-fg-subtle">Ctrl K</kbd>
+        <kbd className="rounded border border-border px-1 text-xs text-fg-muted">Ctrl K</kbd>
       </button>
       <IconButton icon={Search} label="Ara (Ctrl+K)" className="md:hidden" onClick={openPalette} />
       <RunningTimerPill />

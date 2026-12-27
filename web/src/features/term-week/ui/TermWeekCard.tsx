@@ -7,7 +7,7 @@ export function TermWeekCard({ term }: { term: TermWeekController }) {
     return (
       <Card>
         <CardHeader icon={CalendarRange} title="Dönem haftası" />
-        <div className="space-y-2 px-5 pb-5">
+        <div className="space-y-2 px-4 pb-4">
           <Skeleton className="h-5 w-2/3" />
           <Skeleton className="h-9 w-48" />
         </div>
@@ -28,8 +28,8 @@ export function TermWeekCard({ term }: { term: TermWeekController }) {
               : `Bu hafta dönemin ${term.currentWeek}. haftası.`
         }
       />
-      <div className="space-y-3 px-5 pb-5">
-        <p className="text-[13px] text-fg-muted">{term.sourceLabel}</p>
+      <div className="space-y-3 px-4 pb-4">
+        <p className="text-xs text-fg-muted">{term.sourceLabel}</p>
         <div className="flex items-center gap-2">
           <Button
             variant="secondary"
@@ -39,7 +39,7 @@ export function TermWeekCard({ term }: { term: TermWeekController }) {
           >
             −
           </Button>
-          <p className="flex-1 text-center text-[15px] font-semibold text-fg" aria-live="polite">
+          <p className="flex-1 text-center text-sm font-semibold text-fg" aria-live="polite">
             {term.draft}. hafta
           </p>
           <Button

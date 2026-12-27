@@ -12,11 +12,11 @@ export function LlmApiKeyCard({ apiKey }: { apiKey: LlmApiKeyController }) {
         title="Yapay zekâ anahtarı"
         description="Tekrar'ın kendi yapay zekâ özellikleri (asistan, değerlendirme, izlence okuma) senin OpenRouter anahtarınla çalışır ve ücreti senin hesabından düşer. Anahtar sunucuda şifreli saklanır; uygulamaya bir daha inmez, bu yüzden kutucuk her zaman boş açılır."
       />
-      <div className="space-y-3 px-5 pb-5">
+      <div className="space-y-3 px-4 pb-4">
         {apiKey.isLoading ? (
           <Skeleton className="h-11 w-full" />
         ) : apiKey.hasKey ? (
-          <div className="flex flex-wrap items-center gap-3 rounded-lg bg-success-muted/40 px-3 py-2.5">
+          <div className="flex flex-wrap items-center gap-3 rounded-lg bg-success-muted/40 px-3 py-3">
             <p className="flex-1 text-sm text-success">Anahtar tanımlı: {apiKey.keyLabel}</p>
             <Button
               variant="secondary"
@@ -44,7 +44,7 @@ export function LlmApiKeyCard({ apiKey }: { apiKey: LlmApiKeyController }) {
           </p>
         )}
         <LlmApiKeyForm apiKey={apiKey} />
-        <p className="text-[13px] text-fg-muted">Bakiye yetmezse çağrılar “bakiye yetmedi” hatasıyla döner.</p>
+        <p className="text-xs text-fg-muted">Bakiye yetmezse çağrılar “bakiye yetmedi” hatasıyla döner.</p>
       </div>
     </Card>
   );

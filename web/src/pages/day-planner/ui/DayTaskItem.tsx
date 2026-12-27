@@ -31,7 +31,7 @@ export function DayTaskItem({ vm, task, onEdit, showDate = false }: { vm: DayPla
             aria-expanded={open}
             aria-label={open ? 'Adımları gizle' : 'Adımları göster'}
             onClick={() => setOpen((value) => !value)}
-            className="mr-2 grid size-7 shrink-0 place-items-center rounded-md text-fg-subtle hover:bg-surface-hover hover:text-fg"
+            className="mr-2 grid size-7 shrink-0 place-items-center rounded-md text-fg-muted hover:bg-surface-hover hover:text-fg"
           >
             <ChevronDown className={cn('size-4 transition-transform', open && 'rotate-180')} aria-hidden />
           </button>
@@ -46,7 +46,7 @@ export function DayTaskItem({ vm, task, onEdit, showDate = false }: { vm: DayPla
                 role="checkbox"
                 aria-checked={step.done}
                 onClick={() => vm.toggleStep(task, step.id)}
-                className="flex items-center gap-2 text-left text-[13px] text-fg hover:text-primary"
+                className="flex items-center gap-2 text-left text-xs text-fg hover:text-primary"
               >
                 <span
                   className={cn(

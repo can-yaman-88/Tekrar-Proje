@@ -56,7 +56,7 @@ export function NotesSection({ topicId, taskId = null, taskTitle = null, courseI
             <Skeleton className="h-11 w-full" />
           </div>
         ) : ordered.length === 0 ? (
-          <p className="px-3 py-3 text-[13px] text-fg-muted">
+          <p className="px-3 py-3 text-xs text-fg-muted">
             Henüz not yok. Asistanın bir cevabının altındaki <span className="font-medium text-fg">“Not olarak kaydet”</span> ile ya da “Yeni not” ile
             kendi notunu buraya ekleyebilirsin; notlar dosyalardan ayrı tutulur ve asistana # ile verilir.
           </p>

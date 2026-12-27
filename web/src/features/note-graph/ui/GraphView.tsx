@@ -221,7 +221,7 @@ export function GraphView({ graph, colorBy, courseColors, onOpen, focusId = null
                 y2={b.y}
                 strokeWidth={(edge.kind === 'link' ? 1.2 : 0.8) / Math.sqrt(view.k)}
                 strokeDasharray={edge.kind === 'structure' ? '4 3' : undefined}
-                className={cn(edge.kind === 'link' ? 'stroke-fg-subtle' : 'stroke-border-strong', !on && 'opacity-10')}
+                className={cn(edge.kind === 'link' ? 'stroke-border-strong' : 'stroke-border-strong', !on && 'opacity-10')}
               />
             );
           })}

@@ -33,7 +33,7 @@ export function ExamAnalysisPage() {
       }
     >
       <div
-        className="relative space-y-5"
+        className="relative space-y-3"
         onDragEnter={(event) => {
           if (!hasFiles(event)) return;
           event.preventDefault();
@@ -71,7 +71,7 @@ export function ExamAnalysisPage() {
           </Card>
         ) : (
           <>
-            <div className="flex flex-wrap items-center gap-1.5" role="tablist" aria-label="Dersler">
+            <div className="flex flex-wrap items-center gap-2" role="tablist" aria-label="Dersler">
               {vm.tabs.map((tab) => (
                 <button
                   key={tab.key}
@@ -80,14 +80,14 @@ export function ExamAnalysisPage() {
                   aria-selected={vm.courseKey === tab.key}
                   onClick={() => vm.selectCourse(tab.key)}
                   className={cn(
-                    'inline-flex h-9 items-center gap-2 rounded-full border px-3.5 text-sm font-medium transition-colors',
+                    'inline-flex h-9 items-center gap-2 rounded-full border px-4 text-sm font-medium transition-colors',
                     vm.courseKey === tab.key
                       ? 'border-primary bg-primary-muted text-primary'
                       : 'border-border bg-surface text-fg-muted hover:border-border-strong hover:text-fg',
                   )}
                 >
                   {tab.label}
-                  <span className="rounded-full bg-surface-muted px-1.5 text-xs tabular-nums text-fg-muted">{tab.papers}</span>
+                  <span className="rounded-full bg-surface-muted px-2 text-xs tabular-nums text-fg-muted">{tab.papers}</span>
                 </button>
               ))}
             </div>
@@ -103,13 +103,13 @@ export function ExamAnalysisPage() {
 
             <section aria-label="Sınav kağıtları" className="space-y-3">
               <div className="flex flex-wrap items-center gap-2">
-                <h2 className="text-base font-semibold text-fg">Sınavlar ve soruları</h2>
+                <h2 className="text-lg font-semibold text-fg">Sınavlar ve soruları</h2>
                 <span className="text-sm text-fg-muted">— numaralara dokunup soru seç, farklı sınavlardan da seçebilirsin</span>
                 {vm.onlyUnassigned ? (
                   <button
                     type="button"
                     onClick={() => vm.setOnlyUnassigned(false)}
-                    className="ml-auto inline-flex items-center gap-1.5 rounded-full bg-warning-muted px-2.5 py-1 text-xs font-medium text-warning"
+                    className="ml-auto inline-flex items-center gap-2 rounded-full bg-warning-muted px-3 py-1 text-xs font-medium text-warning"
                   >
                     Yalnızca konusu belli olmayanlar
                     <X className="size-3.5" aria-hidden />

@@ -60,7 +60,7 @@ export function NewGoalForm({
       }}
     >
       <div className="flex items-center gap-2">
-        <Target className="size-4 text-primary" aria-hidden />
+        <Target className="size-4 text-fg-muted" aria-hidden />
         <h3 className="font-mono text-xs font-semibold tracking-wider text-fg uppercase">
           {projectId ? 'Ayın hedefi' : 'Yeni aylık hedef'} · {monthLabel(monthDate)}
         </h3>
@@ -112,10 +112,10 @@ export function NewGoalForm({
           className={cn(inputClass, 'h-auto min-h-16 resize-y py-2')}
         />
       </label>
-      <p id={`${id}-hours`} className="text-xs text-fg-subtle">
+      <p id={`${id}-hours`} className="text-xs text-fg-muted">
         Süre derin çalışma olarak dört haftaya paylaştırılır; sınav olan haftalar daha az pay alır.
       </p>
-      {error ? <p className="text-[13px] text-danger">{error}</p> : null}
+      {error ? <p className="text-xs text-danger">{error}</p> : null}
       <Button type="submit" icon={Sparkles} loading={planner.planning !== null}>
         4 haftaya otomatik böl (sınav farkındalıklı)
       </Button>

@@ -35,9 +35,9 @@ export function CalendarLayout({ notes, month, today, onMonth }: { notes: readon
           Bu ay
         </button>
       </div>
-      <div className="grid grid-cols-7 gap-px overflow-hidden rounded-xl border border-border bg-border text-[12px]">
+      <div className="grid grid-cols-7 gap-px overflow-hidden rounded-xl border border-border bg-border text-xs">
         {WEEKDAYS.map((day) => (
-          <div key={day} className="bg-surface-muted px-2 py-1 text-center text-[11px] font-medium text-fg-muted">
+          <div key={day} className="bg-surface-muted px-2 py-1 text-center text-xs font-medium text-fg-muted">
             {day}
           </div>
         ))}
@@ -45,8 +45,8 @@ export function CalendarLayout({ notes, month, today, onMonth }: { notes: readon
           const inMonth = day.startsWith(month);
           const list = byDay.get(day) ?? [];
           return (
-            <div key={day} className={cn('min-h-24 bg-surface p-1.5', !inMonth && 'bg-surface-muted/40 text-fg-subtle')}>
-              <div className={cn('mb-1 text-right text-[11px] tabular-nums', day === today && 'font-bold text-primary')}>{Number(day.slice(8))}</div>
+            <div key={day} className={cn('min-h-24 bg-surface p-2', !inMonth && 'bg-surface-muted/40 text-fg-muted')}>
+              <div className={cn('mb-1 text-right text-xs tabular-nums', day === today && 'font-bold text-primary')}>{Number(day.slice(8))}</div>
               <ul className="space-y-0.5">
                 {list.slice(0, 4).map((note) => (
                   <li key={note.id}>
@@ -60,7 +60,7 @@ export function CalendarLayout({ notes, month, today, onMonth }: { notes: readon
                     </Link>
                   </li>
                 ))}
-                {list.length > 4 ? <li className="px-1 text-[11px] text-fg-subtle">+{list.length - 4} not</li> : null}
+                {list.length > 4 ? <li className="px-1 text-xs text-fg-muted">+{list.length - 4} not</li> : null}
               </ul>
             </div>
           );

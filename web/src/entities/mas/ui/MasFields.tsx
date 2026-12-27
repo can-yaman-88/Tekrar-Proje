@@ -8,11 +8,11 @@ import type { MasProject } from '../domain/mas';
 // Fields every MAS form shares (a task, a routine): the project, the priority, the checklist.
 
 const inputClass =
-  'h-9 rounded-lg border border-border bg-surface px-2.5 text-sm text-fg shadow-soft transition-colors hover:border-border-strong focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary-muted focus-visible:outline-none';
+  'h-9 rounded-lg border border-border bg-surface px-3 text-sm text-fg shadow-soft transition-colors hover:border-border-strong focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary-muted focus-visible:outline-none';
 
 const chip = (selected: boolean) =>
   cn(
-    'h-8 rounded-full border px-3 text-[13px] font-medium transition-colors',
+    'h-8 rounded-full border px-3 text-xs font-medium transition-colors',
     selected ? 'border-primary bg-primary-muted text-primary neon-ring' : 'border-border text-fg-muted hover:border-border-strong hover:text-fg',
   );
 
@@ -46,7 +46,7 @@ const PRIORITIES: readonly MasPriority[] = [0, 1, 2, 3];
 
 export function PriorityChoices({ value, onChange }: { value: MasPriority; onChange: (priority: MasPriority) => void }) {
   return (
-    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Öncelik">
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Öncelik">
       {PRIORITIES.map((priority) => (
         <button key={priority} type="button" aria-pressed={value === priority} className={chip(value === priority)} onClick={() => onChange(priority)}>
           {priority > 0 ? <span className="mr-1 font-mono font-bold">{'!'.repeat(priority)}</span> : null}
@@ -67,7 +67,7 @@ export function ChecklistEditor({ items, onChange }: { items: readonly MasCheckl
     setDraft('');
   };
   return (
-    <div className="space-y-1.5">
+    <div className="space-y-2">
       {items.length > 0 ? (
         <ul className="space-y-1">
           {items.map((item) => (
@@ -90,13 +90,13 @@ export function ChecklistEditor({ items, onChange }: { items: readonly MasCheckl
                 value={item.text}
                 maxLength={MAS_CHECKLIST_TEXT_MAX}
                 onChange={(event) => onChange(items.map((one) => (one.id === item.id ? { ...one, text: event.target.value } : one)))}
-                className={cn('h-7 min-w-0 flex-1 rounded-md bg-transparent px-1.5 text-sm text-fg hover:bg-surface-hover focus-visible:bg-surface focus-visible:outline-none', item.done && 'text-fg-muted line-through')}
+                className={cn('h-7 min-w-0 flex-1 rounded-md bg-transparent px-2 text-sm text-fg hover:bg-surface-hover focus-visible:bg-surface focus-visible:outline-none', item.done && 'text-fg-muted line-through')}
               />
               <button
                 type="button"
                 aria-label={`${item.text}: sil`}
                 onClick={() => onChange(items.filter((one) => one.id !== item.id))}
-                className="grid size-6 place-items-center rounded-md text-fg-subtle hover:bg-surface-hover hover:text-fg"
+                className="grid size-6 place-items-center rounded-md text-fg-muted hover:bg-surface-hover hover:text-fg"
               >
                 <X className="size-3.5" aria-hidden />
               </button>
@@ -105,7 +105,7 @@ export function ChecklistEditor({ items, onChange }: { items: readonly MasCheckl
         </ul>
       ) : null}
       {items.length < MAS_CHECKLIST_MAX ? (
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           <input
             aria-label="Yeni adım"
             placeholder="Adım ekle ve Enter'a bas"

@@ -22,13 +22,13 @@ export function CapacityChart({ days }: { days: TelemetryCard['days'] }) {
   return (
     <div>
       <div className="mb-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-muted">
-        <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-2">
           <span className="w-4 border-t-2 border-dashed border-warning" /> Kapasite {formatMinutes(totals.capacity)}
         </span>
-        <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-2">
           <span className="size-2.5 rounded-sm bg-primary/25" /> Planlanan {formatMinutes(totals.planned)}
         </span>
-        <span className="inline-flex items-center gap-1.5">
+        <span className="inline-flex items-center gap-2">
           <span className="size-2.5 rounded-sm bg-primary" /> Çalışılan {formatMinutes(totals.actual)}
         </span>
       </div>
@@ -49,13 +49,13 @@ export function CapacityChart({ days }: { days: TelemetryCard['days'] }) {
         </div>
         <div className="mt-1 flex gap-[3px]">
           {days.map((day, index) => (
-            <span key={day.date} className="min-w-0 flex-1 text-center text-[10px] text-fg-subtle tabular-nums">
+            <span key={day.date} className="min-w-0 flex-1 text-center text-xs text-fg-muted tabular-nums">
               {index % labelEvery === 0 ? day.date.slice(8) : ''}
             </span>
           ))}
         </div>
         {shown ? (
-          <div className="pointer-events-none absolute top-0 right-0 rounded-lg border border-border bg-surface px-2.5 py-1.5 text-xs shadow-soft">
+          <div className="pointer-events-none absolute top-0 right-0 rounded-lg border border-border bg-surface px-3 py-2 text-xs shadow-soft">
             <p className="font-medium text-fg">{formatDayShort(shown.date)}</p>
             <p className="text-fg-muted">
               Kapasite {formatMinutes(shown.capacityMinutes)} · Plan {formatMinutes(shown.plannedMinutes)} · Çalışılan{' '}
@@ -95,7 +95,7 @@ export function PaceSimulator({ exam }: { exam: TelemetryExamPace }) {
       <div className="mt-2 h-2 overflow-hidden rounded-full bg-surface-muted">
         <div className={cn('h-full rounded-full', ratio >= 1 ? 'bg-success' : ratio >= 0.6 ? 'bg-warning' : 'bg-danger')} style={{ width: `${Math.round(ratio * 100)}%` }} />
       </div>
-      <p className="mt-1.5 text-xs text-fg-muted">
+      <p className="mt-2 text-xs text-fg-muted">
         Şu anki hızın haftada <span className="font-medium text-fg">{fmt(exam.pacePerWeek)}</span> konu, gereken{' '}
         <span className="font-medium text-fg">{fmt(exam.neededPerWeek)}</span>. Sınava kadar günde ortalama {formatMinutes(exam.freeMinutesPerDay)} boş
         kapasiten var.
@@ -104,7 +104,7 @@ export function PaceSimulator({ exam }: { exam: TelemetryExamPace }) {
         <div className="mt-3">
           <label htmlFor={sliderId} className="flex items-center justify-between text-xs font-medium text-fg">
             <span>Günde +{extra} dk çalışırsam</span>
-            <span className="text-fg-subtle">bir konu sana ~{formatMinutes(exam.minutesPerTopic)}</span>
+            <span className="text-fg-muted">bir konu sana ~{formatMinutes(exam.minutesPerTopic)}</span>
           </label>
           <input
             id={sliderId}
@@ -114,7 +114,7 @@ export function PaceSimulator({ exam }: { exam: TelemetryExamPace }) {
             step={15}
             value={extra}
             onChange={(event) => setExtra(Number(event.target.value))}
-            className="mt-1.5 w-full accent-primary"
+            className="mt-2 w-full accent-primary"
           />
           <p className={cn('mt-1 text-xs', projection.makesIt ? 'text-success' : 'text-warning')}>
             Haftada {fmt(projection.pace)} konu →{' '}
@@ -123,7 +123,7 @@ export function PaceSimulator({ exam }: { exam: TelemetryExamPace }) {
           </p>
         </div>
       ) : (
-        <p className="mt-2 text-xs text-fg-subtle">Bir konunun sana kaç dakikaya mal olduğu henüz ölçülmedi; birkaç konu bitince simülatör açılır.</p>
+        <p className="mt-2 text-xs text-fg-muted">Bir konunun sana kaç dakikaya mal olduğu henüz ölçülmedi; birkaç konu bitince simülatör açılır.</p>
       )}
     </div>
   );
@@ -135,7 +135,7 @@ export function TelemetryCardView({ card }: { card: TelemetryCard }) {
       <div className="space-y-4">
         {card.days.length > 0 ? <CapacityChart days={card.days} /> : null}
         {card.capacityNote ? (
-          <p className="flex items-start gap-1.5 text-xs text-fg-muted">
+          <p className="flex items-start gap-2 text-xs text-fg-muted">
             <Gauge className="mt-0.5 size-3.5 shrink-0" aria-hidden /> {card.capacityNote}
           </p>
         ) : null}
@@ -144,10 +144,10 @@ export function TelemetryCardView({ card }: { card: TelemetryCard }) {
             <table className="w-full text-left text-xs">
               <thead className="bg-surface-muted text-fg-muted">
                 <tr>
-                  <th className="px-2.5 py-1.5 font-medium">Görev türü</th>
-                  <th className="px-2.5 py-1.5 text-right font-medium">Tahmin</th>
-                  <th className="px-2.5 py-1.5 text-right font-medium">Gerçek</th>
-                  <th className="px-2.5 py-1.5 text-right font-medium">Sapma</th>
+                  <th className="px-3 py-2 font-medium">Görev türü</th>
+                  <th className="px-3 py-2 text-right font-medium">Tahmin</th>
+                  <th className="px-3 py-2 text-right font-medium">Gerçek</th>
+                  <th className="px-3 py-2 text-right font-medium">Sapma</th>
                 </tr>
               </thead>
               <tbody>
@@ -155,12 +155,12 @@ export function TelemetryCardView({ card }: { card: TelemetryCard }) {
                   const drift = row.estimatedMinutes > 0 ? Math.round(((row.actualMinutes - row.estimatedMinutes) / row.estimatedMinutes) * 100) : 0;
                   return (
                     <tr key={row.taskType} className="border-t border-border">
-                      <td className="px-2.5 py-1.5 text-fg">
-                        {row.label} <span className="text-fg-subtle">({row.samples})</span>
+                      <td className="px-3 py-2 text-fg">
+                        {row.label} <span className="text-fg-muted">({row.samples})</span>
                       </td>
-                      <td className="px-2.5 py-1.5 text-right tabular-nums">{formatMinutes(row.estimatedMinutes)}</td>
-                      <td className="px-2.5 py-1.5 text-right font-medium tabular-nums">{formatMinutes(row.actualMinutes)}</td>
-                      <td className={cn('px-2.5 py-1.5 text-right tabular-nums', Math.abs(drift) >= 25 ? (drift > 0 ? 'text-danger' : 'text-success') : 'text-fg-muted')}>
+                      <td className="px-3 py-2 text-right tabular-nums">{formatMinutes(row.estimatedMinutes)}</td>
+                      <td className="px-3 py-2 text-right font-medium tabular-nums">{formatMinutes(row.actualMinutes)}</td>
+                      <td className={cn('px-3 py-2 text-right tabular-nums', Math.abs(drift) >= 25 ? (drift > 0 ? 'text-danger' : 'text-success') : 'text-fg-muted')}>
                         {drift > 0 ? '+' : ''}
                         {drift}%
                       </td>
@@ -173,7 +173,7 @@ export function TelemetryCardView({ card }: { card: TelemetryCard }) {
         ) : null}
         {card.exams.length > 0 ? (
           <div className="space-y-2">
-            <p className="flex items-center gap-1.5 text-[11px] font-semibold tracking-wide text-fg-subtle uppercase">
+            <p className="flex items-center gap-2 text-xs font-semibold tracking-wide text-fg-muted uppercase">
               <CalendarClock className="size-3.5" aria-hidden /> Sınav hızı
             </p>
             {card.exams.map((exam) => (

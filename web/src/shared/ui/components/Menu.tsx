@@ -210,7 +210,7 @@ export function MenuItem({ icon: Icon, onSelect, tone = 'default', disabled, chi
         onSelect();
       }}
       className={cn(
-        'flex h-9 w-full items-center gap-2.5 rounded-lg px-2.5 text-left text-sm outline-none',
+        'flex h-9 w-full items-center gap-3 rounded-lg px-3 text-left text-sm outline-none',
         'focus-visible:bg-surface-hover hover:bg-surface-hover disabled:opacity-50',
         tone === 'danger' ? 'text-danger' : 'text-fg',
       )}
@@ -227,5 +227,5 @@ export function MenuSeparator() {
 
 /** A non-interactive heading inside the menu (the signed-in address). */
 export function MenuLabel({ children }: { children: ReactNode }) {
-  return <div className="px-2.5 pt-2 pb-1.5 text-xs text-fg-muted">{children}</div>;
+  return <div className="px-3 pt-2 pb-2 text-xs text-fg-muted">{children}</div>;
 }

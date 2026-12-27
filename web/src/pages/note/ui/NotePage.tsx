@@ -78,7 +78,7 @@ function BackLink() {
     <button
       type="button"
       onClick={() => void (canGoBack ? navigate(-1) : navigate(paths.notes))}
-      className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-fg-muted hover:text-fg"
+      className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-fg-muted hover:text-fg"
     >
       <ArrowLeft className="size-4" aria-hidden />
       {canGoBack ? 'Geri' : 'Notlar'}
@@ -109,7 +109,7 @@ function Crumbs({ note }: { note: Note }) {
     <nav aria-label="Notun yeri" className="flex flex-wrap items-center gap-1 text-sm text-fg-muted">
       {crumbs.map((crumb, index) => (
         <span key={crumb.to} className="inline-flex items-center gap-1">
-          {index > 0 ? <ChevronRight className="size-3.5 text-fg-subtle" aria-hidden /> : null}
+          {index > 0 ? <ChevronRight className="size-3.5 text-fg-muted" aria-hidden /> : null}
           <Link to={crumb.to} className="hover:text-primary hover:underline">
             {crumb.label}
           </Link>
@@ -142,7 +142,7 @@ function TagEditor({ note, onChange }: { note: Note; onChange: (tags: string[]) 
           <Link to={notesPath({ tag })} className="rounded-md hover:opacity-80">
             <TagChip tag={tag} />
           </Link>
-          <button type="button" onClick={() => onChange(note.tags.filter((one) => one !== tag))} className="-ml-0.5 rounded p-0.5 text-fg-subtle hover:text-danger" aria-label={`${tag} etiketini kaldır`}>
+          <button type="button" onClick={() => onChange(note.tags.filter((one) => one !== tag))} className="-ml-0.5 rounded p-0.5 text-fg-muted hover:text-danger" aria-label={`${tag} etiketini kaldır`}>
             <X className="size-3" aria-hidden />
           </button>
         </span>
@@ -154,7 +154,7 @@ function TagEditor({ note, onChange }: { note: Note; onChange: (tags: string[]) 
         onBlur={add}
         aria-label="Etiket ekle"
         placeholder={note.tags.length === 0 ? '+ etiket ekle' : '+'}
-        className="h-6 w-28 rounded-md bg-transparent px-1.5 text-xs text-fg outline-none placeholder:text-fg-subtle focus:bg-surface-muted"
+        className="h-6 w-28 rounded-md bg-transparent px-2 text-xs text-fg outline-none placeholder:text-fg-muted focus:bg-surface-muted"
       />
     </div>
   );
@@ -186,7 +186,7 @@ function Properties({ vm, note }: { vm: NotePageModel; note: Note }) {
           {NOTE_KINDS.filter((kind): kind is Exclude<NoteKind, 'daily'> => kind !== 'daily').map((kind) => (
             <MenuItem key={kind} icon={NOTE_KIND_ICON[kind]} onSelect={() => vm.actions.setKind(note, kind)}>
               {NOTE_KIND_LABEL[kind]}
-              {kind === note.kind ? <Check className="ml-auto size-3.5 text-primary" aria-hidden /> : null}
+              {kind === note.kind ? <Check className="ml-auto size-3.5 text-fg-muted" aria-hidden /> : null}
             </MenuItem>
           ))}
         </Menu>
@@ -215,7 +215,7 @@ const VIEWS: { value: EditorView; label: string; icon?: typeof Eye }[] = [
 function Writer({ vm, note, editor, reader }: { vm: NotePageModel; note: Note; editor: RefObject<NoteEditorHandle | null>; reader: RefObject<HTMLDivElement | null> }) {
   return (
     <Card className="overflow-hidden">
-      <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-2.5">
+      <div className="flex flex-wrap items-center gap-2 border-b border-border px-4 py-3">
         {vm.daily ? (
           <span className="min-w-0 flex-1 truncate text-lg font-semibold text-fg">{dailyLabel(note.dailyDate ?? '')}</span>
         ) : (
@@ -225,10 +225,10 @@ function Writer({ vm, note, editor, reader }: { vm: NotePageModel; note: Note; e
             maxLength={NOTE_TITLE_MAX}
             aria-label="Notun adı"
             placeholder="Notun adı"
-            className="min-w-0 flex-1 bg-transparent text-lg font-semibold text-fg outline-none placeholder:text-fg-subtle"
+            className="min-w-0 flex-1 bg-transparent text-lg font-semibold text-fg outline-none placeholder:text-fg-muted"
           />
         )}
-        <label className="hidden items-center gap-1.5 text-xs text-fg-muted sm:inline-flex" title="İmlecin olmadığı satırlarda işaretleri gizler, formülleri çizer">
+        <label className="hidden items-center gap-2 text-xs text-fg-muted sm:inline-flex" title="İmlecin olmadığı satırlarda işaretleri gizler, formülleri çizer">
           Canlı önizleme
           <Switch label="Canlı önizleme" checked={vm.livePreview} onChange={vm.setLivePreview} />
         </label>
@@ -252,21 +252,21 @@ function Writer({ vm, note, editor, reader }: { vm: NotePageModel; note: Note; e
           </Suspense>
         ) : null}
         {vm.view !== 'write' ? (
-          <div className={cn('min-w-0 px-5 py-4 sm:px-7', vm.view === 'both' && 'hidden lg:block')}>
+          <div className={cn('min-w-0 px-4 py-4 sm:px-7', vm.view === 'both' && 'hidden lg:block')}>
             {vm.body.trim() ? (
               <NoteReader ref={reader} body={vm.body} world={vm.connections.world} source={note} />
             ) : (
-              <p className="text-sm text-fg-subtle italic">Önizleme burada görünür.</p>
+              <p className="text-sm text-fg-muted italic">Önizleme burada görünür.</p>
             )}
           </div>
         ) : null}
       </div>
-      <div className="flex flex-wrap items-center gap-3 border-t border-border px-4 py-2.5">
+      <div className="flex flex-wrap items-center gap-3 border-t border-border px-4 py-3">
         <Button icon={Check} size="sm" onClick={vm.finish}>
           Bitti
         </Button>
         <SaveStatus state={vm.autosave.state} problem={vm.autosave.problem} />
-        <span className="ml-auto text-xs text-fg-subtle tabular-nums">
+        <span className="ml-auto text-xs text-fg-muted tabular-nums">
           {vm.body.length.toLocaleString('tr-TR')} karakter · “/” blok menüsü · “[[” bağlantı · Ctrl+tık bağlantıyı açar
         </span>
       </div>
@@ -276,7 +276,7 @@ function Writer({ vm, note, editor, reader }: { vm: NotePageModel; note: Note; e
 
 function InfoRow({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <div className="flex items-start justify-between gap-3 border-t border-border px-5 py-2.5 text-[13px] first:border-t-0">
+    <div className="flex items-start justify-between gap-3 border-t border-border px-4 py-3 text-xs first:border-t-0">
       <span className="shrink-0 text-fg-muted">{label}</span>
       <span className="min-w-0 text-right text-fg">{children}</span>
     </div>
@@ -312,7 +312,7 @@ function Side({
       <Card>
         <CardHeader icon={Sparkles} title="Asistanla çalış" description="Not asistana # ile verilmiş gibi gider; asistan metnini okur." />
         {reviewing ? <NoteReviewDialog open onClose={() => setReviewing(false)} note={note} body={vm.current.body} onApply={(next) => vm.rewrite(next, 'assistant')} /> : null}
-        <div className="grid gap-1.5 px-4 pb-4">
+        <div className="grid gap-2 px-4 pb-4">
           {note.kind === 'canvas' ? null : (
             <Button variant="secondary" icon={SearchCheck} onClick={() => setReviewing(true)} className="justify-start">
               Feynman kontrolcüsü (blok blok)
@@ -494,11 +494,11 @@ function NoteScreen({ noteId }: { noteId: string }) {
       <header className="mt-2 mb-3 flex items-start gap-3">
         <NoteGlyph className="mt-1" />
         <div className="min-w-0 flex-1">
-          <h1 className="text-2xl font-semibold tracking-tight break-words text-fg sm:text-3xl">
+          <h1 className="text-2xl font-semibold tracking-tight break-words text-fg sm:text-2xl">
             {vm.editing && !vm.daily ? vm.title || note.title : noteDisplayTitle(note)}
           </h1>
           {note.origin === 'own' ? null : (
-            <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+            <div className="mt-2 flex flex-wrap items-center gap-2">
               <NoteOriginBadge origin={note.origin} />
             </div>
           )}
@@ -574,7 +574,7 @@ function NoteScreen({ noteId }: { noteId: string }) {
             ) : library.isPending ? (
               <Skeleton className="h-[75dvh] w-full" />
             ) : (
-              <Card className="p-5 text-sm text-fg-muted">Bu PDF kütüphanede bulunamadı.</Card>
+              <Card className="p-4 text-sm text-fg-muted">Bu PDF kütüphanede bulunamadı.</Card>
             )}
           </div>
         ) : null}
@@ -584,7 +584,7 @@ function NoteScreen({ noteId }: { noteId: string }) {
           ) : vm.editing ? (
             <Writer vm={vm} note={note} editor={editor} reader={reader} />
           ) : (
-            <Card className={cn('py-5 pr-5 pl-8 sm:py-6 sm:pr-7 sm:pl-10', blanksShown && 'clozes-shown')}>
+            <Card className={cn('py-4 pr-5 pl-8 sm:py-6 sm:pr-7 sm:pl-10', blanksShown && 'clozes-shown')}>
               {note.body.trim() ? (
                 <NoteReader ref={reader} body={note.body} world={vm.connections.world} source={note} />
               ) : (

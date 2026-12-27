@@ -28,16 +28,16 @@ function CourseMapSection({ lmsCourses, source }: { lmsCourses: LmsCourse[]; sou
   const matched = (courses.data ?? []).filter((course) => course.lmsCourseId !== null).length;
   return (
     <details
-      className="rounded-xl border border-border px-3.5 py-2.5"
+      className="rounded-xl border border-border px-4 py-3"
       open={open ?? (courses.isSuccess && matched === 0)}
       onToggle={(event) => setOpen(event.currentTarget.open)}
     >
       <summary className="cursor-pointer text-sm font-medium text-fg">
-        Ders eşleştirme {courses.isSuccess ? <span className="font-normal text-fg-subtle">· {matched} ders</span> : null}
+        Ders eşleştirme {courses.isSuccess ? <span className="font-normal text-fg-muted">· {matched} ders</span> : null}
       </summary>
       <div className="mt-3 space-y-2">
         <LmsCourseMap lmsCourses={lmsCourses} source={source} />
-        {matched === 0 ? <p className="text-[13px] text-fg-subtle">Eşleştirmeyi bitirince yukarıdan "Tara"ya bas.</p> : null}
+        {matched === 0 ? <p className="text-xs text-fg-muted">Eşleştirmeyi bitirince yukarıdan "Tara"ya bas.</p> : null}
       </div>
     </details>
   );
@@ -52,10 +52,10 @@ export function SchoolRadar() {
   const calendar = link?.source !== 'app';
 
   const header = (
-    <header className="flex flex-wrap items-center gap-2.5 border-b border-border px-4 py-3">
-      <GraduationCap className="size-[18px] text-primary" aria-hidden />
+    <header className="flex flex-wrap items-center gap-3 border-b border-border px-4 py-3">
+      <GraduationCap className="size-[18px] text-fg-muted" aria-hidden />
       <h2 id="school-radar-title" className="text-sm font-semibold text-fg">
-        Okul radarı <span className="font-normal text-fg-subtle">· {calendar ? 'Moodle takvimi' : 'Moodle'}</span>
+        Okul radarı <span className="font-normal text-fg-muted">· {calendar ? 'Moodle takvimi' : 'Moodle'}</span>
       </h2>
       {inbox.connected && inbox.inbox.length > 0 ? <Badge tone="primary">{inbox.inbox.length} bekliyor</Badge> : null}
       {inbox.connected ? (
@@ -108,7 +108,7 @@ export function SchoolRadar() {
       <div className="space-y-4">
         {!inbox.connected ? (
           <div className="flex items-start gap-3">
-            <CalendarDays className="mt-0.5 size-5 shrink-0 text-primary" aria-hidden />
+            <CalendarDays className="mt-0.5 size-5 shrink-0 text-fg-muted" aria-hidden />
             <p className="text-sm text-fg-muted">
               Okulunun Moodle takvimini bağla: <strong className="text-fg">ödev teslim tarihleri</strong> ve{' '}
               <strong className="text-fg">sınavlar</strong> buraya ve Bugün ekranına öneri olarak düşer; onayladığında planına işlenir. Moodle'ın
@@ -127,8 +127,8 @@ export function SchoolRadar() {
     );
   } else {
     body = (
-      <div className="space-y-5">
-        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-subtle">
+      <div className="space-y-3">
+        <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted">
           <ShieldCheck className="size-3.5 text-success" aria-hidden />
           <span>
             {link?.siteName ?? link?.siteUrl}

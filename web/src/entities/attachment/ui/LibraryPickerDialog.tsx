@@ -95,20 +95,20 @@ export function LibraryPickerDialog({ open, onClose, pickedIds, onPick, readLimi
         </>
       }
     >
-      <div className="space-y-3 border-b border-border px-5 py-3">
+      <div className="space-y-3 border-b border-border px-4 py-3">
         <label className="flex h-10 items-center gap-2 rounded-lg border border-border bg-surface px-3 focus-within:border-primary">
-          <Search className="size-4 text-fg-subtle" aria-hidden />
+          <Search className="size-4 text-fg-muted" aria-hidden />
           <span className="sr-only">Ara</span>
           <input
             data-autofocus
             value={query}
             onChange={(event) => setQuery(event.target.value)}
             placeholder="Örn. vize, Gauss, formül kağıdı…"
-            className="min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-subtle"
+            className="min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-muted"
           />
         </label>
         {courses.length > 1 ? (
-          <div className="flex gap-1.5 overflow-x-auto pb-0.5">
+          <div className="flex gap-2 overflow-x-auto pb-0.5">
             <ToggleChip selected={courseId === 'all'} onClick={() => setCourseId('all')}>
               Tümü
             </ToggleChip>
@@ -156,7 +156,7 @@ export function LibraryPickerDialog({ open, onClose, pickedIds, onPick, readLimi
                         {describeFile(file)}
                         {file.courseName ? ` · ${file.courseName}${file.topicTitle ? ` › ${file.topicTitle}` : ''}` : ' · Genel'}
                       </span>
-                      {snippet ? <span className="mt-0.5 line-clamp-1 block text-xs text-fg-subtle italic">“…{snippet}…”</span> : null}
+                      {snippet ? <span className="mt-0.5 line-clamp-1 block text-xs text-fg-muted italic">“…{snippet}…”</span> : null}
                       <span className="mt-1 flex flex-wrap gap-1">
                         <CategoryBadge category={file.category} />
                         <ReadingBadge file={file} />
@@ -164,7 +164,7 @@ export function LibraryPickerDialog({ open, onClose, pickedIds, onPick, readLimi
                     </span>
                   </button>
                   {isPdf ? (
-                    <label className="mt-2 flex shrink-0 cursor-pointer items-center gap-1.5 text-xs text-fg-muted" title="El yazısı yoksa asistan basılı metni okur; taramaya ödeme yapılmaz.">
+                    <label className="mt-2 flex shrink-0 cursor-pointer items-center gap-2 text-xs text-fg-muted" title="El yazısı yoksa asistan basılı metni okur; taramaya ödeme yapılmaz.">
                       <input
                         type="checkbox"
                         checked={file.noHandwriting}

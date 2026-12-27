@@ -28,9 +28,9 @@ export function CoursesStep({ courses }: { courses: readonly CourseWithStats[] }
       {courses.length > 0 ? (
         <ul className="divide-y divide-border rounded-xl border border-border" aria-label="Eklediğin dersler">
           {courses.map((course) => (
-            <li key={course.id} className="flex items-center gap-2 px-3 py-1.5">
+            <li key={course.id} className="flex items-center gap-2 px-3 py-2">
               <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: courseAccent(course) }} aria-hidden />
-              <span className="min-w-0 flex-1 truncate text-[15px] text-fg">{course.name}</span>
+              <span className="min-w-0 flex-1 truncate text-sm text-fg">{course.name}</span>
               <IconButton icon={PencilLine} label={`${course.name} dersini düzenle`} onClick={() => setEditing(course)} />
               <IconButton icon={Trash2} label={`${course.name} dersini sil`} disabled={remove.isPending} onClick={() => void onRemove(course)} />
             </li>

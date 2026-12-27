@@ -103,7 +103,7 @@ export function OAuthConsentPage() {
       <div className="w-full max-w-lg space-y-6">
         <Logo />
         <Card>
-          <CardBody className="space-y-5 pt-5">
+          <CardBody className="space-y-3 pt-4">
             {state.status === 'loading' || state.status === 'redirecting' ? (
               <p className="flex items-center gap-2 text-sm text-fg-muted">
                 <Spinner className="size-4" />
@@ -116,7 +116,7 @@ export function OAuthConsentPage() {
             ) : (
               <>
                 <div className="flex items-start gap-3">
-                  <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-muted text-primary">
+                  <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-fg-muted">
                     <Plug className="size-5" aria-hidden />
                   </span>
                   <div className="min-w-0">
@@ -131,10 +131,10 @@ export function OAuthConsentPage() {
                     </p>
                   </div>
                 </div>
-                <ul className="space-y-2.5">
+                <ul className="space-y-3">
                   {WHAT_IT_CAN_DO.map(({ icon: Icon, text }) => (
                     <li key={text} className="flex gap-3 text-sm text-fg-muted">
-                      <Icon className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+                      <Icon className="mt-0.5 size-4 shrink-0 text-fg-muted" aria-hidden />
                       {text}
                     </li>
                   ))}

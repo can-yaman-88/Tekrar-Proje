@@ -14,12 +14,12 @@ export function AcademicBridge({ vm }: { vm: MasDailyModel }) {
   const { bridge } = vm;
   return (
     <section aria-labelledby="mas-bridge-title" className="neon-panel flex min-w-0 flex-col">
-      <header className="flex items-center gap-2.5 border-b border-border px-4 py-3">
+      <header className="flex items-center gap-3 border-b border-border px-4 py-3">
         <GraduationCap className="size-[18px] text-[var(--neon-cyan)]" aria-hidden />
         <h2 id="mas-bridge-title" className="font-mono text-sm font-semibold tracking-wide text-fg uppercase">
           Akademik köprü
         </h2>
-        <span className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-[11px] text-fg-subtle">
+        <span className="inline-flex items-center gap-1 rounded-full border border-border px-2 py-0.5 text-xs text-fg-muted">
           <Lock className="size-3" aria-hidden /> salt-okunur
         </span>
       </header>
@@ -30,16 +30,16 @@ export function AcademicBridge({ vm }: { vm: MasDailyModel }) {
           <>
             <Link
               to={paths.home}
-              className="group flex items-center gap-3 rounded-xl border border-border bg-background/60 px-3.5 py-3 transition-colors hover:border-[var(--neon-cyan)]"
+              className="group flex items-center gap-3 rounded-xl border border-border bg-background/60 px-4 py-3 transition-colors hover:border-[var(--neon-cyan)]"
             >
               <div className="min-w-0 flex-1">
-                <p className="text-xs text-fg-subtle">Bugün açık akademik iş</p>
+                <p className="text-xs text-fg-muted">Bugün açık akademik iş</p>
                 <p className="font-mono text-lg text-fg tabular-nums">
                   {bridge.todayOpenCount} görev · {formatMinutes(bridge.todayOpenMinutes)}
                 </p>
                 {bridge.overdueCount > 0 ? <p className="text-xs text-warning">{bridge.overdueCount} tanesi gecikmiş</p> : null}
               </div>
-              <ArrowUpRight className="size-4 text-fg-subtle transition-colors group-hover:text-[var(--neon-cyan)]" aria-hidden />
+              <ArrowUpRight className="size-4 text-fg-muted transition-colors group-hover:text-[var(--neon-cyan)]" aria-hidden />
             </Link>
 
             <BridgeList
@@ -91,19 +91,19 @@ function BridgeList({
   rows: { key: string; to: string; title: string; meta: string | null; when: string; urgent: boolean }[];
 }) {
   return (
-    <div className="space-y-1.5">
-      <p className="flex items-center gap-1.5 text-xs font-medium text-fg-muted">
+    <div className="space-y-2">
+      <p className="flex items-center gap-2 text-xs font-medium text-fg-muted">
         <Icon className="size-3.5" aria-hidden /> {title}
       </p>
       {rows.length === 0 ? (
-        <p className="text-[13px] text-fg-subtle">{empty}</p>
+        <p className="text-xs text-fg-muted">{empty}</p>
       ) : (
         <ul className="space-y-1">
           {rows.map((row) => (
             <li key={row.key}>
-              <Link to={row.to} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-[13px] transition-colors hover:bg-surface-hover">
+              <Link to={row.to} className="flex items-center gap-2 rounded-lg px-2 py-2 text-xs transition-colors hover:bg-surface-hover">
                 <span className="min-w-0 flex-1 truncate text-fg">{row.title}</span>
-                {row.meta ? <span className="shrink-0 text-fg-subtle">{row.meta}</span> : null}
+                {row.meta ? <span className="shrink-0 text-fg-muted">{row.meta}</span> : null}
                 <span className={row.urgent ? 'shrink-0 font-mono text-warning' : 'shrink-0 font-mono text-fg-muted'}>{row.when}</span>
               </Link>
             </li>

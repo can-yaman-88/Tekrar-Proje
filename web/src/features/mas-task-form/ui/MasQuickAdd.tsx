@@ -36,27 +36,27 @@ export function MasQuickAdd({
     >
       <div className="flex items-center gap-2">
         <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-xl border border-border-strong bg-background/70 px-3 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/35">
-          <Terminal className="size-4 shrink-0 text-primary" aria-hidden />
+          <Terminal className="size-4 shrink-0 text-fg-muted" aria-hidden />
           <span className="sr-only">Yeni MAS görevi</span>
           <input
             value={form.title}
             onChange={(event) => patch({ title: event.target.value })}
             placeholder="Yeni görev… (ör. Portfolyo: iletişim formu)"
             maxLength={200}
-            className="h-full min-w-0 flex-1 bg-transparent font-mono text-[15px] text-fg placeholder:text-fg-subtle focus:outline-none"
+            className="h-full min-w-0 flex-1 bg-transparent font-mono text-sm text-fg placeholder:text-fg-muted focus:outline-none"
           />
         </label>
         <Button type="submit" icon={Plus} size="lg">
           Ekle
         </Button>
       </div>
-      {error ? <p className="text-[13px] text-danger">{error}</p> : null}
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+      {error ? <p className="text-xs text-danger">{error}</p> : null}
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <ProjectSelect projects={projects} value={form.projectId} onChange={setProject} className="h-8" />
         <MilestoneSelect milestones={milestones} value={form.milestoneId} onChange={setMilestone} className="h-8 max-w-full" />
         <DayChoices controller={controller} />
       </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+      <div className="flex flex-wrap items-center gap-x-4 gap-y-3">
         <MinuteChoices controller={controller} />
         <CapacitySwitch controller={controller} compact />
       </div>

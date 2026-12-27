@@ -47,7 +47,7 @@ function BackLink() {
     <button
       type="button"
       onClick={() => void (canGoBack ? navigate(-1) : navigate(paths.files))}
-      className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-fg-muted hover:text-fg"
+      className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-fg-muted hover:text-fg"
     >
       <ArrowLeft className="size-4" aria-hidden />
       {canGoBack ? 'Geri' : 'Dosyalar'}
@@ -90,7 +90,7 @@ function Crumbs({ file }: { file: LibraryFile }) {
     <nav aria-label="Dosyanın yeri" className="flex flex-wrap items-center gap-1 text-sm text-fg-muted">
       {crumbs.map((crumb, index) => (
         <span key={crumb.to} className="inline-flex items-center gap-1">
-          {index > 0 ? <ChevronRight className="size-3.5 text-fg-subtle" aria-hidden /> : null}
+          {index > 0 ? <ChevronRight className="size-3.5 text-fg-muted" aria-hidden /> : null}
           <Link to={crumb.to} className="hover:text-primary hover:underline">
             {crumb.label}
           </Link>
@@ -109,7 +109,7 @@ function Cover({ vm, file }: { vm: FileDetailPageModel; file: LibraryFile }) {
       <button
         type="button"
         onClick={open}
-        className="group flex w-full flex-col items-center justify-center gap-3 bg-surface-muted/60 px-5 py-8 text-center transition-colors hover:bg-surface-muted"
+        className="group flex w-full flex-col items-center justify-center gap-3 bg-surface-muted/60 px-4 py-8 text-center transition-colors hover:bg-surface-muted"
       >
         {type === 'image' && vm.thumbnail ? (
           <img src={vm.thumbnail} alt={file.title} className="max-h-72 max-w-full rounded-lg border border-border object-contain shadow-soft" />
@@ -144,7 +144,7 @@ function NoteCard({ vm, fileId }: { vm: FileDetailPageModel; fileId: string }) {
   return (
     <Card>
       <CardHeader icon={NotebookPen} title="Notlar" description="Bu dosya ne için, neresinde takıldın — bir dahaki açışında karşına çıkar." />
-      <div className="space-y-3 border-t border-border px-5 py-4">
+      <div className="space-y-3 border-t border-border px-4 py-4">
         {vm.note.loading ? (
           <Skeleton className="h-24 w-full" />
         ) : !vm.note.ready ? (
@@ -216,15 +216,15 @@ function LinksCard({ vm, file }: { vm: FileDetailPageModel; file: LibraryFile })
   return (
     <Card>
       <CardHeader icon={Link2} title="Bağlı olduğu yerler" />
-      <div className="space-y-3 border-t border-border px-5 py-4">
+      <div className="space-y-3 border-t border-border px-4 py-4">
         {links.length > 0 ? (
           <ul className="space-y-1">
             {links.map((link) => (
               <li key={link.to}>
-                <Link to={link.to} className="flex items-center gap-2 rounded-lg px-2 py-1.5 text-sm hover:bg-surface-hover">
-                  <span className="w-14 shrink-0 text-xs text-fg-subtle">{link.hint}</span>
+                <Link to={link.to} className="flex items-center gap-2 rounded-lg px-2 py-2 text-sm hover:bg-surface-hover">
+                  <span className="w-14 shrink-0 text-xs text-fg-muted">{link.hint}</span>
                   <span className="min-w-0 flex-1 truncate font-medium text-fg">{link.label}</span>
-                  <ChevronRight className="size-4 shrink-0 text-fg-subtle" aria-hidden />
+                  <ChevronRight className="size-4 shrink-0 text-fg-muted" aria-hidden />
                 </Link>
               </li>
             ))}
@@ -232,7 +232,7 @@ function LinksCard({ vm, file }: { vm: FileDetailPageModel; file: LibraryFile })
         ) : null}
         {showsExam ? (
           <div className="rounded-lg border border-border bg-surface-muted/50 p-3">
-            <p className="flex items-center gap-1.5 text-[13px] font-medium text-fg">
+            <p className="flex items-center gap-2 text-xs font-medium text-fg">
               <FileQuestion className="size-4 text-fg-muted" aria-hidden />
               Sınav analizi
             </p>
@@ -305,7 +305,7 @@ export function FileDetailPage() {
       <header className="mb-6 space-y-2">
         <Crumbs file={file} />
         <h1 className="text-2xl font-semibold tracking-tight break-words text-fg">{file.title}</h1>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           <CategoryBadge category={file.category} />
           <Badge>{describeFile(file)}</Badge>
           {file.pageCount ? <Badge>{file.pageCount} sayfa</Badge> : null}
@@ -329,14 +329,14 @@ export function FileDetailPage() {
       </header>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_22rem]">
-        <div className="min-w-0 space-y-5">
+        <div className="min-w-0 space-y-3">
           <Cover vm={vm} file={file} />
           <FileEditCard key={file.id} vm={vm} file={file} />
           <NoteCard vm={vm} fileId={file.id} />
         </div>
 
-        <aside className="space-y-5" aria-label="Dosya eylemleri">
-          <div className="space-y-2.5">
+        <aside className="space-y-3" aria-label="Dosya eylemleri">
+          <div className="space-y-3">
             <div className="flex flex-wrap gap-2 [&>*]:flex-1">
               {type !== 'link' ? (
                 <Button variant="secondary" icon={Download} loading={actions.busyId === file.id} onClick={() => actions.download(file)}>
@@ -377,7 +377,7 @@ export function FileDetailPage() {
 
           <Card>
             <CardHeader icon={Info} title="Bilgiler" />
-            <dl className="divide-y divide-border border-t border-border px-5">
+            <dl className="divide-y divide-border border-t border-border px-4">
               <InfoRow label="Eklendi">{formatLongDate(localDateOf(file.createdAt))}</InfoRow>
               <InfoRow label="Nereden">{ORIGIN_LABEL[file.origin]}</InfoRow>
               {file.sizeBytes ? <InfoRow label="Boyut">{formatBytes(file.sizeBytes)}</InfoRow> : null}
@@ -389,7 +389,7 @@ export function FileDetailPage() {
               ) : null}
               {file.kind === 'link' && file.url ? (
                 <InfoRow label="Adres">
-                  <a href={file.url} target="_blank" rel="noopener noreferrer" className="break-all text-primary hover:underline">
+                  <a href={file.url} target="_blank" rel="noopener noreferrer" className="break-all text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
                     {file.url}
                   </a>
                 </InfoRow>

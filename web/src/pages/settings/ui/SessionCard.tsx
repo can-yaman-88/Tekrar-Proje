@@ -17,15 +17,15 @@ export function SessionCard() {
             Çıkış yap
           </Button>
         }
-        className="flex-wrap pb-5"
+        className="flex-wrap pb-4"
       />
-      <p className="px-5 pb-5 text-[13px] text-fg-muted">
+      <p className="px-4 pb-4 text-xs text-fg-muted">
         Tekrar açık kaynaktır ve GNU AGPL-3.0 lisansıyla dağıtılır.{' '}
-        <a href={SOURCE_CODE_URL} target="_blank" rel="noreferrer" className="text-primary underline-offset-2 hover:underline">
+        <a href={SOURCE_CODE_URL} target="_blank" rel="noreferrer" className="text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
           Kaynak kodu
         </a>
       </p>
-      <p className="px-5 pb-5 text-[13px] text-fg-muted">
+      <p className="px-4 pb-4 text-xs text-fg-muted">
         Yayındaki sürüm: <span className="font-medium text-fg">{buildLabel(APP_VERSION, APP_COMMIT, APP_BUILT_AT)}</span>
       </p>
     </Card>

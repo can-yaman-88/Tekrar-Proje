@@ -19,7 +19,7 @@ export function DocumentPeek({ messageId, onClose }: { messageId: string | null;
           <Link
             to={documentPath(messageId)}
             title="Sayfa olarak aç"
-            className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium text-fg-muted hover:bg-surface-hover hover:text-fg"
+            className="inline-flex h-8 items-center gap-2 rounded-lg px-3 text-xs font-medium text-fg-muted hover:bg-surface-hover hover:text-fg"
           >
             <Maximize2 className="size-3.5" aria-hidden />
             Sayfa olarak aç

@@ -31,7 +31,7 @@ export function HistoryPage() {
             aria-controls={`history-panel-${item.key}`}
             onClick={() => setParams(item.key === 'checkins' ? {} : { tab: item.key }, { replace: true })}
             className={cn(
-              '-mb-px border-b-2 px-3 pb-2.5 text-sm font-medium transition-colors',
+              '-mb-px border-b-2 px-3 pb-3 text-sm font-medium transition-colors',
               tab === item.key ? 'border-primary text-primary' : 'border-transparent text-fg-muted hover:text-fg',
             )}
           >

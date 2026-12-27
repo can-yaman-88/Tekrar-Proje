@@ -18,7 +18,7 @@ export function NoteGlyph({ size = 'md', className }: { size?: 'sm' | 'md' | 'lg
 /** "Not" — the kind, as files show theirs. */
 export function NoteKindBadge({ className }: { className?: string }) {
   return (
-    <Badge tone="warning" className={cn('h-5 px-2 text-[11px]', className)}>
+    <Badge tone="warning" className={cn('h-5 px-2 text-xs', className)}>
       <StickyNote className="size-3" aria-hidden />
       Not
     </Badge>
@@ -29,7 +29,7 @@ export function NoteKindBadge({ className }: { className?: string }) {
 export function NoteOriginBadge({ origin, className }: { origin: NoteOrigin; className?: string }) {
   const Icon = ORIGIN_ICON[origin];
   return (
-    <Badge tone={origin === 'assistant' ? 'primary' : 'neutral'} className={cn('h-5 px-2 text-[11px]', className)}>
+    <Badge tone={origin === 'assistant' ? 'primary' : 'neutral'} className={cn('h-5 px-2 text-xs', className)}>
       <Icon className="size-3" aria-hidden />
       {NOTE_ORIGIN_LABEL[origin]}
     </Badge>
@@ -50,7 +50,7 @@ export function NoteTypeBadge({ kind, className, always = false }: { kind: NoteK
   if (kind === 'general' && !always) return null;
   const Icon = NOTE_KIND_ICON[kind];
   return (
-    <Badge tone={kind === 'daily' ? 'success' : kind === 'general' ? 'neutral' : 'primary'} className={cn('h-5 px-2 text-[11px]', className)}>
+    <Badge tone={kind === 'daily' ? 'success' : kind === 'general' ? 'neutral' : 'primary'} className={cn('h-5 px-2 text-xs', className)}>
       <Icon className="size-3" aria-hidden />
       {NOTE_KIND_LABEL[kind]}
     </Badge>
@@ -60,7 +60,7 @@ export function NoteTypeBadge({ kind, className, always = false }: { kind: NoteK
 /** "#formül": one of the student's own tags, as a chip; a button when it can be clicked. */
 export function TagChip({ tag, onClick, active = false, className }: { tag: string; onClick?: () => void; active?: boolean; className?: string }) {
   const look = cn(
-    'inline-flex h-5 max-w-40 items-center gap-0.5 truncate rounded-md px-1.5 text-[11px] font-medium',
+    'inline-flex h-5 max-w-40 items-center gap-0.5 truncate rounded-md px-2 text-xs font-medium',
     active ? 'bg-primary text-on-primary' : 'bg-surface-muted text-fg-muted',
     onClick && !active && 'hover:bg-primary-muted hover:text-primary',
     className,

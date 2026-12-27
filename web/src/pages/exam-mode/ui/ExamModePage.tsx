@@ -45,7 +45,7 @@ function BackLink() {
     <button
       type="button"
       onClick={() => void (canGoBack ? navigate(-1) : navigate(paths.home))}
-      className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-fg-muted hover:text-fg"
+      className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-fg-muted hover:text-fg"
     >
       <ArrowLeft className="size-4" aria-hidden />
       {canGoBack ? 'Geri' : 'Görevler'}
@@ -136,7 +136,7 @@ export function ExamModePage() {
         </div>
       </header>
 
-      <div className="space-y-5">
+      <div className="space-y-3">
         {vm.courseId ? <ExamTopicsCard examId={examId} courseId={vm.courseId} /> : null}
         {vm.readiness.length > 0 ? <ReadinessCard readiness={vm.readiness} /> : null}
         {vm.isPast ? <RetroCard vm={vm} /> : <SprintPlanCard vm={vm} />}
@@ -160,13 +160,13 @@ function ReadinessCard({ readiness }: { readiness: readonly ReadinessRow[] }) {
                 >
                   {row.title}
                 </Link>
-                <div className="flex shrink-0 items-center gap-2.5">
+                <div className="flex shrink-0 items-center gap-3">
                   <Badge tone={MASTERY_BADGE[row.mastery]}>{row.masteryLabel}</Badge>
                   <span className="w-36 text-right text-xs text-fg-muted">{row.detail}</span>
                 </div>
               </div>
               {row.mistakes.length > 0 ? (
-                <ul className="mt-1.5 space-y-1 pl-3">
+                <ul className="mt-2 space-y-1 pl-3">
                   {row.mistakes.map((mistake) => (
                     <li key={mistake} className="text-xs text-fg-muted">
                       ↳ {mistake}
@@ -228,7 +228,7 @@ function SprintPlanCard({ vm }: { vm: ExamModeController }) {
         ) : (
           <div className="space-y-3">
             {vm.planDays.map((day) => (
-              <div key={day.date} className="rounded-xl border border-border bg-surface-muted/30 p-3.5">
+              <div key={day.date} className="rounded-xl border border-border bg-surface-muted/30 p-4">
                 <div className="flex items-center justify-between gap-2">
                   <p className="text-sm font-semibold text-fg first-letter:uppercase">{day.label}</p>
                   <Badge tone="neutral">{day.minutes} dk</Badge>
@@ -245,10 +245,10 @@ function SprintPlanCard({ vm }: { vm: ExamModeController }) {
                 {day.sets.map((set) => (
                   <div
                     key={set.key}
-                    className="mt-2.5 space-y-1 rounded-lg border-l-2 border-primary bg-surface p-3 shadow-soft"
+                    className="mt-3 space-y-1 rounded-lg border-l-2 border-primary bg-surface p-3 shadow-soft"
                   >
-                    <p className="flex items-center gap-1.5 text-xs font-semibold text-fg">
-                      <Shuffle className="size-3.5 text-primary" aria-hidden />
+                    <p className="flex items-center gap-2 text-xs font-semibold text-fg">
+                      <Shuffle className="size-3.5 text-fg-muted" aria-hidden />
                       {set.title} ({set.minutes} dk)
                     </p>
                     <p className="text-xs text-fg-muted">{set.legend}</p>
@@ -321,7 +321,7 @@ function RetroCard({ vm }: { vm: ExamModeController }) {
                   aria-checked={selected}
                   onClick={() => retro.setOutcome(option.value)}
                   className={cn(
-                    'inline-flex h-9 items-center rounded-full border px-3.5 text-xs font-medium transition-colors',
+                    'inline-flex h-9 items-center rounded-full border px-4 text-xs font-medium transition-colors',
                     selected
                       ? 'border-primary bg-primary text-on-primary'
                       : 'border-border bg-surface-muted text-fg hover:border-border-strong',
@@ -337,7 +337,7 @@ function RetroCard({ vm }: { vm: ExamModeController }) {
         {retro.topics.length > 0 ? (
           <div className="space-y-2">
             <p className="text-xs font-medium text-fg-muted">Zorlandığın konular (işaretlersen tekrara döner):</p>
-            <div className="flex flex-wrap gap-1.5" role="group" aria-label="Zorlandığın konular">
+            <div className="flex flex-wrap gap-2" role="group" aria-label="Zorlandığın konular">
               {retro.topics.map((topic) => (
                 <ToggleChip
                   key={topic.id}

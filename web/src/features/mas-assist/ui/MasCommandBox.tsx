@@ -18,11 +18,11 @@ export function MasCommandBox() {
   return (
     <section aria-labelledby="mas-assist-title" className="neon-panel neon-scan overflow-hidden">
       <header className="flex items-center gap-2 border-b border-border px-4 py-3">
-        <Bot className="size-[18px] text-primary" aria-hidden />
+        <Bot className="size-[18px] text-fg-muted" aria-hidden />
         <h2 id="mas-assist-title" className="font-mono text-sm font-semibold tracking-wide text-fg uppercase">
           Komut
         </h2>
-        <span className="text-xs text-fg-subtle">akademik yükü görür, yalnızca MAS'a yazar</span>
+        <span className="text-xs text-fg-muted">akademik yükü görür, yalnızca MAS'a yazar</span>
       </header>
       <form
         className="p-4"
@@ -31,7 +31,7 @@ export function MasCommandBox() {
           box.submit();
         }}
       >
-        <label className="flex items-start gap-2 rounded-xl border border-border-strong bg-background/70 px-3 py-2.5 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/35">
+        <label className="flex items-start gap-2 rounded-xl border border-border-strong bg-background/70 px-3 py-3 focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/35">
           <span className="mt-0.5 font-mono text-primary" aria-hidden>
             &gt;
           </span>
@@ -48,20 +48,20 @@ export function MasCommandBox() {
             rows={2}
             maxLength={MAS_ASSIST_TEXT_MAX}
             placeholder="Yarın P1 için 2 saat tasarım, perşembe market…"
-            className="min-h-11 w-full resize-none bg-transparent font-mono text-sm text-fg placeholder:text-fg-subtle focus:outline-none"
+            className="min-h-11 w-full resize-none bg-transparent font-mono text-sm text-fg placeholder:text-fg-muted focus:outline-none"
           />
           <Button type="submit" size="sm" disabled={!box.text.trim()} loading={box.isAsking} aria-label="Gönder" className="mt-0.5">
             <CornerDownLeft className="size-3.5" aria-hidden />
           </Button>
         </label>
         {!answer && !box.isAsking ? (
-          <div className="mt-2.5 flex flex-wrap gap-1.5">
+          <div className="mt-3 flex flex-wrap gap-2">
             {EXAMPLES.map((example) => (
               <button
                 key={example}
                 type="button"
                 onClick={() => box.setText(example)}
-                className="rounded-full border border-border px-2.5 py-1 text-xs text-fg-muted transition-colors hover:border-primary hover:text-primary"
+                className="rounded-full border border-border px-3 py-1 text-xs text-fg-muted transition-colors hover:border-primary hover:text-primary"
               >
                 {example}
               </button>
@@ -80,13 +80,13 @@ export function MasCommandBox() {
         <div className="space-y-3 border-t border-border px-4 py-4" aria-live="polite">
           <p className={cn('text-sm', answer.source === 'model' ? 'text-fg' : 'text-warning')}>{answer.reply}</p>
           {answer.academic.examsSoon.length > 0 || answer.academic.todayOpenMinutes > 0 ? (
-            <div className="flex flex-wrap gap-1.5 text-xs">
-              <span className="inline-flex items-center gap-1 rounded-full bg-[color-mix(in_oklab,var(--neon-cyan)_14%,transparent)] px-2.5 py-1 text-[var(--neon-cyan)]">
+            <div className="flex flex-wrap gap-2 text-xs">
+              <span className="inline-flex items-center gap-1 rounded-full bg-[color-mix(in_oklab,var(--neon-cyan)_14%,transparent)] px-3 py-1 text-[var(--neon-cyan)]">
                 <GraduationCap className="size-3.5" aria-hidden />
                 bugün {formatMinutes(answer.academic.todayOpenMinutes)} ders işi
               </span>
               {answer.academic.examsSoon.map((exam) => (
-                <span key={`${exam.title}-${exam.date}`} className="inline-flex items-center gap-1 rounded-full bg-warning-muted px-2.5 py-1 text-warning">
+                <span key={`${exam.title}-${exam.date}`} className="inline-flex items-center gap-1 rounded-full bg-warning-muted px-3 py-1 text-warning">
                   <CalendarClock className="size-3.5" aria-hidden />
                   {exam.title} · {formatRelativeDay(exam.date, box.today)}
                 </span>
@@ -95,7 +95,7 @@ export function MasCommandBox() {
           ) : null}
           {box.rows.length > 0 ? (
             <div className="space-y-2">
-              <ul className="space-y-1.5">
+              <ul className="space-y-2">
                 {box.rows.map((row) => (
                   <li key={row.key}>
                     <button
@@ -103,7 +103,7 @@ export function MasCommandBox() {
                       aria-pressed={row.selected}
                       onClick={() => box.toggle(row.key)}
                       className={cn(
-                        'flex w-full items-center gap-2.5 rounded-lg border px-3 py-2 text-left text-sm transition-colors',
+                        'flex w-full items-center gap-3 rounded-lg border px-3 py-2 text-left text-sm transition-colors',
                         row.selected ? 'border-primary/60 bg-primary-muted/50' : 'border-border opacity-60 hover:opacity-100',
                       )}
                     >
@@ -112,7 +112,7 @@ export function MasCommandBox() {
                       </span>
                       {row.proposal.kind === 'new_task' ? (
                         <>
-                          <Plus className="size-3.5 shrink-0 text-primary" aria-hidden />
+                          <Plus className="size-3.5 shrink-0 text-fg-muted" aria-hidden />
                           <span className="min-w-0 flex-1 truncate text-fg">{row.proposal.title}</span>
                           <span className="shrink-0 text-xs text-fg-muted">
                             {row.proposal.projectTitle ?? 'günlük iş'} · {formatMinutes(row.proposal.estimatedMinutes)}

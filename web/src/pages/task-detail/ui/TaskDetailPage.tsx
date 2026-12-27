@@ -36,7 +36,7 @@ function BackLink() {
     <button
       type="button"
       onClick={() => void (canGoBack ? navigate(-1) : navigate(paths.home))}
-      className="mb-4 inline-flex items-center gap-1.5 text-sm font-medium text-fg-muted hover:text-fg"
+      className="mb-4 inline-flex items-center gap-2 text-sm font-medium text-fg-muted hover:text-fg"
     >
       <ArrowLeft className="size-4" aria-hidden />
       {canGoBack ? 'Geri' : 'Görevler'}
@@ -96,7 +96,7 @@ export function TaskDetailPage() {
         </p>
 
         <h1 className="text-2xl font-semibold tracking-tight text-fg">{task.title}</h1>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           {header.isPinned ? (
             <Badge tone="primary">
               <Pin className="size-3" aria-hidden />
@@ -116,7 +116,7 @@ export function TaskDetailPage() {
           {header.accuracyLabel ? <Badge tone="success">{header.accuracyLabel}</Badge> : null}
         </div>
         {vm.review ? (
-          <p className={cn('flex items-center gap-1.5 text-[13px]', vm.review.isDue ? 'text-warning' : 'text-fg-muted')}>
+          <p className={cn('flex items-center gap-2 text-xs', vm.review.isDue ? 'text-warning' : 'text-fg-muted')}>
             <RefreshCcw className="size-3.5" aria-hidden />
             {vm.review.label}
           </p>
@@ -124,15 +124,15 @@ export function TaskDetailPage() {
       </header>
 
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_24rem]">
-        <div className="min-w-0 space-y-5">
+        <div className="min-w-0 space-y-3">
           {task.planReason ? (
             <Card>
-              <CardHeader icon={Lightbulb} title="Neden bu görev?" description={task.planReason} className="pb-5" />
+              <CardHeader icon={Lightbulb} title="Neden bu görev?" description={task.planReason} className="pb-4" />
             </Card>
           ) : null}
           {task.instructions ? (
             <Card>
-              <div className="px-5 py-4">
+              <div className="px-4 py-4">
                 <p className="mb-1 text-xs font-medium text-fg-muted">Yönerge</p>
                 <p className="text-sm whitespace-pre-line text-fg">{task.instructions}</p>
               </div>
@@ -145,7 +145,7 @@ export function TaskDetailPage() {
                 title="Geçen sefer takıldığın yerler"
                 description="Hata defterindeki açık maddeler. Birine tıkla: tamamını görür, düzenler, sorunun fotoğrafını ya da çözümünü eklersin. Artık biliyorsan “Çözdüm” de."
               />
-              <div className="border-t border-border px-5">
+              <div className="border-t border-border px-4">
                 {vm.mistakes.entries.map((entry) => (
                   <MistakeEntry key={entry.id} entry={entry} actions={vm.mistakes.actions} files={mistakeFiles} />
                 ))}
@@ -163,8 +163,8 @@ export function TaskDetailPage() {
           <TaskNotesSection taskId={task.id} />
         </div>
 
-        <aside className="space-y-5" aria-label="Görev eylemleri">
-          <div className="space-y-2.5">
+        <aside className="space-y-3" aria-label="Görev eylemleri">
+          <div className="space-y-3">
             <Button
               fullWidth
               size="lg"
@@ -228,7 +228,7 @@ function FeynmanPreQuestionsForm({ briefing }: { briefing: TopicBriefing }) {
       />
       <CardBody className="space-y-3 border-t border-border pt-4">
         {briefing.preQuestions.map((question, idx) => (
-          <div key={idx} className="space-y-1.5">
+          <div key={idx} className="space-y-2">
             <label htmlFor={`pre-q-${idx}`} className="block text-sm font-medium text-fg">
               {idx + 1}. {question}
             </label>

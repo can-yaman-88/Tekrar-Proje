@@ -84,7 +84,7 @@ export function QuizSettingsCard() {
           />
           <span>
             <span className="block text-sm font-medium text-fg">Alt şık yok (a/b/c bölme)</span>
-            <span className="block text-[13px] text-fg-muted">
+            <span className="block text-xs text-fg-muted">
               Sorular a/b/c alt parçalarına ayrılmaz; her soru tek bütün hâlinde yazılır.
             </span>
           </span>
@@ -115,7 +115,7 @@ export function QuizSettingsCard() {
 
         <div className="flex flex-wrap items-center justify-between gap-3">
           <div className="space-y-1">
-            <span id="quiz-lang-label" className="block text-[13px] font-medium text-fg">
+            <span id="quiz-lang-label" className="block text-xs font-medium text-fg">
               Varsayılan belge dili
             </span>
             <div

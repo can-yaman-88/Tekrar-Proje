@@ -24,9 +24,9 @@ export function CheckField({ checked, onChange, label, description, disabled = f
         className="mt-0.5 size-5 shrink-0 accent-primary"
       />
       <span className="min-w-0">
-        <span className="block text-[15px] text-fg">{label}</span>
+        <span className="block text-sm text-fg">{label}</span>
         {description ? (
-          <span id={hintId} className="block text-[13px] text-fg-muted">
+          <span id={hintId} className="block text-xs text-fg-muted">
             {description}
           </span>
         ) : null}

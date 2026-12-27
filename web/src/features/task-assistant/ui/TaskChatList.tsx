@@ -13,12 +13,12 @@ function ChatRow({ thread, busy, onUnlink }: { thread: AssistantThread; busy: bo
   const meta = ['Asistan sohbeti', busy ? 'cevap yazılıyor…' : lastActiveLabel(thread.lastMessageAt, today)];
   if (thread.archivedAt) meta.push('arşivde');
   return (
-    <li className="group flex items-center gap-1.5">
+    <li className="group flex items-center gap-2">
       <Link
         to={assistantThreadPath(thread.id)}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-surface-hover"
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-surface-hover"
       >
-        <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-primary-muted text-primary">
+        <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-fg-muted">
           <MessageSquareText className="size-5" aria-hidden />
         </span>
         <span className="min-w-0 flex-1">

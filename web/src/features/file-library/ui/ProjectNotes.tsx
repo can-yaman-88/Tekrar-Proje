@@ -37,11 +37,11 @@ export function ProjectNotes({ projectId, pageId = null }: ProjectNotesProps) {
   if (noteProjectsReady() === false) return null;
 
   return (
-    <section aria-labelledby={`project-notes-${pageId ?? projectId}`} className="space-y-2.5">
+    <section aria-labelledby={`project-notes-${pageId ?? projectId}`} className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <StickyNote className="size-[18px] text-primary" aria-hidden />
+        <StickyNote className="size-[18px] text-fg-muted" aria-hidden />
         <h2 id={`project-notes-${pageId ?? projectId}`} className="font-mono text-sm font-semibold tracking-wide text-fg uppercase">
-          Notlar <span className="text-fg-subtle">· {mine.length}</span>
+          Notlar <span className="text-fg-muted">· {mine.length}</span>
         </h2>
         <Button
           size="sm"
@@ -56,7 +56,7 @@ export function ProjectNotes({ projectId, pageId = null }: ProjectNotesProps) {
       {notes.isPending ? (
         <Skeleton className="h-16 w-full rounded-xl" />
       ) : mine.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-border px-3 py-4 text-[13px] text-fg-subtle">
+        <p className="rounded-xl border border-dashed border-border px-3 py-4 text-xs text-fg-muted">
           {pageId ? 'Bu sayfanın notu yok.' : 'Bu projenin notu yok.'} “Yeni not” ile bir şablonla başla ya da bir notu “Başka yere taşı” ile buraya getir.
         </p>
       ) : (
@@ -65,7 +65,7 @@ export function ProjectNotes({ projectId, pageId = null }: ProjectNotesProps) {
         </div>
       )}
       {mine.length > SHOWN ? (
-        <Link to={notesPath({ course: `project:${projectId}` })} className="inline-flex items-center gap-1 text-[13px] text-fg-muted hover:text-primary">
+        <Link to={notesPath({ course: `project:${projectId}` })} className="inline-flex items-center gap-1 text-xs text-fg-muted hover:text-primary">
           Tüm notlar ({mine.length})
           <ChevronRight className="size-4" aria-hidden />
         </Link>

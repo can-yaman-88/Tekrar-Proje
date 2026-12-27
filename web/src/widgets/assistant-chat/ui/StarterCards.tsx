@@ -38,7 +38,7 @@ export function StarterCards() {
           <Brain className="size-7" aria-hidden />
         </span>
         <h2 className="text-2xl font-semibold tracking-tight text-fg">Bugün ne çalışalım?</h2>
-        <p className="mx-auto mt-1.5 max-w-lg text-sm text-fg-muted">
+        <p className="mx-auto mt-2 max-w-lg text-sm text-fg-muted">
           Derslerini, görevlerini, hata defterini ve sınavlarını görüyorum. Plan değiştirmeden önce sorarım; her değişiklik geri alınabilir.
         </p>
       </div>
@@ -65,9 +65,9 @@ export function StarterCards() {
                   <span className="min-w-0 flex-1">
                     <span className="flex items-center gap-1 text-sm font-semibold text-fg">
                       {card.title}
-                      <ArrowUpRight className="size-3.5 text-fg-subtle transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden />
+                      <ArrowUpRight className="size-3.5 text-fg-muted transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden />
                     </span>
-                    <span className="mt-0.5 block text-[13px] leading-snug text-fg-muted">{card.body}</span>
+                    <span className="mt-0.5 block text-xs leading-snug text-fg-muted">{card.body}</span>
                   </span>
                 </button>
               );
@@ -78,7 +78,7 @@ export function StarterCards() {
       ) : null}
 
       <div className="mt-8">
-        <p className="mb-2 text-center text-xs font-medium tracking-wide text-fg-subtle uppercase">Hazır sorular · mesaj kutusunda / yaz</p>
+        <p className="mb-2 text-center text-xs font-medium tracking-wide text-fg-muted uppercase">Hazır sorular · mesaj kutusunda / yaz</p>
         <div className="flex flex-wrap justify-center gap-2">
           {ASSISTANT_SLASH_TEMPLATES.map((template) => (
             <button
@@ -93,7 +93,7 @@ export function StarterCards() {
                   state: template.state,
                 })
               }
-              className="inline-flex h-8 items-center rounded-full border border-border bg-surface px-3 text-[13px] text-fg-muted transition-colors hover:border-primary/40 hover:text-fg"
+              className="inline-flex h-8 items-center rounded-full border border-border bg-surface px-3 text-xs text-fg-muted transition-colors hover:border-primary/40 hover:text-fg"
             >
               {template.label}
             </button>

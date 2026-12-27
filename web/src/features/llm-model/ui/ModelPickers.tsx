@@ -46,19 +46,19 @@ export function ModelPicker({ value, onChange, fallback, fallbackLabel = 'sunucu
         type="button"
         onClick={() => setOpen((current) => !current)}
         aria-expanded={open}
-        className="inline-flex h-8 max-w-56 min-w-0 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-xs font-medium whitespace-nowrap text-fg hover:border-border-strong"
+        className="inline-flex h-8 max-w-56 min-w-0 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-xs font-medium whitespace-nowrap text-fg hover:border-border-strong"
         title={title}
       >
-        <Cpu className="size-3.5 shrink-0 text-primary" aria-hidden />
+        <Cpu className="size-3.5 shrink-0 text-fg-muted" aria-hidden />
         <span className="truncate">{effective ? effective.split('/').pop() : 'Model'}</span>
-        {value ? null : <span className="hidden text-fg-subtle @3xl:inline">· varsayılan</span>}
-        <ChevronDown className="size-3 shrink-0 text-fg-subtle" aria-hidden />
+        {value ? null : <span className="hidden text-fg-muted @3xl:inline">· varsayılan</span>}
+        <ChevronDown className="size-3 shrink-0 text-fg-muted" aria-hidden />
       </button>
       {open ? (
-        <div className="absolute top-full left-0 z-40 mt-1.5 w-80 animate-slide-up overflow-hidden rounded-xl border border-border bg-surface shadow-raised">
+        <div className="absolute top-full left-0 z-40 mt-2 w-80 animate-slide-up overflow-hidden rounded-xl border border-border bg-surface shadow-raised">
           <div className="border-b border-border p-2">
             <label className="relative block">
-              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-fg-subtle" aria-hidden />
+              <Search className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-fg-muted" aria-hidden />
               <input
                 autoFocus
                 value={search}
@@ -76,17 +76,17 @@ export function ModelPicker({ value, onChange, fallback, fallbackLabel = 'sunucu
                   onChange(null);
                   setOpen(false);
                 }}
-                className={cn('w-full rounded-lg px-2.5 py-1.5 text-left text-sm hover:bg-surface-hover', value === null && 'bg-primary-muted')}
+                className={cn('w-full rounded-lg px-3 py-2 text-left text-sm hover:bg-surface-hover', value === null && 'bg-primary-muted')}
               >
                 Varsayılan <span className="text-xs text-fg-muted">({fallback ?? fallbackLabel})</span>
               </button>
             </li>
             {catalogue.isPending ? (
-              <li className="flex items-center gap-2 px-2.5 py-2 text-sm text-fg-muted">
+              <li className="flex items-center gap-2 px-3 py-2 text-sm text-fg-muted">
                 <Spinner className="size-4" /> Modeller okunuyor…
               </li>
             ) : catalogue.isError ? (
-              <li className="px-2.5 py-2 text-sm text-danger">Model listesi alınamadı.</li>
+              <li className="px-3 py-2 text-sm text-danger">Model listesi alınamadı.</li>
             ) : (
               models.map((model) => (
                 <li key={model.id}>
@@ -96,10 +96,10 @@ export function ModelPicker({ value, onChange, fallback, fallbackLabel = 'sunucu
                       onChange(model.id);
                       setOpen(false);
                     }}
-                    className={cn('w-full rounded-lg px-2.5 py-1.5 text-left hover:bg-surface-hover', value === model.id && 'bg-primary-muted')}
+                    className={cn('w-full rounded-lg px-3 py-2 text-left hover:bg-surface-hover', value === model.id && 'bg-primary-muted')}
                   >
                     <span className="block truncate text-sm text-fg">{model.name}</span>
-                    <span className="block truncate font-mono text-[11px] text-fg-subtle">{model.id}</span>
+                    <span className="block truncate font-mono text-xs text-fg-muted">{model.id}</span>
                   </button>
                 </li>
               ))
@@ -178,22 +178,22 @@ export function EffortPicker({
         onClick={() => setOpen((current) => !current)}
         aria-expanded={open}
         aria-haspopup="dialog"
-        className="inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg border border-border bg-surface px-2.5 text-xs font-medium whitespace-nowrap text-fg hover:border-border-strong"
+        className="inline-flex h-8 shrink-0 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-xs font-medium whitespace-nowrap text-fg hover:border-border-strong"
         title={title}
       >
-        <Lightbulb className="size-3.5 shrink-0 text-primary" aria-hidden />
+        <Lightbulb className="size-3.5 shrink-0 text-fg-muted" aria-hidden />
         <span className="hidden text-fg-muted @2xl:inline">Düşünme:</span>
         <span>{pill}</span>
         {value === null && view.shown !== null ? (
-          <span className="hidden text-fg-subtle @3xl:inline">· {view.source === 'inherited' ? 'ayarlar' : 'varsayılan'}</span>
+          <span className="hidden text-fg-muted @3xl:inline">· {view.source === 'inherited' ? 'ayarlar' : 'varsayılan'}</span>
         ) : null}
-        <ChevronDown className="size-3 shrink-0 text-fg-subtle" aria-hidden />
+        <ChevronDown className="size-3 shrink-0 text-fg-muted" aria-hidden />
       </button>
       {open ? (
         <div
           role="dialog"
           aria-label="Düşünme seviyesi"
-          className="absolute top-full left-0 z-40 mt-1.5 w-96 max-w-[calc(100vw-2rem)] animate-slide-up rounded-xl border border-border bg-surface p-4 shadow-raised"
+          className="absolute top-full left-0 z-40 mt-2 w-96 max-w-[calc(100vw-2rem)] animate-slide-up rounded-xl border border-border bg-surface p-4 shadow-raised"
         >
           {loading ? (
             <p className="flex items-center gap-2 text-sm text-fg-muted">
@@ -202,7 +202,7 @@ export function EffortPicker({
           ) : (
             <>
               <EffortSlider view={view} onChange={onChange} resetLabel={resetLabel} />
-              <p className="mt-2.5 border-t border-border pt-2 text-[11px] text-fg-subtle">{note}</p>
+              <p className="mt-3 border-t border-border pt-2 text-xs text-fg-muted">{note}</p>
             </>
           )}
         </div>

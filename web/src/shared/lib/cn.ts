@@ -15,7 +15,6 @@ const merge = extendTailwindMerge({
         'border-strong',
         'fg',
         'fg-muted',
-        'fg-subtle',
         'primary',
         'primary-hover',
         'primary-muted',

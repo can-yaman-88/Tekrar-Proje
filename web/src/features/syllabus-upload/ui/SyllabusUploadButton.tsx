@@ -31,14 +31,14 @@ export function SyllabusUploadButton({ courseId, courseName, variant = 'secondar
         {upload.isUploading ? 'İzlence okunuyor…' : upload.canRetry ? 'Yeniden dene' : 'İzlence yükle'}
       </Button>
       {upload.error ? (
-        <p role="alert" className="basis-full text-[13px] text-danger">
+        <p role="alert" className="basis-full text-xs text-danger">
           {upload.error.message}{' '}
-          <button type="button" className="font-medium text-primary underline" onClick={() => fileInput.current?.click()}>
+          <button type="button" className="font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg" onClick={() => fileInput.current?.click()}>
             Başka dosya seç
           </button>
         </p>
       ) : upload.result ? (
-        <p role="status" className="basis-full text-[13px] text-fg-muted">
+        <p role="status" className="basis-full text-xs text-fg-muted">
           {uploadSummary(upload.result)}. {upload.result.warnings.join(' ')}
         </p>
       ) : null}

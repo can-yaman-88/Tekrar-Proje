@@ -19,7 +19,7 @@ export function GoalCardView({ card, vm }: { card: GoalCard; vm: MasMonthlyModel
   const archived = goal.status === 'archived';
   const completed = goal.status === 'completed';
   return (
-    <li className={cn('neon-panel space-y-4 p-4 sm:p-5', archived && 'opacity-60')} style={projectVars(project?.color ?? null)}>
+    <li className={cn('neon-panel space-y-4 p-4 sm:p-4', archived && 'opacity-60')} style={projectVars(project?.color ?? null)}>
       <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
         <HandleChip handle={card.handle} className="mt-0.5" />
         <div className="min-w-0 flex-1 space-y-1">
@@ -28,11 +28,11 @@ export function GoalCardView({ card, vm }: { card: GoalCard; vm: MasMonthlyModel
             label="Hedefin adı"
             maxLength={MAS_GOAL_TITLE_MAX}
             onSave={(title) => planner.renameGoal(goal, title)}
-            className="text-base font-semibold text-fg"
+            className="text-lg font-semibold text-fg"
           />
           <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-fg-muted">
             {project ? (
-              <Link to={projectPath(project.id)} className="inline-flex items-center gap-1.5 hover:text-[var(--project)]">
+              <Link to={projectPath(project.id)} className="inline-flex items-center gap-2 hover:text-[var(--project)]">
                 <span className="size-2 rounded-full bg-[var(--project)]" aria-hidden />
                 {vm.shell.projectHandles.get(project.id) ? `${vm.shell.projectHandles.get(project.id)} · ` : ''}
                 {project.title}
@@ -46,14 +46,14 @@ export function GoalCardView({ card, vm }: { card: GoalCard; vm: MasMonthlyModel
         <div className="flex items-center gap-2">
           <div className="text-right">
             <p className="font-mono text-lg text-fg tabular-nums">%{progress.percent}</p>
-            <p className="font-mono text-[11px] text-fg-muted tabular-nums">
+            <p className="font-mono text-xs text-fg-muted tabular-nums">
               {formatMinutes(progress.creditedMinutes)} / {formatMinutes(goal.targetTotalMinutes)}
             </p>
           </div>
           <Menu
             label={`${goal.title} işlemleri`}
             trigger={(props) => (
-              <button {...props} aria-label={`${goal.title} işlemleri`} className="grid size-8 place-items-center rounded-md text-fg-subtle hover:bg-surface-hover hover:text-fg">
+              <button {...props} aria-label={`${goal.title} işlemleri`} className="grid size-8 place-items-center rounded-md text-fg-muted hover:bg-surface-hover hover:text-fg">
                 <MoreHorizontal className="size-4" aria-hidden />
               </button>
             )}
@@ -90,14 +90,14 @@ export function GoalCardView({ card, vm }: { card: GoalCard; vm: MasMonthlyModel
       </div>
 
       <ProgressLine percent={progress.percent} />
-      {goal.strategyNote ? <p className="text-[13px] text-fg-muted">{goal.strategyNote}</p> : null}
+      {goal.strategyNote ? <p className="text-xs text-fg-muted">{goal.strategyNote}</p> : null}
 
       {planning ? (
         <p className="flex items-center gap-2 rounded-xl border border-dashed border-primary/50 px-4 py-6 font-mono text-xs text-fg-muted">
           <Spinner className="size-3.5" /> takvim ve sınavlar okunuyor, ay 4 haftaya bölünüyor…
         </p>
       ) : card.weeks.length === 0 ? (
-        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-border px-4 py-4 text-[13px] text-fg-muted">
+        <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-border px-4 py-4 text-xs text-fg-muted">
           Henüz haftalara bölünmedi.
           {vm.canPlan ? (
             <Button size="sm" icon={Sparkles} onClick={() => void planner.replan(goal)}>
@@ -119,7 +119,7 @@ export function GoalCardView({ card, vm }: { card: GoalCard; vm: MasMonthlyModel
                   milestone.allocatedMinutes === 0 && 'opacity-60',
                 )}
               >
-                <div className="flex items-center gap-1.5">
+                <div className="flex items-center gap-2">
                   <span className="font-mono text-xs font-semibold tracking-wide text-fg uppercase">{milestone.weekNumber}. Hafta</span>
                   <HandleChip handle={handle} />
                   <span className="ml-auto font-mono text-sm text-primary tabular-nums">%{milestone.weightPercent}</span>
@@ -128,26 +128,26 @@ export function GoalCardView({ card, vm }: { card: GoalCard; vm: MasMonthlyModel
                     onClick={() => planner.setWeekStatus(milestone, done ? 'active' : 'completed')}
                     aria-label={done ? `${milestone.weekNumber}. hafta: yeniden aç` : `${milestone.weekNumber}. hafta: tamamlandı`}
                     aria-pressed={done}
-                    className="grid size-6 place-items-center rounded-md text-fg-subtle hover:bg-surface-hover hover:text-primary"
+                    className="grid size-6 place-items-center rounded-md text-fg-muted hover:bg-surface-hover hover:text-primary"
                   >
-                    {done ? <CheckCircle2 className="size-4 text-primary" aria-hidden /> : <Circle className="size-4" aria-hidden />}
+                    {done ? <CheckCircle2 className="size-4 text-fg-muted" aria-hidden /> : <Circle className="size-4" aria-hidden />}
                   </button>
                 </div>
-                <p className="font-mono text-[11px] text-fg-subtle tabular-nums">
+                <p className="font-mono text-xs text-fg-muted tabular-nums">
                   {formatShortDate(milestone.weekStart)} – {formatShortDate(milestone.weekEnd)}
                   {now ? ' · bu hafta' : ''}
                 </p>
                 {milestone.isExamWeek ? <ExamWeekBadge summary={milestone.examSummary} compact /> : null}
-                {milestone.isExamWeek && milestone.examSummary ? <p className="text-[11px] text-warning">{milestone.examSummary}</p> : null}
+                {milestone.isExamWeek && milestone.examSummary ? <p className="text-xs text-warning">{milestone.examSummary}</p> : null}
                 <InlineTitle
                   value={milestone.title}
                   label={`${milestone.weekNumber}. haftanın kilometre taşı`}
                   maxLength={MAS_MILESTONE_TITLE_MAX}
                   onSave={(title) => planner.renameWeek(milestone, title)}
-                  className={cn('text-sm font-medium text-fg', done && 'line-through decoration-fg-subtle')}
+                  className={cn('text-sm font-medium text-fg', done && 'line-through decoration-border-strong')}
                 />
                 {milestone.focusNote ? <p className="text-xs text-fg-muted">{milestone.focusNote}</p> : null}
-                <div className="mt-auto space-y-1.5 pt-1">
+                <div className="mt-auto space-y-2 pt-1">
                   <ProgressLine percent={week.percent} />
                   <p className="flex flex-wrap items-center justify-between gap-x-2 text-xs text-fg-muted">
                     <span className="font-mono tabular-nums">

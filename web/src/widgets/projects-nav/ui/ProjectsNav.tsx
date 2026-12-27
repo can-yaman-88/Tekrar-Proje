@@ -20,14 +20,14 @@ export function ProjectsNav() {
             end
             className={({ isActive }) =>
               cn(
-                'inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl px-4 font-mono text-[13px] font-medium whitespace-nowrap transition-colors sm:flex-none',
+                'inline-flex h-10 min-w-0 flex-1 items-center justify-center gap-2 rounded-xl px-4 font-mono text-xs font-medium whitespace-nowrap transition-colors sm:flex-none',
                 isActive ? 'bg-primary-muted text-primary neon-ring' : 'text-fg-muted hover:bg-surface-hover hover:text-fg',
               )
             }
           >
             <tab.icon className="size-4 shrink-0" aria-hidden />
             {tab.label}
-            <span className="hidden text-xs text-fg-subtle lg:inline">· {tab.hint}</span>
+            <span className="hidden text-xs text-fg-muted lg:inline">· {tab.hint}</span>
           </NavLink>
         ))}
       </nav>

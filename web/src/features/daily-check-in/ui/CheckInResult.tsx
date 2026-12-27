@@ -81,14 +81,14 @@ export function CheckInResult({ result, onDone, onWriteAnother, onOpenHistory }:
   ];
 
   return (
-    <div className="grid gap-5 lg:grid-cols-[minmax(0,1fr)_20rem]">
-      <div className="min-w-0 space-y-5">
+    <div className="grid gap-3 lg:grid-cols-[minmax(0,1fr)_20rem]">
+      <div className="min-w-0 space-y-3">
         <Card>
-          <div className="space-y-1 px-5 py-4">
+          <div className="space-y-1 px-4 py-4">
             <p className="text-xs font-medium text-fg-muted">Günün özeti</p>
-            <p className="text-[17px] leading-snug font-medium text-fg">{result.summary}</p>
+            <p className="text-lg leading-snug font-medium text-fg">{result.summary}</p>
             {result.coveredDates.length > 1 ? (
-              <p className="text-[13px] text-fg-muted">
+              <p className="text-xs text-fg-muted">
                 Kapsadığı günler: {result.coveredDates.map((date) => formatShortDate(date)).join(', ')}
               </p>
             ) : null}
@@ -101,11 +101,11 @@ export function CheckInResult({ result, onDone, onWriteAnother, onOpenHistory }:
               title="Ne anladım"
               description="Yanlış anladıysam Geçmiş → Değerlendirmeler’den geri alabilirsin."
             />
-            <ul className="space-y-2 border-t border-border px-5 py-4">
+            <ul className="space-y-2 border-t border-border px-4 py-4">
               {lines.done.map((change, index) => {
                 const { icon: Icon, tone } = KIND_ICON[change.kind];
                 return (
-                  <li key={`${index}-${change.text}`} className="flex items-start gap-2.5 text-sm text-fg">
+                  <li key={`${index}-${change.text}`} className="flex items-start gap-3 text-sm text-fg">
                     <Icon className={cn('mt-0.5 size-4 shrink-0', tone)} aria-hidden />
                     <span>{change.text}</span>
                   </li>
@@ -120,7 +120,7 @@ export function CheckInResult({ result, onDone, onWriteAnother, onOpenHistory }:
         {lines.warnings.length > 0 ? (
           <Card className="border-warning/40">
             <CardHeader icon={TriangleAlert} title="İstediğin gibi yapamadıklarım" />
-            <ul className="space-y-1.5 border-t border-border px-5 py-4">
+            <ul className="space-y-2 border-t border-border px-4 py-4">
               {lines.warnings.map((change, index) => (
                 <li key={`${index}-${change.text}`} className="text-sm text-fg-muted">
                   • {change.text}
@@ -133,7 +133,7 @@ export function CheckInResult({ result, onDone, onWriteAnother, onOpenHistory }:
         {result.answers.map((answer) => (
           <Card key={answer.question}>
             <CardHeader icon={MessageCircleQuestion} title={answer.question} />
-            <ul className="space-y-1 border-t border-border px-5 py-4">
+            <ul className="space-y-1 border-t border-border px-4 py-4">
               {answer.lines.map((line, index) => (
                 <li key={`${index}-${line}`} className={cn('text-sm', index === 0 ? 'text-fg' : 'text-fg-muted')}>
                   {line}
@@ -146,7 +146,7 @@ export function CheckInResult({ result, onDone, onWriteAnother, onOpenHistory }:
         {lines.files.length > 0 || result.attachmentNotes.length > 0 ? (
           <Card>
             <CardHeader icon={FileCheck2} title="Dosyalar" description="Raporla gönderdiğin dosyalar ait oldukları yere kopyalandı." />
-            <ul className="space-y-1.5 border-t border-border px-5 py-4">
+            <ul className="space-y-2 border-t border-border px-4 py-4">
               {lines.files.map((change, index) => (
                 <li key={`${index}-${change.text}`} className="text-sm text-fg">
                   {change.text}
@@ -164,7 +164,7 @@ export function CheckInResult({ result, onDone, onWriteAnother, onOpenHistory }:
         {result.unmatchedMentions.length > 0 ? (
           <Card>
             <CardHeader title="Bunları bir göreve bağlayamadım" />
-            <ul className="space-y-1 border-t border-border px-5 py-4">
+            <ul className="space-y-1 border-t border-border px-4 py-4">
               {result.unmatchedMentions.map((mention) => (
                 <li key={mention} className="text-sm text-fg-muted">
                   • {mention}
@@ -175,12 +175,12 @@ export function CheckInResult({ result, onDone, onWriteAnother, onOpenHistory }:
         ) : null}
       </div>
 
-      <aside className="space-y-5">
+      <aside className="space-y-3">
         <div className="grid grid-cols-3 gap-2">
           {stats.map((stat) => (
             <Card key={stat.label} className="px-2 py-3 text-center">
               <p className="text-2xl font-semibold text-fg tabular-nums">{stat.value}</p>
-              <p className="text-[11px] leading-tight text-fg-muted">{stat.label}</p>
+              <p className="text-xs leading-tight text-fg-muted">{stat.label}</p>
             </Card>
           ))}
         </div>
@@ -188,7 +188,7 @@ export function CheckInResult({ result, onDone, onWriteAnother, onOpenHistory }:
         {result.scheduledReviews.length > 0 ? (
           <Card>
             <CardHeader icon={RefreshCcw} title="Tekrar takvimine yazıldı" />
-            <ul className="space-y-2 border-t border-border px-5 py-4">
+            <ul className="space-y-2 border-t border-border px-4 py-4">
               {result.scheduledReviews.map((review) => (
                 <li key={review.topicId} className="text-sm">
                   <p className="text-fg">{review.topicTitle || 'Konu'}</p>
@@ -209,8 +209,8 @@ export function CheckInResult({ result, onDone, onWriteAnother, onOpenHistory }:
               title="Hatırlatmalar"
               description="Tarayıcı kapalıyken çalamaz; takvimine ekle, zamanı gelince takvimin hatırlatsın."
             />
-            <div className="space-y-3 border-t border-border px-5 py-4">
-              <ul className="space-y-1.5">
+            <div className="space-y-3 border-t border-border px-4 py-4">
+              <ul className="space-y-2">
                 {result.reminders.map((reminder) => (
                   <li key={`${reminder.date}-${reminder.time}-${reminder.text}`} className="text-sm">
                     <span className="font-medium text-fg">
@@ -231,7 +231,7 @@ export function CheckInResult({ result, onDone, onWriteAnother, onOpenHistory }:
         ) : null}
 
         {result.mistakesRecorded > 0 ? (
-          <p className="rounded-xl bg-warning-muted px-4 py-3 text-[13px] text-fg">
+          <p className="rounded-xl bg-warning-muted px-4 py-3 text-xs text-fg">
             {result.mistakesRecorded} madde hata defterine eklendi; o konunun görevini açtığında karşına çıkacak.
           </p>
         ) : null}

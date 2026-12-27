@@ -29,7 +29,7 @@ export function MistakeComposer({
   };
 
   return (
-    <form onSubmit={submit} className="space-y-3 rounded-xl border border-border bg-surface-muted/40 p-3.5">
+    <form onSubmit={submit} className="space-y-3 rounded-xl border border-border bg-surface-muted/40 p-4">
       <TextArea
         label="Nerede takıldın?"
         value={body}

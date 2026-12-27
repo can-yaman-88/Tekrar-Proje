@@ -135,11 +135,11 @@ export function LogsTab({ jobs, jobTitles, initialJob }: LogsTabProps) {
     <div className="space-y-3">
       <Card className="p-3">
         <div className="flex flex-wrap items-center gap-2">
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Script">
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Script">
             {AUTOMATION_LOG_SOURCES_LIST.map((source) => (
               <ToggleChip key={source} selected={sources.has(source)} count={counts[source]} onClick={() => toggleSource(source)}>
                 <span title={LOG_SOURCE_FILE[source]}>
-                  {LOG_SOURCE_LABEL[source]} <span className="font-mono text-[11px] opacity-70">{LOG_SOURCE_FILE[source]}</span>
+                  {LOG_SOURCE_LABEL[source]} <span className="font-mono text-xs opacity-70">{LOG_SOURCE_FILE[source]}</span>
                 </span>
               </ToggleChip>
             ))}
@@ -148,7 +148,7 @@ export function LogsTab({ jobs, jobTitles, initialJob }: LogsTabProps) {
             aria-label="Seviye"
             value={level}
             onChange={(event) => setLevel(event.target.value as LevelFilter)}
-            className="h-8 rounded-lg border border-border bg-surface px-2 text-[13px] text-fg shadow-soft"
+            className="h-8 rounded-lg border border-border bg-surface px-2 text-xs text-fg shadow-soft"
           >
             <option value="all">Tüm satırlar</option>
             <option value="warn">Uyarı ve hatalar</option>
@@ -158,7 +158,7 @@ export function LogsTab({ jobs, jobTitles, initialJob }: LogsTabProps) {
             aria-label="İş"
             value={jobFilter}
             onChange={(event) => chooseJob(event.target.value)}
-            className="h-8 max-w-[16rem] rounded-lg border border-border bg-surface px-2 text-[13px] text-fg shadow-soft"
+            className="h-8 max-w-[16rem] rounded-lg border border-border bg-surface px-2 text-xs text-fg shadow-soft"
           >
             <option value="">Tüm işler</option>
             <option value="none">Yalnızca çalıştırıcının kendisi</option>
@@ -168,25 +168,25 @@ export function LogsTab({ jobs, jobTitles, initialJob }: LogsTabProps) {
               </option>
             ))}
           </select>
-          <label className="flex h-8 min-w-44 flex-1 items-center gap-2 rounded-lg border border-border bg-surface px-2.5 shadow-soft focus-within:border-primary">
-            <Search className="size-3.5 text-fg-subtle" aria-hidden />
+          <label className="flex h-8 min-w-44 flex-1 items-center gap-2 rounded-lg border border-border bg-surface px-3 shadow-soft focus-within:border-primary">
+            <Search className="size-3.5 text-fg-muted" aria-hidden />
             <span className="sr-only">Loglarda ara</span>
             <input
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Loglarda ara…"
-              className="min-w-0 flex-1 bg-transparent text-[13px] text-fg outline-none placeholder:text-fg-subtle"
+              className="min-w-0 flex-1 bg-transparent text-xs text-fg outline-none placeholder:text-fg-muted"
             />
             {query ? (
-              <button type="button" onClick={() => setQuery('')} aria-label="Aramayı temizle" className="text-fg-subtle hover:text-fg">
+              <button type="button" onClick={() => setQuery('')} aria-label="Aramayı temizle" className="text-fg-muted hover:text-fg">
                 <X className="size-3.5" aria-hidden />
               </button>
             ) : null}
           </label>
-          <label className="flex items-center gap-2 px-1 text-[13px] text-fg-muted">
+          <label className="flex items-center gap-2 px-1 text-xs text-fg-muted">
             <Switch checked={live} onChange={setLive} label="Canlı" />
-            <span className={cn('inline-flex items-center gap-1.5', live && 'text-success')}>
+            <span className={cn('inline-flex items-center gap-2', live && 'text-success')}>
               {live ? <span className="size-1.5 animate-pulse rounded-full bg-success" aria-hidden /> : null}
               Canlı
             </span>

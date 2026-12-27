@@ -44,7 +44,7 @@ export function PdfPicker({
         <ul className="max-h-80 overflow-y-auto">
           {shown.map((file) => (
             <li key={file.id}>
-              <button type="button" onClick={() => onPick(file)} className="flex w-full items-start gap-2 rounded-lg px-2.5 py-2 text-left text-sm hover:bg-surface-hover">
+              <button type="button" onClick={() => onPick(file)} className="flex w-full items-start gap-2 rounded-lg px-3 py-2 text-left text-sm hover:bg-surface-hover">
                 <FileText className="mt-0.5 size-4 shrink-0 text-danger" aria-hidden />
                 <span className="min-w-0">
                   <span className="block truncate text-fg">{file.title}</span>
@@ -53,7 +53,7 @@ export function PdfPicker({
               </button>
             </li>
           ))}
-          {library.isPending ? <li className="px-2.5 py-4 text-sm text-fg-muted">Yükleniyor…</li> : shown.length === 0 ? <li className="px-2.5 py-4 text-sm text-fg-muted">PDF bulunamadı.</li> : null}
+          {library.isPending ? <li className="px-3 py-4 text-sm text-fg-muted">Yükleniyor…</li> : shown.length === 0 ? <li className="px-3 py-4 text-sm text-fg-muted">PDF bulunamadı.</li> : null}
         </ul>
       </div>
     </Dialog>

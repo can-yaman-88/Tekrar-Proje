@@ -29,7 +29,7 @@ export function ErrorDigestCard({ digest }: { digest: ErrorDigestController }) {
         title="Geliştirici · Hata özeti"
         description="Uygulamada ve sunucuda yaşanan hatalar, gruplanmış halde. Her pazartesi geçen haftanın özeti de oluşur."
       />
-      <div className="space-y-4 px-5 pb-5">
+      <div className="space-y-4 px-4 pb-4">
         <SegmentedControl<DigestPeriod>
           label="Dönem"
           options={PERIOD_OPTIONS}
@@ -37,7 +37,7 @@ export function ErrorDigestCard({ digest }: { digest: ErrorDigestController }) {
           onChange={digest.onPeriod}
         />
         {digest.period === 'weeks' && digest.weeks.length > 0 ? (
-          <div className="flex flex-wrap gap-1.5" role="radiogroup" aria-label="Hafta">
+          <div className="flex flex-wrap gap-2" role="radiogroup" aria-label="Hafta">
             {digest.weeks.map((week) => (
               <button
                 key={week.weekStart}
@@ -47,8 +47,8 @@ export function ErrorDigestCard({ digest }: { digest: ErrorDigestController }) {
                 onClick={() => digest.onWeek(week.weekStart)}
                 className={
                   week.isSelected
-                    ? 'h-8 rounded-full bg-primary px-3 text-[13px] font-medium text-on-primary'
-                    : 'h-8 rounded-full border border-border bg-surface px-3 text-[13px] font-medium text-fg-muted hover:text-fg'
+                    ? 'h-8 rounded-full bg-primary px-3 text-xs font-medium text-on-primary'
+                    : 'h-8 rounded-full border border-border bg-surface px-3 text-xs font-medium text-fg-muted hover:text-fg'
                 }
               >
                 {week.label} · {week.total}
@@ -80,11 +80,11 @@ function DigestBody({ digest }: { digest: ErrorDigestController }) {
   if (!view) return null;
   return (
     <>
-      {digest.periodLabel ? <p className="text-[13px] text-fg-muted">{digest.periodLabel}</p> : null}
+      {digest.periodLabel ? <p className="text-xs text-fg-muted">{digest.periodLabel}</p> : null}
       <dl className="flex flex-wrap gap-x-6 gap-y-2">
         {view.tiles.map((tile) => (
           <div key={tile.key} className="flex min-w-14 flex-col-reverse">
-            <dt className="text-[12px] text-fg-muted">{tile.label}</dt>
+            <dt className="text-xs text-fg-muted">{tile.label}</dt>
             <dd
               className={
                 tile.tone === 'danger'
@@ -99,17 +99,17 @@ function DigestBody({ digest }: { digest: ErrorDigestController }) {
           </div>
         ))}
       </dl>
-      <p className="text-[13px] text-fg-muted first-letter:uppercase">
+      <p className="text-xs text-fg-muted first-letter:uppercase">
         {view.trend} · {view.sourceLine}
       </p>
-      {view.versionsLine ? <p className="text-[13px] text-fg-muted">Sürümler: {view.versionsLine}</p> : null}
+      {view.versionsLine ? <p className="text-xs text-fg-muted">Sürümler: {view.versionsLine}</p> : null}
       <div className="space-y-2">
         {view.groups.map((group) => (
           <GroupRowView key={group.fingerprint} group={group} digest={digest} />
         ))}
       </div>
       {view.moreGroups > 0 ? (
-        <p className="text-[13px] text-fg-muted">+ {view.moreGroups} grup daha (ilk 10 gösteriliyor)</p>
+        <p className="text-xs text-fg-muted">+ {view.moreGroups} grup daha (ilk 10 gösteriliyor)</p>
       ) : null}
       <Button variant="ghost" size="sm" onClick={digest.retry}>
         Yenile

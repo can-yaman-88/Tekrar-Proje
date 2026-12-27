@@ -81,8 +81,8 @@ function VersionDialog({ snapshot, current, onClose, onRestore }: { snapshot: No
         {tab === 'changes' ? (
           <DiffView before={snapshot.body} after={current.body} className="max-h-[55dvh] overflow-y-auto" />
         ) : (
-          <div className="max-h-[55dvh] overflow-y-auto rounded-lg border border-border px-5 py-4">
-            {snapshot.body.trim() ? <Markdown note>{snapshot.body}</Markdown> : <p className="text-sm text-fg-subtle italic">Boş</p>}
+          <div className="max-h-[55dvh] overflow-y-auto rounded-lg border border-border px-4 py-4">
+            {snapshot.body.trim() ? <Markdown note>{snapshot.body}</Markdown> : <p className="text-sm text-fg-muted italic">Boş</p>}
           </div>
         )}
       </div>
@@ -124,7 +124,7 @@ export function VersionsPanel({ note, current, onRestore }: VersionsPanelProps) 
             <Skeleton className="h-8 w-full" />
           </div>
         ) : snapshots.length === 0 ? (
-          <p className="px-3 pb-1 text-[13px] text-fg-subtle">Henüz eski sürüm yok. Not değiştikçe burada birikir.</p>
+          <p className="px-3 pb-1 text-xs text-fg-muted">Henüz eski sürüm yok. Not değiştikçe burada birikir.</p>
         ) : (
           <ul className="space-y-0.5">
             {shown.map((snapshot, index) => {
@@ -134,18 +134,18 @@ export function VersionsPanel({ note, current, onRestore }: VersionsPanelProps) 
                   <button
                     type="button"
                     onClick={() => setOpen(snapshot)}
-                    className="flex w-full items-center gap-2 rounded-lg px-3 py-1.5 text-left text-[13px] hover:bg-surface-hover"
+                    className="flex w-full items-center gap-2 rounded-lg px-3 py-2 text-left text-xs hover:bg-surface-hover"
                     title={new Date(snapshot.createdAt).toLocaleString('tr-TR')}
                   >
                     <span className="min-w-0 flex-1">
                       <span className="block truncate text-fg">{timeAgo(snapshot.createdAt, now)}</span>
-                      <span className="block truncate text-xs text-fg-subtle">{NOTE_SNAPSHOT_REASON_LABEL[snapshot.reason]}</span>
+                      <span className="block truncate text-xs text-fg-muted">{NOTE_SNAPSHOT_REASON_LABEL[snapshot.reason]}</span>
                     </span>
                     <span className="shrink-0 text-xs tabular-nums">
                       {count.added > 0 ? <span className="text-success">+{count.added}</span> : null}
                       {count.added > 0 && count.removed > 0 ? ' ' : null}
                       {count.removed > 0 ? <span className="text-danger">−{count.removed}</span> : null}
-                      {count.added === 0 && count.removed === 0 ? <span className="text-fg-subtle">ad</span> : null}
+                      {count.added === 0 && count.removed === 0 ? <span className="text-fg-muted">ad</span> : null}
                     </span>
                   </button>
                 </li>

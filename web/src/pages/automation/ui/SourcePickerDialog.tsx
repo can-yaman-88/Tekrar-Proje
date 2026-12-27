@@ -111,7 +111,7 @@ export function SourcePickerDialog({
       <li key={key}>
         <label
           className={cn(
-            'flex cursor-pointer items-center gap-3 px-5 py-2.5 hover:bg-surface-hover',
+            'flex cursor-pointer items-center gap-3 px-4 py-3 hover:bg-surface-hover',
             already && 'cursor-default opacity-60',
             checked && !already && 'bg-primary-muted/40',
           )}
@@ -122,8 +122,8 @@ export function SourcePickerDialog({
             <span className="block truncate text-sm text-fg">{title}</span>
             <span className="block truncate text-xs text-fg-muted">{meta}</span>
           </span>
-          {badge ? <span className="shrink-0 rounded bg-primary-muted px-1.5 py-0.5 text-[11px] font-medium text-primary">{badge}</span> : null}
-          {already ? <span className="shrink-0 text-xs text-fg-subtle">eklendi</span> : null}
+          {badge ? <span className="shrink-0 rounded bg-primary-muted px-2 py-0.5 text-xs font-medium text-primary">{badge}</span> : null}
+          {already ? <span className="shrink-0 text-xs text-fg-muted">eklendi</span> : null}
         </label>
       </li>
     );
@@ -153,7 +153,7 @@ export function SourcePickerDialog({
         </>
       }
     >
-      <div className="space-y-3 border-b border-border px-5 py-3">
+      <div className="space-y-3 border-b border-border px-4 py-3">
         {mode === 'exam' ? (
           <SegmentedControl<'notes' | 'library'>
             label="Liste"
@@ -167,14 +167,14 @@ export function SourcePickerDialog({
         ) : null}
         <div className="flex flex-wrap gap-2">
           <label className="flex h-9 min-w-48 flex-1 items-center gap-2 rounded-lg border border-border bg-surface px-3 shadow-soft focus-within:border-primary">
-            <Search className="size-4 text-fg-subtle" aria-hidden />
+            <Search className="size-4 text-fg-muted" aria-hidden />
             <span className="sr-only">Ara</span>
             <input
               type="search"
               value={query}
               onChange={(event) => setQuery(event.target.value)}
               placeholder="Ad, ders ya da konu…"
-              className="min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-subtle"
+              className="min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-muted"
               data-autofocus
             />
           </label>
@@ -183,7 +183,7 @@ export function SourcePickerDialog({
               aria-label="Ders"
               value={courseId}
               onChange={(event) => setCourseId(event.target.value)}
-              className="h-9 rounded-lg border border-border bg-surface px-2.5 text-[13px] text-fg shadow-soft"
+              className="h-9 rounded-lg border border-border bg-surface px-3 text-xs text-fg shadow-soft"
             >
               <option value="all">Tüm dersler</option>
               {courses.map(([id, name]) => (

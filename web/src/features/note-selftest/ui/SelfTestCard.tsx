@@ -31,7 +31,7 @@ export function SelfTestCard({ note, body, allShown, onToggleAll }: SelfTestCard
         }
       />
       {blanks > 0 ? (
-        <div className="grid gap-1.5 px-4 pb-4">
+        <div className="grid gap-2 px-4 pb-4">
           <Button variant="secondary" icon={allShown ? EyeOff : Eye} onClick={onToggleAll} className="justify-start">
             {allShown ? 'Boşlukları gizle' : 'Boşlukların hepsini göster'}
           </Button>

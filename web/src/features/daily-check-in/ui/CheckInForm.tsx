@@ -23,7 +23,7 @@ export function CheckInForm({ form }: { form: CheckinFormController }) {
     <form className="space-y-4" onSubmit={form.onSubmit} noValidate>
       {form.filedUnderYesterday ? (
         <Callout tone="info" title={`Saat ${rollover}'e kadar yazdığın rapor dünün raporudur`} role="status">
-          <p className="flex items-center gap-1.5">
+          <p className="flex items-center gap-2">
             <Moon className="size-3.5" aria-hidden />
             Bu rapor <strong className="font-semibold">{formatLongDate(form.reportDate)}</strong>{' '}
             gününe sayılacak; “bugün” dediğin şeyler o güne yazılır.
@@ -31,7 +31,7 @@ export function CheckInForm({ form }: { form: CheckinFormController }) {
         </Callout>
       ) : null}
 
-      <div className="space-y-1.5">
+      <div className="space-y-2">
         <label htmlFor="checkin-report" className="sr-only">
           Günün raporu
         </label>
@@ -50,21 +50,21 @@ export function CheckInForm({ form }: { form: CheckinFormController }) {
             }
           }}
           className={cn(
-            'w-full resize-y rounded-xl border bg-surface px-4 py-3 text-[15px] leading-relaxed text-fg shadow-soft',
-            'placeholder:text-fg-subtle focus-visible:ring-3 focus-visible:ring-primary-muted focus-visible:outline-none',
-            form.isCommand ? 'border-primary font-mono text-[14px]' : 'border-border focus-visible:border-primary',
+            'w-full resize-y rounded-xl border bg-surface px-4 py-3 text-sm leading-relaxed text-fg shadow-soft',
+            'placeholder:text-fg-muted focus-visible:ring-3 focus-visible:ring-primary-muted focus-visible:outline-none',
+            form.isCommand ? 'border-primary font-mono text-sm' : 'border-border focus-visible:border-primary',
             form.fieldError && 'border-danger',
           )}
           {...form.register('report')}
         />
-        <div className="flex items-start justify-between gap-4 text-[13px]">
+        <div className="flex items-start justify-between gap-4 text-xs">
           <p className={form.fieldError ? 'text-danger' : 'text-fg-muted'}>
             {form.fieldError ??
               (form.isCommand
                 ? 'Komut: ne istediğini yaz; hangi konuya hangi adımın, hangi güne konacağına durumuna bakılarak karar verilir.'
                 : 'Neyi çözdüğünü, nerede takıldığını ve neye bakamadığını yaz. Birkaç gün ara verdiysen hepsini tek seferde anlat: “pazartesi…”, “dün…”. Bir istek için başa “/” koy.')}
           </p>
-          <span className="shrink-0 text-fg-subtle tabular-nums">
+          <span className="shrink-0 text-fg-muted tabular-nums">
             {form.charCount}/{form.maxLength}
           </span>
         </div>
@@ -72,14 +72,14 @@ export function CheckInForm({ form }: { form: CheckinFormController }) {
 
       {form.isCommand ? <CommandPanel disabled={busy} onPick={form.pickCommand} /> : null}
 
-      <div className="flex flex-wrap items-center gap-1.5" aria-label="Hazır cümleler">
+      <div className="flex flex-wrap items-center gap-2" aria-label="Hazır cümleler">
         {form.isCommand ? null : (
           <button
             type="button"
             disabled={busy}
             onClick={form.startCommand}
             title="Yazdığını komuta çevirir: tüm durumun gönderilir"
-            className="inline-flex items-center gap-1.5 rounded-full bg-primary px-3 py-1 text-[13px] font-medium text-on-primary hover:bg-primary-hover disabled:opacity-50"
+            className="inline-flex items-center gap-2 rounded-full bg-primary px-3 py-1 text-xs font-medium text-on-primary hover:bg-primary-hover disabled:opacity-50"
           >
             <TerminalSquare className="size-3.5" aria-hidden />/ Komut
           </button>
@@ -91,7 +91,7 @@ export function CheckInForm({ form }: { form: CheckinFormController }) {
             disabled={busy}
             onClick={() => form.appendPhrase(phrase)}
             title="Cümleyi raporun sonuna ekler"
-            className="rounded-full bg-primary-muted px-3 py-1 text-[13px] text-primary hover:bg-primary-muted/70 disabled:opacity-50"
+            className="rounded-full bg-primary-muted px-3 py-1 text-xs text-primary hover:bg-primary-muted/70 disabled:opacity-50"
           >
             {phrase}
           </button>
@@ -110,7 +110,7 @@ export function CheckInForm({ form }: { form: CheckinFormController }) {
       ) : null}
 
       <div className="flex flex-wrap items-center justify-end gap-3">
-        <span className="text-xs text-fg-subtle">Ctrl + Enter ile gönder</span>
+        <span className="text-xs text-fg-muted">Ctrl + Enter ile gönder</span>
         <Button type="submit" size="lg" icon={Send} loading={busy}>
           {form.isResuming
             ? 'Önceki rapor kontrol ediliyor…'

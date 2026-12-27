@@ -24,7 +24,7 @@ export function CardContent({ card, revealed, compact = false }: CardContentProp
   const note =
     revealed && card.studentNote && card.kind !== 'mistake' ? (
       <p className={cn('mt-3 rounded-lg bg-warning-muted/60 px-3 py-2 text-fg', compact ? 'text-xs' : 'text-sm')}>
-        <NotebookPen className="mr-1.5 inline size-3.5 text-warning" aria-hidden />
+        <NotebookPen className="mr-2 inline size-3.5 text-warning" aria-hidden />
         <span className="font-medium">Senin notun:</span> “<MathText>{card.studentNote}</MathText>”
       </p>
     ) : null;
@@ -54,7 +54,7 @@ export function CardContent({ card, revealed, compact = false }: CardContentProp
     return (
       <div className="space-y-3">
         {card.front ? (
-          <p className={cn('font-medium text-fg', compact ? 'text-sm' : 'text-base')}>
+          <p className={cn('font-medium text-fg', compact ? 'text-sm' : 'text-sm')}>
             <MathText>{card.front}</MathText>
           </p>
         ) : null}
@@ -67,11 +67,11 @@ export function CardContent({ card, revealed, compact = false }: CardContentProp
   if (card.kind === 'mistake') {
     return (
       <div>
-        <p className="mb-2 inline-flex items-center gap-1.5 rounded-full bg-warning-muted px-2 py-0.5 text-xs font-medium text-warning">
+        <p className="mb-2 inline-flex items-center gap-2 rounded-full bg-warning-muted px-2 py-0.5 text-xs font-medium text-warning">
           <NotebookPen className="size-3.5" aria-hidden />
           Hata defterinden
         </p>
-        <blockquote className={cn('border-l-2 border-warning pl-3 text-fg', compact ? 'text-sm' : 'text-base')}>
+        <blockquote className={cn('border-l-2 border-warning pl-3 text-fg', compact ? 'text-sm' : 'text-sm')}>
           “<MathText>{card.front}</MathText>”
         </blockquote>
         {!compact ? <p className="mt-3 text-sm text-fg-muted">Bunu bir daha yapmamak için ne bilmen gerekiyor? Önce kendin söyle.</p> : null}

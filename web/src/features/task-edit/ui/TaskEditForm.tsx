@@ -34,9 +34,9 @@ export function TaskEditForm({ form }: { form: TaskEditController }) {
   return (
     <Card>
       <CardHeader icon={PencilLine} title="Görevi düzenle" />
-      <div className="space-y-5 border-t border-border px-5 py-5">
-        <div className="space-y-1.5">
-          <p className="text-[13px] font-medium text-fg">Durum</p>
+      <div className="space-y-3 border-t border-border px-4 py-4">
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-fg">Durum</p>
           <SegmentedControl<TaskStatus>
             label="Görev durumu"
             options={STATUS_OPTIONS}
@@ -47,9 +47,9 @@ export function TaskEditForm({ form }: { form: TaskEditController }) {
           <p className="text-xs text-fg-muted">Durum hemen kaydedilir; tamamlamak konunun tekrar takvimini de ilerletir.</p>
         </div>
 
-        <form className="space-y-5" onSubmit={form.onSubmit} noValidate>
-          <div className="space-y-1.5">
-            <p className="text-[13px] font-medium text-fg">Etiket</p>
+        <form className="space-y-3" onSubmit={form.onSubmit} noValidate>
+          <div className="space-y-2">
+            <p className="text-xs font-medium text-fg">Etiket</p>
             <Controller
               control={form.control}
               name="label"
@@ -75,7 +75,7 @@ export function TaskEditForm({ form }: { form: TaskEditController }) {
             ) : null}
           </div>
 
-          <div className="grid gap-5 sm:grid-cols-2">
+          <div className="grid gap-3 sm:grid-cols-2">
             <div className="space-y-2">
               <TextField
                 label="Teslim tarihi"
@@ -83,7 +83,7 @@ export function TaskEditForm({ form }: { form: TaskEditController }) {
                 error={form.errors.dueDate?.message ?? null}
                 {...form.register('dueDate')}
               />
-              <div className="flex flex-wrap gap-1.5">
+              <div className="flex flex-wrap gap-2">
                 {DUE_SHORTCUTS.map((shortcut) => (
                   <button
                     key={shortcut.label}
@@ -106,7 +106,7 @@ export function TaskEditForm({ form }: { form: TaskEditController }) {
                   error={form.errors.startsOn?.message ?? null}
                   {...form.register('startsOn')}
                 />
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   <button type="button" className={shortcutClass} onClick={() => setDate('startsOn', todayLocal())}>
                     Bugünden başla
                   </button>

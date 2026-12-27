@@ -26,7 +26,7 @@ function CoverageRing({ value }: { value: number }) {
       </svg>
       <span className="absolute inset-0 flex flex-col items-center justify-center">
         <span className="text-xl font-bold text-fg tabular-nums">%{value}</span>
-        <span className="text-[10px] text-fg-muted">kapsama</span>
+        <span className="text-xs text-fg-muted">kapsama</span>
       </span>
     </div>
   );
@@ -69,7 +69,7 @@ function Review({ artifact, topicTitle, messageId }: { artifact: FeynmanReviewAr
       <div className="flex items-center gap-4 rounded-xl border border-border bg-surface p-4 shadow-soft">
         <CoverageRing value={artifact.coverage} />
         <div className="min-w-0">
-          <Link to={topicPath(artifact.topicId)} className="text-base font-semibold text-fg hover:text-primary">
+          <Link to={topicPath(artifact.topicId)} className="text-lg font-semibold text-fg hover:text-primary">
             {topicTitle}
           </Link>
           <p className="mt-1 text-sm text-fg-muted">{artifact.nextStep}</p>
@@ -78,8 +78,8 @@ function Review({ artifact, topicTitle, messageId }: { artifact: FeynmanReviewAr
 
       {(photos.data?.length ?? 0) > 0 ? (
         <section>
-          <h3 className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-fg">
-            <ImageIcon className="size-4 text-primary" aria-hidden /> İncelenen kâğıt / dosyalar
+          <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-fg">
+            <ImageIcon className="size-4 text-fg-muted" aria-hidden /> İncelenen kâğıt / dosyalar
           </h3>
           <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
             {(photos.data ?? []).map((file) => {
@@ -100,13 +100,13 @@ function Review({ artifact, topicTitle, messageId }: { artifact: FeynmanReviewAr
                     />
                   ) : (
                     <div className="flex h-20 items-center justify-center bg-surface-muted/40 text-xs text-fg-muted">
-                      <ExternalLink className="mr-1.5 size-3.5" aria-hidden /> PDF / Belge
+                      <ExternalLink className="mr-2 size-3.5" aria-hidden /> PDF / Belge
                     </div>
                   )}
-                  <p className="truncate px-2 py-1.5 text-xs text-fg-muted">{file.title}</p>
+                  <p className="truncate px-2 py-2 text-xs text-fg-muted">{file.title}</p>
                 </a>
               ) : (
-                <div key={file.id} className="rounded-lg border border-border px-2.5 py-2 text-xs text-fg-muted">
+                <div key={file.id} className="rounded-lg border border-border px-3 py-2 text-xs text-fg-muted">
                   {file.title}
                 </div>
               );
@@ -117,10 +117,10 @@ function Review({ artifact, topicTitle, messageId }: { artifact: FeynmanReviewAr
 
       {(artifact.preQuestionCheck?.length ?? 0) > 0 ? (
         <section>
-          <h3 className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-primary">
+          <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-primary">
             <Compass className="size-4" aria-hidden /> Brifing ön soru kontrolü
           </h3>
-          <ul className="space-y-1.5">
+          <ul className="space-y-2">
             {(artifact.preQuestionCheck ?? []).map((item, idx) => {
               const meta = PRE_Q_VERDICT[item.verdict];
               return (
@@ -144,12 +144,12 @@ function Review({ artifact, topicTitle, messageId }: { artifact: FeynmanReviewAr
 
       {(artifact.closedSinceLast?.length ?? 0) > 0 ? (
         <section>
-          <h3 className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-success">
+          <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-success">
             <CheckCheck className="size-4" aria-hidden /> Önceki incelemeden kapanan eksikler
           </h3>
           <ul className="space-y-1">
             {(artifact.closedSinceLast ?? []).map((item) => (
-              <li key={item} className="rounded-lg bg-success-muted/50 px-3 py-1.5 text-sm text-fg">
+              <li key={item} className="rounded-lg bg-success-muted/50 px-3 py-2 text-sm text-fg">
                 {item}
               </li>
             ))}
@@ -159,12 +159,12 @@ function Review({ artifact, topicTitle, messageId }: { artifact: FeynmanReviewAr
 
       {(artifact.stillMissing?.length ?? 0) > 0 ? (
         <section>
-          <h3 className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-danger">
+          <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-danger">
             <TriangleAlert className="size-4" aria-hidden /> Hâlâ eksik kalanlar
           </h3>
           <ul className="space-y-1">
             {(artifact.stillMissing ?? []).map((item) => (
-              <li key={item} className="rounded-lg border-l-[3px] border-danger bg-danger-muted/35 px-3 py-1.5 text-sm text-fg">
+              <li key={item} className="rounded-lg border-l-[3px] border-danger bg-danger-muted/35 px-3 py-2 text-sm text-fg">
                 {item}
               </li>
             ))}
@@ -174,12 +174,12 @@ function Review({ artifact, topicTitle, messageId }: { artifact: FeynmanReviewAr
 
       {artifact.covered.length > 0 ? (
         <section>
-          <h3 className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-success">
+          <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-success">
             <CircleCheck className="size-4" aria-hidden /> Doğru anlattıkların
           </h3>
           <ul className="space-y-1">
             {artifact.covered.map((item) => (
-              <li key={item} className="rounded-lg bg-success-muted/50 px-3 py-1.5 text-sm text-fg">
+              <li key={item} className="rounded-lg bg-success-muted/50 px-3 py-2 text-sm text-fg">
                 {item}
               </li>
             ))}
@@ -189,14 +189,14 @@ function Review({ artifact, topicTitle, messageId }: { artifact: FeynmanReviewAr
 
       {artifact.missing.length > 0 ? (
         <section>
-          <h3 className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-warning">
+          <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-warning">
             <CircleHelp className="size-4" aria-hidden /> Eksik kalanlar
           </h3>
-          <ul className="space-y-1.5">
+          <ul className="space-y-2">
             {artifact.missing.map((item) => (
-              <li key={item.point} className={cn('rounded-lg border-l-[3px] px-3 py-1.5', item.major ? 'border-danger bg-danger-muted/40' : 'border-warning bg-warning-muted/40')}>
+              <li key={item.point} className={cn('rounded-lg border-l-[3px] px-3 py-2', item.major ? 'border-danger bg-danger-muted/40' : 'border-warning bg-warning-muted/40')}>
                 <p className="text-sm font-medium text-fg">
-                  {item.point} {item.major ? <Badge tone="danger" className="ml-1 h-5 px-1.5 text-[10px]">temel</Badge> : null}
+                  {item.point} {item.major ? <Badge tone="danger" className="ml-1 h-5 px-2 text-xs">temel</Badge> : null}
                 </p>
                 <p className="text-xs text-fg-muted">{item.why}</p>
               </li>
@@ -207,10 +207,10 @@ function Review({ artifact, topicTitle, messageId }: { artifact: FeynmanReviewAr
 
       {artifact.misconceptions.length > 0 ? (
         <section>
-          <h3 className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold text-danger">
+          <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-danger">
             <CircleX className="size-4" aria-hidden /> Yanlış ifadeler
           </h3>
-          <ul className="space-y-1.5">
+          <ul className="space-y-2">
             {artifact.misconceptions.map((item) => (
               <li key={item.claim} className="rounded-lg border border-border px-3 py-2 text-sm">
                 <p className="text-fg-muted line-through decoration-danger/60">“{item.claim}”</p>
@@ -223,10 +223,10 @@ function Review({ artifact, topicTitle, messageId }: { artifact: FeynmanReviewAr
 
       {artifact.suggestedMistakes.length > 0 ? (
         <section className="rounded-xl border border-primary/25 bg-primary-muted/30 p-3">
-          <h3 className="mb-2 flex items-center gap-1.5 text-sm font-semibold text-fg">
-            <BookMarked className="size-4 text-primary" aria-hidden /> Hata defterine yazılacaklar
+          <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-fg">
+            <BookMarked className="size-4 text-fg-muted" aria-hidden /> Hata defterine yazılacaklar
           </h3>
-          <ul className="space-y-1.5">
+          <ul className="space-y-2">
             {artifact.suggestedMistakes.map((entry, index) => (
               <li key={entry.body}>
                 <label className={cn('flex items-start gap-2 text-sm', written.has(index) && 'opacity-60')}>
@@ -303,12 +303,12 @@ export function FeynmanTab({ artifact, messageId = null, mentionables }: { artif
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       {artifact ? <Review key={artifact.id} artifact={artifact} topicTitle={reviewedTitle} messageId={messageId} /> : null}
 
       <section className="rounded-xl border border-border bg-surface p-4 shadow-soft">
-        <h3 className="mb-1 flex items-center gap-1.5 text-sm font-semibold text-fg">
-          <Brain className="size-4 text-primary" aria-hidden /> {artifact ? 'Yeni bir anlatım kontrol et' : 'Feynman anlatımını kontrol et'}
+        <h3 className="mb-1 flex items-center gap-2 text-sm font-semibold text-fg">
+          <Brain className="size-4 text-fg-muted" aria-hidden /> {artifact ? 'Yeni bir anlatım kontrol et' : 'Feynman anlatımını kontrol et'}
         </h3>
         <p className="mb-3 text-xs text-fg-muted">
           Konuyu boş kâğıda anlattıysan buraya yaz ya da fotoğrafını mesaj kutusuna sürükle. Anlatımın izlence ve konunun ekleriyle karşılaştırılır.
@@ -318,7 +318,7 @@ export function FeynmanTab({ artifact, messageId = null, mentionables }: { artif
           <select
             value={topicId}
             onChange={(event) => setTopicId(event.target.value)}
-            className="mt-1 block h-9 w-full rounded-lg border border-border bg-surface px-2.5 text-sm text-fg"
+            className="mt-1 block h-9 w-full rounded-lg border border-border bg-surface px-3 text-sm text-fg"
           >
             <option value="">Konu seç…</option>
             {topics.map((row) => (
@@ -337,7 +337,7 @@ export function FeynmanTab({ artifact, messageId = null, mentionables }: { artif
           className="block w-full rounded-lg border border-border bg-surface px-3 py-2 text-sm leading-relaxed text-fg outline-none focus:border-primary"
         />
         {!topic ? (
-          <p className="mt-2 flex items-center gap-1.5 text-xs text-warning">
+          <p className="mt-2 flex items-center gap-2 text-xs text-warning">
             <TriangleAlert className="size-3.5" aria-hidden /> Önce konuyu seç.
           </p>
         ) : null}

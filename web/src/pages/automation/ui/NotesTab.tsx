@@ -47,7 +47,7 @@ export function OptionSwitches({
     <div className="space-y-3">
       <div className="space-y-2">
         <div className="min-w-0">
-          <p className="text-[13px] font-medium text-fg">Model ve düşünme seviyesi</p>
+          <p className="text-xs font-medium text-fg">Model ve düşünme seviyesi</p>
           <p className="text-xs text-fg-muted">
             {`Bu seçim ${writes} yazan modeli belirler; ikinci kontrol ve onarım çalıştırıcının kendi modeliyle yapılır. Varsayılan, çalıştırıcının .env dosyasındaki modeldir.`}
           </p>
@@ -73,14 +73,14 @@ export function OptionSwitches({
       </div>
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-[13px] font-medium text-fg">İkinci AI kontrolü</p>
+          <p className="text-xs font-medium text-fg">İkinci AI kontrolü</p>
           <p className="text-xs text-fg-muted">Derlemeden önce LaTeX’i ikinci bir modelle ayrıca doğrula. {hint}</p>
         </div>
         <Switch checked={options.validate} onChange={(validate) => onChange({ ...options, validate })} label="İkinci AI kontrolü" />
       </div>
       <div className="flex items-start justify-between gap-4">
         <div className="min-w-0">
-          <p className="text-[13px] font-medium text-fg">Derleme hata verirse AI ile onar</p>
+          <p className="text-xs font-medium text-fg">Derleme hata verirse AI ile onar</p>
           <p className="text-xs text-fg-muted">
             Derleyicinin hataları ikinci modele gönderilip belge onarılır; yine olmazsa hatalarla da olsa en iyi PDF tutulur.
           </p>
@@ -262,8 +262,8 @@ export function NotesTab({
               <Upload className="size-6" aria-hidden />
             </span>
             <span>
-              <span className="block text-[15px] font-semibold text-fg">El yazısı notlarını bırak ya da seç</span>
-              <span className="mt-1 block text-[13px] text-fg-muted">PDF · birden fazla olabilir · her biri en fazla 50 MB</span>
+              <span className="block text-sm font-semibold text-fg">El yazısı notlarını bırak ya da seç</span>
+              <span className="mt-1 block text-xs text-fg-muted">PDF · birden fazla olabilir · her biri en fazla 50 MB</span>
             </span>
           </button>
           <div className="flex flex-wrap items-center justify-center gap-2 px-4 py-3">
@@ -279,14 +279,14 @@ export function NotesTab({
         {staged.length > 0 ? (
           <Card>
             <div className="flex items-center justify-between px-4 pt-4">
-              <h2 className="text-[13px] font-semibold tracking-wide text-fg-muted uppercase">Temize çekilecek · {staged.length}</h2>
+              <h2 className="text-xs font-semibold tracking-wide text-fg-muted uppercase">Temize çekilecek · {staged.length}</h2>
               <button type="button" onClick={() => setStaged([])} className="text-xs text-fg-muted hover:text-fg">
                 Hepsini çıkar
               </button>
             </div>
             <ul className="space-y-2 p-4">
               {staged.map((item) => (
-                <li key={item.key} className="flex items-center gap-2 rounded-lg border border-border bg-surface-muted/40 px-2.5 py-2">
+                <li key={item.key} className="flex items-center gap-2 rounded-lg border border-border bg-surface-muted/40 px-3 py-2">
                   <FileText className="size-4 shrink-0 text-fg-muted" aria-hidden />
                   <div className="min-w-0 flex-1">
                     <input
@@ -298,7 +298,7 @@ export function NotesTab({
                       maxLength={200}
                       className="w-full rounded bg-transparent text-sm font-medium text-fg outline-none focus-visible:bg-surface focus-visible:ring-2 focus-visible:ring-primary-muted"
                     />
-                    <p className="truncate text-[11px] text-fg-muted">
+                    <p className="truncate text-xs text-fg-muted">
                       {item.kind === 'file'
                         ? `${item.file.name} · ${formatBytes(item.file.size)}`
                         : `Kütüphaneden · ${[item.file.courseName, item.file.topicTitle].filter(Boolean).join(' › ') || 'Genel'}`}
@@ -308,7 +308,7 @@ export function NotesTab({
                     type="button"
                     onClick={() => setStaged((current) => current.filter((other) => other.key !== item.key))}
                     aria-label={`${item.title} listeden çıkar`}
-                    className="rounded p-1 text-fg-subtle hover:bg-surface-hover hover:text-fg"
+                    className="rounded p-1 text-fg-muted hover:bg-surface-hover hover:text-fg"
                   >
                     <X className="size-4" aria-hidden />
                   </button>
@@ -321,7 +321,7 @@ export function NotesTab({
         <Card>
           <div className="space-y-4 p-4">
             <div>
-              <h2 className="mb-2 text-[13px] font-semibold tracking-wide text-fg-muted uppercase">Temiz not nereye gitsin?</h2>
+              <h2 className="mb-2 text-xs font-semibold tracking-wide text-fg-muted uppercase">Temiz not nereye gitsin?</h2>
               <DestinationPicker places={places} value={destination} onChange={setDestination} />
             </div>
             <OptionSwitches options={options} onChange={setOptions} hint="Her not için bir model çağrısı daha." defaultModel={defaultModel} writes="notu" />
@@ -345,8 +345,8 @@ export function NotesTab({
 
       <section className="min-w-0 space-y-3" aria-label="Notların">
         <div className="flex flex-wrap items-center justify-between gap-2">
-          <h2 className="text-[13px] font-semibold tracking-wide text-fg-muted uppercase">Notların</h2>
-          <div className="flex flex-wrap gap-1.5" role="group" aria-label="Duruma göre">
+          <h2 className="text-xs font-semibold tracking-wide text-fg-muted uppercase">Notların</h2>
+          <div className="flex flex-wrap gap-2" role="group" aria-label="Duruma göre">
             {(
               [
                 ['all', 'Tümü'],

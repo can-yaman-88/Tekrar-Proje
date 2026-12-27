@@ -17,10 +17,10 @@ export function DiffView({ before, after, context = 2, className }: DiffViewProp
     return <p className={cn('text-sm text-fg-muted', className)}>Metin aynı.</p>;
   }
   return (
-    <div className={cn('overflow-x-auto rounded-lg border border-border font-mono text-[12.5px] leading-relaxed', className)}>
+    <div className={cn('overflow-x-auto rounded-lg border border-border font-mono text-xs leading-relaxed', className)}>
       {rows.map((row, index) =>
         row.kind === 'fold' ? (
-          <div key={index} className="bg-surface-muted px-3 py-0.5 text-fg-subtle select-none">
+          <div key={index} className="bg-surface-muted px-3 py-0.5 text-fg-muted select-none">
             … {row.count} satır aynı
           </div>
         ) : (
@@ -32,7 +32,7 @@ export function DiffView({ before, after, context = 2, className }: DiffViewProp
               row.kind === 'remove' && 'bg-danger/10 text-fg-muted line-through decoration-danger/40',
             )}
           >
-            <span className={cn('w-3 shrink-0 select-none', row.kind === 'add' ? 'text-success' : row.kind === 'remove' ? 'text-danger' : 'text-fg-subtle')} aria-hidden>
+            <span className={cn('w-3 shrink-0 select-none', row.kind === 'add' ? 'text-success' : row.kind === 'remove' ? 'text-danger' : 'text-fg-muted')} aria-hidden>
               {row.kind === 'add' ? '+' : row.kind === 'remove' ? '−' : ' '}
             </span>
             <span className="sr-only">{row.kind === 'add' ? 'eklendi: ' : row.kind === 'remove' ? 'çıkarıldı: ' : ''}</span>

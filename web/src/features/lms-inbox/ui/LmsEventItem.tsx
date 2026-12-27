@@ -35,44 +35,44 @@ export function LmsEventItem({ event, checked, onToggle, onIgnore, compact = fal
         {actionable ? (
           <CheckButton size="sm" checked={checked} onToggle={onToggle} label={`"${event.title}" önerisini uygulanacaklara ${checked ? 'alma' : 'al'}`} />
         ) : (
-          <span className="grid size-5 place-items-center text-fg-subtle" title="Yalnızca bilgi">
+          <span className="grid size-5 place-items-center text-fg-muted" title="Yalnızca bilgi">
             <Icon className="size-4" aria-hidden />
           </span>
         )}
       </div>
-      <div className="min-w-0 flex-1 space-y-1.5">
+      <div className="min-w-0 flex-1 space-y-2">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
-          <Badge tone={event.kind === 'assignment' ? 'primary' : event.kind === 'event' ? 'warning' : 'neutral'} className="h-5 px-2 text-[11px]">
+          <Badge tone={event.kind === 'assignment' ? 'primary' : event.kind === 'event' ? 'warning' : 'neutral'} className="h-5 px-2 text-xs">
             {LMS_KIND_LABEL[event.kind]}
           </Badge>
           <p className="min-w-0 truncate text-sm font-semibold text-fg">{eventLabel(event)}</p>
-          {event.revision > 1 ? <Badge tone="warning" className="h-5 px-2 text-[11px]">güncellendi</Badge> : null}
-          {event.reverted ? <Badge tone="neutral" className="h-5 px-2 text-[11px]">geri alındı</Badge> : null}
-          {!compact ? <span className="text-[11px] text-fg-subtle">{ago(event.postedAt ?? event.updatedAt)}</span> : null}
+          {event.revision > 1 ? <Badge tone="warning" className="h-5 px-2 text-xs">güncellendi</Badge> : null}
+          {event.reverted ? <Badge tone="neutral" className="h-5 px-2 text-xs">geri alındı</Badge> : null}
+          {!compact ? <span className="text-xs text-fg-muted">{ago(event.postedAt ?? event.updatedAt)}</span> : null}
         </div>
-        <p className="text-[13px] text-fg">{event.summary}</p>
+        <p className="text-xs text-fg">{event.summary}</p>
         {actionable ? (
           <ul className="space-y-0.5">
             {(compact ? event.lines.slice(0, 2) : event.lines).map((line) => (
-              <li key={line} className="text-[13px] text-fg-muted">
+              <li key={line} className="text-xs text-fg-muted">
                 <span aria-hidden>👉 </span>
                 {line}
               </li>
             ))}
           </ul>
         ) : (
-          <p className="text-[12px] text-fg-subtle">Planda değişecek bir şey yok; bilgi için.</p>
+          <p className="text-xs text-fg-muted">Planda değişecek bir şey yok; bilgi için.</p>
         )}
         {!compact && event.files.length > 0 ? (
-          <ul className="flex flex-wrap gap-1.5">
+          <ul className="flex flex-wrap gap-2">
             {event.files.map((file) =>
               file.attachmentId ? (
                 <li key={file.name}>
                   <Link
                     to={filePath(file.attachmentId)}
-                    className="inline-flex items-center gap-1 rounded-md bg-surface-muted px-2 py-0.5 text-[12px] text-fg hover:bg-surface-hover"
+                    className="inline-flex items-center gap-1 rounded-md bg-surface-muted px-2 py-0.5 text-xs text-fg hover:bg-surface-hover"
                   >
-                    <FileText className="size-3.5 text-primary" aria-hidden /> {file.name} <span className="text-fg-subtle">indirildi</span>
+                    <FileText className="size-3.5 text-fg-muted" aria-hidden /> {file.name} <span className="text-fg-muted">indirildi</span>
                   </Link>
                 </li>
               ) : file.url ? (
@@ -81,9 +81,9 @@ export function LmsEventItem({ event, checked, onToggle, onIgnore, compact = fal
                     href={file.url}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1 rounded-md bg-surface-muted px-2 py-0.5 text-[12px] text-fg-muted hover:bg-surface-hover"
+                    className="inline-flex items-center gap-1 rounded-md bg-surface-muted px-2 py-0.5 text-xs text-fg-muted hover:bg-surface-hover"
                   >
-                    <Paperclip className="size-3.5" aria-hidden /> {file.name} <span className="text-fg-subtle">Moodle'da</span>
+                    <Paperclip className="size-3.5" aria-hidden /> {file.name} <span className="text-fg-muted">Moodle'da</span>
                   </a>
                 </li>
               ) : null,

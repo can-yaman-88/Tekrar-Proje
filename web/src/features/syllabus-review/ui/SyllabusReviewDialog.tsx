@@ -15,7 +15,7 @@ const NOTE: Record<Exclude<RowNote, null>, string> = {
 };
 const DEADLINE_LABEL = { homework: 'Ödev', project: 'Proje', presentation: 'Sunum', other: 'Teslim' } as const;
 const fieldClass =
-  'h-10 rounded-lg border border-border bg-surface px-2.5 text-[15px] text-fg hover:border-border-strong focus-visible:border-primary focus-visible:outline-none disabled:opacity-60';
+  'h-10 rounded-lg border border-border bg-surface px-3 text-sm text-fg hover:border-border-strong focus-visible:border-primary focus-visible:outline-none disabled:opacity-60';
 
 export interface SyllabusReviewDialogProps {
   waiting: WaitingFindings;
@@ -76,7 +76,7 @@ export function SyllabusReviewDialog({ waiting, onClose }: SyllabusReviewDialogP
           <Section title="Teslimler" hint="Ödev olarak eklenir; iş, teslime kadarki günlere paylaştırılır.">
             {draft.deadlines.map((row) => (
               <FoundRow key={row.key} row={row} kindLabel={DEADLINE_LABEL[row.source.kind]} disabled={settle.isPending} onEdit={(patch) => editDeadline(row.key, patch)}>
-                <label className="flex items-center gap-1.5 text-[13px] text-fg-muted">
+                <label className="flex items-center gap-2 text-xs text-fg-muted">
                   <input
                     inputMode="numeric"
                     value={row.minutes}
@@ -107,8 +107,8 @@ function Section({ title, hint, children }: { title: string; hint: string; child
   return (
     <section className="space-y-2">
       <div>
-        <h3 className="text-[15px] font-semibold text-fg">{title}</h3>
-        <p className="text-[13px] text-fg-muted">{hint}</p>
+        <h3 className="text-sm font-semibold text-fg">{title}</h3>
+        <p className="text-xs text-fg-muted">{hint}</p>
       </div>
       <ul className="divide-y divide-border rounded-xl border border-border">{children}</ul>
     </section>
@@ -133,9 +133,9 @@ function FoundRow({ row, kindLabel, disabled, onEdit, children }: FoundRowProps)
         disabled={disabled}
         onChange={(event) => onEdit({ include: event.target.checked })}
         aria-label={`${row.title} eklensin`}
-        className="mt-2.5 size-5 shrink-0 accent-primary"
+        className="mt-3 size-5 shrink-0 accent-primary"
       />
-      <div className="min-w-0 flex-1 space-y-1.5">
+      <div className="min-w-0 flex-1 space-y-2">
         <div className="flex flex-wrap items-center gap-2">
           <input
             value={row.title}
@@ -156,7 +156,7 @@ function FoundRow({ row, kindLabel, disabled, onEdit, children }: FoundRowProps)
           />
           {children}
         </div>
-        <p className={cn('text-[13px]', problem ? 'text-danger' : row.note ? 'text-warning' : 'text-fg-muted')}>
+        <p className={cn('text-xs', problem ? 'text-danger' : row.note ? 'text-warning' : 'text-fg-muted')}>
           {problem ?? [kindLabel, row.source.weightPercent ? `notun %${row.source.weightPercent}` : null, row.note ? NOTE[row.note] : null].filter(Boolean).join(' · ')}
         </p>
       </div>

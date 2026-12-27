@@ -66,15 +66,15 @@ function UploadBody({ onClose, defaultCourseId, initialFiles }: UploadPastExamDi
       }
     >
       <div className="space-y-4">
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={courseFieldId} className="text-[13px] font-medium text-fg">
+        <div className="flex flex-col gap-2">
+          <label htmlFor={courseFieldId} className="text-xs font-medium text-fg">
             Ders
           </label>
           <select
             id={courseFieldId}
             value={courseId ?? ''}
             onChange={(event) => setCourseId(event.target.value || null)}
-            className="h-10 rounded-lg border border-border bg-surface px-3 text-[15px] text-fg shadow-soft focus-visible:border-primary focus-visible:outline-none"
+            className="h-10 rounded-lg border border-border bg-surface px-3 text-sm text-fg shadow-soft focus-visible:border-primary focus-visible:outline-none"
           >
             <option value="">Derssiz (sorular konulara bağlanamaz)</option>
             {(courses.data ?? []).map((course) => (
@@ -93,7 +93,7 @@ function UploadBody({ onClose, defaultCourseId, initialFiles }: UploadPastExamDi
             event.preventDefault();
             pick(Array.from(event.dataTransfer.files));
           }}
-          className="flex w-full flex-col items-center justify-center gap-1.5 rounded-xl border-2 border-dashed border-border px-4 py-6 text-sm text-fg-muted transition-colors hover:border-primary hover:text-primary"
+          className="flex w-full flex-col items-center justify-center gap-2 rounded-xl border-2 border-dashed border-border px-4 py-6 text-sm text-fg-muted transition-colors hover:border-primary hover:text-primary"
         >
           <FileUp className="size-6" aria-hidden />
           <span className="font-medium">PDF ya da fotoğraf seç, veya buraya bırak</span>
@@ -119,15 +119,15 @@ function UploadBody({ onClose, defaultCourseId, initialFiles }: UploadPastExamDi
                   {draft.mime === 'application/pdf' ? (
                     <FileText className="size-4 shrink-0 text-danger" aria-hidden />
                   ) : (
-                    <ImageIcon className="size-4 shrink-0 text-primary" aria-hidden />
+                    <ImageIcon className="size-4 shrink-0 text-fg-muted" aria-hidden />
                   )}
                   <input
                     value={draft.title}
                     onChange={(event) => upload.rename(draft.key, event.target.value.slice(0, 200))}
                     aria-label="Sınavın adı"
-                    className="h-9 min-w-0 flex-1 rounded-md border border-border bg-surface px-2.5 text-sm text-fg focus-visible:border-primary focus-visible:outline-none"
+                    className="h-9 min-w-0 flex-1 rounded-md border border-border bg-surface px-3 text-sm text-fg focus-visible:border-primary focus-visible:outline-none"
                   />
-                  <span className="shrink-0 text-xs text-fg-subtle">{formatBytes(draft.file.size)}</span>
+                  <span className="shrink-0 text-xs text-fg-muted">{formatBytes(draft.file.size)}</span>
                   <IconButton icon={X} size="sm" label="Listeden çıkar" onClick={() => upload.remove(draft.key)} />
                 </div>
                 {draft.mime === 'application/pdf' ? (

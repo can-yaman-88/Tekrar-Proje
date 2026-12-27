@@ -21,7 +21,7 @@ const TONE = {
   neutral: 'border-border bg-surface text-fg-muted',
 } as const;
 
-const DOT = { success: 'bg-success', warning: 'bg-warning', danger: 'bg-danger', neutral: 'bg-fg-subtle' } as const;
+const DOT = { success: 'bg-success', warning: 'bg-warning', danger: 'bg-danger', neutral: 'bg-border-strong' } as const;
 
 function verdictText(standing: MonthStanding): string {
   const base = VERDICT[standing.verdict].text;
@@ -35,9 +35,9 @@ export function MonthOverviewPanel({ vm }: { vm: MasMonthlyModel }) {
   const { standing } = vm.overview;
   const tone = VERDICT[standing.verdict].tone;
   return (
-    <section aria-labelledby="mas-month-title" className="neon-panel space-y-4 p-4 sm:p-5">
+    <section aria-labelledby="mas-month-title" className="neon-panel space-y-4 p-4 sm:p-4">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <Gauge className="size-[18px] text-primary" aria-hidden />
+        <Gauge className="size-[18px] text-fg-muted" aria-hidden />
         <h2 id="mas-month-title" className="font-mono text-sm font-semibold tracking-wide text-fg uppercase">
           Aylık genel durum
         </h2>
@@ -45,7 +45,7 @@ export function MonthOverviewPanel({ vm }: { vm: MasMonthlyModel }) {
           <Button size="sm" variant="ghost" onClick={vm.previous} aria-label="Önceki ay">
             <ChevronLeft className="size-4" aria-hidden />
           </Button>
-          <span className="min-w-[8.5rem] text-center font-mono text-[13px] font-semibold text-fg">{monthLabel(vm.monthDate)}</span>
+          <span className="min-w-[8.5rem] text-center font-mono text-xs font-semibold text-fg">{monthLabel(vm.monthDate)}</span>
           <Button size="sm" variant="ghost" onClick={vm.next} aria-label="Sonraki ay">
             <ChevronRight className="size-4" aria-hidden />
           </Button>
@@ -61,7 +61,7 @@ export function MonthOverviewPanel({ vm }: { vm: MasMonthlyModel }) {
         <Skeleton className="h-28 w-full" />
       ) : (
         <>
-          <p className="text-[15px] text-fg">
+          <p className="text-sm text-fg">
             Ayın %{standing.elapsedPercent}
             {numberSuffix(standing.elapsedPercent, 'possessive')} geçti · Aylık hedeflerin %{standing.progressPercent}
             {numberSuffix(standing.progressPercent, 'possessive')} tamamlandı
@@ -71,7 +71,7 @@ export function MonthOverviewPanel({ vm }: { vm: MasMonthlyModel }) {
             <Bar label="İlerleme" percent={standing.progressPercent} marker={standing.expectedPercent} className="bg-primary neon:shadow-[0_0_12px_var(--neon)]" />
           </div>
           <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <span className={cn('inline-flex items-center gap-2 rounded-full border px-3 py-1 text-[13px] font-semibold', TONE[tone])}>
+            <span className={cn('inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold', TONE[tone])}>
               <span className={cn('size-2.5 rounded-full', DOT[tone])} aria-hidden />
               {verdictText(standing)}
             </span>
@@ -92,7 +92,7 @@ export function MonthOverviewPanel({ vm }: { vm: MasMonthlyModel }) {
             />
           </dl>
           {vm.overview.examWeeks.length > 0 ? (
-            <ul className="space-y-1 text-[13px]">
+            <ul className="space-y-1 text-xs">
               {vm.overview.examWeeks.map((week) => (
                 <li key={week.weekNumber} className="flex flex-wrap items-center gap-x-2 text-fg-muted">
                   <GraduationCap className="size-3.5 text-warning" aria-hidden />
@@ -129,8 +129,8 @@ function Bar({ label, percent, marker, className }: { label: string; percent: nu
 
 function Stat({ icon: Icon, label, value }: { icon: typeof Zap; label: string; value: string }) {
   return (
-    <div className="rounded-xl border border-border bg-background/60 px-3 py-2.5">
-      <dt className="flex items-center gap-1.5 text-xs text-fg-subtle">
+    <div className="rounded-xl border border-border bg-background/60 px-3 py-3">
+      <dt className="flex items-center gap-2 text-xs text-fg-muted">
         <Icon className="size-3.5" aria-hidden /> {label}
       </dt>
       <dd className="mt-0.5 font-mono text-lg text-fg tabular-nums">{value}</dd>

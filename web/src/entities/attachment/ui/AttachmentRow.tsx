@@ -42,12 +42,12 @@ export const AttachmentRow = memo(function AttachmentRow({
   if (attachment.isPending) meta.push(attachment.kind === 'file' ? 'yükleniyor…' : 'kaydediliyor…');
 
   return (
-    <li className="group flex items-center gap-1.5">
+    <li className="group flex items-center gap-2">
       <button
         type="button"
         onClick={() => onOpen(attachment)}
         disabled={busy || attachment.isPending}
-        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-1.5 text-left hover:bg-surface-hover disabled:cursor-progress"
+        className="flex min-w-0 flex-1 items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-surface-hover disabled:cursor-progress"
       >
         {isImage(attachment) && previewUri ? (
           <img

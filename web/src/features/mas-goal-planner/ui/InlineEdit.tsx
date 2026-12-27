@@ -30,7 +30,7 @@ export function InlineTitle({
           setDraft(value);
         }}
         aria-label={`${label}: ${value} (düzenle)`}
-        className={cn('group/edit flex w-full items-start gap-1.5 rounded-md text-left hover:text-primary', className)}
+        className={cn('group/edit flex w-full items-start gap-2 rounded-md text-left hover:text-primary', className)}
       >
         <span className="min-w-0 flex-1">{value}</span>
         <Pencil className="mt-0.5 size-3 shrink-0 opacity-0 transition-opacity group-hover/edit:opacity-60 group-focus-visible/edit:opacity-60" aria-hidden />
@@ -57,7 +57,7 @@ export function InlineTitle({
         if (event.key === 'Escape') finish(false);
       }}
       className={cn(
-        'w-full rounded-md border border-primary bg-background px-1.5 py-0.5 text-fg focus-visible:ring-2 focus-visible:ring-primary/35 focus-visible:outline-none',
+        'w-full rounded-md border border-primary bg-background px-2 py-0.5 text-fg focus-visible:ring-2 focus-visible:ring-primary/35 focus-visible:outline-none',
         className,
       )}
     />
@@ -77,7 +77,7 @@ export function InlineMinutes({ value, onSave, label }: { value: number; onSave:
           setDraft(String(value));
         }}
         aria-label={`${label}: ${formatMinutes(value)} (düzenle)`}
-        className="rounded-md font-mono text-fg tabular-nums underline decoration-dotted decoration-fg-subtle underline-offset-4 hover:text-primary"
+        className="rounded-md font-mono text-fg tabular-nums underline decoration-dotted decoration-border-strong underline-offset-4 hover:text-primary"
       >
         {formatMinutes(value)}
       </button>
@@ -105,9 +105,9 @@ export function InlineMinutes({ value, onSave, label }: { value: number; onSave:
           if (event.key === 'Enter') finish(true);
           if (event.key === 'Escape') finish(false);
         }}
-        className="h-7 w-20 rounded-md border border-primary bg-background px-1.5 font-mono text-sm text-fg tabular-nums focus-visible:outline-none"
+        className="h-7 w-20 rounded-md border border-primary bg-background px-2 font-mono text-sm text-fg tabular-nums focus-visible:outline-none"
       />
-      <span className="text-xs text-fg-subtle">dk</span>
+      <span className="text-xs text-fg-muted">dk</span>
     </span>
   );
 }

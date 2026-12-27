@@ -117,7 +117,7 @@ const handleTheme = EditorView.theme({
   '.cm-block-handle': {
     display: 'inline-block',
     width: '14px',
-    color: 'var(--fg-subtle)',
+    color: 'var(--fg-muted)',
     cursor: 'grab',
     opacity: '0',
     letterSpacing: '-3px',

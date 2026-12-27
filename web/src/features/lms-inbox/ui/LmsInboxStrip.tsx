@@ -24,7 +24,7 @@ export function LmsInboxStrip() {
   // Only what is on screen is applied from here; the rest waits on the Radar page.
   const ticked = shown.filter((event) => inbox.selectedIds.has(event.id)).map((event) => event.id);
   return (
-    <section aria-labelledby="lms-strip-title" className="space-y-2.5 rounded-2xl border border-primary/30 bg-primary-muted/20 p-3.5 sm:p-4">
+    <section aria-labelledby="lms-strip-title" className="space-y-3 rounded-2xl border border-primary/30 bg-primary-muted/20 p-4 sm:p-4">
       <h2 id="lms-strip-title" className="flex items-center gap-2 text-sm font-semibold text-fg">
         <span aria-hidden>🎓</span> Okuldan {inbox.inbox.length} yeni güncelleme var
       </h2>

@@ -7,7 +7,7 @@ import { formatRelativeDay, useToday } from '@shared/lib/date';
 import { describeError } from '@shared/lib/errors';
 import { showToast } from '@shared/lib/toast';
 import { Badge, Button, buttonStyles, EmptyState, ErrorState, Page, Skeleton } from '@shared/ui';
-import { Archive, ArchiveRestore, ArrowUpRight, BookOpen, CalendarClock, FileUp, GraduationCap, Plus } from 'lucide-react';
+import { Archive, ArchiveRestore, ArrowUpRight, CalendarClock, FileUp, GraduationCap, Plus } from 'lucide-react';
 import { useState } from 'react';
 import { Link, useNavigate, useSearchParams } from 'react-router';
 
@@ -60,7 +60,7 @@ export function CoursesPage() {
           action={{ label: 'Ders ekle', onClick: () => setAdding(true) }}
         />
       ) : (
-        <div className="space-y-8">
+        <div className="space-y-6">
           <SyllabusFindingsCallout />
           {active.length > 0 ? <SchoolCalendarCallout /> : null}
           {active.length === 0 ? (
@@ -73,24 +73,22 @@ export function CoursesPage() {
                   <Link
                     key={course.id}
                     to={coursePath(course.id)}
-                    className="group relative overflow-hidden rounded-xl border border-border bg-surface p-5 shadow-soft transition-all hover:-translate-y-0.5 hover:border-border-strong hover:shadow-raised"
+                    className="group relative overflow-hidden rounded-xl border border-border bg-surface p-4 shadow-soft transition-all hover:-translate-y-0.5 hover:border-border-strong hover:shadow-raised"
                   >
                     <span className="absolute inset-x-0 top-0 h-1" style={{ backgroundColor: accent }} aria-hidden />
                     <div className="flex items-start gap-3">
-                      <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-white shadow-soft" style={{ backgroundColor: accent }}>
-                        <BookOpen className="size-5" aria-hidden />
-                      </span>
+                      <span className="mt-2 size-3 shrink-0 rounded-full" style={{ backgroundColor: accent }} aria-hidden />
                       <div className="min-w-0 flex-1">
-                        <p className="truncate text-base font-semibold text-fg">{course.name}</p>
+                        <p className="truncate text-lg font-semibold text-fg">{course.name}</p>
                         <p className="text-xs text-fg-muted">{course.code ?? 'Kodsuz ders'}</p>
                       </div>
-                      <ArrowUpRight className="size-4 text-fg-subtle transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden />
+                      <ArrowUpRight className="size-4 text-fg-muted transition-transform group-hover:translate-x-0.5 group-hover:-translate-y-0.5" aria-hidden />
                     </div>
                     <div className="mt-4 flex flex-wrap items-center gap-x-4 gap-y-1 text-sm text-fg-muted">
                       <span>
                         <span className="font-semibold text-fg tabular-nums">{course.topicCount}</span> konu
                       </span>
-                      <span className="inline-flex items-center gap-1.5">
+                      <span className="inline-flex items-center gap-2">
                         <CalendarClock className="size-3.5" aria-hidden />
                         {course.nextExam ? (
                           <>

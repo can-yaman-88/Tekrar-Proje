@@ -31,8 +31,8 @@ export function CapacityCard({ capacity }: { capacity: CapacityController }) {
         title="Günlük çalışma kapasiten"
         description={`Haftada ${capacity.weeklyBudgetLabel} · ${capacity.historyLine}`}
       />
-      <div className="space-y-1 px-5 pb-5">
-        <p className="pb-2 text-[13px] text-fg-muted">
+      <div className="space-y-1 px-4 pb-4">
+        <p className="pb-2 text-xs text-fg-muted">
           Plan her günü kendi bütçesine göre doldurur. Bir güne tıklayıp kendi sayını girebilir ya da günü
           kapatabilirsin.
         </p>
@@ -66,19 +66,19 @@ function DayRow({ row, capacity, scale }: { row: CapacityRow; capacity: Capacity
         onClick={() => capacity.onEdit(row.weekday)}
         className="flex w-full items-center gap-3 rounded-lg px-2 py-2 text-left hover:bg-surface-hover"
       >
-        <span className="w-10 shrink-0 text-[13px] text-fg-muted">{row.shortLabel}</span>
+        <span className="w-10 shrink-0 text-xs text-fg-muted">{row.shortLabel}</span>
         <span className="min-w-0 flex-1">
           <ProgressBar value={row.minutes / scale} tone={BAR_TONE[row.source]} label={`${row.label} kapasite`} />
         </span>
         <span className="flex w-32 shrink-0 flex-col items-end">
-          <span className="text-[13px] text-fg">{row.source === 'blocked' ? 'kapalı' : formatMinutes(row.minutes)}</span>
+          <span className="text-xs text-fg">{row.source === 'blocked' ? 'kapalı' : formatMinutes(row.minutes)}</span>
           <Badge tone={row.source === 'override' ? 'success' : row.source === 'blocked' ? 'danger' : 'neutral'}>
             {row.sourceLabel}
           </Badge>
         </span>
       </button>
       {row.classMinutes > 0 && row.budget !== row.minutes && row.source !== 'blocked' ? (
-        <p className="pl-12 text-[13px] text-fg-muted">
+        <p className="pl-12 text-xs text-fg-muted">
           {formatMinutes(row.classMinutes)} ders var: planda {formatMinutes(row.budget)}.
         </p>
       ) : null}
@@ -89,7 +89,7 @@ function DayRow({ row, capacity, scale }: { row: CapacityRow; capacity: Capacity
 
 function LegendDot({ className, label }: { className: string; label: string }) {
   return (
-    <span className="inline-flex items-center gap-1.5 text-[13px] text-fg-muted">
+    <span className="inline-flex items-center gap-2 text-xs text-fg-muted">
       <span className={`size-2 rounded-full ${className}`} aria-hidden />
       {label}
     </span>
@@ -124,7 +124,7 @@ function DayEditor({ row, capacity }: { row: CapacityRow; capacity: CapacityCont
 
   return (
     <div className="ml-12 space-y-3 rounded-lg bg-surface-muted p-3">
-      <p className="text-[13px] text-fg-muted">{row.detail}</p>
+      <p className="text-xs text-fg-muted">{row.detail}</p>
       <SegmentedControl<CapacityMode>
         label={`${row.label} kapasite kipi`}
         options={MODE_OPTIONS}
@@ -132,12 +132,12 @@ function DayEditor({ row, capacity }: { row: CapacityRow; capacity: CapacityCont
         onChange={setMode}
       />
       {mode === 'manual' ? (
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <div className="flex items-center gap-2">
             <Button variant="secondary" size="sm" disabled={shown <= capacity.minOverride} onClick={() => shift(-capacity.step)}>
               − {capacity.step}
             </Button>
-            <label htmlFor={inputId} className="flex flex-1 items-center justify-center gap-1.5">
+            <label htmlFor={inputId} className="flex flex-1 items-center justify-center gap-2">
               <span className="sr-only">{row.label} için dakika</span>
               <input
                 id={inputId}
@@ -158,7 +158,7 @@ function DayEditor({ row, capacity }: { row: CapacityRow; capacity: CapacityCont
                     setTyped(null);
                   }
                 }}
-                className="h-9 w-20 rounded-lg border border-border bg-surface px-2 text-center text-[15px] font-semibold tabular-nums text-fg focus-visible:border-primary focus-visible:outline-none"
+                className="h-9 w-20 rounded-lg border border-border bg-surface px-2 text-center text-sm font-semibold tabular-nums text-fg focus-visible:border-primary focus-visible:outline-none"
               />
               <span className="text-sm text-fg-muted">dk</span>
             </label>

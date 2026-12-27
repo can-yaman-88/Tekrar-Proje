@@ -68,7 +68,7 @@ export function FileEditCard({ vm, file }: { vm: FileDetailPageModel; file: Libr
     <Card>
       <CardHeader icon={PencilLine} title="Dosyayı düzenle" />
       <form
-        className="space-y-5 border-t border-border px-5 py-5"
+        className="space-y-3 border-t border-border px-4 py-4"
         noValidate
         onSubmit={(event) => {
           event.preventDefault();
@@ -99,9 +99,9 @@ export function FileEditCard({ vm, file }: { vm: FileDetailPageModel; file: Libr
           />
         ) : null}
 
-        <fieldset className="space-y-1.5">
-          <legend className="mb-1.5 text-[13px] font-medium text-fg">Türü</legend>
-          <div className="grid gap-1.5 sm:grid-cols-2">
+        <fieldset className="space-y-2">
+          <legend className="mb-2 text-xs font-medium text-fg">Türü</legend>
+          <div className="grid gap-2 sm:grid-cols-2">
             {ATTACHMENT_CATEGORIES.map((category) => {
               const Icon = CATEGORY_ICON[category];
               const active = draft.category === category;
@@ -112,13 +112,13 @@ export function FileEditCard({ vm, file }: { vm: FileDetailPageModel; file: Libr
                   aria-pressed={active}
                   onClick={() => setDraft({ ...draft, category })}
                   className={cn(
-                    'flex items-start gap-2.5 rounded-lg border px-3 py-2 text-left transition-colors',
+                    'flex items-start gap-3 rounded-lg border px-3 py-2 text-left transition-colors',
                     active ? 'border-primary bg-primary-muted' : 'border-border hover:border-border-strong hover:bg-surface-hover',
                   )}
                 >
                   <Icon className={cn('mt-0.5 size-4 shrink-0', active ? 'text-primary' : 'text-fg-muted')} aria-hidden />
                   <span className="min-w-0">
-                    <span className={cn('block text-[13px] font-medium', active ? 'text-primary' : 'text-fg')}>{CATEGORY_LABEL[category]}</span>
+                    <span className={cn('block text-xs font-medium', active ? 'text-primary' : 'text-fg')}>{CATEGORY_LABEL[category]}</span>
                     <span className="block text-xs text-fg-muted">{CATEGORY_HINT[category]}</span>
                   </span>
                 </button>
@@ -127,8 +127,8 @@ export function FileEditCard({ vm, file }: { vm: FileDetailPageModel; file: Libr
           </div>
         </fieldset>
 
-        <div className="space-y-1.5">
-          <p className="text-[13px] font-medium text-fg">Yeri</p>
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-fg">Yeri</p>
           <DestinationPicker places={vm.places} value={draft.place} onChange={(place) => setDraft({ ...draft, place })} />
           {leavesTask ? (
             <p className="text-xs text-warning">Yerini değiştirince “{file.taskTitle ?? 'görev'}” görevinden ayrılır; görev sayfasında görünmez.</p>
@@ -138,9 +138,9 @@ export function FileEditCard({ vm, file }: { vm: FileDetailPageModel; file: Libr
         </div>
 
         {file.mimeType === 'application/pdf' ? (
-          <div className="flex items-start gap-3 rounded-lg bg-surface-muted px-3 py-2.5">
+          <div className="flex items-start gap-3 rounded-lg bg-surface-muted px-3 py-3">
             <div className="min-w-0 flex-1">
-              <p id="no-handwriting-label" className="text-[13px] font-medium text-fg">
+              <p id="no-handwriting-label" className="text-xs font-medium text-fg">
                 El yazısı yok
               </p>
               <p className="text-xs text-fg-muted">Açıkken asistan PDF’in basılı metnini okur, taramaya para ödenmez. Hemen kaydedilir.</p>

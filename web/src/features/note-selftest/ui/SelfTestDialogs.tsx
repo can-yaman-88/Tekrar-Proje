@@ -18,9 +18,9 @@ function TopicPicker({ value, onChange, required }: { value: string; onChange: (
     [topics.data],
   );
   return (
-    <label className="flex flex-col gap-1 text-[13px] font-medium text-fg">
+    <label className="flex flex-col gap-1 text-xs font-medium text-fg">
       Konu
-      <select value={value} onChange={(event) => onChange(event.target.value)} className="h-9 rounded-lg border border-border bg-surface px-2.5 text-sm font-normal text-fg">
+      <select value={value} onChange={(event) => onChange(event.target.value)} className="h-9 rounded-lg border border-border bg-surface px-3 text-sm font-normal text-fg">
         <option value="">{required ? 'Konu seç…' : 'Konusuz'}</option>
         {sorted.map((topic) => (
           <option key={topic.id} value={topic.id}>

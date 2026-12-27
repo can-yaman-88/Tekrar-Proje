@@ -38,17 +38,17 @@ export function StudentQuestionRow({ question }: { question: StudentQuestion }) 
   return (
     <li
       className={cn(
-        'rounded-xl border p-3.5 transition-colors',
+        'rounded-xl border p-4 transition-colors',
         question.urgent ? 'border-warning/50 bg-warning-muted/25' : 'border-border bg-surface-muted/35',
       )}
     >
       <div className="flex flex-wrap items-center gap-2">
         {question.urgent ? <Badge tone="warning">Acil</Badge> : null}
-        <span className="text-xs text-fg-subtle">{seenLabel(question.createdAt)}</span>
+        <span className="text-xs text-fg-muted">{seenLabel(question.createdAt)}</span>
         {question.rows.length > 0 ? (
           <div className="flex flex-wrap gap-1">
             {question.rows.map((code) => (
-              <span key={code} className="rounded bg-surface px-1.5 py-0.5 font-mono text-[11px] text-fg-muted ring-1 ring-border">
+              <span key={code} className="rounded bg-surface px-2 py-0.5 font-mono text-xs text-fg-muted ring-1 ring-border">
                 {code}
               </span>
             ))}
@@ -59,7 +59,7 @@ export function StudentQuestionRow({ question }: { question: StudentQuestion }) 
       <p className="mt-2 text-sm leading-relaxed font-medium text-fg whitespace-pre-wrap">{question.text}</p>
 
       {question.options.length > 0 ? (
-        <div className="mt-2.5 flex flex-wrap gap-1.5" role="group" aria-label="Seçenekler">
+        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="Seçenekler">
           {question.options.map((option) => {
             const active = selectedOption === option;
             return (
@@ -98,7 +98,7 @@ export function StudentQuestionRow({ question }: { question: StudentQuestion }) 
           onChange={(event) => setText(event.target.value)}
           placeholder={question.options.length > 0 ? 'İstersen kısa bir not ekle…' : 'Cevabını yaz…'}
           aria-label="Soruya cevabın"
-          className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 text-sm text-fg outline-none placeholder:text-fg-subtle focus:border-primary disabled:opacity-60"
+          className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 text-sm text-fg outline-none placeholder:text-fg-muted focus:border-primary disabled:opacity-60"
         />
         <Button type="submit" size="sm" icon={Check} loading={answer.isPending} disabled={!canSubmit}>
           Cevapla

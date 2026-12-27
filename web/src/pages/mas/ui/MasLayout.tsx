@@ -66,10 +66,10 @@ export function MasLayout() {
       <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
         <header className="flex flex-wrap items-end justify-between gap-4">
           <div className="min-w-0 space-y-1">
-            <p className="font-mono text-xs tracking-[0.3em] text-fg-subtle uppercase">Merkezi Asistan Sistemi</p>
-            <h1 className="font-mono text-3xl font-bold tracking-tight">
+            <p className="font-mono text-xs tracking-[0.3em] text-fg-muted uppercase">Merkezi Asistan Sistemi</p>
+            <h1 className="font-mono text-2xl font-bold tracking-tight">
               <span className="neon-text">MAS</span>
-              <span className="text-fg-subtle">_</span>
+              <span className="text-fg-muted">_</span>
               <span className="neon-blink text-primary" aria-hidden>
                 ▍
               </span>
@@ -91,14 +91,14 @@ export function MasLayout() {
               end={tab.end}
               className={({ isActive }) =>
                 cn(
-                  'inline-flex h-10 min-w-0 flex-1 shrink-0 items-center justify-center gap-2 rounded-xl px-3 font-mono text-[13px] font-medium whitespace-nowrap transition-colors',
+                  'inline-flex h-10 min-w-0 flex-1 shrink-0 items-center justify-center gap-2 rounded-xl px-3 font-mono text-xs font-medium whitespace-nowrap transition-colors',
                   isActive ? 'bg-primary-muted text-primary neon-ring' : 'text-fg-muted hover:bg-surface-hover hover:text-fg',
                 )
               }
             >
               {({ isActive }) => (
                 <>
-                  <tab.icon className={cn('size-4 shrink-0', isActive ? 'text-primary' : 'text-fg-subtle')} aria-hidden />
+                  <tab.icon className={cn('size-4 shrink-0', isActive ? 'text-primary' : 'text-fg-muted')} aria-hidden />
                   <span className="hidden sm:inline">{tab.label}</span>
                   <span className="sm:hidden">{tab.short}</span>
                 </>

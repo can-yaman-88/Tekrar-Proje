@@ -13,7 +13,7 @@ import { PdfPreviewDialog } from './PdfPreviewDialog';
 import { SaveDocumentPdf } from './SaveDocumentPdf';
 
 const SELECT =
-  'h-9 w-full rounded-lg border border-border bg-surface px-2.5 text-sm text-fg shadow-soft focus-visible:border-primary focus-visible:outline-none disabled:opacity-60';
+  'h-9 w-full rounded-lg border border-border bg-surface px-3 text-sm text-fg shadow-soft focus-visible:border-primary focus-visible:outline-none disabled:opacity-60';
 const MATERIAL_KINDS = StudyMaterialKindSchema.options;
 const LANGUAGES: { value: MaterialLanguage; label: string }[] = [
   { value: 'en', label: 'English' },
@@ -26,7 +26,7 @@ function Body({ editor }: { editor: DocumentEditor }) {
   const sources = doc.artifact.kind === 'research_report' ? new Map(doc.artifact.sources.map((source) => [source.ref, source])) : null;
   if (editor.mode === 'edit') {
     return (
-      <div className="space-y-2 px-5 py-4">
+      <div className="space-y-2 px-4 py-4">
         <label htmlFor={`${doc.messageId}-markdown`} className="sr-only">
           Belgenin metni (Markdown)
         </label>
@@ -35,9 +35,9 @@ function Body({ editor }: { editor: DocumentEditor }) {
           value={draft.markdown}
           onChange={(event) => editor.set('markdown', event.target.value)}
           spellCheck={false}
-          className="block min-h-[55dvh] w-full resize-y rounded-lg border border-border bg-surface px-3.5 py-3 font-mono text-[13px] leading-relaxed text-fg shadow-soft focus-visible:border-primary focus-visible:outline-none"
+          className="block min-h-[55dvh] w-full resize-y rounded-lg border border-border bg-surface px-4 py-3 font-mono text-xs leading-relaxed text-fg shadow-soft focus-visible:border-primary focus-visible:outline-none"
         />
-        <p className="text-xs text-fg-subtle">
+        <p className="text-xs text-fg-muted">
           Markdown: <code># Başlık</code>, <code>**kalın**</code>, <code>- madde</code>, formül <code>$x^2$</code> ya da <code>$$…$$</code>, tablo <code>| a | b |</code>.
           “Görüntüle”ye geçip sonucu görebilir, “Önizle” ile PDF’ini açabilirsin.
         </p>
@@ -45,7 +45,7 @@ function Body({ editor }: { editor: DocumentEditor }) {
     );
   }
   return (
-    <article className="px-5 py-5 sm:px-7">
+    <article className="px-4 py-4 sm:px-7">
       {draft.markdown.trim() ? (
         <Markdown
           renderCitation={(ref) => {
@@ -56,12 +56,12 @@ function Body({ editor }: { editor: DocumentEditor }) {
                 target="_blank"
                 rel="noopener noreferrer nofollow"
                 title={`${source.title} · ${source.site}`}
-                className="rounded bg-primary-muted px-1 text-[0.8em] font-semibold text-primary no-underline hover:underline"
+                className="rounded bg-primary-muted px-1 text-[0.87em] font-semibold text-primary no-underline hover:underline"
               >
                 {ref}
               </a>
             ) : (
-              <span className="rounded bg-surface-muted px-1 text-[0.85em] text-fg-muted">{ref}</span>
+              <span className="rounded bg-surface-muted px-1 text-[0.87em] text-fg-muted">{ref}</span>
             );
           }}
         >
@@ -73,12 +73,12 @@ function Body({ editor }: { editor: DocumentEditor }) {
       {doc.artifact.kind === 'research_report' && doc.artifact.sources.length > 0 ? (
         <section className="mt-6 border-t border-border pt-4">
           <h3 className="mb-2 text-sm font-semibold text-fg">Kaynaklar</h3>
-          <ol className="space-y-1.5 text-sm">
+          <ol className="space-y-2 text-sm">
             {doc.artifact.sources.map((source) => (
               <li key={source.ref} className="flex gap-2">
-                <span className="shrink-0 rounded bg-primary-muted px-1.5 text-xs font-semibold text-primary">{source.ref}</span>
+                <span className="shrink-0 rounded bg-primary-muted px-2 text-xs font-semibold text-primary">{source.ref}</span>
                 <a href={source.url} target="_blank" rel="noopener noreferrer nofollow" className="min-w-0 text-fg hover:text-primary">
-                  {source.title} <span className="text-xs text-fg-subtle">· {source.site}</span>
+                  {source.title} <span className="text-xs text-fg-muted">· {source.site}</span>
                 </a>
               </li>
             ))}
@@ -98,10 +98,10 @@ function Settings({ editor }: { editor: DocumentEditor }) {
   return (
     <Card>
       <CardHeader icon={Settings2} title="Belge bilgileri" description="Türü, dili, konuları ve görevi. “Kaydet” ile metinle birlikte kaydedilir." />
-      <div className="grid gap-4 border-t border-border px-5 py-4 sm:grid-cols-2">
+      <div className="grid gap-4 border-t border-border px-4 py-4 sm:grid-cols-2">
         {isMaterial ? (
-          <div className="space-y-1.5">
-            <label htmlFor={`${id}-kind`} className="text-[13px] font-medium text-fg">
+          <div className="space-y-2">
+            <label htmlFor={`${id}-kind`} className="text-xs font-medium text-fg">
               Türü
             </label>
             <select
@@ -118,23 +118,23 @@ function Settings({ editor }: { editor: DocumentEditor }) {
             </select>
           </div>
         ) : null}
-        <div className="space-y-1.5">
-          <p className="text-[13px] font-medium text-fg">Dili</p>
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-fg">Dili</p>
           <SegmentedControl<MaterialLanguage> label="Belgenin dili" options={LANGUAGES} value={draft.language} onChange={(value) => editor.set('language', value)} />
-          <p className="text-xs text-fg-subtle">PDF’in başlıkları ve tarihi bu dilde yazılır.</p>
+          <p className="text-xs text-fg-muted">PDF’in başlıkları ve tarihi bu dilde yazılır.</p>
         </div>
 
-        <div className="space-y-1.5 sm:col-span-2">
-          <p className="text-[13px] font-medium text-fg">Konuları</p>
-          <div className="flex flex-wrap items-center gap-1.5">
+        <div className="space-y-2 sm:col-span-2">
+          <p className="text-xs font-medium text-fg">Konuları</p>
+          <div className="flex flex-wrap items-center gap-2">
             {draft.topicIds.map((topicId) => (
-              <span key={topicId} className="inline-flex h-8 max-w-full items-center gap-1 rounded-full border border-border bg-surface pr-1 pl-3 text-[13px] text-fg">
+              <span key={topicId} className="inline-flex h-8 max-w-full items-center gap-1 rounded-full border border-border bg-surface pr-1 pl-3 text-xs text-fg">
                 <span className="truncate">{editor.topicLabel(topicId)}</span>
                 <button
                   type="button"
                   aria-label={`${editor.topicLabel(topicId)} konusunu çıkar`}
                   onClick={() => editor.set('topicIds', draft.topicIds.filter((item) => item !== topicId))}
-                  className="inline-flex size-6 items-center justify-center rounded-full text-fg-subtle hover:bg-surface-hover hover:text-fg"
+                  className="inline-flex size-6 items-center justify-center rounded-full text-fg-muted hover:bg-surface-hover hover:text-fg"
                 >
                   <X className="size-3.5" aria-hidden />
                 </button>
@@ -149,7 +149,7 @@ function Settings({ editor }: { editor: DocumentEditor }) {
                   onChange={(event) => {
                     if (event.target.value) editor.set('topicIds', [...draft.topicIds, event.target.value]);
                   }}
-                  className="h-8 max-w-64 rounded-full border border-dashed border-border-strong bg-transparent pr-3 pl-7 text-[13px] text-fg-muted hover:text-fg"
+                  className="h-8 max-w-64 rounded-full border border-dashed border-border-strong bg-transparent pr-3 pl-7 text-xs text-fg-muted hover:text-fg"
                 >
                   <option value="">Konu ekle</option>
                   {addable.map((topic) => (
@@ -164,8 +164,8 @@ function Settings({ editor }: { editor: DocumentEditor }) {
         </div>
 
         {isMaterial ? (
-          <div className="space-y-1.5 sm:col-span-2">
-            <label htmlFor={`${id}-task`} className="text-[13px] font-medium text-fg">
+          <div className="space-y-2 sm:col-span-2">
+            <label htmlFor={`${id}-task`} className="text-xs font-medium text-fg">
               Görevi
             </label>
             <select
@@ -182,7 +182,7 @@ function Settings({ editor }: { editor: DocumentEditor }) {
                 </option>
               ))}
             </select>
-            <p className="text-xs text-fg-subtle">Konularının görevleri listelenir.</p>
+            <p className="text-xs text-fg-muted">Konularının görevleri listelenir.</p>
           </div>
         ) : null}
       </div>
@@ -214,10 +214,10 @@ export function DocumentWorkspace({ editor, variant }: { editor: DocumentEditor;
   const savedId = artifact.kind === 'material' ? artifact.savedAttachmentId : null;
 
   return (
-    <div className={cn('grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]', variant === 'peek' && 'px-4 py-5 sm:px-8 sm:py-7')}>
-      <div className="min-w-0 space-y-5">
-        <header className="space-y-2.5">
-          <div className="flex flex-wrap items-center gap-1.5">
+    <div className={cn('grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]', variant === 'peek' && 'px-4 py-4 sm:px-8 sm:py-7')}>
+      <div className="min-w-0 space-y-3">
+        <header className="space-y-3">
+          <div className="flex flex-wrap items-center gap-2">
             <Badge tone="primary">
               <KindIcon className="size-3" aria-hidden /> {kindLabel}
             </Badge>
@@ -235,17 +235,17 @@ export function DocumentWorkspace({ editor, variant }: { editor: DocumentEditor;
               className="text-xl font-semibold"
             />
           ) : (
-            <h1 className={cn('font-semibold tracking-tight break-words text-fg', variant === 'peek' ? 'text-3xl' : 'text-2xl')}>{draft.title || 'Başlıksız belge'}</h1>
+            <h1 className={cn('font-semibold tracking-tight break-words text-fg', variant === 'peek' ? 'text-2xl' : 'text-2xl')}>{draft.title || 'Başlıksız belge'}</h1>
           )}
           {draft.topicIds.length > 0 || taskTitle ? (
-            <div className="flex flex-wrap items-center gap-1.5 text-[13px]">
+            <div className="flex flex-wrap items-center gap-2 text-xs">
               {draft.topicIds.map((topicId) => (
-                <Link key={topicId} to={topicPath(topicId)} className="rounded-full bg-surface-muted px-2.5 py-1 text-fg-muted hover:text-primary">
+                <Link key={topicId} to={topicPath(topicId)} className="rounded-full bg-surface-muted px-3 py-1 text-fg-muted hover:text-primary">
                   {editor.topicLabel(topicId)}
                 </Link>
               ))}
               {draft.taskId && taskTitle ? (
-                <Link to={taskPath(draft.taskId)} className="inline-flex items-center gap-1 rounded-full bg-surface-muted px-2.5 py-1 text-fg-muted hover:text-primary">
+                <Link to={taskPath(draft.taskId)} className="inline-flex items-center gap-1 rounded-full bg-surface-muted px-3 py-1 text-fg-muted hover:text-primary">
                   <ListChecks className="size-3.5" aria-hidden />
                   {taskTitle}
                 </Link>
@@ -277,7 +277,7 @@ export function DocumentWorkspace({ editor, variant }: { editor: DocumentEditor;
         {editor.mode === 'edit' ? <Settings editor={editor} /> : null}
 
         {editor.dirty ? (
-          <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-surface px-4 py-2.5 shadow-raised">
+          <div className="sticky bottom-4 z-10 flex flex-wrap items-center gap-2 rounded-2xl border border-border bg-surface px-4 py-3 shadow-raised">
             <p className="min-w-0 flex-1 text-sm text-fg">Kaydedilmemiş değişiklikler</p>
             <Button variant="ghost" onClick={editor.discard}>
               Vazgeç
@@ -289,8 +289,8 @@ export function DocumentWorkspace({ editor, variant }: { editor: DocumentEditor;
         ) : null}
       </div>
 
-      <aside className="space-y-5" aria-label="Belge eylemleri">
-        <div className="space-y-2.5">
+      <aside className="space-y-3" aria-label="Belge eylemleri">
+        <div className="space-y-3">
           <Button fullWidth size="lg" icon={Eye} loading={editor.preview.busy} onClick={editor.preview.open}>
             Önizle
           </Button>
@@ -311,7 +311,7 @@ export function DocumentWorkspace({ editor, variant }: { editor: DocumentEditor;
         </div>
 
         <section className="space-y-2">
-          <h2 className="text-[13px] font-semibold text-fg">Eklere kaydet</h2>
+          <h2 className="text-xs font-semibold text-fg">Eklere kaydet</h2>
           <SaveDocumentPdf
             threadId={doc.threadId}
             messageId={doc.messageId}
@@ -324,7 +324,7 @@ export function DocumentWorkspace({ editor, variant }: { editor: DocumentEditor;
 
         <Card>
           <CardHeader icon={Info} title="Bilgiler" />
-          <dl className="divide-y divide-border border-t border-border px-5">
+          <dl className="divide-y divide-border border-t border-border px-4">
             <InfoRow label="Yazıldı">{formatLongDate(localDateOf(doc.createdAt))}</InfoRow>
             {doc.threadTitle ? (
               <InfoRow label="Sohbet">

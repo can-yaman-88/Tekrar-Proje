@@ -69,7 +69,7 @@ function PageRoom({ projectId, pageId }: { projectId: string; pageId: string }) 
       <div className="mx-auto max-w-3xl px-4 py-8">
         <EmptyState icon={FileText} title="Sayfa bulunamadı" message="Silinmiş olabilir." />
         <p className="mt-4 text-center">
-          <Link to={vm.project ? projectPath(vm.project.id) : paths.projects} className="text-sm text-primary hover:underline">
+          <Link to={vm.project ? projectPath(vm.project.id) : paths.projects} className="text-sm text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
             Projeye dön
           </Link>
         </p>
@@ -89,20 +89,20 @@ function PageRoom({ projectId, pageId }: { projectId: string; pageId: string }) 
           <Link to={paths.projects} className="inline-flex items-center gap-1 hover:text-fg">
             <ArrowLeft className="size-4" aria-hidden /> Projeler
           </Link>
-          <ChevronRight className="size-3.5 text-fg-subtle" aria-hidden />
+          <ChevronRight className="size-3.5 text-fg-muted" aria-hidden />
           <Link to={projectPath(vm.projectId)} className="hover:text-fg">
             {vm.project?.title ?? 'Proje'}
           </Link>
         </nav>
         <div className="flex flex-wrap items-start gap-3">
-          <FileText className="mt-1.5 size-6 shrink-0 text-[var(--project)]" aria-hidden />
+          <FileText className="mt-2 size-6 shrink-0 text-[var(--project)]" aria-hidden />
           <div className="min-w-0 flex-1">
             <InlineTitle
               value={page.title}
               label="Sayfanın adı"
               maxLength={MAS_PAGE_TITLE_MAX}
               onSave={vm.rename}
-              className={cn('font-mono text-2xl font-bold tracking-tight text-fg', done && 'line-through decoration-fg-subtle')}
+              className={cn('font-mono text-2xl font-bold tracking-tight text-fg', done && 'line-through decoration-border-strong')}
             />
             <p className="text-sm text-fg-muted">
               {PAGE_STATUS_LABEL[page.status]} · {vm.split.pool.length + vm.split.dated.length} açık görev · {vm.files.length} dosya
@@ -148,26 +148,26 @@ function PageRoom({ projectId, pageId }: { projectId: string; pageId: string }) 
               maxLength={MAS_PAGE_BODY_MAX}
               aria-label="Sayfanın yazısı"
               placeholder={'Bu sayfanın notları: kararlar, alıntılar, ilerleme, komutlar… (markdown)'}
-              className="min-h-[24rem] w-full resize-y rounded-xl border border-border bg-background/70 px-3 py-2.5 font-mono text-[13px] leading-relaxed text-fg placeholder:text-fg-subtle focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary-muted focus-visible:outline-none"
+              className="min-h-[24rem] w-full resize-y rounded-xl border border-border bg-background/70 px-3 py-3 font-mono text-xs leading-relaxed text-fg placeholder:text-fg-muted focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary-muted focus-visible:outline-none"
             />
           ) : vm.body.text.trim() ? (
             <div className="min-h-[24rem] rounded-xl border border-border bg-background/40 px-4 py-3">
               <Markdown>{vm.body.text}</Markdown>
             </div>
           ) : (
-            <p className="rounded-xl border border-dashed border-border px-4 py-10 text-center text-[13px] text-fg-subtle">Sayfa boş.</p>
+            <p className="rounded-xl border border-dashed border-border px-4 py-10 text-center text-xs text-fg-muted">Sayfa boş.</p>
           )}
         </section>
 
         <div className="space-y-6">
           <TasksBlock vm={vm} />
-          <section aria-labelledby="page-files-title" className="space-y-2.5">
+          <section aria-labelledby="page-files-title" className="space-y-3">
             <div className="flex flex-wrap items-center gap-2">
-              <FolderOpen className="size-[18px] text-primary" aria-hidden />
+              <FolderOpen className="size-[18px] text-fg-muted" aria-hidden />
               <h2 id="page-files-title" className="font-mono text-sm font-semibold tracking-wide text-fg uppercase">
-                Dosyalar <span className="text-fg-subtle">· {vm.files.length}</span>
+                Dosyalar <span className="text-fg-muted">· {vm.files.length}</span>
               </h2>
-              <span className="ml-auto flex gap-1.5">
+              <span className="ml-auto flex gap-2">
                 <Button size="sm" variant="ghost" icon={Link2} onClick={fileActions.openLink}>
                   Link
                 </Button>
@@ -190,7 +190,7 @@ function PageRoom({ projectId, pageId }: { projectId: string; pageId: string }) 
             {vm.filesLoading ? (
               <Skeleton className="h-20 w-full rounded-xl" />
             ) : vm.files.length === 0 ? (
-              <p className="rounded-xl border border-dashed border-border px-3 py-4 text-[13px] text-fg-subtle">
+              <p className="rounded-xl border border-dashed border-border px-3 py-4 text-xs text-fg-muted">
                 Bu sayfanın dosyası yok. PDF, görsel ya da link ekle; Dosyalar › Projeler altında da görünür.
               </p>
             ) : (
@@ -250,7 +250,7 @@ function PageRoom({ projectId, pageId }: { projectId: string; pageId: string }) 
 function FileLine({ file }: { file: LibraryFile }) {
   return (
     <li>
-      <Link to={filePath(file.id)} className="flex items-center gap-3 px-3 py-2.5 hover:bg-surface-hover/60">
+      <Link to={filePath(file.id)} className="flex items-center gap-3 px-3 py-3 hover:bg-surface-hover/60">
         <FileGlyph file={file} />
         <span className="min-w-0 flex-1">
           <span className="block truncate text-sm text-fg">{file.title}</span>
@@ -289,20 +289,20 @@ function TasksBlock({ vm }: { vm: ProjectPageModel }) {
     </li>
   );
   return (
-    <section aria-labelledby="page-tasks-title" className="space-y-2.5">
+    <section aria-labelledby="page-tasks-title" className="space-y-3">
       <h2 id="page-tasks-title" className="flex items-center gap-2 font-mono text-sm font-semibold tracking-wide text-fg uppercase">
-        <Inbox className="size-[18px] text-primary" aria-hidden /> Görevler
+        <Inbox className="size-[18px] text-fg-muted" aria-hidden /> Görevler
       </h2>
       <MasCompactAdd key={vm.pageId} defaults={{ projectId: vm.projectId, pageId: vm.pageId, scheduledDate: null }} placeholder="Bu sayfaya iş ekle (havuza)…" />
       {vm.tasksLoading ? (
         <Skeleton className="h-24 w-full rounded-xl" />
       ) : vm.split.dated.length + vm.split.pool.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-border px-3 py-4 text-[13px] text-fg-subtle">Bu sayfada açık iş yok.</p>
+        <p className="rounded-xl border border-dashed border-border px-3 py-4 text-xs text-fg-muted">Bu sayfada açık iş yok.</p>
       ) : (
         <>
           {vm.split.dated.length > 0 ? (
             <>
-              <p className="flex items-center gap-1.5 font-mono text-[11px] tracking-wider text-fg-subtle uppercase">
+              <p className="flex items-center gap-2 font-mono text-xs tracking-wider text-fg-muted uppercase">
                 <CalendarDays className="size-3.5" aria-hidden /> Takvimde
               </p>
               <ul className="neon-panel divide-y divide-border overflow-hidden">{vm.split.dated.map((task) => row(task))}</ul>
@@ -310,7 +310,7 @@ function TasksBlock({ vm }: { vm: ProjectPageModel }) {
           ) : null}
           {vm.split.pool.length > 0 ? (
             <>
-              <p className="flex items-center gap-1.5 font-mono text-[11px] tracking-wider text-fg-subtle uppercase">
+              <p className="flex items-center gap-2 font-mono text-xs tracking-wider text-fg-muted uppercase">
                 <Inbox className="size-3.5" aria-hidden /> Havuzda
               </p>
               <ul className="neon-panel divide-y divide-border overflow-hidden">
@@ -322,7 +322,7 @@ function TasksBlock({ vm }: { vm: ProjectPageModel }) {
                       onClick={() => vm.moveTo(task, vm.today)}
                       aria-label={`${task.title}: bugüne çek`}
                       title="Bugüne çek"
-                      className="grid size-7 shrink-0 place-items-center rounded-md text-fg-subtle hover:bg-primary-muted hover:text-primary"
+                      className="grid size-7 shrink-0 place-items-center rounded-md text-fg-muted hover:bg-primary-muted hover:text-primary"
                     >
                       <Zap className="size-3.5" aria-hidden />
                     </button>,

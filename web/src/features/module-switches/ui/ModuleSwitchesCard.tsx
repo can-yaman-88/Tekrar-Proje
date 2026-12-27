@@ -35,12 +35,12 @@ export function ModuleSwitchesCard() {
       {modules.map((module) => {
         const labelId = `module-${module.id}-label`;
         return (
-          <li key={module.id} className="flex items-start gap-3 px-5 py-3">
+          <li key={module.id} className="flex items-start gap-3 px-4 py-3">
             <div className="min-w-0 flex-1 space-y-0.5">
               <p id={labelId} className="text-sm font-medium text-fg">
                 {module.label}
               </p>
-              <p className="text-[13px] text-fg-muted">{module.description}</p>
+              <p className="text-xs text-fg-muted">{module.description}</p>
             </div>
             <Switch
               checked={!hidden.includes(module.id)}
@@ -71,10 +71,10 @@ export function ModuleSwitchesCard() {
         />
         {rows(APP_MODULES.filter((module) => !module.advanced))}
         <details className="group border-t border-border" open={location.hash === `#${MODULES_SECTION_ID}` || undefined}>
-          <summary className="flex cursor-pointer list-none items-center gap-3 px-5 py-3.5 [&::-webkit-details-marker]:hidden">
+          <summary className="flex cursor-pointer list-none items-center gap-3 px-4 py-4 [&::-webkit-details-marker]:hidden">
             <span className="min-w-0 flex-1">
               <span className="block text-sm font-semibold text-fg">Gelişmiş</span>
-              <span className="block text-[13px] text-fg-muted">
+              <span className="block text-xs text-fg-muted">
                 Ders planlamak için gerekmeyen bölümler. {advanced.length} bölümden {advancedOn} tanesi açık.
               </span>
             </span>
@@ -82,7 +82,7 @@ export function ModuleSwitchesCard() {
           </summary>
           {rows(advanced)}
         </details>
-        <p className="px-5 py-3 text-xs text-fg-subtle">
+        <p className="px-4 py-3 text-xs text-fg-muted">
           Kapattığın bölümün arka plandaki işleri (ör. tekrar hatırlatmaları) şimdilik çalışmaya devam eder.
         </p>
       </Card>

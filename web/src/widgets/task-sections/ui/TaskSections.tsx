@@ -28,7 +28,7 @@ export function TaskSections({ sections, onToggle, pendingId }: TaskSectionsProp
     <div className="space-y-7">
       {sections.map((section) => (
         <section key={section.key} aria-labelledby={`task-section-${section.key}`}>
-          <header className="mb-2.5 flex items-baseline justify-between">
+          <header className="mb-3 flex items-baseline justify-between">
             <h2 id={`task-section-${section.key}`} className={cn('text-sm font-semibold', TITLE_TONE[section.key])}>
               {section.title}
             </h2>

@@ -57,7 +57,7 @@ export function CardsPage() {
       {vm.error ? (
         <ErrorState title={vm.error.title} message={vm.error.message} action={{ label: 'Tekrar dene', onClick: vm.retry }} />
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-3">
           <CardsOverview vm={vm} />
           <DraftsPanel vm={vm} />
           <LeechPanel vm={vm} />

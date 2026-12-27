@@ -24,7 +24,7 @@ export function TimezoneCard() {
         }
       />
       {status.state === 'loading' ? (
-        <div className="space-y-3 px-5 pb-5">
+        <div className="space-y-3 px-4 pb-4">
           <Skeleton className="h-5 w-2/3" />
           <Skeleton className="h-5 w-1/2" />
           <Skeleton className="h-5 w-3/5" />
@@ -46,7 +46,7 @@ export function TimezoneCard() {
             </CardRow>
           </dl>
           {status.state === 'differs' ? (
-            <div className="flex flex-col gap-3 border-t border-border bg-warning-muted/40 px-5 py-4 sm:flex-row sm:items-center">
+            <div className="flex flex-col gap-3 border-t border-border bg-warning-muted/40 px-4 py-4 sm:flex-row sm:items-center">
               <p className="flex-1 text-sm text-fg">
                 Profilindeki saat dilimi bu tarayıcınınkinden farklı. Uygulama her açılışta eşitlemeyi dener; olmadıysa
                 buradan tekrar deneyebilirsin.
@@ -57,7 +57,7 @@ export function TimezoneCard() {
             </div>
           ) : null}
           {status.state === 'browser-unknown' ? (
-            <p className="border-t border-border px-5 py-4 text-sm text-fg-muted">
+            <p className="border-t border-border px-4 py-4 text-sm text-fg-muted">
               Bu tarayıcı saat dilimini bildirmiyor; profilindeki değer kullanılmaya devam ediyor.
             </p>
           ) : null}

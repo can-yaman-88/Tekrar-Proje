@@ -56,13 +56,13 @@ function FacetButton({ icon: Icon, label, count, active, onClick }: { icon?: Luc
       onClick={onClick}
       aria-pressed={active}
       className={cn(
-        'flex shrink-0 items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] transition-colors lg:w-full',
+        'flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-xs transition-colors lg:w-full',
         active ? 'bg-primary-muted font-medium text-primary' : 'text-fg-muted hover:bg-surface-hover hover:text-fg',
       )}
     >
       {Icon ? <Icon className="size-4 shrink-0" aria-hidden /> : null}
       <span className="min-w-0 flex-1 truncate">{label}</span>
-      <span className="text-xs text-fg-subtle tabular-nums">{count}</span>
+      <span className="text-xs text-fg-muted tabular-nums">{count}</span>
     </button>
   );
 }
@@ -70,7 +70,7 @@ function FacetButton({ icon: Icon, label, count, active, onClick }: { icon?: Luc
 function FacetGroup({ title, children }: { title: string; children: ReactNode }) {
   return (
     <div>
-      <p className="mb-1 hidden px-2.5 text-[11px] font-semibold tracking-wide text-fg-subtle uppercase lg:block">{title}</p>
+      <p className="mb-1 hidden px-3 text-xs font-semibold tracking-wide text-fg-muted uppercase lg:block">{title}</p>
       <div className="flex gap-1 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">{children}</div>
     </div>
   );
@@ -121,7 +121,7 @@ function Facets({ vm }: { vm: NotesHubModel }) {
       ) : null}
       {facets.tags.length > 0 ? (
         <div>
-          <p className="mb-1.5 hidden px-2.5 text-[11px] font-semibold tracking-wide text-fg-subtle uppercase lg:block">Etiketler</p>
+          <p className="mb-2 hidden px-3 text-xs font-semibold tracking-wide text-fg-muted uppercase lg:block">Etiketler</p>
           <div className="flex flex-wrap gap-1 px-0.5 lg:px-2">
             {facets.tags.slice(0, 40).map((tag) => (
               <TagChip key={tag.value} tag={`${tag.label} ${tag.count}`} active={filter.tag?.toLocaleLowerCase('tr') === tag.value.toLocaleLowerCase('tr')} onClick={() => vm.setTag(tag.value)} />
@@ -149,7 +149,7 @@ function DailyStrip({ vm }: { vm: NotesHubModel }) {
         <CalendarDays className="size-4 text-success" aria-hidden />
         <span className="text-sm font-medium text-fg">Günlük notlar</span>
       </div>
-      <ol ref={toEnd} className="flex min-w-0 flex-1 gap-1.5 overflow-x-auto">
+      <ol ref={toEnd} className="flex min-w-0 flex-1 gap-2 overflow-x-auto">
         {cells.map((cell) => {
           const isToday = cell.date === vm.studyDay;
           const isFuture = cell.date > vm.studyDay;
@@ -160,7 +160,7 @@ function DailyStrip({ vm }: { vm: NotesHubModel }) {
               ? isFuture
                 ? 'border-primary/40 bg-primary-muted/60 text-fg hover:border-primary'
                 : 'border-success/40 bg-success-muted text-fg hover:border-success'
-              : 'border-dashed border-border text-fg-subtle hover:border-border-strong hover:text-fg',
+              : 'border-dashed border-border text-fg-muted hover:border-border-strong hover:text-fg',
             isToday && 'ring-2 ring-primary/40',
           );
           return (
@@ -168,7 +168,7 @@ function DailyStrip({ vm }: { vm: NotesHubModel }) {
               {cell.noteId ? (
                 <Link to={notePath(cell.noteId)} className={look} title={`${label} notunu aç`}>
                   <span>{label}</span>
-                  <span className={cn('text-[10px]', isFuture ? 'text-primary' : 'text-success')}>●</span>
+                  <span className={cn('text-xs', isFuture ? 'text-primary' : 'text-success')}>●</span>
                 </Link>
               ) : (
                 <button type="button" className={look} onClick={() => void vm.actions.openDaily(cell.date)} title={`${label} için not yaz`} disabled={vm.actions.openingDaily}>
@@ -180,7 +180,7 @@ function DailyStrip({ vm }: { vm: NotesHubModel }) {
           );
         })}
       </ol>
-      <label className="inline-flex items-center gap-1.5 text-xs text-fg-muted">
+      <label className="inline-flex items-center gap-2 text-xs text-fg-muted">
         <span className="sr-only">Günlük not tarihi seç</span>
         <input
           type="date"
@@ -327,7 +327,7 @@ export function NotesPage() {
                     value={vm.query}
                     onChange={(event) => vm.setQuery(event.target.value)}
                     placeholder="Ara: başlık, metin, #etiket…"
-                    trailing={<Search className="size-4 text-fg-subtle" aria-hidden />}
+                    trailing={<Search className="size-4 text-fg-muted" aria-hidden />}
                   />
                 </div>
                 <SegmentedControl<NoteLayout> label="Düzen" value={vm.layout} onChange={vm.setLayout} options={LAYOUT_OPTIONS.map(({ value, label, icon }) => ({ value, label, icon }))} />
@@ -352,7 +352,7 @@ export function NotesPage() {
               </div>
               <FilterBar conditions={vm.conditions} courses={[...vm.facets.courses, ...vm.facets.projects].map(({ value, label }) => ({ value, label }))} onChange={vm.setConditions} />
               {vm.filtered ? (
-                <div className="flex flex-wrap items-center gap-2 text-[13px] text-fg-muted">
+                <div className="flex flex-wrap items-center gap-2 text-xs text-fg-muted">
                   <span>{vm.notes.length} not</span>
                   {vm.filter.tag ? (
                     <span className="inline-flex items-center gap-1">

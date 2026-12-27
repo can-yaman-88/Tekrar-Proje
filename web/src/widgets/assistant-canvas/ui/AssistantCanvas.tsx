@@ -49,8 +49,8 @@ function PlanTab({ answers, selected }: { answers: AssistantMessage[]; selected:
 
   if (diffs.length === 0 && !telemetry) {
     return (
-      <div className="rounded-xl border border-dashed border-border px-5 py-8 text-center">
-        <CalendarRange className="mx-auto mb-2 size-8 text-fg-subtle" aria-hidden />
+      <div className="rounded-xl border border-dashed border-border px-4 py-8 text-center">
+        <CalendarRange className="mx-auto mb-2 size-8 text-fg-muted" aria-hidden />
         <p className="text-sm font-medium text-fg">Bu sohbette henüz plan ya da gidişat yok</p>
         <div className="mt-3 flex flex-wrap justify-center gap-2">
           {[
@@ -62,7 +62,7 @@ function PlanTab({ answers, selected }: { answers: AssistantMessage[]; selected:
               type="button"
               disabled={actions.busy}
               onClick={() => actions.ask({ text: item.text, needs: item.needs, send: true })}
-              className="inline-flex h-8 items-center rounded-full border border-primary/30 bg-primary-muted/50 px-3 text-[13px] font-medium text-primary hover:border-primary disabled:opacity-50"
+              className="inline-flex h-8 items-center rounded-full border border-primary/30 bg-primary-muted/50 px-3 text-xs font-medium text-primary hover:border-primary disabled:opacity-50"
             >
               {item.label}
             </button>
@@ -114,7 +114,7 @@ export function AssistantCanvas({
 
   return (
     <aside aria-label="Çalışma tuvali" className="flex h-full min-h-0 flex-col bg-background">
-      <header className="flex items-center gap-1 border-b border-border bg-surface px-2 py-1.5">
+      <header className="flex items-center gap-1 border-b border-border bg-surface px-2 py-2">
         <div role="tablist" aria-label="Tuval sekmeleri" className="flex min-w-0 flex-1 gap-0.5 overflow-x-auto">
           {TABS.map((tab) => {
             const active = selection.tab === tab.value;
@@ -127,14 +127,14 @@ export function AssistantCanvas({
                 aria-selected={active}
                 onClick={() => onSelect({ tab: tab.value, messageId: null })}
                 className={cn(
-                  'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-lg px-2.5 text-[13px] font-medium transition-colors',
+                  'inline-flex h-8 shrink-0 items-center gap-2 rounded-lg px-3 text-xs font-medium transition-colors',
                   active ? 'bg-primary-muted text-primary' : 'text-fg-muted hover:bg-surface-hover hover:text-fg',
                 )}
               >
                 <Icon className="size-3.5" aria-hidden />
                 {tab.label}
                 {counts[tab.value] > 0 ? (
-                  <span className={cn('rounded-full px-1.5 text-[10px] tabular-nums', active ? 'bg-primary/15' : 'bg-surface-muted')}>{counts[tab.value]}</span>
+                  <span className={cn('rounded-full px-2 text-xs tabular-nums', active ? 'bg-primary/15' : 'bg-surface-muted')}>{counts[tab.value]}</span>
                 ) : null}
               </button>
             );
@@ -143,7 +143,7 @@ export function AssistantCanvas({
         <IconButton icon={X} label="Tuvali kapat" size="sm" onClick={onClose} />
       </header>
       {/* relative: hidden labels (sr-only, absolute) deep in a quiz stay inside this scroller instead of stretching the page. */}
-      <div role="tabpanel" className="relative min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-5">
+      <div role="tabpanel" className="relative min-h-0 flex-1 overflow-y-auto px-4 py-4 sm:px-4">
         {selection.tab === 'plan' ? <PlanTab answers={answers} selected={selection.messageId} /> : null}
         {selection.tab === 'feynman' ? <FeynmanTab artifact={feynman?.value ?? null} messageId={feynman?.messageId ?? null} mentionables={mentionables} /> : null}
         {selection.tab === 'quiz' ? (
@@ -158,8 +158,8 @@ export function AssistantCanvas({
               onExpand={() => actions.openQuiz(quiz.messageId)}
             />
           ) : (
-            <div className="rounded-xl border border-dashed border-border px-5 py-8 text-center">
-              <ClipboardCheck className="mx-auto mb-2 size-8 text-fg-subtle" aria-hidden />
+            <div className="rounded-xl border border-dashed border-border px-4 py-8 text-center">
+              <ClipboardCheck className="mx-auto mb-2 size-8 text-fg-muted" aria-hidden />
               <p className="text-sm font-medium text-fg">Çözülecek bir sınav yok</p>
               <p className="mt-1 text-xs text-fg-muted">"📄 Dosya & Sınav Üretici" açıkken bir konu için mini sınav ya da iki-dört konudan karışık set iste.</p>
             </div>

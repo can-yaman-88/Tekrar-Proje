@@ -34,7 +34,7 @@ function StateView({ icon: Icon, tone, title, message, action, secondaryAction, 
         <Icon className="size-5" aria-hidden />
       </span>
       <div className="max-w-md space-y-1">
-        <h2 className="text-base font-semibold text-fg">{title}</h2>
+        <h2 className="text-lg font-semibold text-fg">{title}</h2>
         {message ? <p className="text-sm text-fg-muted">{message}</p> : null}
       </div>
       {action || secondaryAction ? (

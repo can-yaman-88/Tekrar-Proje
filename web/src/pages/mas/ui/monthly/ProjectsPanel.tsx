@@ -17,7 +17,7 @@ export function ProjectsPanel({ vm }: { vm: MasMonthlyModel }) {
   return (
     <section aria-labelledby="mas-projects-title" className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <FolderKanban className="size-[18px] text-primary" aria-hidden />
+        <FolderKanban className="size-[18px] text-fg-muted" aria-hidden />
         <h2 id="mas-projects-title" className="font-mono text-sm font-semibold tracking-wide text-fg uppercase">
           Bu ay hedefi olmayan projeler
         </h2>
@@ -28,13 +28,13 @@ export function ProjectsPanel({ vm }: { vm: MasMonthlyModel }) {
       {vm.projectsLoading ? (
         <Skeleton className="h-20 w-full rounded-2xl" />
       ) : vm.withoutGoal.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-border px-4 py-4 text-[13px] text-fg-subtle">
+        <p className="rounded-xl border border-dashed border-border px-4 py-4 text-xs text-fg-muted">
           {vm.projects.length === 0 ? 'Henüz proje yok: aylık hedef bir projenin o ayki adımıdır. Projeler sayfasından bir tane aç.' : 'Her aktif projenin bu ay için bir hedefi var.'}
         </p>
       ) : (
         <ul className="grid gap-3 sm:grid-cols-2 xl:grid-cols-3">
           {vm.withoutGoal.map(({ project, handle, carry }) => (
-            <li key={project.id} className="neon-panel flex min-w-0 flex-col gap-2.5 p-4" style={projectVars(project.color)}>
+            <li key={project.id} className="neon-panel flex min-w-0 flex-col gap-3 p-4" style={projectVars(project.color)}>
               <Link to={projectPath(project.id)} className="flex items-center gap-2 hover:text-[var(--project)]">
                 <span className="size-2.5 shrink-0 rounded-full bg-[var(--project)]" aria-hidden />
                 <span className="min-w-0 truncate font-semibold text-fg">{project.title}</span>
@@ -43,7 +43,7 @@ export function ProjectsPanel({ vm }: { vm: MasMonthlyModel }) {
               {carry ? (
                 <>
                   <p className="text-xs text-fg-muted">
-                    <CalendarPlus className="mr-1 inline size-3.5 text-primary" aria-hidden />
+                    <CalendarPlus className="mr-1 inline size-3.5 text-fg-muted" aria-hidden />
                     {monthLabel(carry.monthDate)}: {carry.title} ({formatMinutes(carry.targetTotalMinutes)})
                   </p>
                   {vm.canPlan ? (
@@ -53,7 +53,7 @@ export function ProjectsPanel({ vm }: { vm: MasMonthlyModel }) {
                   ) : null}
                 </>
               ) : (
-                <p className="text-xs text-fg-subtle">Bu ay için hedef koymak için yukarıdaki formu kullan ya da projenin odasına git.</p>
+                <p className="text-xs text-fg-muted">Bu ay için hedef koymak için yukarıdaki formu kullan ya da projenin odasına git.</p>
               )}
             </li>
           ))}

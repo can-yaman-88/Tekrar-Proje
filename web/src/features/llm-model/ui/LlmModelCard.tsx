@@ -15,7 +15,7 @@ export function LlmModelCard({ settings }: { settings: LlmModelController }) {
         title="Yapay zekâ modeli"
         description="Değerlendirme, izlence okuma, haftalık plan ve asistan bu modelle ve bu düşünme seviyesiyle çalışır. Anahtar sunucuda kalır; burada yalnızca model ve seviye seçilir."
       />
-      <div className="space-y-3 px-5 pb-5">
+      <div className="space-y-3 px-4 pb-4">
         {settings.error ? (
           <Callout
             tone="danger"
@@ -31,13 +31,13 @@ export function LlmModelCard({ settings }: { settings: LlmModelController }) {
         ) : (
           <>
             <div className="space-y-0.5 rounded-lg bg-surface-muted p-3">
-              <p className="text-[13px] text-fg-muted">Şu an kullanılan</p>
+              <p className="text-xs text-fg-muted">Şu an kullanılan</p>
               {settings.isLoading ? (
                 <Skeleton className="h-6 w-48" />
               ) : (
-                <p className="text-[15px] font-semibold text-fg">{settings.effectiveModel ?? '—'}</p>
+                <p className="text-sm font-semibold text-fg">{settings.effectiveModel ?? '—'}</p>
               )}
-              <p className="text-[13px] text-fg-muted">
+              <p className="text-xs text-fg-muted">
                 {settings.selected === null
                   ? 'Proje varsayılanı'
                   : `Senin seçimin · varsayılan: ${settings.defaultModel ?? '—'}`}
@@ -52,7 +52,7 @@ export function LlmModelCard({ settings }: { settings: LlmModelController }) {
                   resetLabel="Modelin varsayılanına dön"
                   disabled={settings.effort.saving}
                 />
-                <p className="mt-2 text-xs text-fg-subtle">
+                <p className="mt-2 text-xs text-fg-muted">
                   Model değişince seviye korunur; yeni model o seviyeyi almıyorsa en yakını kullanılır. Asistanda her sohbetin kendi seviyesi
                   olabilir.
                 </p>
@@ -77,7 +77,7 @@ export function LlmModelCard({ settings }: { settings: LlmModelController }) {
               onChange={(event) => settings.onSearch(event.target.value)}
             />
             {settings.search.trim() && settings.matchingModels > 0 ? (
-              <p className="text-[13px] text-fg-muted">{settings.matchingModels} model eşleşti</p>
+              <p className="text-xs text-fg-muted">{settings.matchingModels} model eşleşti</p>
             ) : null}
 
             {settings.isLoading ? (
@@ -88,7 +88,7 @@ export function LlmModelCard({ settings }: { settings: LlmModelController }) {
             ) : settings.models.length === 0 ? (
               <p className="text-sm text-fg-muted">Eşleşen model yok.</p>
             ) : (
-              <ul className="max-h-96 space-y-1.5 overflow-y-auto pr-1">
+              <ul className="max-h-96 space-y-2 overflow-y-auto pr-1">
                 {settings.models.map((model) => {
                   const isSelected = model.id === settings.selected;
                   const price = priceLabel(model.promptPricePerMillion, model.isFree);
@@ -108,7 +108,7 @@ export function LlmModelCard({ settings }: { settings: LlmModelController }) {
                       >
                         <span className="min-w-0 flex-1">
                           <span className="block truncate text-sm font-medium text-fg">{model.name}</span>
-                          <span className="block truncate text-[13px] text-fg-muted">
+                          <span className="block truncate text-xs text-fg-muted">
                             {model.id}
                             {price ? ` · ${price}` : ''}
                           </span>

@@ -25,13 +25,13 @@ const STATE_HINT =
 
 const chipStyle = (on: boolean, tone: 'primary' | 'warning' = 'primary') =>
   cn(
-    'inline-flex h-7 shrink-0 items-center gap-1.5 rounded-full border px-2.5 text-xs font-medium whitespace-nowrap transition-all',
+    'inline-flex h-7 shrink-0 items-center gap-2 rounded-full border px-3 text-xs font-medium whitespace-nowrap transition-all',
     'disabled:pointer-events-none disabled:opacity-50',
     on
       ? tone === 'warning'
         ? 'border-warning/40 bg-warning-muted text-warning'
         : 'border-primary/40 bg-primary-muted text-primary'
-      : 'border-border bg-surface text-fg-subtle hover:border-border-strong hover:text-fg-muted',
+      : 'border-border bg-surface text-fg-muted hover:border-border-strong hover:text-fg',
   );
 
 /** The toggles under the composer: what the next answer may see and do. */
@@ -50,7 +50,7 @@ export function CapabilityBar({
 }) {
   const stateLabel = sendState ? STATE_LABEL.on : STATE_LABEL.off;
   return (
-    <div role="group" aria-label="Asistanın yetenekleri" className="flex flex-wrap items-center gap-1.5">
+    <div role="group" aria-label="Asistanın yetenekleri" className="flex flex-wrap items-center gap-2">
       <button
         type="button"
         aria-pressed={sendState}

@@ -62,7 +62,7 @@ export function TodayPage() {
       }
     >
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_20rem]">
-        <div className="min-w-0 space-y-5">
+        <div className="min-w-0 space-y-3">
           {vm.header.total > 0 ? (
             <div className="flex items-center gap-3">
               <ProgressBar
@@ -186,7 +186,7 @@ export function TodayPage() {
           )}
         </div>
 
-        <aside className="space-y-5" aria-label="Günün özeti">
+        <aside className="space-y-3" aria-label="Günün özeti">
           {vm.load ? (
             <Card>
               <CardHeader
@@ -198,13 +198,13 @@ export function TodayPage() {
                     : 'Günlük bütçen, ders saatlerin düşülerek; ödev payları dahil.'
                 }
               />
-              <div className="space-y-2 px-5 pb-5">
+              <div className="space-y-2 px-4 pb-4">
                 <ProgressBar
                   value={vm.load.ratio}
                   tone={vm.load.isOver ? 'warning' : 'primary'}
                   label="Bugünün bütçesinin dolu kısmı"
                 />
-                <div className="flex justify-between text-[13px]">
+                <div className="flex justify-between text-xs">
                   <span className="text-fg-muted">
                     {vm.load.bookedLabel} / {vm.load.budgetLabel}
                   </span>

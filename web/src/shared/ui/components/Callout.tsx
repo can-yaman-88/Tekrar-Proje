@@ -3,7 +3,7 @@ import type { ReactNode } from 'react';
 import { cn } from '../../lib/cn';
 
 const TONES = {
-  info: { box: 'border-primary/25 bg-primary-muted/60', icon: 'text-primary', Icon: Info },
+  info: { box: 'border-border bg-surface-muted', icon: 'text-fg-muted', Icon: Info },
   warning: { box: 'border-warning/30 bg-warning-muted', icon: 'text-warning', Icon: TriangleAlert },
   danger: { box: 'border-danger/30 bg-danger-muted', icon: 'text-danger', Icon: CircleAlert },
 } as const satisfies Record<string, { box: string; icon: string; Icon: LucideIcon }>;

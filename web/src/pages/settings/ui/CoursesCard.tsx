@@ -27,7 +27,7 @@ export function CoursesCard({ courses, isLoading, today }: CoursesCardProps) {
         title="Dersler"
         description="İzlence yükleyince dersler burada oluşur. Bir dersi silmek konularını, sınavlarını, görevlerini ve program satırlarını da siler."
       />
-      <div className="space-y-2 px-5 pb-5">
+      <div className="space-y-2 px-4 pb-4">
         {isLoading ? (
           <>
             <Skeleton className="h-14 w-full" />
@@ -38,12 +38,12 @@ export function CoursesCard({ courses, isLoading, today }: CoursesCardProps) {
         ) : (
           <ul className="divide-y divide-border rounded-lg border border-border">
             {courses.map((course) => (
-              <li key={course.id} className="flex items-center gap-3 px-3 py-2.5">
+              <li key={course.id} className="flex items-center gap-3 px-3 py-3">
                 <div className="min-w-0 flex-1">
                   <Link to={coursePath(course.id)} className="block truncate text-sm font-medium text-fg hover:text-primary">
                     {course.name}
                   </Link>
-                  <p className="text-[13px] text-fg-muted">
+                  <p className="text-xs text-fg-muted">
                     {course.topicCount} konu
                     {course.nextExam
                       ? ` · sıradaki sınav: ${course.nextExam.title} (${formatRelativeDay(course.nextExam.examDate, today)})`

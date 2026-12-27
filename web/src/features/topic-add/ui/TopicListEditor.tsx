@@ -45,7 +45,7 @@ export function TopicListEditor({ draft, disabled = false }: { draft: TopicListD
             disabled={disabled}
           />
           {draft.spreading.on ? (
-            <label className="flex items-center gap-2 pl-8 text-[15px] text-fg-muted">
+            <label className="flex items-center gap-2 pl-8 text-sm text-fg-muted">
               Haftada
               <input
                 type="number"
@@ -54,7 +54,7 @@ export function TopicListEditor({ draft, disabled = false }: { draft: TopicListD
                 value={draft.spreading.perWeek}
                 disabled={disabled}
                 onChange={(event) => draft.spreading?.onPerWeek(Number(event.target.value) || 1)}
-                className="h-9 w-16 rounded-lg border border-border bg-surface px-2 text-center text-[15px] text-fg tabular-nums"
+                className="h-9 w-16 rounded-lg border border-border bg-surface px-2 text-center text-sm text-fg tabular-nums"
               />
               konu
             </label>
@@ -64,11 +64,11 @@ export function TopicListEditor({ draft, disabled = false }: { draft: TopicListD
 
       {draft.rows.length > 0 ? (
         <div className="space-y-2">
-          <p className="text-[13px] font-medium text-fg" aria-live="polite">
+          <p className="text-xs font-medium text-fg" aria-live="polite">
             {draft.topics.length} konu eklenecek
             {draft.rows.length > draft.topics.length ? <span className="font-normal text-fg-muted">, {draft.rows.length - draft.topics.length} satır atlandı</span> : null}
           </p>
-          {draft.truncated ? <p className="text-[13px] text-warning">Liste çok uzun: ilk {MAX_TOPIC_LINES} satır alındı.</p> : null}
+          {draft.truncated ? <p className="text-xs text-warning">Liste çok uzun: ilk {MAX_TOPIC_LINES} satır alındı.</p> : null}
           <ul className="divide-y divide-border rounded-xl border border-border">
             {draft.rows.map((row) => (
               <li key={row.key} className={cn('flex items-center gap-2 px-3 py-2', !row.include && 'bg-surface-muted/50')}>
@@ -87,11 +87,11 @@ export function TopicListEditor({ draft, disabled = false }: { draft: TopicListD
                     onChange={(event) => draft.onEdit(row.key, { title: event.target.value })}
                     aria-label="Konunun adı"
                     maxLength={200}
-                    className="h-9 w-full rounded-md border border-transparent bg-transparent px-1.5 text-[15px] text-fg hover:border-border focus-visible:border-primary focus-visible:outline-none disabled:text-fg-muted"
+                    className="h-9 w-full rounded-md border border-transparent bg-transparent px-2 text-sm text-fg hover:border-border focus-visible:border-primary focus-visible:outline-none disabled:text-fg-muted"
                   />
-                  {row.skip && !row.include ? <p className="px-1.5 text-[13px] text-fg-muted">{SKIP_LABEL[row.skip]}</p> : null}
+                  {row.skip && !row.include ? <p className="px-2 text-xs text-fg-muted">{SKIP_LABEL[row.skip]}</p> : null}
                 </div>
-                <label className="flex shrink-0 items-center gap-1 text-[13px] text-fg-muted">
+                <label className="flex shrink-0 items-center gap-1 text-xs text-fg-muted">
                   <input
                     inputMode="numeric"
                     value={row.weekNumber ?? ''}
@@ -102,7 +102,7 @@ export function TopicListEditor({ draft, disabled = false }: { draft: TopicListD
                     }}
                     aria-label={`${row.title} haftası`}
                     placeholder="–"
-                    className="h-9 w-11 rounded-md border border-border bg-surface text-center text-[15px] text-fg tabular-nums disabled:opacity-50"
+                    className="h-9 w-11 rounded-md border border-border bg-surface text-center text-sm text-fg tabular-nums disabled:opacity-50"
                   />
                   hafta
                 </label>

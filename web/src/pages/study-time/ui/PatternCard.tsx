@@ -25,7 +25,7 @@ export function PatternCard({ weekdays, timeOfDay }: PatternCardProps) {
         description="Haftanın günlerine göre ortalama ve günün saatlerine göre dağılım."
       />
       <CardBody className="grid gap-6 border-t border-border pt-4 md:grid-cols-2">
-        <section className="space-y-2.5">
+        <section className="space-y-3">
           <h3 className="text-xs font-semibold tracking-wide text-fg-muted uppercase">
             Haftanın günleri (günlük ort.)
           </h3>
@@ -58,11 +58,11 @@ export function PatternCard({ weekdays, timeOfDay }: PatternCardProps) {
           </ul>
         </section>
 
-        <section className="space-y-2.5">
+        <section className="space-y-3">
           <h3 className="text-xs font-semibold tracking-wide text-fg-muted uppercase">
             Günün saatleri
           </h3>
-          <ul className="space-y-2.5">
+          <ul className="space-y-3">
             {timeOfDay.map((row) => {
               const width = row.totalMinutes > 0 ? Math.max(3, Math.round((row.totalMinutes / maxTimeOfDay) * 100)) : 0;
               const isPeak = peakTimeOfDay > 0 && row.totalMinutes === peakTimeOfDay;
@@ -72,7 +72,7 @@ export function PatternCard({ weekdays, timeOfDay }: PatternCardProps) {
                   <div className="flex items-baseline justify-between gap-2 text-xs">
                     <span className={cn(isPeak ? 'font-semibold text-fg' : 'text-fg')}>
                       {row.label}{' '}
-                      <span className="font-normal text-fg-subtle tabular-nums">{row.hoursLabel}</span>
+                      <span className="font-normal text-fg-muted tabular-nums">{row.hoursLabel}</span>
                     </span>
                     <span className={cn('shrink-0 tabular-nums', isPeak ? 'font-semibold text-fg' : 'text-fg-muted')}>
                       {formatMinutes(row.totalMinutes)} · %{pct}
@@ -85,7 +85,7 @@ export function PatternCard({ weekdays, timeOfDay }: PatternCardProps) {
                     />
                   </div>
                   {row.averageMinutes > 0 ? (
-                    <p className="text-[11px] text-fg-subtle tabular-nums">
+                    <p className="text-xs text-fg-muted tabular-nums">
                       Günlük ort. {formatMinutes(row.averageMinutes)} · {row.sessions} oturum
                     </p>
                   ) : null}

@@ -268,7 +268,7 @@ function EditorBody({ onClose, card, defaultTopicId, defaultKind }: { onClose: (
         {typeOptions.length > 0 && !previewing ? <CardTypeSelect value={typeFor(cardType)} onChange={setCardType} options={typeOptions} /> : null}
 
         {previewing && previewCard ? (
-          <div className="space-y-3 rounded-xl border border-border bg-surface-muted/50 p-5">
+          <div className="space-y-3 rounded-xl border border-border bg-surface-muted/50 p-4">
             <p className="text-xs font-medium text-fg-muted">Soru</p>
             <CardContent card={previewCard} revealed={false} />
             <p className="border-t border-border pt-3 text-xs font-medium text-fg-muted">Cevap açıldığında</p>

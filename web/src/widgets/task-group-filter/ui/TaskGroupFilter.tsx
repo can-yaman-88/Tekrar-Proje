@@ -12,7 +12,7 @@ export interface TaskGroupFilterProps {
 /** Tümü / Concepts / Sınav / Feynman / Ödev — a card is found under its steps' labels too. */
 export function TaskGroupFilter({ value, counts, onChange }: TaskGroupFilterProps) {
   return (
-    <div role="toolbar" aria-label="Etikete göre filtrele" className="flex flex-wrap gap-1.5">
+    <div role="toolbar" aria-label="Etikete göre filtrele" className="flex flex-wrap gap-2">
       <ToggleChip selected={value === 'all'} onClick={() => onChange('all')}>
         Tümü
       </ToggleChip>

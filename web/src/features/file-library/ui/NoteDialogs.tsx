@@ -129,7 +129,7 @@ export function SaveNoteDialog({ draft, actions, onClose, onSaved }: { draft: No
         <TextField label="Adı" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={NOTE_TITLE_MAX} data-autofocus />
         <DestinationPicker places={places.data} value={where} onChange={setDestination} withProjects={notesInProjects()} />
         {draft?.place.taskId && taskStays ? (
-          <label className="flex items-center gap-2 text-[13px] text-fg">
+          <label className="flex items-center gap-2 text-xs text-fg">
             <input type="checkbox" checked={onTask} onChange={(event) => setOnTask(event.target.checked)} className="size-4 accent-primary" />
             <span>
               Görevin sayfasında da görünsün{draft.place.taskTitle ? <span className="text-fg-muted">: {draft.place.taskTitle}</span> : null}
@@ -138,11 +138,11 @@ export function SaveNoteDialog({ draft, actions, onClose, onSaved }: { draft: No
         ) : null}
         {draft ? (
           <div>
-            <p className="mb-1.5 text-[13px] font-medium text-fg">Metni</p>
+            <p className="mb-2 text-xs font-medium text-fg">Metni</p>
             <div className="max-h-72 overflow-y-auto rounded-xl border border-border bg-surface-muted/40 px-4 py-3">
               <Markdown compact>{draft.body || '_(boş)_'}</Markdown>
             </div>
-            <p className="mt-1.5 text-xs text-fg-subtle">Kaydettikten sonra not sayfasında düzenleyebilirsin. Sohbetteki [K4] gibi kısaltmalar adlarıyla yazıldı.</p>
+            <p className="mt-2 text-xs text-fg-muted">Kaydettikten sonra not sayfasında düzenleyebilirsin. Sohbetteki [K4] gibi kısaltmalar adlarıyla yazıldı.</p>
           </div>
         ) : null}
       </div>
@@ -222,7 +222,7 @@ export function RenameNoteDialog({ actions }: { actions: NoteActions }) {
         }}
       >
         <TextField label="Adı" value={title} onChange={(event) => setTitle(event.target.value)} maxLength={NOTE_TITLE_MAX} error={error ?? undefined} data-autofocus />
-        <p className="mt-2 text-xs text-fg-subtle">Bu nota [[eski adıyla]] bağlanan notlar yeni adla güncellenir; bağlantılar kopmaz.</p>
+        <p className="mt-2 text-xs text-fg-muted">Bu nota [[eski adıyla]] bağlanan notlar yeni adla güncellenir; bağlantılar kopmaz.</p>
       </form>
     </Dialog>
   );
@@ -322,7 +322,7 @@ export function NewNoteDialog({ request, actions, onClose }: { request: NewNoteR
     >
       <div className="space-y-4">
         <fieldset>
-          <legend className="mb-1.5 text-[13px] font-medium text-fg">Şablon</legend>
+          <legend className="mb-2 text-xs font-medium text-fg">Şablon</legend>
           <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Şablon">
             {NOTE_TEMPLATES.filter((choice) => choice.kind !== 'canvas' || !hidden.includes('note_graph')).map((choice) => {
               const Icon = NOTE_KIND_ICON[choice.kind];
@@ -338,13 +338,13 @@ export function NewNoteDialog({ request, actions, onClose }: { request: NewNoteR
                     setOwnId(null);
                   }}
                   className={cn(
-                    'flex items-start gap-2.5 rounded-xl border px-3 py-2.5 text-left transition-colors',
+                    'flex items-start gap-3 rounded-xl border px-3 py-3 text-left transition-colors',
                     active ? 'border-primary bg-primary-muted/60' : 'border-border hover:border-border-strong hover:bg-surface-hover',
                   )}
                 >
                   <Icon className={cn('mt-0.5 size-4 shrink-0', active ? 'text-primary' : 'text-fg-muted')} aria-hidden />
                   <span className="min-w-0">
-                    <span className="block text-[13px] font-medium text-fg">{choice.label}</span>
+                    <span className="block text-xs font-medium text-fg">{choice.label}</span>
                     <span className="block text-xs text-fg-muted">{choice.description}</span>
                   </span>
                 </button>
@@ -354,7 +354,7 @@ export function NewNoteDialog({ request, actions, onClose }: { request: NewNoteR
         </fieldset>
         {(own.data ?? []).length > 0 ? (
           <fieldset>
-            <legend className="mb-1.5 text-[13px] font-medium text-fg">Şablonlarım</legend>
+            <legend className="mb-2 text-xs font-medium text-fg">Şablonlarım</legend>
             <div className="grid gap-2 sm:grid-cols-2" role="radiogroup" aria-label="Şablonlarım">
               {(own.data ?? []).map((choice) => {
                 const Icon = NOTE_KIND_ICON[choice.kind];
@@ -367,13 +367,13 @@ export function NewNoteDialog({ request, actions, onClose }: { request: NewNoteR
                       aria-checked={active}
                       onClick={() => setOwnId(active ? null : choice.id)}
                       className={cn(
-                        'flex w-full items-start gap-2.5 rounded-xl border px-3 py-2.5 pr-8 text-left transition-colors',
+                        'flex w-full items-start gap-3 rounded-xl border px-3 py-3 pr-8 text-left transition-colors',
                         active ? 'border-primary bg-primary-muted/60' : 'border-border hover:border-border-strong hover:bg-surface-hover',
                       )}
                     >
                       <Icon className={cn('mt-0.5 size-4 shrink-0', active ? 'text-primary' : 'text-fg-muted')} aria-hidden />
                       <span className="min-w-0">
-                        <span className="block text-[13px] font-medium text-fg">{choice.name}</span>
+                        <span className="block text-xs font-medium text-fg">{choice.name}</span>
                         <span className="block text-xs text-fg-muted">{choice.description || NOTE_KIND_LABEL[choice.kind]}</span>
                       </span>
                     </button>
@@ -384,7 +384,7 @@ export function NewNoteDialog({ request, actions, onClose }: { request: NewNoteR
                         if (active) setOwnId(null);
                         removeOwn.mutate(choice.id, { onError: (error) => showToast(describeError(error).message, 'danger') });
                       }}
-                      className="absolute top-2 right-2 rounded p-1 text-fg-subtle opacity-0 group-hover:opacity-100 hover:text-danger"
+                      className="absolute top-2 right-2 rounded p-1 text-fg-muted opacity-0 group-hover:opacity-100 hover:text-danger"
                     >
                       <Trash2 className="size-3.5" aria-hidden />
                     </button>

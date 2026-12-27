@@ -52,19 +52,19 @@ export function SignInPage() {
         <Logo className="relative" />
         <div className="relative max-w-lg space-y-10">
           <div className="space-y-3">
-            <h1 className="text-4xl leading-tight font-semibold tracking-tight text-fg">
+            <h1 className="text-2xl leading-tight font-semibold tracking-tight text-fg">
               Daha çok çöz,
               <br />
               daha az unut.
             </h1>
-            <p className="text-base text-fg-muted">
+            <p className="text-sm text-fg-muted">
               Mühendislik öğrencileri için, gününe göre kendini güncelleyen bir çalışma planı.
             </p>
           </div>
-          <ul className="space-y-5">
+          <ul className="space-y-3">
             {HIGHLIGHTS.map(({ icon: Icon, title, text }) => (
               <li key={title} className="flex gap-4">
-                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-primary-muted text-primary">
+                <span className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-fg-muted">
                   <Icon className="size-5" aria-hidden />
                 </span>
                 <div>
@@ -75,7 +75,7 @@ export function SignInPage() {
             ))}
           </ul>
         </div>
-        <p className="relative text-xs text-fg-subtle">Telefondaki Tekrar uygulamasıyla aynı hesap ve aynı veriler.</p>
+        <p className="relative text-xs text-fg-muted">Telefondaki Tekrar uygulamasıyla aynı hesap ve aynı veriler.</p>
       </aside>
 
       <main className="flex flex-col">
@@ -100,7 +100,7 @@ export function SignInPage() {
             ) : (
               <AuthForm form={form} onForgotPassword={() => setForgot(true)} />
             )}
-            <p className="mt-6 text-center text-xs text-fg-subtle">
+            <p className="mt-6 text-center text-xs text-fg-muted">
               Verilerinin nasıl işlendiğini{' '}
               <Link to={paths.privacy} className="underline underline-offset-2 hover:text-fg">
                 Aydınlatma Metni

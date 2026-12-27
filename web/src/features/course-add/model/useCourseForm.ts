@@ -1,5 +1,5 @@
 import { zodResolver } from '@hookform/resolvers/zod';
-import { courseAccent, type CourseRef, useCourses, useCreateCourse, useUpdateCourse } from '@entities/course';
+import { courseHex, type CourseRef, useCourses, useCreateCourse, useUpdateCourse } from '@entities/course';
 import { useToday } from '@shared/lib/date';
 import { describeError, isAppError } from '@shared/lib/errors';
 import { showToast } from '@shared/lib/toast';
@@ -19,11 +19,11 @@ export function useCourseForm({ course, onSaved }: CourseFormOptions) {
   const courses = useCourses(today);
   const create = useCreateCourse();
   const update = useUpdateCourse();
-  const suggested = nextCourseColor(accentPalette, (courses.data ?? []).map(courseAccent));
+  const suggested = nextCourseColor(accentPalette, (courses.data ?? []).map(courseHex));
 
   const form = useForm<CourseFormValues, unknown, CourseFormOutput>({
     resolver: zodResolver(CourseFormSchema),
-    defaultValues: { name: course?.name ?? '', code: course?.code ?? '', colorHex: course ? courseAccent(course) : suggested },
+    defaultValues: { name: course?.name ?? '', code: course?.code ?? '', colorHex: course ? courseHex(course) : suggested },
   });
 
   const onError = (error: Error) => {

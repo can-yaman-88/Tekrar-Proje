@@ -165,7 +165,7 @@ export function BulkBar({ files, actions, onClear }: { files: LibraryFile[]; act
     <div
       role="toolbar"
       aria-label="Seçili dosyalar"
-      className="sticky bottom-4 z-20 mx-auto flex w-fit max-w-full flex-wrap items-center gap-1.5 rounded-2xl border border-border bg-surface px-3 py-2 shadow-raised"
+      className="sticky bottom-4 z-20 mx-auto flex w-fit max-w-full flex-wrap items-center gap-2 rounded-2xl border border-border bg-surface px-3 py-2 shadow-raised"
     >
       <span className="px-1 text-sm font-medium text-fg tabular-nums">{files.length} seçili</span>
       <Button size="sm" variant="ghost" icon={allStarred ? StarOff : Star} onClick={() => actions.star(files, !allStarred)}>

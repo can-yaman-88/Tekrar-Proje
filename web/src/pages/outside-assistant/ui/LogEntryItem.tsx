@@ -40,18 +40,18 @@ function StatusIcon({ entry }: { entry: OutsideLogEntry }) {
 /** One step of the expanded entry, on a shared rail like the assistant's thinking steps. */
 function Step({ icon: Icon, tone = 'muted', children }: { icon: LucideIcon; tone?: 'muted' | 'danger' | 'success'; children: ReactNode }) {
   return (
-    <li className="relative flex gap-2.5 pb-3 last:pb-0">
+    <li className="relative flex gap-3 pb-3 last:pb-0">
       <span
         className={cn(
           'relative z-10 mt-0.5 grid size-5 shrink-0 place-items-center rounded-full bg-surface ring-1 ring-border',
           tone === 'danger' && 'text-danger ring-danger/40',
           tone === 'success' && 'text-success ring-success/40',
-          tone === 'muted' && 'text-fg-subtle',
+          tone === 'muted' && 'text-fg-muted',
         )}
       >
         <Icon className="size-3" aria-hidden />
       </span>
-      <div className="min-w-0 flex-1 text-[13px] leading-relaxed text-fg-muted">{children}</div>
+      <div className="min-w-0 flex-1 text-xs leading-relaxed text-fg-muted">{children}</div>
     </li>
   );
 }
@@ -115,14 +115,14 @@ export function LogEntryItem({
         selected && 'border-primary ring-2 ring-primary-muted',
       )}
     >
-      <div className="flex items-start gap-2 p-2.5 sm:gap-3 sm:p-3">
+      <div className="flex items-start gap-2 p-3 sm:gap-3 sm:p-3">
         {selecting ? (
           <input
             type="checkbox"
             checked={selected}
             onChange={onToggleSelected}
             aria-label={`"${title}" satırını seç`}
-            className="mt-1.5 size-4 shrink-0 accent-[var(--primary)]"
+            className="mt-2 size-4 shrink-0 accent-[var(--primary)]"
           />
         ) : null}
         <button
@@ -130,14 +130,14 @@ export function LogEntryItem({
           onClick={toggle}
           aria-expanded={open}
           aria-controls={bodyId}
-          className="flex min-w-0 flex-1 items-start gap-2.5 rounded-lg text-left focus-visible:ring-3 focus-visible:ring-primary-muted focus-visible:outline-none"
+          className="flex min-w-0 flex-1 items-start gap-3 rounded-lg text-left focus-visible:ring-3 focus-visible:ring-primary-muted focus-visible:outline-none"
         >
           <span className="mt-0.5 shrink-0">
             <StatusIcon entry={entry} />
           </span>
           <span className="min-w-0 flex-1">
             <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
-              <KindIcon className="size-3.5 shrink-0 text-fg-subtle" aria-hidden />
+              <KindIcon className="size-3.5 shrink-0 text-fg-muted" aria-hidden />
               <span className={cn('text-sm text-fg', !entry.read && 'font-semibold')}>{title}</span>
               {!entry.read ? <span className="size-2 rounded-full bg-primary" aria-label="okunmadı" /> : null}
               {entry.pinned ? <Pin className="size-3.5 text-primary" aria-label="sabit" /> : null}
@@ -148,7 +148,7 @@ export function LogEntryItem({
               ) : null}
               {entry.status === 'failed' ? <Badge tone="danger">Hata</Badge> : null}
             </span>
-            <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-fg-subtle">
+            <span className="mt-0.5 flex flex-wrap items-center gap-x-2 text-xs text-fg-muted">
               <span className="tabular-nums">{timeOf(entry.startedAt)}</span>
               {showClient ? <span>· {entry.client}</span> : null}
               {duration ? <span>· {duration}</span> : null}
@@ -156,7 +156,7 @@ export function LogEntryItem({
             </span>
           </span>
           <ChevronDown
-            className={cn('mt-1 size-4 shrink-0 text-fg-subtle transition-transform', open && 'rotate-180')}
+            className={cn('mt-1 size-4 shrink-0 text-fg-muted transition-transform', open && 'rotate-180')}
             aria-hidden
           />
         </button>
@@ -167,7 +167,7 @@ export function LogEntryItem({
           <ol className="relative before:absolute before:top-2 before:bottom-2 before:left-2.5 before:w-px before:bg-border">
             <Step icon={Play}>
               <span className="text-fg">{entry.client}</span> başladı · {timeOf(entry.startedAt)}
-              <span className="block text-xs text-fg-subtle">{OUTSIDE_TOOL_KIND_LABEL[entry.kind]}</span>
+              <span className="block text-xs text-fg-muted">{OUTSIDE_TOOL_KIND_LABEL[entry.kind]}</span>
             </Step>
             {subtitle ? <Step icon={KindIcon}>{subtitle}</Step> : null}
             {detail ? (
@@ -208,7 +208,7 @@ export function LogEntryItem({
             {opened && entry.messageId ? (
               <Link
                 to={opened.kind === 'quiz' ? quizPath(entry.messageId) : documentPath(entry.messageId)}
-                className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] font-medium text-primary hover:bg-primary-muted"
+                className="inline-flex h-8 items-center gap-2 rounded-md px-3 text-xs font-medium text-primary hover:bg-primary-muted"
               >
                 <FileText className="size-4" aria-hidden /> {opened.label}
               </Link>
@@ -216,7 +216,7 @@ export function LogEntryItem({
             {entry.threadId && showWatch ? (
               <Link
                 to={outsideConversationPath(entry.threadId)}
-                className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] text-primary hover:bg-primary-muted"
+                className="inline-flex h-8 items-center gap-2 rounded-md px-3 text-xs text-primary hover:bg-primary-muted"
               >
                 <ScrollText className="size-4" aria-hidden /> Bu konuşmayı izle
               </Link>
@@ -224,7 +224,7 @@ export function LogEntryItem({
             {entry.threadId ? (
               <Link
                 to={assistantThreadPath(entry.threadId)}
-                className="inline-flex h-8 items-center gap-1.5 rounded-md px-2.5 text-[13px] text-fg-muted hover:bg-surface-hover hover:text-fg"
+                className="inline-flex h-8 items-center gap-2 rounded-md px-3 text-xs text-fg-muted hover:bg-surface-hover hover:text-fg"
               >
                 <MessagesSquare className="size-4" aria-hidden /> Sohbette aç
               </Link>

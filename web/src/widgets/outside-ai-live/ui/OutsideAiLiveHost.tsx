@@ -112,14 +112,14 @@ function LiveLine({
     <div
       role="status"
       aria-live="polite"
-      className="fixed right-4 bottom-[calc(1rem+var(--toast-offset,0px))] z-40 flex max-w-[min(28rem,calc(100vw-2rem))] items-center gap-2 rounded-2xl border border-primary/50 bg-surface/95 py-2 pr-1.5 pl-3 shadow-lg backdrop-blur neon-ring"
+      className="fixed right-4 bottom-[calc(1rem+var(--toast-offset,0px))] z-40 flex max-w-[min(28rem,calc(100vw-2rem))] items-center gap-2 rounded-2xl border border-primary/50 bg-surface/95 py-2 pr-2 pl-3 shadow-lg backdrop-blur neon-ring"
     >
       {event.status === 'running' ? (
         <Spinner className="size-4 text-primary" />
       ) : event.status === 'failed' ? (
         <CircleAlert className="size-4 shrink-0 text-danger" aria-hidden />
       ) : (
-        <Plug className="size-4 shrink-0 text-primary" aria-hidden />
+        <Plug className="size-4 shrink-0 text-fg-muted" aria-hidden />
       )}
       <span className="min-w-0 flex-1 text-sm text-fg">
         <span className="font-semibold">{event.client}</span>
@@ -133,12 +133,12 @@ function LiveLine({
       <button
         type="button"
         onClick={onOpen}
-        className="inline-flex shrink-0 items-center gap-1.5 rounded-full bg-primary-muted px-2.5 py-1 text-xs font-medium text-primary hover:bg-primary hover:text-on-primary"
+        className="inline-flex shrink-0 items-center gap-2 rounded-full bg-primary-muted px-3 py-1 text-xs font-medium text-primary hover:bg-primary hover:text-on-primary"
       >
         <ScrollText className="size-3.5" aria-hidden />
         Günlüğü aç
       </button>
-      <label className="flex shrink-0 cursor-pointer items-center gap-1 px-1 text-[11px] text-fg-subtle" title="Dış Asistan'da bir konuşmayı izlerken yapay zekâ yeni konuşmaya geçince sen de kendiliğinden geç">
+      <label className="flex shrink-0 cursor-pointer items-center gap-1 px-1 text-xs text-fg-muted" title="Dış Asistan'da bir konuşmayı izlerken yapay zekâ yeni konuşmaya geçince sen de kendiliğinden geç">
         <input type="checkbox" className="size-3.5 accent-primary" checked={follow} onChange={(change) => onFollow(change.target.checked)} />
         Takip
       </label>

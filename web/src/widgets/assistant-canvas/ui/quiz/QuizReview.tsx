@@ -134,7 +134,7 @@ export function QuizReview({
         </span>
         <div>
           <p className="text-2xl font-semibold text-fg tabular-nums">
-            {result.correct}/{result.total} <span className="text-base font-normal text-fg-muted">doğru · %{Math.round(ratio * 100)}</span>
+            {result.correct}/{result.total} <span className="text-sm font-normal text-fg-muted">doğru · %{Math.round(ratio * 100)}</span>
           </p>
           <p className="text-sm text-fg-muted">
             {result.recorded === 'quiz_task'
@@ -151,7 +151,7 @@ export function QuizReview({
       <WrongToMistakes messageId={messageId} wrong={wrong} />
       <WrongToCards messageId={messageId} wrong={wrong} />
       {result.byTopic.length > 1 ? (
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           {result.byTopic.map((topic) => {
             const part = titleOf(topic.topicId);
             const share = topic.total ? topic.correct / topic.total : 0;
@@ -174,13 +174,13 @@ export function QuizReview({
         {artifact.questions.map((question, index) => {
           const answer = answerOf.get(question.id);
           return (
-            <li key={question.id} id={`quiz-review-${question.id}`} className={cn('rounded-xl border border-border', large ? 'p-5' : 'p-3')}>
-              <div className="mb-1.5 flex items-center gap-2 text-xs text-fg-muted">
+            <li key={question.id} id={`quiz-review-${question.id}`} className={cn('rounded-xl border border-border', large ? 'p-4' : 'p-3')}>
+              <div className="mb-2 flex items-center gap-2 text-xs text-fg-muted">
                 {answer?.correct ? <CircleCheck className="size-4 text-success" aria-hidden /> : <CircleX className="size-4 text-danger" aria-hidden />}
                 <span className="font-medium">Soru {index + 1}</span>
-                {question.letter ? <Badge className="h-5 px-1.5 text-[11px]">{question.letter}</Badge> : null}
+                {question.letter ? <Badge className="h-5 px-2 text-xs">{question.letter}</Badge> : null}
               </div>
-              <div className={large ? 'text-[16px] leading-relaxed' : undefined}>
+              <div className={large ? 'text-sm leading-relaxed' : undefined}>
                 <Markdown compact={!large}>{question.prompt}</Markdown>
               </div>
               {question.choices.length > 0 ? (
@@ -189,7 +189,7 @@ export function QuizReview({
                     <li
                       key={choiceIndex}
                       className={cn(
-                        'flex gap-2 rounded-lg px-2.5 py-1.5 text-sm',
+                        'flex gap-2 rounded-lg px-3 py-2 text-sm',
                         choiceIndex === question.answerIndex ? 'bg-success-muted text-fg' : choiceIndex === answer?.choiceIndex ? 'bg-danger-muted text-fg' : 'text-fg-muted',
                       )}
                     >
@@ -201,18 +201,18 @@ export function QuizReview({
                   ))}
                 </ul>
               ) : (
-                <div className="mt-2 rounded-lg bg-success-muted/60 px-2.5 py-1.5 text-sm text-fg">
+                <div className="mt-2 rounded-lg bg-success-muted/60 px-3 py-2 text-sm text-fg">
                   <span className="font-medium">Cevap:</span>
                   <Markdown compact>{question.answer}</Markdown>
                 </div>
               )}
               {question.explanation ? (
-                <div className="mt-2 border-l-2 border-primary/40 pl-2.5 text-[13px] text-fg-muted">
+                <div className="mt-2 border-l-2 border-primary/40 pl-3 text-xs text-fg-muted">
                   <Markdown compact>{question.explanation}</Markdown>
                 </div>
               ) : null}
               {notes ? (
-                <div className="mt-2.5">
+                <div className="mt-3">
                   <QuestionNote messageId={messageId} quizId={artifact.id} questionId={question.id} saved={noteOf.get(question.id) ?? null} compact />
                 </div>
               ) : null}

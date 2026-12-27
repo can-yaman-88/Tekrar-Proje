@@ -21,13 +21,13 @@ export function ResetPasswordPage() {
       <div className="w-full max-w-sm space-y-6">
         <Logo />
         <Card>
-          <CardBody className="space-y-5 pt-5">
+          <CardBody className="space-y-3 pt-4">
             {form.saved ? (
               <div className="flex flex-col gap-4" role="status">
-                <span className="inline-flex size-11 items-center justify-center rounded-full bg-primary-muted text-primary">
+                <span className="inline-flex size-11 items-center justify-center rounded-full bg-surface-muted text-fg-muted">
                   <ShieldCheck className="size-5" aria-hidden />
                 </span>
-                <div className="space-y-1.5">
+                <div className="space-y-2">
                   <h1 className="text-lg font-semibold text-fg">Yeni şifren kaydedildi</h1>
                   <p className="text-sm text-fg-muted">Bundan sonra bu şifreyle giriş yapacaksın; telefondaki uygulamada da aynı.</p>
                 </div>
@@ -38,7 +38,7 @@ export function ResetPasswordPage() {
             ) : (
               <>
                 <div className="flex items-start gap-3">
-                  <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-muted text-primary">
+                  <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-fg-muted">
                     <KeyRound className="size-5" aria-hidden />
                   </span>
                   <div className="min-w-0">
@@ -56,7 +56,7 @@ export function ResetPasswordPage() {
                 </div>
                 <NewPasswordForm form={form} />
                 <p className="text-center text-sm text-fg-muted">
-                  <Link to={paths.home} className="font-medium text-primary hover:underline">
+                  <Link to={paths.home} className="font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
                     Vazgeç
                   </Link>
                 </p>

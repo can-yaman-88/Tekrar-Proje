@@ -21,7 +21,7 @@ function StatusDot({ online }: { online: boolean }) {
   return (
     <span className="relative inline-flex size-2.5 shrink-0" aria-hidden>
       {online ? <span className="absolute inset-0 animate-ping rounded-full bg-success/50" /> : null}
-      <span className={cn('relative inline-flex size-2.5 rounded-full', online ? 'bg-success' : 'bg-fg-subtle')} />
+      <span className={cn('relative inline-flex size-2.5 rounded-full', online ? 'bg-success' : 'bg-border-strong')} />
     </span>
   );
 }
@@ -31,7 +31,7 @@ function Capability({ ok, children, title }: { ok: boolean; children: ReactNode;
     <span
       title={title}
       className={cn(
-        'inline-flex items-center gap-1 rounded-md border px-1.5 py-0.5 text-[11px] font-medium',
+        'inline-flex items-center gap-1 rounded-md border px-2 py-0.5 text-xs font-medium',
         ok ? 'border-success/25 bg-success-muted text-success' : 'border-danger/25 bg-danger-muted text-danger',
       )}
     >
@@ -54,18 +54,18 @@ function CopyBox({ text, label }: { text: string; label: string }) {
   };
   return (
     <div className="overflow-hidden rounded-lg border border-black/30 bg-[#1e1f22]">
-      <div className="flex items-center justify-between border-b border-white/10 px-3 py-1.5">
-        <span className="text-[11px] font-medium tracking-wide text-[#9aa3af] uppercase">{label}</span>
+      <div className="flex items-center justify-between border-b border-white/10 px-3 py-2">
+        <span className="text-xs font-medium tracking-wide text-[#9aa3af] uppercase">{label}</span>
         <button
           type="button"
           onClick={copy}
-          className="inline-flex items-center gap-1 rounded px-1.5 py-0.5 text-xs text-[#d7dae0] hover:bg-white/10"
+          className="inline-flex items-center gap-1 rounded px-2 py-0.5 text-xs text-[#d7dae0] hover:bg-white/10"
         >
           {copied ? <Check className="size-3.5 text-[#7fd18b]" aria-hidden /> : <Copy className="size-3.5" aria-hidden />}
           {copied ? 'Kopyalandı' : 'Kopyala'}
         </button>
       </div>
-      <pre className="overflow-x-auto px-3 py-2.5 font-mono text-[12.5px] leading-relaxed whitespace-pre text-[#d7dae0] select-all">{text}</pre>
+      <pre className="overflow-x-auto px-3 py-3 font-mono text-xs leading-relaxed whitespace-pre text-[#d7dae0] select-all">{text}</pre>
     </div>
   );
 }
@@ -75,21 +75,21 @@ const SETUP_STEPS: { title: string; body: ReactNode }[] = [
     title: 'Klasörü makineye koy',
     body: (
       <>
-        Depodaki <code className="font-mono text-[12.5px]">automation/</code> klasörünü (sync.py, main.py, examiner_5.py) otomasyonun çalışacağı
+        Depodaki <code className="font-mono text-xs">automation/</code> klasörünü (sync.py, main.py, examiner_5.py) otomasyonun çalışacağı
         makineye kopyala. LaTeX (lualatex) ve poppler orada kurulu olmalı.
       </>
     ),
   },
   {
     title: 'Paketleri kur',
-    body: <code className="font-mono text-[12.5px]">pip install -r requirements.txt</code>,
+    body: <code className="font-mono text-xs">pip install -r requirements.txt</code>,
   },
   {
     title: '.env dosyasını doldur',
     body: (
       <>
-        Anahtarla verilen üç satırı ve <code className="font-mono text-[12.5px]">OPENROUTER_API_KEY=sk-or-…</code> satırını klasördeki{' '}
-        <code className="font-mono text-[12.5px]">.env</code> dosyasına ekle.
+        Anahtarla verilen üç satırı ve <code className="font-mono text-xs">OPENROUTER_API_KEY=sk-or-…</code> satırını klasördeki{' '}
+        <code className="font-mono text-xs">.env</code> dosyasına ekle.
       </>
     ),
   },
@@ -97,8 +97,8 @@ const SETUP_STEPS: { title: string; body: ReactNode }[] = [
     title: 'Başlat',
     body: (
       <>
-        <code className="font-mono text-[12.5px]">python sync.py</code> — sürekli açık kalsın diye klasördeki{' '}
-        <code className="font-mono text-[12.5px]">tekrar-otomasyon.service</code> ile servis olarak da kurabilirsin.
+        <code className="font-mono text-xs">python sync.py</code> — sürekli açık kalsın diye klasördeki{' '}
+        <code className="font-mono text-xs">tekrar-otomasyon.service</code> ile servis olarak da kurabilirsin.
       </>
     ),
   },
@@ -166,13 +166,13 @@ function PairDialog({ open, onClose, workers }: { open: boolean; onClose: () => 
             onChange={(event) => setLabel(event.target.value)}
             data-autofocus
           />
-          <ol className="space-y-2.5">
+          <ol className="space-y-3">
             {SETUP_STEPS.map((step, index) => (
               <li key={step.title} className="flex gap-3">
                 <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-full bg-primary-muted text-xs font-semibold text-primary">
                   {index + 1}
                 </span>
-                <div className="min-w-0 text-[13px] text-fg-muted">
+                <div className="min-w-0 text-xs text-fg-muted">
                   <p className="font-medium text-fg">{step.title}</p>
                   <p>{step.body}</p>
                 </div>
@@ -189,7 +189,7 @@ function PairDialog({ open, onClose, workers }: { open: boolean; onClose: () => 
             label=".env satırları"
             text={envSnippet({ url: env.VITE_SUPABASE_URL, anonKey: env.VITE_SUPABASE_ANON_KEY, token: issued.token })}
           />
-          <ol className="space-y-1.5 text-[13px] text-fg-muted">
+          <ol className="space-y-2 text-xs text-fg-muted">
             {SETUP_STEPS.map((step, index) => (
               <li key={step.title}>
                 <span className="font-medium text-fg">
@@ -201,7 +201,7 @@ function PairDialog({ open, onClose, workers }: { open: boolean; onClose: () => 
           </ol>
           <div
             className={cn(
-              'flex items-center gap-3 rounded-lg border px-3.5 py-3 text-sm',
+              'flex items-center gap-3 rounded-lg border px-4 py-3 text-sm',
               connected ? 'border-success/30 bg-success-muted text-success' : 'border-border bg-surface-muted text-fg-muted',
             )}
             role="status"
@@ -230,7 +230,7 @@ function WorkerRow({ worker }: { worker: AutomationWorker }) {
     if (confirmed) revoke.mutate(worker.id, { onError: (error) => showToast(describeError(error).message, 'danger') });
   };
   return (
-    <li className="flex items-center gap-3 py-2.5">
+    <li className="flex items-center gap-3 py-3">
       <StatusDot online={online} />
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm font-medium text-fg">
@@ -316,19 +316,19 @@ export function WorkerPanel({ workers, kinds, loading, queued, running }: Worker
   return (
     <>
       {loading ? (
-        <Card className="flex h-[76px] items-center gap-3 px-5">
+        <Card className="flex h-[76px] items-center gap-3 px-4">
           <Spinner className="size-4 text-primary" />
           <span className="text-sm text-fg-muted">Çalıştırıcı durumu okunuyor…</span>
         </Card>
       ) : !main ? (
         <Card className="overflow-hidden">
-          <div className="flex flex-col gap-4 p-5 sm:flex-row sm:items-center">
-            <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-primary-muted text-primary">
+          <div className="flex flex-col gap-4 p-4 sm:flex-row sm:items-center">
+            <span className="inline-flex size-11 shrink-0 items-center justify-center rounded-xl bg-surface-muted text-fg-muted">
               <PlugZap className="size-5" aria-hidden />
             </span>
             <div className="min-w-0 flex-1">
-              <h2 className="text-[15px] font-semibold text-fg">Otomasyonu bir makineye bağla</h2>
-              <p className="mt-0.5 text-[13px] text-fg-muted">
+              <h2 className="text-sm font-semibold text-fg">Otomasyonu bir makineye bağla</h2>
+              <p className="mt-0.5 text-xs text-fg-muted">
                 Notları temize çeken ve sınav hazırlayan scriptler (main.py, examiner_5.py) LaTeX gerektirdiği için senin makinende ya da sunucunda
                 çalışır. sync.py o makineyi siteye bağlar: buraya yüklediğin her şeyi o işler, sonuç Dosyalar’a düşer.
               </p>
@@ -340,17 +340,17 @@ export function WorkerPanel({ workers, kinds, loading, queued, running }: Worker
         </Card>
       ) : (
         <Card>
-          <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-4 sm:px-5">
+          <div className="flex flex-col gap-3 p-4 sm:flex-row sm:items-center sm:gap-4 sm:px-4">
             <span
               className={cn(
                 'inline-flex size-10 shrink-0 items-center justify-center rounded-xl',
-                online ? 'bg-success-muted text-success' : 'bg-surface-muted text-fg-subtle',
+                online ? 'bg-success-muted text-success' : 'bg-surface-muted text-fg-muted',
               )}
               aria-hidden
             >
               {main.host && /server|srv|vps|worldof/i.test(main.host) ? <Server className="size-5" /> : <Laptop className="size-5" />}
             </span>
-            <div className="min-w-0 flex-1 space-y-1.5">
+            <div className="min-w-0 flex-1 space-y-2">
               <p className="flex flex-wrap items-center gap-x-2 gap-y-1 text-sm">
                 <StatusDot online={online} />
                 <span className="font-semibold text-fg">{online ? 'Çalıştırıcı açık' : 'Çalıştırıcı kapalı'}</span>
@@ -362,7 +362,7 @@ export function WorkerPanel({ workers, kinds, loading, queued, running }: Worker
                 {workers.length > 1 ? <Badge>{workers.length} makine</Badge> : null}
               </p>
               {info && main.lastSeenAt ? (
-                <div className="flex flex-wrap gap-1.5">
+                <div className="flex flex-wrap gap-2">
                   <Capability ok={info.latex !== null} title={info.latex ?? 'LaTeX bulunamadı'}>
                     {info.latex ? info.latex.split(' ')[0] : 'LaTeX yok'}
                   </Capability>
@@ -372,7 +372,7 @@ export function WorkerPanel({ workers, kinds, loading, queued, running }: Worker
                   <Capability ok={info.apiKey}>OpenRouter anahtarı</Capability>
                   {info.noteModel ? (
                     <span
-                      className="inline-flex items-center rounded-md bg-surface-muted px-1.5 py-0.5 text-[11px] text-fg-muted"
+                      className="inline-flex items-center rounded-md bg-surface-muted px-2 py-0.5 text-xs text-fg-muted"
                       title="Not modeli · sınav modeli"
                     >
                       {info.noteModel}
@@ -380,12 +380,12 @@ export function WorkerPanel({ workers, kinds, loading, queued, running }: Worker
                     </span>
                   ) : null}
                   {info.watchFolder ? (
-                    <span className="inline-flex items-center rounded-md bg-surface-muted px-1.5 py-0.5 text-[11px] text-fg-muted">
+                    <span className="inline-flex items-center rounded-md bg-surface-muted px-2 py-0.5 text-xs text-fg-muted">
                       watch_folder izleniyor
                     </span>
                   ) : null}
                   {info.drive ? (
-                    <span className="inline-flex items-center rounded-md bg-surface-muted px-1.5 py-0.5 text-[11px] text-fg-muted">
+                    <span className="inline-flex items-center rounded-md bg-surface-muted px-2 py-0.5 text-xs text-fg-muted">
                       Drive senkronu açık
                     </span>
                   ) : null}
@@ -405,7 +405,7 @@ export function WorkerPanel({ workers, kinds, loading, queued, running }: Worker
             </div>
           </div>
           {info && main.lastSeenAt && warn ? (
-            <div className="border-t border-border px-4 py-3 sm:px-5">
+            <div className="border-t border-border px-4 py-3 sm:px-4">
               <Callout
                 tone="warning"
                 title={
@@ -426,8 +426,8 @@ export function WorkerPanel({ workers, kinds, loading, queued, running }: Worker
             </div>
           ) : null}
           {!online && main.lastSeenAt === null ? (
-            <div className="border-t border-border px-4 py-3 sm:px-5">
-              <p className="text-[13px] text-fg-muted">
+            <div className="border-t border-border px-4 py-3 sm:px-4">
+              <p className="text-xs text-fg-muted">
                 Anahtar verildi ama makine henüz bağlanmadı: .env’e satırları ekleyip <code className="font-mono">python sync.py</code> çalıştır.
               </p>
             </div>

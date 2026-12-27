@@ -49,7 +49,7 @@ export function StudyTimePage() {
         actions={headerActions}
         width="wide"
       >
-        <div className="space-y-5" aria-busy>
+        <div className="space-y-3" aria-busy>
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {Array.from({ length: 7 }, (_, index) => (
               <Skeleton key={index} className="h-20 w-full rounded-xl" />
@@ -109,7 +109,7 @@ export function StudyTimePage() {
           />
         </Card>
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-3">
           {/* Summary KPI tiles */}
           <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-4">
             {tiles.map((tile) => (
@@ -121,7 +121,7 @@ export function StudyTimePage() {
                 <p className="mt-0.5 text-xl font-semibold tracking-tight text-fg tabular-nums sm:text-2xl">
                   {tile.value}
                 </p>
-                {tile.hint ? <p className="mt-0.5 text-xs text-fg-subtle">{tile.hint}</p> : null}
+                {tile.hint ? <p className="mt-0.5 text-xs text-fg-muted">{tile.hint}</p> : null}
               </div>
             ))}
           </div>
@@ -161,9 +161,9 @@ export function StudyTimePage() {
               <PatternCard weekdays={vm.weekdays} timeOfDay={vm.timeOfDay} />
 
               {/* items-start: the course card keeps its own height instead of stretching to the day list's. */}
-              <div className="grid items-start gap-5 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
+              <div className="grid items-start gap-3 lg:grid-cols-[minmax(0,1.35fr)_minmax(0,1fr)]">
                 <CoursesCard courses={vm.courses} />
-                <div className="space-y-5">
+                <div className="space-y-3">
                   <SourcesCard sources={vm.sources} />
                   <DaysCard
                     items={vm.days.items}

@@ -19,13 +19,13 @@ export function NotesBlock({ vm }: { vm: FilesPageModel }) {
     if (notes.shown.length === 0) return null;
   }
   return (
-    <section className="space-y-2.5" aria-label="Notlar">
+    <section className="space-y-3" aria-label="Notlar">
       <div className="flex flex-wrap items-center justify-between gap-2">
-        <h2 className="flex items-center gap-1.5 text-[13px] font-semibold tracking-wide text-fg-muted uppercase">
+        <h2 className="flex items-center gap-2 text-xs font-semibold tracking-wide text-fg-muted uppercase">
           <StickyNote className="size-3.5 text-warning" aria-hidden />
           {notes.only ? 'Notlar' : vm.overview ? 'Son notlar' : 'Bu klasördeki notlar'} <span className="font-normal tabular-nums">· {notes.shown.length}</span>
         </h2>
-        <div className="flex items-center gap-1.5">
+        <div className="flex items-center gap-2">
           {notes.limit !== null && notes.shown.length > notes.limit ? (
             <Button size="sm" variant="ghost" onClick={() => vm.goTo({ kind: 'notes' })}>
               Tüm notlar <ChevronRight className="size-4" aria-hidden />
@@ -66,7 +66,7 @@ function NotesHint({ onWrite }: { onWrite: () => void }) {
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-xl border border-dashed border-warning/40 bg-warning-muted/30 px-4 py-3">
       <StickyNote className="size-5 shrink-0 text-warning" aria-hidden />
-      <p className="min-w-0 flex-1 text-[13px] text-fg-muted">
+      <p className="min-w-0 flex-1 text-xs text-fg-muted">
         <span className="font-semibold text-fg">Notlar</span> dosyalardan ayrı bir türdür: asistanın cevaplarını “Not olarak kaydet” ile buraya alabilir ya da
         kendi notunu yazabilirsin. Asistana # ile verirsin.
       </p>

@@ -61,7 +61,7 @@ export function SessionsCard({
         }
       />
 
-      <div className="flex flex-wrap items-center gap-2 border-t border-border px-5 py-3">
+      <div className="flex flex-wrap items-center gap-2 border-t border-border px-4 py-3">
         <ToggleChip
           selected={sourceFilter === null}
           count={allRangeCount}
@@ -84,7 +84,7 @@ export function SessionsCard({
           aria-label="Ders filtresi"
           value={courseFilter}
           onChange={(event) => onCourseFilter(event.target.value)}
-          className="h-8 max-w-full rounded-lg border border-border bg-surface px-2.5 text-[13px] text-fg shadow-soft transition-colors hover:border-border-strong focus-visible:border-primary focus-visible:outline-none sm:ml-auto"
+          className="h-8 max-w-full rounded-lg border border-border bg-surface px-3 text-xs text-fg shadow-soft transition-colors hover:border-border-strong focus-visible:border-primary focus-visible:outline-none sm:ml-auto"
         >
           <option value="">Tüm dersler</option>
           {courseOptions.map((option) => (
@@ -96,7 +96,7 @@ export function SessionsCard({
       </div>
 
       {items.length === 0 ? (
-        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-5 py-6 text-sm text-fg-muted">
+        <div className="flex flex-wrap items-center justify-between gap-3 border-t border-border px-4 py-6 text-sm text-fg-muted">
           <span>Seçili filtrelere uyan oturum bulunamadı.</span>
           {isFiltered ? (
             <Button size="sm" variant="ghost" onClick={onClearFilters}>
@@ -113,7 +113,7 @@ export function SessionsCard({
               return (
                 <li
                   key={entry.id}
-                  className="flex flex-col gap-1.5 px-5 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
+                  className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center sm:justify-between sm:gap-4"
                 >
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2 text-xs">
@@ -142,7 +142,7 @@ export function SessionsCard({
                           >
                             {entry.courseLabel ?? NO_COURSE_LABEL}
                           </Link>
-                          <span className="mx-1.5 text-fg-subtle" aria-hidden>
+                          <span className="mx-2 text-fg-muted" aria-hidden>
                             ›
                           </span>
                           {entry.topicId !== null ? (
@@ -153,11 +153,11 @@ export function SessionsCard({
                               {entry.topicTitle ?? NO_TOPIC_LABEL}
                             </Link>
                           ) : (
-                            <span className="text-fg-subtle">{NO_TOPIC_LABEL}</span>
+                            <span className="text-fg-muted">{NO_TOPIC_LABEL}</span>
                           )}
                           {entry.taskTitle ? (
                             <>
-                              <span className="mx-1.5 text-fg-subtle" aria-hidden>
+                              <span className="mx-2 text-fg-muted" aria-hidden>
                                 ›
                               </span>
                               {entry.taskId !== null ? (
@@ -186,7 +186,7 @@ export function SessionsCard({
           </ul>
 
           {hasMore ? (
-            <div className="border-t border-border px-5 py-3">
+            <div className="border-t border-border px-4 py-3">
               <Button variant="secondary" size="sm" fullWidth onClick={onShowMore}>
                 Daha fazla göster ({remaining} oturum kaldı)
               </Button>

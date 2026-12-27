@@ -59,22 +59,22 @@ export function QuizWorkspace({
   ) : null;
 
   return (
-    <div className={cn(wide ? 'space-y-6' : 'space-y-4', variant === 'peek' && 'px-4 py-5 sm:px-8 sm:py-7')}>
+    <div className={cn(wide ? 'space-y-6' : 'space-y-4', variant === 'peek' && 'px-4 py-4 sm:px-8 sm:py-7')}>
       <header className="flex items-start gap-3">
         <div className="min-w-0 flex-1">
-          <p className="text-xs font-medium text-fg-subtle uppercase">
+          <p className="text-xs font-medium text-fg-muted uppercase">
             {artifact.mode === 'mixed_set' ? 'Karışık tekrar seti' : 'Mini sınav'} · {artifact.questions.length} soru
           </p>
           {wide ? (
-            <h1 className="mt-1 text-2xl font-semibold tracking-tight break-words text-fg sm:text-3xl">{artifact.title}</h1>
+            <h1 className="mt-1 text-2xl font-semibold tracking-tight break-words text-fg sm:text-2xl">{artifact.title}</h1>
           ) : (
             <h2 className="text-lg font-semibold tracking-tight text-fg">{artifact.title}</h2>
           )}
           {wide && (topics || artifact.taskId || thread) ? (
-            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-[13px] text-fg-muted">
+            <div className="mt-2 flex flex-wrap items-center gap-x-4 gap-y-1 text-xs text-fg-muted">
               {topics ? <span className="min-w-0">{topics}</span> : null}
               {artifact.taskId ? (
-                <Link to={taskPath(artifact.taskId)} className="inline-flex items-center gap-1 font-medium text-primary hover:underline">
+                <Link to={taskPath(artifact.taskId)} className="inline-flex items-center gap-1 font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
                   <ClipboardList className="size-3.5" aria-hidden />
                   {task ? task.title : 'Bağlı görev'}
                 </Link>
@@ -88,7 +88,7 @@ export function QuizWorkspace({
             </div>
           ) : null}
           {artifact.savedAttachmentId && !artifact.result ? (
-            <p className="mt-1.5 flex items-center gap-1.5 text-xs text-success">
+            <p className="mt-2 flex items-center gap-2 text-xs text-success">
               <CheckCircle2 className="size-3.5 shrink-0" aria-hidden />
               <span>
                 Cevap anahtarıyla PDF olarak eklere kaydedildi.{' '}

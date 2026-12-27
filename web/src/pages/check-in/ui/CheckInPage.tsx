@@ -30,7 +30,7 @@ export function CheckInPage() {
       <div className="space-y-4">
         {/* What they wrote when the clock stopped today: read before the evening report. */}
         {form.isCommand ? null : <DayDebriefsCard on={form.reportDate} />}
-        <Card className="p-5">
+        <Card className="p-4">
           <CheckInForm form={form} />
         </Card>
       </div>

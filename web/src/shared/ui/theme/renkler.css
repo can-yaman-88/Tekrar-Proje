@@ -1,0 +1,88 @@
+/* Written by `npm run renkler` from supabase/functions/_shared/domain/palette.ts. Do not edit. */
+:root {
+  --background: #f3f7f5;
+  --surface: #ffffff;
+  --surface-muted: #e8efec;
+  --surface-hover: #eef4f1;
+  --border: #d3ddd9;
+  --border-strong: #7f938d;
+  --fg: #12211e;
+  --fg-muted: #50615c;
+  --primary: #0b6b61;
+  --primary-hover: #085850;
+  --primary-muted: #dcede9;
+  --on-primary: #ffffff;
+  --success: #0b6b61;
+  --success-muted: #dcede9;
+  --warning: #a93a18;
+  --warning-muted: #f9e8e1;
+  --danger: #a93a18;
+  --danger-hover: #8f2f12;
+  --danger-muted: #f9e8e1;
+  --skeleton: #e8efec;
+  --ders-1: #2f5fc4;
+  --ders-2: #8f6400;
+  --ders-3: #7a4cc2;
+  --ders-4: #3b7d2a;
+  --ders-5: #b23a7f;
+  --ders-6: #1b7fa6;
+  --ders-7: #6b7018;
+  --ders-8: #56617a;
+  --ders-9: #8c3a4a;
+  --ders-10: #4a3fa8;
+}
+
+.dark {
+  --background: #0d1513;
+  --surface: #14201d;
+  --surface-muted: #1c2b27;
+  --surface-hover: #192622;
+  --border: #2e413b;
+  --border-strong: #5e756e;
+  --fg: #e8f1ee;
+  --fg-muted: #9db0aa;
+  --primary: #5fd0bf;
+  --primary-hover: #82ddcf;
+  --primary-muted: #17352f;
+  --on-primary: #0d1513;
+  --success: #5fd0bf;
+  --success-muted: #17352f;
+  --warning: #ff9f7a;
+  --warning-muted: #3b2118;
+  --danger: #ff9f7a;
+  --danger-hover: #ffb598;
+  --danger-muted: #3b2118;
+  --skeleton: #1c2b27;
+  --ders-1: #86a8f2;
+  --ders-2: #e0b44c;
+  --ders-3: #b79af0;
+  --ders-4: #8ccb76;
+  --ders-5: #ee93c4;
+  --ders-6: #6cc4e4;
+  --ders-7: #c3c765;
+  --ders-8: #a7b3ce;
+  --ders-9: #e89ba7;
+  --ders-10: #9c95f0;
+}
+
+@theme {
+  /* Five text sizes; nothing is smaller than the first. */
+  --text-*: initial;
+  --text-xs: 13px;
+  --text-xs--line-height: 1.4;
+  --text-sm: 15px;
+  --text-sm--line-height: 1.45;
+  --text-lg: 18px;
+  --text-lg--line-height: 1.35;
+  --text-xl: 21px;
+  --text-xl--line-height: 1.3;
+  --text-2xl: 25px;
+  --text-2xl--line-height: 1.25;
+
+  /* One corner for cards and buttons; what sits inside them is a step rounder than square. */
+  --radius-md: 6px;
+  --radius-lg: 10px;
+  --radius-xl: 10px;
+  --radius-2xl: 10px;
+  --radius-3xl: 10px;
+}

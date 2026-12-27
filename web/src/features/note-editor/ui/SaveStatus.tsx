@@ -3,8 +3,8 @@ import { Check, CloudOff, LoaderCircle, PencilLine } from 'lucide-react';
 import type { SaveState } from '../model/useNoteAutosave';
 
 const LOOK: Record<SaveState, { label: string; icon: typeof Check; tone: string }> = {
-  saved: { label: 'Kaydedildi', icon: Check, tone: 'text-fg-subtle' },
-  waiting: { label: 'Değişiklik var', icon: PencilLine, tone: 'text-fg-subtle' },
+  saved: { label: 'Kaydedildi', icon: Check, tone: 'text-fg-muted' },
+  waiting: { label: 'Değişiklik var', icon: PencilLine, tone: 'text-fg-muted' },
   saving: { label: 'Kaydediliyor…', icon: LoaderCircle, tone: 'text-fg-muted' },
   error: { label: 'Kaydedilemedi', icon: CloudOff, tone: 'text-danger' },
 };

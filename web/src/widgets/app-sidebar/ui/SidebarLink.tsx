@@ -30,7 +30,7 @@ export function SidebarLink({
       title={collapsed ? (count > 0 ? `${item.label} (${count})` : item.label) : undefined}
       className={({ isActive }) =>
         cn(
-          'group relative flex h-9 items-center gap-3 rounded-lg px-2.5 text-sm transition-colors',
+          'group relative flex h-9 items-center gap-3 rounded-lg px-3 text-sm transition-colors',
           collapsed && 'justify-center px-0',
           isActive && !elsewhere
             ? 'bg-primary-muted font-medium text-primary shadow-[inset_3px_0_0_var(--primary)]'
@@ -52,7 +52,7 @@ export function SidebarLink({
         ) : (
           <span
             className={cn(
-              'ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full px-1.5 text-[11px] font-semibold tabular-nums',
+              'ml-auto inline-flex h-5 min-w-5 items-center justify-center rounded-full px-2 text-xs font-semibold tabular-nums',
               badgeTone === 'warning' ? 'bg-warning-muted text-warning' : 'bg-primary text-on-primary',
             )}
             aria-label={`${count} ${badgeLabel}`}

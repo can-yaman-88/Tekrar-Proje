@@ -118,7 +118,7 @@ export function DailyGoalCard({ todayMinutes, goalMinutes, onSave }: DailyGoalCa
         }
       >
         <form id={formId} onSubmit={handleSubmit} className="space-y-4">
-          <div className="flex flex-wrap gap-1.5">
+          <div className="flex flex-wrap gap-2">
             {GOAL_PRESETS.map((minutes) => {
               const active = Number(draft) === minutes;
               return (

@@ -107,13 +107,13 @@ export function QuestionNote({
           requestAnimationFrame(() => textRef.current?.focus());
         }}
         className={cn(
-          'flex w-full items-center gap-2 rounded-xl border border-dashed border-border-strong px-3 text-left text-[13px] text-fg-muted transition-colors hover:border-warning hover:bg-warning-muted/30 hover:text-fg',
-          compact ? 'py-1.5' : 'py-2.5',
+          'flex w-full items-center gap-2 rounded-xl border border-dashed border-border-strong px-3 text-left text-xs text-fg-muted transition-colors hover:border-warning hover:bg-warning-muted/30 hover:text-fg',
+          compact ? 'py-2' : 'py-3',
         )}
       >
         <NotebookPen className="size-4 shrink-0 text-warning" aria-hidden />
         <span>
-          Not al <span className="text-fg-subtle">— takıldığın yer, bilmediğini fark ettiğin şey</span>
+          Not al <span className="text-fg-muted">— takıldığın yer, bilmediğini fark ettiğin şey</span>
         </span>
       </button>
     );
@@ -121,12 +121,12 @@ export function QuestionNote({
 
   return (
     <div className={cn('rounded-xl border border-warning/40 bg-warning-muted/25', compact ? 'p-2' : 'p-3')}>
-      <div className="mb-1.5 flex items-center gap-2 text-xs">
+      <div className="mb-2 flex items-center gap-2 text-xs">
         <span className="inline-flex items-center gap-1 font-medium text-warning">
           <StickyNote className="size-3.5" aria-hidden />
           Notun
         </span>
-        <span className={cn('ml-auto', state === 'failed' ? 'text-danger' : 'text-fg-subtle')} aria-live="polite">
+        <span className={cn('ml-auto', state === 'failed' ? 'text-danger' : 'text-fg-muted')} aria-live="polite">
           {state === 'saving' ? 'Kaydediliyor…' : state === 'saved' ? (
             <span className="inline-flex items-center gap-0.5">
               <Check className="size-3" aria-hidden /> Kaydedildi
@@ -141,7 +141,7 @@ export function QuestionNote({
               flush('');
               setOpen(false);
             }}
-            className="inline-flex items-center gap-0.5 rounded px-1 text-fg-subtle hover:text-danger"
+            className="inline-flex items-center gap-0.5 rounded px-1 text-fg-muted hover:text-danger"
             title="Notu sil"
           >
             <Trash2 className="size-3" aria-hidden />
@@ -164,7 +164,7 @@ export function QuestionNote({
         rows={compact ? 2 : 3}
         aria-label="Bu soruya notun"
         placeholder="Nerede takıldın? Neyi bilmediğini fark ettin? Sınav bitince notlarının hepsini birden asistana sorabilirsin."
-        className="w-full resize-y rounded-lg border border-border bg-surface px-2.5 py-1.5 text-sm text-fg outline-none placeholder:text-fg-subtle focus:border-warning"
+        className="w-full resize-y rounded-lg border border-border bg-surface px-3 py-2 text-sm text-fg outline-none placeholder:text-fg-muted focus:border-warning"
       />
     </div>
   );
@@ -241,7 +241,7 @@ export function QuizNotesPanel({
               <button
                 type="button"
                 onClick={() => onGoTo(note.questionId)}
-                className="flex w-full items-start gap-2 rounded-lg px-2 py-1.5 text-left text-[13px] hover:bg-surface-hover"
+                className="flex w-full items-start gap-2 rounded-lg px-2 py-2 text-left text-xs hover:bg-surface-hover"
               >
                 <span className="shrink-0 font-semibold text-warning tabular-nums">S{(order.get(note.questionId) ?? 0) + 1}</span>
                 <span className="line-clamp-2 min-w-0 text-fg">
@@ -252,7 +252,7 @@ export function QuizNotesPanel({
           ))}
         </ul>
       ) : null}
-      <div className="grid gap-1.5">
+      <div className="grid gap-2">
         <Button size="sm" icon={Sparkles} onClick={() => ask(true)} title="Notların, soruları ve cevap anahtarıyla birlikte asistana gider">
           Notlarımı yorumlat
         </Button>

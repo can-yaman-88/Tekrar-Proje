@@ -29,7 +29,9 @@ export function CheckButton({ checked, onToggle, label, disabled, busy, size = '
         onToggle();
       }}
       className={cn(
-        'inline-flex shrink-0 items-center justify-center rounded-full border-2 transition-colors',
+        'relative inline-flex shrink-0 items-center justify-center rounded-full border-2 transition-colors',
+        // The circle stays small; a finger gets 44 px around it.
+        "pointer-coarse:after:absolute pointer-coarse:after:-inset-3 pointer-coarse:after:content-['']",
         'disabled:cursor-not-allowed disabled:opacity-60',
         size === 'sm' ? 'size-5' : 'size-6',
         checked

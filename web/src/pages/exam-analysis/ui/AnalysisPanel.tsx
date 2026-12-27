@@ -33,16 +33,16 @@ export function AnalysisPanel({ vm }: { vm: ExamAnalysisPageModel }) {
           description={`${analysis.papers} sınav · ${analysis.questions} soru${analysis.unassigned ? ` · ${analysis.unassigned} sorunun konusu belli değil` : ''}. Sıklık yalnızca bilgi içindir; planına dokunmaz.`}
         />
         {analysis.topics.length === 0 ? (
-          <p className="px-5 pb-5 text-sm text-fg-muted">
+          <p className="px-4 pb-4 text-sm text-fg-muted">
             Sorular henüz konulara bağlanmadı. {vm.courseId ? 'Aşağıda her sorunun konusunu seçebilirsin.' : 'Kağıtları bir derse koyarsan konulara bağlanır.'}
           </p>
         ) : (
-          <ol className="space-y-3 px-5 pb-5">
+          <ol className="space-y-3 px-4 pb-4">
             {analysis.topics.map((topic) => (
               <li key={topic.topicId}>
                 <div className="flex flex-wrap items-baseline gap-x-3 gap-y-0.5">
                   <Link to={topicPath(topic.topicId)} className="min-w-0 flex-1 truncate text-sm font-medium text-fg hover:text-primary hover:underline">
-                    {topic.weekNumber !== null ? <span className="mr-1.5 text-xs text-fg-subtle">{topic.weekNumber}. hafta</span> : null}
+                    {topic.weekNumber !== null ? <span className="mr-2 text-xs text-fg-muted">{topic.weekNumber}. hafta</span> : null}
                     {topic.title}
                   </Link>
                   <span className="text-xs text-fg-muted tabular-nums">
@@ -52,7 +52,7 @@ export function AnalysisPanel({ vm }: { vm: ExamAnalysisPageModel }) {
                   <button
                     type="button"
                     onClick={() => vm.tray.pickMany(topic.questionIds)}
-                    className="text-xs font-medium text-primary hover:underline"
+                    className="text-xs font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg"
                     title="Bu konunun bütün sorularını sepete ekle"
                   >
                     Soruları seç
@@ -62,19 +62,19 @@ export function AnalysisPanel({ vm }: { vm: ExamAnalysisPageModel }) {
                   value={topic.paperShare}
                   tone={topic.paperShare >= 0.75 ? 'warning' : 'primary'}
                   label={`${topic.title}: ${topic.papers}/${analysis.papers} sınav`}
-                  className="mt-1.5"
+                  className="mt-2"
                 />
-                {topic.lastSeen ? <p className="mt-0.5 text-[11px] text-fg-subtle">En son: {topic.lastSeen}</p> : null}
+                {topic.lastSeen ? <p className="mt-0.5 text-xs text-fg-muted">En son: {topic.lastSeen}</p> : null}
               </li>
             ))}
           </ol>
         )}
         {analysis.untouched.length > 0 ? (
-          <div className="border-t border-border px-5 py-4">
+          <div className="border-t border-border px-4 py-4">
             <p className="mb-2 text-xs font-medium text-fg-muted">Hiçbir eski sınavda çıkmayan konular</p>
-            <div className="flex flex-wrap gap-1.5">
+            <div className="flex flex-wrap gap-2">
               {analysis.untouched.map((topic) => (
-                <Link key={topic.id} to={topicPath(topic.id)} className="rounded-full bg-surface-muted px-2.5 py-1 text-xs text-fg-muted hover:text-fg">
+                <Link key={topic.id} to={topicPath(topic.id)} className="rounded-full bg-surface-muted px-3 py-1 text-xs text-fg-muted hover:text-fg">
                   {topic.title}
                 </Link>
               ))}
@@ -86,7 +86,7 @@ export function AnalysisPanel({ vm }: { vm: ExamAnalysisPageModel }) {
       <div className="space-y-4">
         <Card>
           <CardHeader icon={ListChecks} title="Soru türleri" />
-          <div className="space-y-3 px-5 pb-5">
+          <div className="space-y-3 px-4 pb-4">
             <div className="flex h-3 overflow-hidden rounded-full bg-surface-muted" role="img" aria-label="Soru türlerinin payı">
               {analysis.kinds.map((kind) => (
                 <span key={kind.kind} className={KIND_COLOR[kind.kind]} style={{ width: `${kind.share * 100}%` }} title={`${kind.label}: ${kind.count}`} />
@@ -94,7 +94,7 @@ export function AnalysisPanel({ vm }: { vm: ExamAnalysisPageModel }) {
             </div>
             <ul className="grid grid-cols-2 gap-x-3 gap-y-1">
               {analysis.kinds.map((kind) => (
-                <li key={kind.kind} className="flex items-center gap-1.5 text-xs text-fg-muted">
+                <li key={kind.kind} className="flex items-center gap-2 text-xs text-fg-muted">
                   <span className={cn('size-2 rounded-full', KIND_COLOR[kind.kind])} aria-hidden />
                   <span className="flex-1 truncate">{kind.label}</span>
                   <span className="tabular-nums">{kind.count}</span>
@@ -106,9 +106,9 @@ export function AnalysisPanel({ vm }: { vm: ExamAnalysisPageModel }) {
         {analysis.concepts.length > 0 ? (
           <Card>
             <CardHeader icon={Tags} title="Tekrar eden fikirler" description="En az iki sınavda geçenler." />
-            <div className="flex flex-wrap gap-1.5 px-5 pb-5">
+            <div className="flex flex-wrap gap-2 px-4 pb-4">
               {analysis.concepts.map((concept) => (
-                <span key={concept.name} className="rounded-full bg-primary-muted px-2.5 py-1 text-xs text-primary">
+                <span key={concept.name} className="rounded-full bg-primary-muted px-3 py-1 text-xs text-primary">
                   {concept.name} <span className="opacity-70">· {concept.papers} sınav</span>
                 </span>
               ))}
@@ -165,7 +165,7 @@ export function SuggestionList({ vm }: { vm: ExamAnalysisPageModel }) {
       <CardHeader icon={Lightbulb} title="Öneriler" description="Eski sınavlar, hata defterin ve kartların birlikte okununca." />
       <ul className="divide-y divide-border border-t border-border">
         {vm.suggestions.map((suggestion) => (
-          <li key={suggestion.key} className="flex flex-wrap items-start gap-3 px-5 py-3.5">
+          <li key={suggestion.key} className="flex flex-wrap items-start gap-3 px-4 py-4">
             <span
               className={cn(
                 'mt-0.5 inline-flex size-7 shrink-0 items-center justify-center rounded-lg',
@@ -176,7 +176,7 @@ export function SuggestionList({ vm }: { vm: ExamAnalysisPageModel }) {
             </span>
             <div className="min-w-0 flex-1">
               <p className="text-sm font-medium text-fg">{suggestion.title}</p>
-              <p className="mt-0.5 text-[13px] text-fg-muted">{suggestion.body}</p>
+              <p className="mt-0.5 text-xs text-fg-muted">{suggestion.body}</p>
             </div>
             {act(suggestion)}
           </li>

@@ -84,7 +84,7 @@ function ScratchRows({
       </p>
       <ul className="divide-y divide-border overflow-hidden rounded-xl border border-border">
         {rows.map((row) => (
-          <li key={row.key} className={cn('flex flex-wrap items-start gap-2 px-3 py-2.5', !row.keep && 'opacity-55')}>
+          <li key={row.key} className={cn('flex flex-wrap items-start gap-2 px-3 py-3', !row.keep && 'opacity-55')}>
             <button
               type="button"
               role="checkbox"
@@ -92,22 +92,22 @@ function ScratchRows({
               aria-label={row.keep ? `${row.title}: ekleme` : `${row.title}: ekle`}
               onClick={() => patch(row.key, { keep: !row.keep })}
               className={cn(
-                'mt-1.5 grid size-5 shrink-0 place-items-center rounded-md border transition-colors',
+                'mt-2 grid size-5 shrink-0 place-items-center rounded-md border transition-colors',
                 row.keep ? 'border-primary bg-primary text-on-primary' : 'border-border-strong',
               )}
             >
               {row.keep ? <Check className="size-3.5" aria-hidden /> : null}
             </button>
-            <div className="min-w-0 flex-1 space-y-1.5">
+            <div className="min-w-0 flex-1 space-y-2">
               <input
                 value={row.title}
                 onChange={(event) => patch(row.key, { title: event.target.value })}
                 maxLength={200}
                 aria-label="Görevin adı"
-                className="h-8 w-full rounded-md border border-transparent bg-transparent px-1.5 text-sm text-fg hover:border-border focus:border-primary focus:outline-none"
+                className="h-8 w-full rounded-md border border-transparent bg-transparent px-2 text-sm text-fg hover:border-border focus:border-primary focus:outline-none"
               />
-              {row.note ? <p className="px-1.5 text-xs text-fg-muted">{row.note}</p> : null}
-              <div className="flex flex-wrap items-center gap-2 px-1.5">
+              {row.note ? <p className="px-2 text-xs text-fg-muted">{row.note}</p> : null}
+              <div className="flex flex-wrap items-center gap-2 px-2">
                 <label className="inline-flex items-center gap-1 text-xs text-fg-muted">
                   <input
                     type="number"
@@ -117,7 +117,7 @@ function ScratchRows({
                     value={row.minutes}
                     onChange={(event) => patch(row.key, { minutes: Math.max(5, Math.min(480, Number(event.target.value) || 5)) })}
                     aria-label="Dakika"
-                    className="h-7 w-16 rounded-md border border-border bg-surface px-1.5 font-mono text-xs tabular-nums"
+                    className="h-7 w-16 rounded-md border border-border bg-surface px-2 font-mono text-xs tabular-nums"
                   />
                   dk
                 </label>
@@ -126,7 +126,7 @@ function ScratchRows({
                     value={row.pageId ?? ''}
                     onChange={(event) => patch(row.key, { pageId: event.target.value || null })}
                     aria-label="Sayfa"
-                    className="h-7 max-w-[14rem] rounded-md border border-border bg-surface px-1.5 text-xs text-fg"
+                    className="h-7 max-w-[14rem] rounded-md border border-border bg-surface px-2 text-xs text-fg"
                   >
                     <option value="">Sayfa yok</option>
                     {pages.map((page) => (

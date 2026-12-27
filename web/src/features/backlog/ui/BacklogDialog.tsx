@@ -23,7 +23,7 @@ export function BacklogDialog({ open, onClose, backlog }: BacklogDialogProps) {
       footer={
         hasRows ? (
           <>
-            <p className="mr-auto text-[13px] text-fg-muted">
+            <p className="mr-auto text-xs text-fg-muted">
               {backlog.selectedCount} seçili · {formatMinutes(backlog.totalMinutes)}
             </p>
             <Button
@@ -67,8 +67,8 @@ export function BacklogDialog({ open, onClose, backlog }: BacklogDialogProps) {
         />
       ) : (
         <div className="space-y-3">
-          <div className="flex items-center gap-3 text-[13px]">
-            <button type="button" onClick={backlog.onSelectAll} className="font-medium text-primary hover:underline">
+          <div className="flex items-center gap-3 text-xs">
+            <button type="button" onClick={backlog.onSelectAll} className="font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
               Hepsini seç
             </button>
             <button type="button" onClick={backlog.onSelectNone} className="font-medium text-fg-muted hover:text-fg">

@@ -237,7 +237,7 @@ export function CanvasBoard({ body, onChange, renderCard, pickNote, className }:
           <>
             {selectedNode ? (
               <span className="flex items-center gap-0.5 px-1" aria-label="Renk">
-                <Palette className="size-3.5 text-fg-subtle" aria-hidden />
+                <Palette className="size-3.5 text-fg-muted" aria-hidden />
                 {Object.entries(CANVAS_COLORS).map(([key, hex]) => (
                   <button key={key} type="button" aria-label={`Renk ${key}`} onClick={() => commit(updateNode(doc, selectedNode.id, { color: selectedNode.color === key ? undefined : key }))} className={cn('size-4 rounded-full border', selectedNode.color === key ? 'border-fg' : 'border-transparent')} style={{ background: hex }} />
                 ))}
@@ -256,7 +256,7 @@ export function CanvasBoard({ body, onChange, renderCard, pickNote, className }:
         ) : null}
       </div>
       {connectMode ? (
-        <p className="absolute top-14 left-2 z-20 rounded-lg bg-primary px-2.5 py-1 text-xs text-on-primary">{connecting ? 'Şimdi okun gideceği karta tıkla.' : 'Okun çıkacağı karta tıkla.'}</p>
+        <p className="absolute top-14 left-2 z-20 rounded-lg bg-primary px-3 py-1 text-xs text-on-primary">{connecting ? 'Şimdi okun gideceği karta tıkla.' : 'Okun çıkacağı karta tıkla.'}</p>
       ) : null}
       <div className="absolute right-2 bottom-2 z-20 flex gap-0.5 rounded-lg border border-border bg-surface/95 p-0.5">
         <IconButton size="sm" icon={Plus} label="Yakınlaştır" onClick={() => setView((was) => ({ ...was, k: Math.min(2.5, was.k * 1.2) }))} />
@@ -293,7 +293,7 @@ export function CanvasBoard({ body, onChange, renderCard, pickNote, className }:
                   <path d={path.d} fill="none" stroke="transparent" strokeWidth={14} />
                   <path d={path.d} fill="none" strokeWidth={selected === edge.id ? 3 : 2} markerEnd="url(#canvas-arrow)" className={color ? undefined : 'stroke-fg-muted'} style={color ? { stroke: color } : undefined} />
                   {edge.label ? (
-                    <text x={path.mid.x} y={path.mid.y - 6} textAnchor="middle" className="fill-fg text-[12px]">
+                    <text x={path.mid.x} y={path.mid.y - 6} textAnchor="middle" className="fill-fg text-xs">
                       {edge.label}
                     </text>
                   ) : null}
@@ -331,7 +331,7 @@ export function CanvasBoard({ body, onChange, renderCard, pickNote, className }:
                         setEditing(null);
                       }}
                       onKeyDown={(event) => event.key === 'Enter' && (event.target as HTMLInputElement).blur()}
-                      className="absolute -top-7 left-0 h-6 rounded bg-surface px-1.5 text-sm font-semibold text-fg"
+                      className="absolute -top-7 left-0 h-6 rounded bg-surface px-2 text-sm font-semibold text-fg"
                     />
                   ) : (
                     <span className="absolute -top-6 left-1 text-sm font-semibold text-fg-muted">{node.label}</span>
@@ -348,23 +348,23 @@ export function CanvasBoard({ body, onChange, renderCard, pickNote, className }:
                         setEditing(null);
                       }}
                       onKeyDown={(event) => event.key === 'Escape' && (event.target as HTMLTextAreaElement).blur()}
-                      className="h-full w-full resize-none rounded-xl bg-transparent p-3 font-mono text-[13px] text-fg outline-none"
+                      className="h-full w-full resize-none rounded-xl bg-transparent p-3 font-mono text-xs text-fg outline-none"
                       placeholder="Markdown yaz: **kalın**, $formül$, [[bağlantı]], ![[Not]]…"
                     />
                   ) : (
-                    <div className="h-full w-full overflow-hidden p-3 text-[13px]">{node.text?.trim() ? renderCard(node.text) : <span className="text-fg-subtle italic">Boş kart — yazmak için çift tıkla</span>}</div>
+                    <div className="h-full w-full overflow-hidden p-3 text-xs">{node.text?.trim() ? renderCard(node.text) : <span className="text-fg-muted italic">Boş kart — yazmak için çift tıkla</span>}</div>
                   )
                 ) : node.type === 'link' ? (
-                  <a href={node.url} target="_blank" rel="noopener noreferrer nofollow" className="flex h-full items-center gap-2 p-3 text-[13px] break-all text-primary" onPointerDown={(event) => event.stopPropagation()}>
+                  <a href={node.url} target="_blank" rel="noopener noreferrer nofollow" className="flex h-full items-center gap-2 p-3 text-xs break-all text-primary" onPointerDown={(event) => event.stopPropagation()}>
                     <Globe className="size-4 shrink-0" aria-hidden />
                     {node.url}
                   </a>
                 ) : (
-                  <div className="p-3 text-[13px] text-fg-muted">{node.file}</div>
+                  <div className="p-3 text-xs text-fg-muted">{node.file}</div>
                 )}
                 {node.type === 'group' || editing === node.id ? null : (
                   <div className="absolute right-0 bottom-0 size-3.5 cursor-se-resize" onPointerDown={(event) => onResizeDown(event, node)} aria-hidden>
-                    <svg viewBox="0 0 10 10" className="size-full text-fg-subtle">
+                    <svg viewBox="0 0 10 10" className="size-full text-fg-muted">
                       <path d="M 9 3 L 3 9 M 9 6 L 6 9" stroke="currentColor" strokeWidth="1.2" />
                     </svg>
                   </div>
@@ -377,7 +377,7 @@ export function CanvasBoard({ body, onChange, renderCard, pickNote, className }:
           })}
         </div>
         {doc.nodes.length === 0 ? (
-          <p className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-fg-subtle">Boş bir yere çift tıkla ya da yukarıdan kart ekle.</p>
+          <p className="pointer-events-none absolute inset-0 flex items-center justify-center text-sm text-fg-muted">Boş bir yere çift tıkla ya da yukarıdan kart ekle.</p>
         ) : null}
       </div>
     </div>

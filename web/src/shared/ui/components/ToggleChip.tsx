@@ -14,7 +14,7 @@ export function ToggleChip({ selected, count, className, children, ...rest }: To
       type="button"
       aria-pressed={selected}
       className={cn(
-        'inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full border px-3 text-[13px] font-medium transition-colors',
+        'inline-flex h-8 pointer-coarse:h-11 shrink-0 items-center gap-2 rounded-full border px-3 text-xs font-medium transition-colors',
         selected
           ? 'border-primary bg-primary text-on-primary'
           : 'border-border bg-surface text-fg-muted hover:border-border-strong hover:text-fg',
@@ -26,7 +26,7 @@ export function ToggleChip({ selected, count, className, children, ...rest }: To
       {count === null || count === undefined ? null : (
         <span
           className={cn(
-            'min-w-5 rounded-full px-1.5 text-center text-[11px] tabular-nums',
+            'min-w-5 rounded-full px-2 text-center text-xs tabular-nums',
             selected ? 'bg-on-primary/20' : 'bg-surface-muted',
           )}
         >

@@ -43,7 +43,7 @@ export function MistakesTab({ vm }: { vm: NotebookController }) {
   }));
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <div className="flex flex-wrap items-center justify-between gap-3">
         <p className="max-w-2xl text-sm text-fg-muted">
           Somut hataların burada, kendi cümlenle ve yanında doğrusuyla. Değerlendirmede “integralde zorlandım” gibi genel
@@ -86,7 +86,7 @@ export function MistakesTab({ vm }: { vm: NotebookController }) {
       </div>
 
       {mistakes.courses.length > 1 ? (
-        <div className="flex flex-wrap gap-1.5" role="group" aria-label="Ders filtresi">
+        <div className="flex flex-wrap gap-2" role="group" aria-label="Ders filtresi">
           {mistakes.courses.map((label) => (
             <ToggleChip
               key={label}
@@ -123,7 +123,7 @@ function VagueEntriesBanner({ mistakes }: { mistakes: NotebookController['mistak
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-xl border border-warning/40 bg-warning-muted px-4 py-3">
       <CircleHelp className="size-5 shrink-0 text-warning" aria-hidden />
-      <p className="min-w-0 flex-1 text-[13px] text-fg">
+      <p className="min-w-0 flex-1 text-xs text-fg">
         <span className="font-semibold">{count} madde belirsiz:</span> değerlendirmeden geldi ama neyi yanlış yaptığını söylemiyor.
         Birini açıp “Nerede takıldığımı bul” ile asıl hatayı bulabilir ya da hepsini silebilirsin.
       </p>
@@ -143,8 +143,8 @@ function ToCardsBar({ mistakes }: { mistakes: NotebookController['mistakes'] }) 
   const count = mistakes.cardableIds.length;
   return (
     <div className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface-muted/60 px-4 py-3">
-      <Layers className="size-5 shrink-0 text-primary" aria-hidden />
-      <p className="min-w-0 flex-1 text-[13px] text-fg-muted">
+      <Layers className="size-5 shrink-0 text-fg-muted" aria-hidden />
+      <p className="min-w-0 flex-1 text-xs text-fg-muted">
         <span className="font-semibold text-fg">{count} somut madde</span> henüz kart değil. Karta çevrilince ön yüzde aynı tuzak bir soru
         olarak, arkada doğru kural ve nedeni olur; senin cümlen not olarak kalır.
       </p>
@@ -199,7 +199,7 @@ function MistakeGroupList({ mistakes }: { mistakes: NotebookController['mistakes
             actions={
               <Link
                 to={topicPath(group.topicId)}
-                className="text-xs font-medium text-primary hover:underline"
+                className="text-xs font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg"
                 aria-label={`${group.topicTitle} konusunun ayrıntısı`}
               >
                 Konu ›
@@ -223,7 +223,7 @@ function MistakeGroupList({ mistakes }: { mistakes: NotebookController['mistakes
               <button
                 type="button"
                 onClick={() => mistakes.onStartAdding(group.topicId)}
-                className="inline-flex items-center gap-1 text-xs font-medium text-primary hover:underline"
+                className="inline-flex items-center gap-1 text-xs font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg"
               >
                 + Bu konuya madde ekle
               </button>
@@ -262,8 +262,8 @@ function GlobalMistakeComposer({
       <CardHeader title="Deftere yeni madde ekle" description="Konuyu seç ve takıldığın yeri kendi cümlenle yaz." />
       <CardBody>
         <form onSubmit={handleSubmit} className="space-y-3">
-          <div className="flex flex-col gap-1.5">
-            <label htmlFor="mistake-topic-select" className="text-[13px] font-medium text-fg">
+          <div className="flex flex-col gap-2">
+            <label htmlFor="mistake-topic-select" className="text-xs font-medium text-fg">
               Konu (izlence sırasıyla)
             </label>
             <select

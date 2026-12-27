@@ -48,7 +48,7 @@ import { CourseFolders, ExamFolders, ProjectFolders, ProjectPageFolders, RecentS
 
 const ACCEPTED = '.pdf,.jpg,.jpeg,.png,.webp,application/pdf,image/jpeg,image/png,image/webp';
 const SELECT =
-  'h-9 rounded-lg border border-border bg-surface px-2.5 text-[13px] text-fg shadow-soft focus-visible:border-primary focus-visible:outline-none';
+  'h-9 rounded-lg border border-border bg-surface px-3 text-xs text-fg shadow-soft focus-visible:border-primary focus-visible:outline-none';
 const hasFiles = (event: DragEvent) => Array.from(event.dataTransfer.types).includes('Files');
 
 function StorageMeter({ used, quota }: { used: number | null; quota: number }) {
@@ -56,7 +56,7 @@ function StorageMeter({ used, quota }: { used: number | null; quota: number }) {
   const share = used / quota;
   return (
     <div className="hidden w-44 sm:block" title={`Dosya alanın: her dosya 20 MB’a kadar, toplam ${ATTACHMENT_QUOTA_LABEL}`}>
-      <div className="mb-1 flex items-baseline justify-between text-[11px] text-fg-muted">
+      <div className="mb-1 flex items-baseline justify-between text-xs text-fg-muted">
         <span>Alan</span>
         <span className="tabular-nums">
           {formatBytes(used) || '0 KB'} / {ATTACHMENT_QUOTA_LABEL}
@@ -78,18 +78,18 @@ function Toolbar({ vm }: { vm: FilesPageModel }) {
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
         <label className="flex h-10 min-w-56 flex-1 items-center gap-2 rounded-xl border border-border bg-surface px-3 shadow-soft focus-within:border-primary">
-          <Search className="size-4 shrink-0 text-fg-subtle" aria-hidden />
+          <Search className="size-4 shrink-0 text-fg-muted" aria-hidden />
           <span className="sr-only">Dosyalarda ara</span>
           <input
             type="search"
             value={vm.query}
             onChange={(event) => vm.setQuery(event.target.value)}
             placeholder="Ara: dosya adı, ders, konu ya da içinde geçen bir söz…"
-            className="min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-subtle [&::-webkit-search-cancel-button]:hidden"
+            className="min-w-0 flex-1 bg-transparent text-sm text-fg outline-none placeholder:text-fg-muted [&::-webkit-search-cancel-button]:hidden"
           />
           {vm.searching ? <Spinner className="size-4 text-primary" /> : null}
           {vm.query ? (
-            <button type="button" onClick={() => vm.setQuery('')} aria-label="Aramayı temizle" className="rounded p-0.5 text-fg-subtle hover:text-fg">
+            <button type="button" onClick={() => vm.setQuery('')} aria-label="Aramayı temizle" className="rounded p-0.5 text-fg-muted hover:text-fg">
               <X className="size-4" aria-hidden />
             </button>
           ) : null}
@@ -134,7 +134,7 @@ function Toolbar({ vm }: { vm: FilesPageModel }) {
         ) : null}
       </div>
 
-      <div className={cn('-mx-1 flex gap-1.5 overflow-x-auto px-1 pb-1', vm.notes.only && 'hidden')} role="group" aria-label="Kategori">
+      <div className={cn('-mx-1 flex gap-2 overflow-x-auto px-1 pb-1', vm.notes.only && 'hidden')} role="group" aria-label="Kategori">
         <ToggleChip selected={vm.filter.category === 'all'} onClick={() => vm.setCategory('all')}>
           Tümü
         </ToggleChip>
@@ -185,7 +185,7 @@ function FolderHeader({ vm }: { vm: FilesPageModel }) {
           const last = index === vm.crumbs.length - 1;
           return (
             <span key={`${crumb.label}-${index}`} className="flex min-w-0 items-center gap-1">
-              {index > 0 ? <ChevronRight className="size-3.5 shrink-0 text-fg-subtle" aria-hidden /> : null}
+              {index > 0 ? <ChevronRight className="size-3.5 shrink-0 text-fg-muted" aria-hidden /> : null}
               {last ? (
                 <span className="truncate font-semibold text-fg" aria-current="page">
                   {crumb.label}
@@ -347,9 +347,9 @@ export function FilesPage() {
               )
             ) : null}
 
-            <section className="space-y-2.5">
+            <section className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <div className="flex items-center gap-2.5">
+                <div className="flex items-center gap-3">
                   {vm.shown.length > 0 ? (
                     <input
                       type="checkbox"
@@ -359,12 +359,12 @@ export function FilesPage() {
                       className="size-4 accent-primary"
                     />
                   ) : null}
-                  <h2 className="text-[13px] font-semibold tracking-wide text-fg-muted uppercase">
+                  <h2 className="text-xs font-semibold tracking-wide text-fg-muted uppercase">
                     {listTitle} <span className="font-normal tabular-nums">· {vm.shown.length}</span>
                   </h2>
                 </div>
                 {vm.query.trim().length >= 2 ? (
-                  <p className="text-xs text-fg-subtle">Ad, ders, konu ve PDF’lerin içinde (taranmışlarda el yazısında da) aranır.</p>
+                  <p className="text-xs text-fg-muted">Ad, ders, konu ve PDF’lerin içinde (taranmışlarda el yazısında da) aranır.</p>
                 ) : null}
               </div>
               {vm.shown.length === 0 && vm.searching ? (
@@ -415,7 +415,7 @@ export function FilesPage() {
 
         {dragDepth > 0 ? (
           <div className="pointer-events-none fixed inset-0 z-30 flex items-center justify-center bg-primary-muted/70 backdrop-blur-[1px]">
-            <p className="flex items-center gap-2 rounded-2xl bg-surface px-5 py-3 text-sm font-semibold text-primary shadow-raised">
+            <p className="flex items-center gap-2 rounded-2xl bg-surface px-4 py-3 text-sm font-semibold text-primary shadow-raised">
               <Upload className="size-4" aria-hidden />
               Bırak, {vm.crumbs.at(-1)?.label ?? 'Dosyalar'} klasörüne eklensin
             </p>

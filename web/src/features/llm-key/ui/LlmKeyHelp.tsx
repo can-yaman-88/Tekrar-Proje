@@ -15,7 +15,7 @@ function Outside({ href, children }: { href: string; children: ReactNode }) {
       href={href}
       target="_blank"
       rel="noopener noreferrer"
-      className="inline-flex items-center gap-0.5 font-medium text-primary underline-offset-2 hover:underline"
+      className="inline-flex items-center gap-0.5 font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg"
     >
       {children}
       <ExternalLink className="size-3" aria-hidden />
@@ -28,9 +28,9 @@ function Section({ title, open, children }: { title: string; open: boolean; chil
     <details open={open} className="group rounded-xl border border-border bg-surface">
       <summary className="flex cursor-pointer list-none items-center justify-between gap-2 px-4 py-3 text-sm font-semibold text-fg [&::-webkit-details-marker]:hidden">
         {title}
-        <ChevronDown className="size-4 text-fg-subtle transition-transform group-open:rotate-180" aria-hidden />
+        <ChevronDown className="size-4 text-fg-muted transition-transform group-open:rotate-180" aria-hidden />
       </summary>
-      <div className="space-y-2 px-4 pb-3.5 text-[13px] leading-relaxed text-fg-muted">{children}</div>
+      <div className="space-y-2 px-4 pb-4 text-xs leading-relaxed text-fg-muted">{children}</div>
     </details>
   );
 }
@@ -43,7 +43,7 @@ export function LlmKeyHelp({ hasKey, className }: { hasKey: boolean; className?:
   return (
     <div className={cn('space-y-2', className)}>
       <Section title="Anahtarı nasıl alırım?" open={!hasKey}>
-        <ol className="list-decimal space-y-1.5 pl-5 marker:text-fg-subtle">
+        <ol className="list-decimal space-y-2 pl-5 marker:text-fg-muted">
           <li>
             <Outside href={OPENROUTER_URL}>openrouter.ai</Outside>’de bir hesap aç.
           </li>
@@ -66,7 +66,7 @@ export function LlmKeyHelp({ hasKey, className }: { hasKey: boolean; className?:
         </p>
       </Section>
       <Section title="Anahtar girmezsem ne olur?" open={false}>
-        <ul className="list-disc space-y-1.5 pl-5 marker:text-fg-subtle">
+        <ul className="list-disc space-y-2 pl-5 marker:text-fg-muted">
           <li>
             Uygulamanın temeli çalışır: ders, konu, sınav ve görev ekleme, “Haftayı planla”, sayaç, kartlar, dosyalar ve
             notlar.
@@ -75,14 +75,14 @@ export function LlmKeyHelp({ hasKey, className }: { hasKey: boolean; className?:
           <li>
             Üyeliğin dışarıdan bağlantıya izin veriyorsa kendi Claude’unu Tekrar’a bağlayabilirsin (ücretsiz Claude tek
             bağlantıya izin verir). ChatGPT’de bu her üyelikte yok, olanlarda da sınırlı. Yaptıkları{' '}
-            <Link to={paths.outsideAssistant} className="font-medium text-primary underline-offset-2 hover:underline">
+            <Link to={paths.outsideAssistant} className="font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
               Dış Asistan
             </Link>{' '}
             sayfasında görünür.
           </li>
         </ul>
       </Section>
-      <p className="px-1 text-xs text-fg-subtle">
+      <p className="px-1 text-xs text-fg-muted">
         Anahtar sunucuda şifreli saklanır, ekranda bir daha gösterilmez ve kimseyle paylaşılmaz. Bir yerde göründüğünü
         düşünürsen OpenRouter’da sil ve buraya yenisini gir.
       </p>

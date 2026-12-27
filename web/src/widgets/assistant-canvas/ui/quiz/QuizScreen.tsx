@@ -6,7 +6,7 @@ import { QuizWorkspace } from './QuizWorkspace';
 
 export function QuizSkeleton({ variant }: { variant: 'page' | 'peek' }) {
   return (
-    <div className={variant === 'peek' ? 'space-y-4 px-4 py-5 sm:px-8 sm:py-7' : 'space-y-4'} aria-busy>
+    <div className={variant === 'peek' ? 'space-y-4 px-4 py-4 sm:px-8 sm:py-7' : 'space-y-4'} aria-busy>
       <Skeleton className="h-4 w-40" />
       <Skeleton className="h-9 w-2/3" />
       <div className="grid gap-6 lg:grid-cols-[minmax(0,1fr)_18rem]">

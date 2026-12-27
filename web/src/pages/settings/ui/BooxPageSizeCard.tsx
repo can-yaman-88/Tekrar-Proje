@@ -21,15 +21,15 @@ export function BooxPageSizeCard() {
 
   return (
     <Card>
-      <div className="flex flex-wrap items-start gap-3 px-5 py-4">
-        <span className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-primary-muted text-primary">
+      <div className="flex flex-wrap items-start gap-3 px-4 py-4">
+        <span className="mt-0.5 inline-flex size-8 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-fg-muted">
           <Tablet className="size-4" aria-hidden />
         </span>
         <div className="min-w-0 flex-1 space-y-0.5">
-          <p id="boox-page-size-label" className="text-[15px] font-semibold text-fg">
+          <p id="boox-page-size-label" className="text-sm font-semibold text-fg">
             BOOX PDF sayfa boyutu
           </p>
-          <p className="text-[13px] text-fg-muted">
+          <p className="text-xs text-fg-muted">
             {missing
               ? 'Bu ayar için veritabanı güncellemesi gerekiyor (supabase db push).'
               : 'BOOX düzeninde üretilen deneme ve çalışma kâğıtlarında (her soru ayrı sayfada, altında çözüm alanı) kullanılacak sayfa boyutu.'}

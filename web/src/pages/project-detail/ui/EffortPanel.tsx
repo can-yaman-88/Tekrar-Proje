@@ -9,21 +9,21 @@ export function EffortPanel({ vm }: { vm: ProjectDetailModel }) {
   return (
     <section aria-labelledby="effort-title" className="neon-panel space-y-3 p-4">
       <div className="flex items-center gap-2">
-        <Clock className="size-[18px] text-primary" aria-hidden />
+        <Clock className="size-[18px] text-fg-muted" aria-hidden />
         <h2 id="effort-title" className="font-mono text-sm font-semibold tracking-wide text-fg uppercase">
           Harcanan efor
         </h2>
       </div>
       <dl className="grid grid-cols-2 gap-3">
         <div className="rounded-xl border border-border bg-background/50 p-3">
-          <dt className="font-mono text-[11px] tracking-wider text-fg-subtle uppercase">Bu hafta</dt>
+          <dt className="font-mono text-xs tracking-wider text-fg-muted uppercase">Bu hafta</dt>
           <dd className="font-mono text-xl text-fg tabular-nums">{formatMinutes(vm.weekEffort.total)}</dd>
-          {vm.weekEffort.estimated > 0 ? <dd className="text-[11px] text-fg-subtle">{formatMinutes(vm.weekEffort.estimated)} tahmini</dd> : null}
+          {vm.weekEffort.estimated > 0 ? <dd className="text-xs text-fg-muted">{formatMinutes(vm.weekEffort.estimated)} tahmini</dd> : null}
         </div>
         <div className="rounded-xl border border-border bg-background/50 p-3">
-          <dt className="font-mono text-[11px] tracking-wider text-fg-subtle uppercase">Toplam</dt>
+          <dt className="font-mono text-xs tracking-wider text-fg-muted uppercase">Toplam</dt>
           <dd className="font-mono text-xl text-fg tabular-nums">{formatMinutes(vm.totalMinutes)}</dd>
-          {stats && stats.measuredMinutes > 0 ? <dd className="text-[11px] text-fg-subtle">{formatMinutes(stats.measuredMinutes)} sayaçla ölçüldü</dd> : null}
+          {stats && stats.measuredMinutes > 0 ? <dd className="text-xs text-fg-muted">{formatMinutes(stats.measuredMinutes)} sayaçla ölçüldü</dd> : null}
         </div>
       </dl>
       <p className="font-mono text-xs text-fg-muted tabular-nums">

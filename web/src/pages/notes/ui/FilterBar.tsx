@@ -4,7 +4,7 @@ import { Filter, Plus, X } from 'lucide-react';
 import { type Condition, CONDITION_FIELD_LABEL, type ConditionField, KIND_CHOICES, newCondition } from '../model/conditions';
 
 const FIELDS = Object.keys(CONDITION_FIELD_LABEL) as ConditionField[];
-const SELECT = 'h-7 rounded-md border border-border bg-surface px-1.5 text-[12px] text-fg';
+const SELECT = 'h-7 rounded-md border border-border bg-surface px-2 text-xs text-fg';
 
 const OPS: { [F in ConditionField]: { value: Extract<Condition, { field: F }>['op']; label: string }[] } = {
   status: [
@@ -48,7 +48,7 @@ function ConditionRow({ condition, courses, onChange, onRemove }: { condition: C
   const set = (patch: Partial<Condition>) => onChange({ ...condition, ...patch } as Condition);
   const needsValue = !(condition.op === 'empty' || condition.op === 'filled' || condition.op === 'none');
   return (
-    <div className="flex flex-wrap items-center gap-1.5 rounded-lg bg-surface-muted/60 px-2 py-1 text-[12px]">
+    <div className="flex flex-wrap items-center gap-2 rounded-lg bg-surface-muted/60 px-2 py-1 text-xs">
       <span className="font-medium text-fg">{CONDITION_FIELD_LABEL[condition.field]}</span>
       {condition.field === 'property' ? (
         <input aria-label="Özellik adı" value={condition.key} onChange={(event) => set({ key: event.target.value.slice(0, 40) || 'kaynak' })} className={`${SELECT} w-24`} />
@@ -107,7 +107,7 @@ function ConditionRow({ condition, courses, onChange, onRemove }: { condition: C
 /** "Süzgeç": conditions every note must meet, added one by one — status, confidence, kind, course, tag, age, links, any property. */
 export function FilterBar({ conditions, courses, onChange }: { conditions: readonly Condition[]; courses: { value: string; label: string }[]; onChange: (next: Condition[]) => void }) {
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
+    <div className="flex flex-wrap items-center gap-2">
       {conditions.map((condition, index) => (
         <ConditionRow
           key={index}

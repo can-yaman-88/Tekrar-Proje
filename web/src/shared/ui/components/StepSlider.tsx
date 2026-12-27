@@ -88,7 +88,7 @@ export function StepSlider<T extends string>({ label, steps, value, onChange, di
   const at = percentOf(index, count);
   return (
     <div className={cn('select-none', disabled && 'opacity-60', className)}>
-      <div className="px-2.5">
+      <div className="px-3">
         <div
           ref={trackRef}
           onPointerDown={onPointerDown}
@@ -136,7 +136,7 @@ export function StepSlider<T extends string>({ label, steps, value, onChange, di
         </div>
       </div>
       {named ? (
-        <div className="relative mt-1 h-4 text-[11px]">
+        <div className="relative mt-1 h-4 text-xs">
           {steps.map((step, stop) => (
             <button
               key={step.value}
@@ -147,7 +147,7 @@ export function StepSlider<T extends string>({ label, steps, value, onChange, di
               className={cn(
                 'absolute top-0 whitespace-nowrap transition-colors',
                 stop === 0 ? 'left-0' : stop === count - 1 ? 'right-0' : '-translate-x-1/2',
-                stop === index ? 'font-semibold text-fg' : 'text-fg-subtle hover:text-fg-muted',
+                stop === index ? 'font-semibold text-fg' : 'text-fg-muted hover:text-fg',
               )}
               // Middle labels sit under their stop; the ends stay inside the box.
               style={stop === 0 || stop === count - 1 ? undefined : { left: `calc(0.625rem + (100% - 1.25rem) * ${percentOf(stop, count) / 100})` }}
@@ -157,7 +157,7 @@ export function StepSlider<T extends string>({ label, steps, value, onChange, di
           ))}
         </div>
       ) : (
-        <div className="mt-1 flex justify-between text-[11px] text-fg-subtle">
+        <div className="mt-1 flex justify-between text-xs text-fg-muted">
           <span>{ends?.[0] ?? steps[0]?.label}</span>
           <span>{ends?.[1] ?? steps.at(-1)?.label}</span>
         </div>

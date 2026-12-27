@@ -20,10 +20,10 @@ export function ProjectsPage() {
     <div className="mx-auto w-full max-w-7xl space-y-6 px-4 py-6 sm:px-6 lg:px-10 lg:py-8">
       <header className="flex flex-wrap items-end justify-between gap-4">
         <div className="min-w-0 space-y-1">
-          <p className="font-mono text-xs tracking-[0.3em] text-fg-subtle uppercase">MAS · Üretim atölyesi</p>
-          <h1 className="font-mono text-3xl font-bold tracking-tight">
+          <p className="font-mono text-xs tracking-[0.3em] text-fg-muted uppercase">MAS · Üretim atölyesi</p>
+          <h1 className="font-mono text-2xl font-bold tracking-tight">
             <span className="neon-text">Projeler</span>
-            <span className="text-fg-subtle">_</span>
+            <span className="text-fg-muted">_</span>
           </h1>
           <p className="text-sm text-fg-muted">Her projenin kendi hafızası: nerede kaldın, bu ayın hedefi, sayfaları, bağlantıları ve havuzu.</p>
         </div>
@@ -57,7 +57,7 @@ export function ProjectsPage() {
         />
       ) : (
         <>
-          <Group icon={<Zap className="size-[18px] text-primary" aria-hidden />} title="Aktif" cards={vm.groups.active} empty="Aktif proje yok." />
+          <Group icon={<Zap className="size-[18px] text-fg-muted" aria-hidden />} title="Aktif" cards={vm.groups.active} empty="Aktif proje yok." />
           {vm.groups.paused.length > 0 ? (
             <Group icon={<Snowflake className="size-[18px] text-fg-muted" aria-hidden />} title="Dondurulmuş · sınav uykusunda" cards={vm.groups.paused} />
           ) : null}
@@ -92,10 +92,10 @@ function Group({ icon, title, cards, empty }: { icon: ReactNode; title: string; 
   return (
     <section className="space-y-3">
       <h2 className="flex items-center gap-2 font-mono text-sm font-semibold tracking-wide text-fg uppercase">
-        {icon} {title} <span className="text-fg-subtle">· {cards.length}</span>
+        {icon} {title} <span className="text-fg-muted">· {cards.length}</span>
       </h2>
       {cards.length === 0 && empty ? (
-        <p className="rounded-xl border border-dashed border-border px-4 py-4 text-[13px] text-fg-subtle">{empty}</p>
+        <p className="rounded-xl border border-dashed border-border px-4 py-4 text-xs text-fg-muted">{empty}</p>
       ) : (
         <ul className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
           {cards.map((card) => (

@@ -59,8 +59,8 @@ export function DestinationPicker({
   };
   return (
     <div className="grid gap-3 sm:grid-cols-2">
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={`${id}-course`} className="text-[13px] font-medium text-fg">
+      <div className="flex flex-col gap-2">
+        <label htmlFor={`${id}-course`} className="text-xs font-medium text-fg">
           {projects.length > 0 ? 'Ders ya da proje' : 'Ders'}
         </label>
         <select id={`${id}-course`} value={where} onChange={(event) => choose(event.target.value)} className={SELECT}>
@@ -93,8 +93,8 @@ export function DestinationPicker({
           ) : null}
         </select>
       </div>
-      <div className="flex flex-col gap-1.5">
-        <label htmlFor={`${id}-topic`} className="text-[13px] font-medium text-fg">
+      <div className="flex flex-col gap-2">
+        <label htmlFor={`${id}-topic`} className="text-xs font-medium text-fg">
           {inProject ? 'Sayfa' : 'Konu'}
         </label>
         {inProject ? (
@@ -135,7 +135,7 @@ export function DestinationPicker({
 
 function CategorySelect({ value, onChange, label }: { value: AttachmentCategory; onChange: (next: AttachmentCategory) => void; label: string }) {
   return (
-    <select aria-label={label} value={value} onChange={(event) => onChange(event.target.value as AttachmentCategory)} className={cn(SELECT, 'h-9 w-auto text-[13px]')}>
+    <select aria-label={label} value={value} onChange={(event) => onChange(event.target.value as AttachmentCategory)} className={cn(SELECT, 'h-9 w-auto text-xs')}>
       {ATTACHMENT_CATEGORIES.map((category) => (
         <option key={category} value={category}>
           {CATEGORY_LABEL[category]}
@@ -193,12 +193,12 @@ export function UploadDialog({ drafts, places, initialDestination, onCancel, onU
         </>
       }
     >
-      <div className="space-y-5">
+      <div className="space-y-3">
         <DestinationPicker places={places} value={destination} onChange={setDestination} withProjects />
 
         <div className="space-y-2">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <h3 className="text-[13px] font-medium text-fg">Dosyalar</h3>
+            <h3 className="text-xs font-medium text-fg">Dosyalar</h3>
             {pdfs.length > 1 ? (
               <label className="flex cursor-pointer items-center gap-2 text-xs text-fg-muted">
                 <input
@@ -213,7 +213,7 @@ export function UploadDialog({ drafts, places, initialDestination, onCancel, onU
           </div>
           <ul className="divide-y divide-border rounded-xl border border-border">
             {rows.map((row) => (
-              <li key={row.key} className="flex flex-wrap items-center gap-3 px-3 py-2.5">
+              <li key={row.key} className="flex flex-wrap items-center gap-3 px-3 py-3">
                 <FileGlyph file={{ kind: 'file', mimeType: row.mime, url: null }} size="sm" />
                 <div className="min-w-40 flex-1">
                   <input
@@ -223,13 +223,13 @@ export function UploadDialog({ drafts, places, initialDestination, onCancel, onU
                     onChange={(event) => patch(row.key, { title: event.target.value })}
                     className="w-full rounded-md bg-transparent px-1 py-0.5 text-sm font-medium text-fg outline-none hover:bg-surface-hover focus:bg-surface-hover"
                   />
-                  <p className="px-1 text-xs text-fg-subtle">{formatBytes(row.file.size)}</p>
+                  <p className="px-1 text-xs text-fg-muted">{formatBytes(row.file.size)}</p>
                 </div>
                 <CategorySelect label={`${row.title} türü`} value={row.category} onChange={(category) => patch(row.key, { category })} />
                 {row.mime === 'application/pdf' ? (
                   <label
                     className={cn(
-                      'flex h-9 cursor-pointer items-center gap-2 rounded-lg border px-2.5 text-xs font-medium',
+                      'flex h-9 cursor-pointer items-center gap-2 rounded-lg border px-3 text-xs font-medium',
                       row.noHandwriting ? 'border-primary/40 bg-primary-muted text-primary' : 'border-border text-fg-muted',
                     )}
                     title="İşaretlersen asistan bu PDF’i basılı metniyle okur; taramaya ödeme yapılmaz."
@@ -336,8 +336,8 @@ export function LinkDialog({
           error={error}
         />
         <TextField label="Ad (isteğe bağlı)" placeholder="Boş bırakırsan sitenin ve sayfanın adı kullanılır" value={title} onChange={(event) => setTitle(event.target.value)} />
-        <div className="flex flex-col gap-1.5">
-          <span className="text-[13px] font-medium text-fg">Türü</span>
+        <div className="flex flex-col gap-2">
+          <span className="text-xs font-medium text-fg">Türü</span>
           <select value={category} onChange={(event) => setCategory(event.target.value as AttachmentCategory | 'auto')} className={SELECT} aria-label="Türü">
             <option value="auto">Otomatik (adından tahmin edilir)</option>
             {ATTACHMENT_CATEGORIES.map((item) => (

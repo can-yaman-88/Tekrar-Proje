@@ -48,7 +48,7 @@ export function ClassSessionRow({
   return (
     <li
       className={cn(
-        'space-y-2 rounded-lg border border-border bg-surface px-3 py-2.5',
+        'space-y-2 rounded-lg border border-border bg-surface px-3 py-3',
         !session.attend && 'opacity-70',
       )}
       style={
@@ -57,23 +57,23 @@ export function ClassSessionRow({
           : undefined
       }
     >
-      <div className="flex flex-wrap items-center gap-2.5">
+      <div className="flex flex-wrap items-center gap-3">
         <div className="min-w-0 flex-1">
           <p className="truncate text-sm font-medium text-fg">
             {label}
             {session.isLab ? (
-              <span className="ml-2 inline-flex items-center gap-1 align-middle text-[12px] font-normal text-fg-muted">
+              <span className="ml-2 inline-flex items-center gap-1 align-middle text-xs font-normal text-fg-muted">
                 <FlaskConical className="size-3" aria-hidden /> Lab
               </span>
             ) : null}
           </p>
-          <p className="text-[13px] text-fg-muted">
+          <p className="text-xs text-fg-muted">
             {session.startTime}–{session.endTime} · {formatMinutes(sessionMinutes(session))}
             {session.location ? ` · ${session.location}` : ''}
             {validityText ? ` · ${validityText}` : ''}
           </p>
         </div>
-        <div className="flex flex-wrap items-center gap-1.5">
+        <div className="flex flex-wrap items-center gap-2">
           <Badge tone={session.kind === 'lab' ? 'warning' : 'neutral'}>{kindLabel}</Badge>
           {!session.attend ? <Badge tone="neutral">Katılmıyorum</Badge> : null}
           {onToggleAttend ? (
@@ -113,12 +113,12 @@ export function ClassSessionRow({
       </div>
 
       {exceptions.length > 0 ? (
-        <div className="flex flex-wrap items-center gap-1.5 pt-0.5">
-          <span className="text-[11px] font-medium text-fg-subtle">İptal günleri:</span>
+        <div className="flex flex-wrap items-center gap-2 pt-0.5">
+          <span className="text-xs font-medium text-fg-muted">İptal günleri:</span>
           {exceptions.map((ex) => (
             <span
               key={ex.id}
-              className="inline-flex items-center gap-1 rounded-md border border-border bg-surface-muted px-2 py-0.5 text-[11px] text-fg-muted"
+              className="inline-flex items-center gap-1 rounded-md border border-border bg-surface-muted px-2 py-0.5 text-xs text-fg-muted"
             >
               {ex.exceptionDate}
               {ex.note ? ` (${ex.note})` : ''}
@@ -128,7 +128,7 @@ export function ClassSessionRow({
                   aria-label={`${ex.exceptionDate} istisnasını kaldır`}
                   disabled={busy}
                   onClick={() => onRemoveException(ex.id)}
-                  className="text-fg-subtle hover:text-danger"
+                  className="text-fg-muted hover:text-danger"
                 >
                   <X className="size-3" aria-hidden />
                 </button>
@@ -139,7 +139,7 @@ export function ClassSessionRow({
       ) : null}
 
       {showExcForm && onAddException ? (
-        <div className="flex flex-wrap items-center gap-2 rounded-lg bg-surface-muted/70 p-2.5">
+        <div className="flex flex-wrap items-center gap-2 rounded-lg bg-surface-muted/70 p-3">
           <input
             type="date"
             aria-label="İptal tarihi"

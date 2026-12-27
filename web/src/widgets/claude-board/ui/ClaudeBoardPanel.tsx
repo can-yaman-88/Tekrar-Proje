@@ -16,8 +16,8 @@ function BoardBody({ sections, markdown }: { sections: readonly ClaudeBoardSecti
     return (
       <div className="grid gap-3 md:grid-cols-2">
         {sections.map((section) => (
-          <article key={section.id} className="rounded-xl border border-border bg-surface px-3.5 py-3">
-            <h3 className="mb-1.5 text-xs font-semibold tracking-wide text-primary uppercase">{section.title ?? section.id}</h3>
+          <article key={section.id} className="rounded-xl border border-border bg-surface px-4 py-3">
+            <h3 className="mb-2 text-xs font-semibold tracking-wide text-primary uppercase">{section.title ?? section.id}</h3>
             <div className="text-sm text-fg">
               <Markdown compact>{section.markdown}</Markdown>
             </div>
@@ -55,7 +55,7 @@ export function ClaudeBoardPanel({ defaultOpen = false, className }: { defaultOp
   return (
     <section
       aria-label="Claude panosu"
-      className={cn('rounded-xl border border-border bg-surface-muted/40 px-3 py-2 sm:px-3.5', className)}
+      className={cn('rounded-xl border border-border bg-surface-muted/40 px-3 py-2 sm:px-4', className)}
     >
       <div>
         <div className="flex flex-wrap items-center gap-2">
@@ -68,9 +68,9 @@ export function ClaudeBoardPanel({ defaultOpen = false, className }: { defaultOp
             <span className="inline-flex size-6 shrink-0 items-center justify-center rounded-md bg-primary-muted text-primary">
               <StickyNote className="size-3.5" aria-hidden />
             </span>
-            <span className="text-[13px] font-semibold text-fg">Claude panosu</span>
+            <span className="text-xs font-semibold text-fg">Claude panosu</span>
             <Badge tone="primary">sürüm {board.version}</Badge>
-            <span className="hidden truncate text-xs text-fg-subtle sm:inline">
+            <span className="hidden truncate text-xs text-fg-muted sm:inline">
               son güncelleme {seenLabel(board.updatedAt)}
             </span>
             <ChevronDown
@@ -93,7 +93,7 @@ export function ClaudeBoardPanel({ defaultOpen = false, className }: { defaultOp
         {open ? (
           <div className="mt-3 space-y-3 pb-1">
             {selectedVersion ? (
-              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning-muted/40 px-3 py-1.5 text-xs">
+              <div className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-warning/40 bg-warning-muted/40 px-3 py-2 text-xs">
                 <span className="font-medium text-fg">
                   Eski sürüm v{selectedVersion.version} görüntüleniyor ({seenLabel(selectedVersion.createdAt)})
                 </span>
@@ -106,8 +106,8 @@ export function ClaudeBoardPanel({ defaultOpen = false, className }: { defaultOp
             <BoardBody sections={active.sections} markdown={active.markdown} />
 
             {showHistory ? (
-              <div className="rounded-xl border border-border bg-surface px-3.5 py-2.5">
-                <p className="mb-2 text-[11px] font-semibold tracking-wide text-fg-subtle uppercase">
+              <div className="rounded-xl border border-border bg-surface px-4 py-3">
+                <p className="mb-2 text-xs font-semibold tracking-wide text-fg-muted uppercase">
                   Sürüm geçmişi
                 </p>
                 {versionsQuery.isPending ? (
@@ -115,7 +115,7 @@ export function ClaudeBoardPanel({ defaultOpen = false, className }: { defaultOp
                     <Spinner className="size-3.5" /> Sürümler yükleniyor…
                   </div>
                 ) : (versionsQuery.data ?? []).length === 0 ? (
-                  <p className="text-xs text-fg-subtle">Henüz eski sürüm yok; bir sonraki güncellemede saklanır.</p>
+                  <p className="text-xs text-fg-muted">Henüz eski sürüm yok; bir sonraki güncellemede saklanır.</p>
                 ) : (
                   <ul className="space-y-1">
                     <li>
@@ -128,7 +128,7 @@ export function ClaudeBoardPanel({ defaultOpen = false, className }: { defaultOp
                         )}
                       >
                         <span>v{board.version} (güncel)</span>
-                        <span className="text-fg-subtle">{seenLabel(board.updatedAt)}</span>
+                        <span className="text-fg-muted">{seenLabel(board.updatedAt)}</span>
                       </button>
                     </li>
                     {(versionsQuery.data ?? []).map((ver) => {
@@ -146,7 +146,7 @@ export function ClaudeBoardPanel({ defaultOpen = false, className }: { defaultOp
                             <span>
                               v{ver.version} · {ver.actor}
                             </span>
-                            <span className="text-fg-subtle">{seenLabel(ver.createdAt)}</span>
+                            <span className="text-fg-muted">{seenLabel(ver.createdAt)}</span>
                           </button>
                         </li>
                       );

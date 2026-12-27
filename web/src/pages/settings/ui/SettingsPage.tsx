@@ -50,7 +50,7 @@ export function SettingsPage() {
       description="Dersler, izlence, ders programı, günlük kapasite, yapay zekâ modeli, dış yapay zekâ (MCP) ve cihaz bağlantıları."
       width="narrow"
     >
-      <div className="space-y-5">
+      <div className="space-y-3">
         <AccountCard />
         <TimezoneCard />
         <AppearanceCard />

@@ -100,7 +100,7 @@ export function ExamScopePickerCardView({ messageId, card }: { messageId: string
           </Button>
         ) : null}
         {knownWeeks.length > 1 ? (
-          <label className="inline-flex items-center gap-1.5 text-fg-muted">
+          <label className="inline-flex items-center gap-2 text-fg-muted">
             Hafta 1 –
             <select
               className="h-8 rounded-md border border-border bg-surface px-2 text-fg"
@@ -119,7 +119,7 @@ export function ExamScopePickerCardView({ messageId, card }: { messageId: string
           </label>
         ) : null}
         {card.reason === 'no_term_week' ? (
-          <label htmlFor={weekId} className="inline-flex items-center gap-1.5 text-fg-muted">
+          <label htmlFor={weekId} className="inline-flex items-center gap-2 text-fg-muted">
             Bu hafta kaçıncı hafta?
             <input
               id={weekId}
@@ -141,15 +141,15 @@ export function ExamScopePickerCardView({ messageId, card }: { messageId: string
               <button
                 type="button"
                 onClick={() => toggle(topics.map((topic) => topic.id), !all)}
-                className="flex w-full items-center justify-between rounded-t-lg bg-surface-muted/60 px-3 py-1.5 text-xs font-semibold text-fg-muted hover:bg-surface-hover"
+                className="flex w-full items-center justify-between rounded-t-lg bg-surface-muted/60 px-3 py-2 text-xs font-semibold text-fg-muted hover:bg-surface-hover"
               >
                 <span>{week === null ? 'Haftası belirsiz' : `${week}. hafta`}</span>
-                <span className={cn(all ? 'text-primary' : 'text-fg-subtle')}>{all ? 'Haftayı çıkar' : 'Haftayı ekle'}</span>
+                <span className={cn(all ? 'text-primary' : 'text-fg-muted')}>{all ? 'Haftayı çıkar' : 'Haftayı ekle'}</span>
               </button>
               <ul className="divide-y divide-border">
                 {topics.map((topic) => (
                   <li key={topic.id}>
-                    <label className="flex cursor-pointer items-center gap-2.5 px-3 py-1.5 text-sm hover:bg-surface-hover">
+                    <label className="flex cursor-pointer items-center gap-3 px-3 py-2 text-sm hover:bg-surface-hover">
                       <input
                         type="checkbox"
                         checked={selected.has(topic.id)}
@@ -157,7 +157,7 @@ export function ExamScopePickerCardView({ messageId, card }: { messageId: string
                         className="size-4 accent-primary"
                       />
                       <span className="min-w-0 flex-1 truncate text-fg">{topic.title}</span>
-                      <span className="text-[11px] text-fg-subtle">{topic.handle}</span>
+                      <span className="text-xs text-fg-muted">{topic.handle}</span>
                     </label>
                   </li>
                 ))}

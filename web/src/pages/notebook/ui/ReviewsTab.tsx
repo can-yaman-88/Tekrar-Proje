@@ -51,9 +51,9 @@ export function ReviewsTab({ vm }: { vm: NotebookController }) {
           </div>
         </Card>
       ) : (
-        <div className="space-y-5">
+        <div className="space-y-3">
           {reviews.sections.map((section) => (
-            <section key={section.key} className="space-y-2.5" aria-label={section.title}>
+            <section key={section.key} className="space-y-3" aria-label={section.title}>
               <header className="flex items-center justify-between px-1">
                 <h2
                   className={cn(
@@ -65,7 +65,7 @@ export function ReviewsTab({ vm }: { vm: NotebookController }) {
                 </h2>
                 <span className="text-xs font-medium text-fg-muted tabular-nums">{section.rows.length}</span>
               </header>
-              <ul className="space-y-2.5">
+              <ul className="space-y-3">
                 {section.rows.map((row) => (
                   <li key={row.id}>
                     <ReviewCard row={row} />
@@ -81,7 +81,7 @@ export function ReviewsTab({ vm }: { vm: NotebookController }) {
         <div>
           <Link
             to={paths.reviewRadar}
-            className="inline-flex items-center gap-1 text-sm font-medium text-primary hover:underline"
+            className="inline-flex items-center gap-1 text-sm font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg"
           >
             Bütün konular: tekrar radarı ›
           </Link>
@@ -106,15 +106,15 @@ function ReviewCard({ row }: { row: ReviewRow }) {
           <p className="truncate text-xs text-fg-muted">
             {[row.courseLabel, row.weekLabel].filter(Boolean).join(' · ')}
           </p>
-          <p className="text-[15px] font-semibold text-fg">{row.title}</p>
+          <p className="text-sm font-semibold text-fg">{row.title}</p>
         </div>
         <div className="flex shrink-0 items-center gap-2">
           <Badge tone={row.isLate ? 'warning' : 'neutral'}>{row.dueLabel}</Badge>
-          <ChevronRight className="size-4 text-fg-subtle" aria-hidden />
+          <ChevronRight className="size-4 text-fg-muted" aria-hidden />
         </div>
       </div>
 
-      <div className="mt-3 space-y-1.5">
+      <div className="mt-3 space-y-2">
         <div className="flex items-center gap-3">
           <ProgressBar
             value={row.elapsed}
@@ -125,7 +125,7 @@ function ReviewCard({ row }: { row: ReviewRow }) {
           <span className="shrink-0 text-xs text-fg-muted tabular-nums">%{row.elapsedPercent}</span>
         </div>
         <p className="text-xs text-fg-muted">{row.lastLabel}</p>
-        <p className="text-xs text-fg-subtle">{row.scheduleLabel}</p>
+        <p className="text-xs text-fg-muted">{row.scheduleLabel}</p>
       </div>
     </Link>
   );

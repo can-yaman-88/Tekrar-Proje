@@ -20,7 +20,7 @@ export function MasCompactAdd({ defaults, placeholder = 'Havuza iş ekle…' }: 
         submit();
       }}
       noValidate
-      className="space-y-1.5"
+      className="space-y-2"
     >
       <div className="flex items-center gap-2">
         <input
@@ -29,7 +29,7 @@ export function MasCompactAdd({ defaults, placeholder = 'Havuza iş ekle…' }: 
           placeholder={placeholder}
           maxLength={200}
           aria-label={placeholder}
-          className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-background/70 px-3 font-mono text-[13px] text-fg placeholder:text-fg-subtle focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary-muted focus-visible:outline-none"
+          className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-background/70 px-3 font-mono text-xs text-fg placeholder:text-fg-muted focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary-muted focus-visible:outline-none"
         />
         <button
           type="submit"
@@ -47,7 +47,7 @@ export function MasCompactAdd({ defaults, placeholder = 'Havuza iş ekle…' }: 
             aria-pressed={form.minutes === minutes}
             onClick={() => patch({ minutes })}
             className={cn(
-              'h-6 rounded-full border px-2 font-mono text-[11px] transition-colors',
+              'h-6 rounded-full border px-2 font-mono text-xs transition-colors',
               form.minutes === minutes ? 'border-primary bg-primary-muted text-primary' : 'border-border text-fg-muted hover:text-fg',
             )}
           >
@@ -55,7 +55,7 @@ export function MasCompactAdd({ defaults, placeholder = 'Havuza iş ekle…' }: 
           </button>
         ))}
       </div>
-      {error ? <p className="text-[13px] text-danger">{error}</p> : null}
+      {error ? <p className="text-xs text-danger">{error}</p> : null}
     </form>
   );
 }

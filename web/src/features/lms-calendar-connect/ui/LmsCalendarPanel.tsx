@@ -39,10 +39,10 @@ export function LmsCalendarPanel({ initialSite = null, onConnected }: LmsCalenda
   };
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <div className="space-y-3">
         <StepTitle number={1} title="Moodle'da takvim bağlantısını al" />
-        <ol className="list-decimal space-y-3 pl-5 text-[13px] text-fg-muted marker:font-semibold marker:text-primary">
+        <ol className="list-decimal space-y-3 pl-5 text-xs text-fg-muted marker:font-semibold marker:text-primary">
           <li className="space-y-2">
             <p>
               Bu sayfa Moodle mobil uygulamasında yok ve bazı okullar takvimdeki düğmesini gizliyor: sitenin adresini yazıp sayfayı tarayıcıda{' '}
@@ -104,11 +104,11 @@ export function LmsCalendarPanel({ initialSite = null, onConnected }: LmsCalenda
         />
         {pasted.trim() ? (
           parsed ? (
-            <p className="flex items-center gap-1.5 text-[13px] text-success">
+            <p className="flex items-center gap-2 text-xs text-success">
               <CheckCircle2 className="size-4" aria-hidden /> Takvim bağlantısı: {new URL(parsed.siteUrl).host} (…{parsed.hint}).
             </p>
           ) : (
-            <p className="flex items-center gap-1.5 text-[13px] text-danger">
+            <p className="flex items-center gap-2 text-xs text-danger">
               <XCircle className="size-4" aria-hidden /> Bu bir takvim bağlantısı değil. "export_execute.php" ve "authtoken=" içeren adresin tamamını kopyala.
             </p>
           )
@@ -118,7 +118,7 @@ export function LmsCalendarPanel({ initialSite = null, onConnected }: LmsCalenda
         </Button>
       </form>
 
-      <p className="flex items-start gap-2 text-[13px] text-fg-muted">
+      <p className="flex items-start gap-2 text-xs text-fg-muted">
         <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
         <span>
           Bu adres yalnızca takvimini okumaya yarar; şifren ya da Moodle anahtarın değildir. Yine de adresi bilen takvimini görebilir: başka yerde
@@ -126,9 +126,9 @@ export function LmsCalendarPanel({ initialSite = null, onConnected }: LmsCalenda
         </span>
       </p>
 
-      <details className="rounded-xl border border-border px-3.5 py-2.5 text-[13px] text-fg-muted">
+      <details className="rounded-xl border border-border px-4 py-3 text-xs text-fg-muted">
         <summary className="cursor-pointer font-medium text-fg">Takvimden neler gelir?</summary>
-        <ul className="mt-2 list-disc space-y-1.5 pl-5">
+        <ul className="mt-2 list-disc space-y-2 pl-5">
           <li>
             <strong className="text-fg">Ödev ve proje teslimleri</strong> → ödev önerisi, teslim gününe göre.
           </li>

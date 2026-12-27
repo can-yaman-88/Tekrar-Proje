@@ -79,8 +79,8 @@ function PendingCard({
   };
 
   return (
-    <li className={cn('rounded-xl border border-border bg-surface-muted/30 p-2.5', item.expired && 'opacity-80')}>
-      <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-xs text-fg-subtle">
+    <li className={cn('rounded-xl border border-border bg-surface-muted/30 p-3', item.expired && 'opacity-80')}>
+      <div className="mb-2 flex flex-wrap items-center gap-x-2 gap-y-1 px-1 text-xs text-fg-muted">
         <Badge tone={item.expired ? 'warning' : 'primary'}>{PENDING_KIND_LABEL[item.kind]}</Badge>
         <span>{item.client}</span>
         <span>· {ageText(item.createdAt)}</span>
@@ -91,7 +91,7 @@ function PendingCard({
         ) : null}
         <Link
           to={assistantThreadPath(item.threadId)}
-          className="ml-auto inline-flex items-center gap-1 rounded px-1 text-primary hover:underline"
+          className="ml-auto inline-flex items-center gap-1 rounded px-1 text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg"
         >
           <MessagesSquare className="size-3.5" aria-hidden /> Sohbet
         </Link>
@@ -132,11 +132,11 @@ export function PendingPanel({
   const expired = items.filter((item) => item.expired);
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       {questions.length > 0 ? (
         <section aria-labelledby="outside-questions">
           <h2 id="outside-questions" className="mb-2 flex items-center gap-2 text-sm font-semibold text-fg">
-            <MessageSquareReply className="size-4 text-primary" aria-hidden /> Sana sorulanlar
+            <MessageSquareReply className="size-4 text-fg-muted" aria-hidden /> Sana sorulanlar
             <Badge tone={questions.some((q) => q.urgent) ? 'warning' : 'primary'}>{questions.length}</Badge>
           </h2>
           <ul className="space-y-3">
@@ -150,7 +150,7 @@ export function PendingPanel({
       <section aria-labelledby="outside-pending">
         <div className="mb-2 flex flex-wrap items-center gap-2">
           <h2 id="outside-pending" className="flex items-center gap-2 text-sm font-semibold text-fg">
-            <CheckCheck className="size-4 text-primary" aria-hidden /> Bekleyen onaylar
+            <CheckCheck className="size-4 text-fg-muted" aria-hidden /> Bekleyen onaylar
             {items.length > 0 ? <Badge tone="primary">{items.length}</Badge> : null}
           </h2>
           {expired.length > 0 ? (
@@ -160,7 +160,7 @@ export function PendingPanel({
           ) : null}
         </div>
         {items.length > 1 ? (
-          <div className="mb-3 flex flex-wrap gap-1.5" role="group" aria-label="Onay türü">
+          <div className="mb-3 flex flex-wrap gap-2" role="group" aria-label="Onay türü">
             <ToggleChip selected={filter === 'all'} onClick={() => setFilter('all')} count={items.length}>
               Hepsi
             </ToggleChip>

@@ -120,12 +120,12 @@ export function CheckinHistoryTab() {
                   type="button"
                   aria-expanded={expanded}
                   onClick={() => vm.onToggleExpand(card.id)}
-                  className="flex w-full items-start gap-3 px-5 py-4 text-left"
+                  className="flex w-full items-start gap-3 px-4 py-4 text-left"
                 >
                   <div className="min-w-0 flex-1 space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <p className="text-sm font-semibold text-fg">{card.dateLabel}</p>
-                      <span className="text-xs text-fg-subtle">yazıldı {card.createdLabel}</span>
+                      <span className="text-xs text-fg-muted">yazıldı {card.createdLabel}</span>
                       {card.isReverted ? <Badge>geri alındı</Badge> : null}
                     </div>
                     <p className="text-sm text-fg">{card.summary}</p>
@@ -139,12 +139,12 @@ export function CheckinHistoryTab() {
                 </button>
 
                 {expanded ? (
-                  <div className="space-y-4 border-t border-border px-5 py-4">
+                  <div className="space-y-4 border-t border-border px-4 py-4">
                     <div className="space-y-1">
                       <p className="text-xs font-medium text-fg-muted">Yazdığın metin</p>
                       <p className="rounded-lg bg-surface-muted px-3 py-2 text-sm whitespace-pre-line text-fg">{card.rawText}</p>
                     </div>
-                    <div className="space-y-1.5">
+                    <div className="space-y-2">
                       <p className="text-xs font-medium text-fg-muted">Değişen görevler</p>
                       {vm.changesLoading ? (
                         <Skeleton className="h-5 w-2/3" />
@@ -191,15 +191,15 @@ export function CheckinHistoryTab() {
 
       {vm.batches.length > 0 ? (
         <section className="space-y-3 pt-4">
-          <h3 className="text-xs font-semibold tracking-wide text-fg-subtle uppercase">Konu ve ders değişiklikleri</h3>
-          <ul className="space-y-2.5">
+          <h3 className="text-xs font-semibold tracking-wide text-fg-muted uppercase">Konu ve ders değişiklikleri</h3>
+          <ul className="space-y-3">
             {vm.batches.map((batch) => (
               <li key={batch.id}>
-                <Card className={cn('flex flex-wrap items-center justify-between gap-3 px-5 py-3.5', batch.isReverted && 'opacity-70')}>
+                <Card className={cn('flex flex-wrap items-center justify-between gap-3 px-4 py-4', batch.isReverted && 'opacity-70')}>
                   <div className="min-w-0 flex-1 space-y-0.5">
                     <div className="flex flex-wrap items-center gap-2">
                       <Badge tone="neutral">{batch.kindLabel}</Badge>
-                      <span className="text-xs text-fg-subtle">{batch.createdLabel}</span>
+                      <span className="text-xs text-fg-muted">{batch.createdLabel}</span>
                       {batch.isReverted ? <Badge>geri alındı</Badge> : null}
                     </div>
                     <p className="text-sm font-medium text-fg">{batch.label}</p>

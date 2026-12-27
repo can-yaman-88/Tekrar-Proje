@@ -8,10 +8,10 @@ export function AuthForm({ form, onForgotPassword }: { form: AuthFormController;
   if (form.awaitingConfirmation) {
     return (
       <div className="flex flex-col gap-4" role="status">
-        <span className="inline-flex size-11 items-center justify-center rounded-full bg-primary-muted text-primary">
+        <span className="inline-flex size-11 items-center justify-center rounded-full bg-surface-muted text-fg-muted">
           <MailCheck className="size-5" aria-hidden />
         </span>
-        <div className="space-y-1.5">
+        <div className="space-y-2">
           <h2 className="text-lg font-semibold text-fg">Gelen kutunu kontrol et</h2>
           <p className="text-sm text-fg-muted">
             {form.confirmationEmail ? <strong className="font-medium text-fg">{form.confirmationEmail}</strong> : 'E-posta'}{' '}
@@ -60,7 +60,7 @@ export function AuthForm({ form, onForgotPassword }: { form: AuthFormController;
         <button
           type="button"
           onClick={onForgotPassword}
-          className="-mt-2 self-end text-sm font-medium text-primary hover:underline"
+          className="-mt-2 self-end text-sm font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg"
         >
           Şifremi unuttum
         </button>
@@ -77,7 +77,7 @@ export function AuthForm({ form, onForgotPassword }: { form: AuthFormController;
       </Button>
       <p className="text-center text-sm text-fg-muted">
         {isSignIn ? 'Hesabın yok mu?' : 'Hesabın var mı?'}{' '}
-        <button type="button" onClick={form.toggleMode} className="font-medium text-primary hover:underline">
+        <button type="button" onClick={form.toggleMode} className="font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
           {isSignIn ? 'Oluştur' : 'Giriş yap'}
         </button>
       </p>

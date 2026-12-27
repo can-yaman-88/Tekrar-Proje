@@ -53,7 +53,7 @@ export function NoteGraphPage() {
       }
     >
       <div className="grid gap-4 lg:grid-cols-[16rem_minmax(0,1fr)]">
-        <aside className="space-y-4 text-[13px]">
+        <aside className="space-y-4 text-xs">
           {focusId ? (
             <div className="rounded-xl border border-primary/30 bg-primary-muted/40 p-3">
               <p className="mb-2 font-medium text-fg">
@@ -75,7 +75,7 @@ export function NoteGraphPage() {
             </div>
           ) : null}
           <div>
-            <p className="mb-1.5 font-medium text-fg">Renk</p>
+            <p className="mb-2 font-medium text-fg">Renk</p>
             <SegmentedControl<GraphColorBy>
               label="Renk"
               value={colorBy}
@@ -106,7 +106,7 @@ export function NoteGraphPage() {
             </label>
           </div>
           <div>
-            <p className="mb-1.5 font-medium text-fg">Ders</p>
+            <p className="mb-2 font-medium text-fg">Ders</p>
             <div className="flex flex-wrap gap-1">
               {courses.map((course) => (
                 <ToggleChip key={course.value} selected={options.courses.includes(course.value)} onClick={() => toggle('courses', course.value)}>
@@ -116,7 +116,7 @@ export function NoteGraphPage() {
             </div>
           </div>
           <div>
-            <p className="mb-1.5 font-medium text-fg">Tür</p>
+            <p className="mb-2 font-medium text-fg">Tür</p>
             <div className="flex flex-wrap gap-1">
               {KINDS.map((kind) => (
                 <ToggleChip key={kind} selected={options.kinds.includes(kind)} onClick={() => toggle('kinds', kind)}>
@@ -127,7 +127,7 @@ export function NoteGraphPage() {
           </div>
           {tags.length > 0 ? (
             <div>
-              <p className="mb-1.5 font-medium text-fg">Etiket</p>
+              <p className="mb-2 font-medium text-fg">Etiket</p>
               <div className="flex flex-wrap gap-1">
                 {tags.map((tag) => (
                   <ToggleChip key={tag.label} selected={options.tags.includes(tag.label)} onClick={() => toggle('tags', tag.label)}>
@@ -137,7 +137,7 @@ export function NoteGraphPage() {
               </div>
             </div>
           ) : null}
-          <p className="text-xs text-fg-subtle">
+          <p className="text-xs text-fg-muted">
             {graph.nodes.length} düğüm · {graph.edges.length} bağlantı
           </p>
         </aside>

@@ -12,7 +12,7 @@ export function SavedViews({ vm }: { vm: NotesHubModel }) {
   if (!vm.viewsReady) return null;
   return (
     <div>
-      <p className="mb-1 hidden px-2.5 text-[11px] font-semibold tracking-wide text-fg-subtle uppercase lg:block">Kayıtlı görünümler</p>
+      <p className="mb-1 hidden px-3 text-xs font-semibold tracking-wide text-fg-muted uppercase lg:block">Kayıtlı görünümler</p>
       <div className="flex gap-1 overflow-x-auto pb-1 lg:flex-col lg:overflow-visible lg:pb-0">
         {vm.views.map((saved: SavedNoteView) => (
           <div key={saved.id} className="group flex shrink-0 items-center lg:w-full">
@@ -21,13 +21,13 @@ export function SavedViews({ vm }: { vm: NotesHubModel }) {
               onClick={() => vm.applyView(saved)}
               aria-pressed={vm.savedView?.id === saved.id}
               className={cn(
-                'flex min-w-0 flex-1 items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] transition-colors',
+                'flex min-w-0 flex-1 items-center gap-2 rounded-lg px-3 py-2 text-left text-xs transition-colors',
                 vm.savedView?.id === saved.id ? 'bg-primary-muted font-medium text-primary' : 'text-fg-muted hover:bg-surface-hover hover:text-fg',
               )}
             >
               <Bookmark className="size-4 shrink-0" aria-hidden />
               <span className="min-w-0 flex-1 truncate">{saved.name}</span>
-              <span className="text-[11px] text-fg-subtle">{NOTE_LAYOUT_LABEL[saved.layout]}</span>
+              <span className="text-xs text-fg-muted">{NOTE_LAYOUT_LABEL[saved.layout]}</span>
             </button>
             <Menu label={`${saved.name} seçenekleri`} align="end" trigger={(props) => <IconButton {...props} size="sm" icon={MoreHorizontal} label="Seçenekler" className="opacity-60 group-hover:opacity-100" />}>
               <MenuItem icon={RefreshCw} onSelect={() => vm.saveView(saved.name, saved)}>
@@ -45,7 +45,7 @@ export function SavedViews({ vm }: { vm: NotesHubModel }) {
             setName('');
             setNaming(true);
           }}
-          className="flex shrink-0 items-center gap-2 rounded-lg px-2.5 py-1.5 text-left text-[13px] text-fg-muted hover:bg-surface-hover hover:text-fg lg:w-full"
+          className="flex shrink-0 items-center gap-2 rounded-lg px-3 py-2 text-left text-xs text-fg-muted hover:bg-surface-hover hover:text-fg lg:w-full"
         >
           <BookmarkPlus className="size-4 shrink-0" aria-hidden />
           Bu görünümü kaydet

@@ -13,7 +13,7 @@ const LABEL: Record<SaveState, string> = {
 export function SaveBadge({ state, className }: { state: SaveState; className?: string }) {
   if (state === 'idle') return null;
   return (
-    <span aria-live="polite" className={cn('font-mono text-[11px]', state === 'failed' ? 'text-danger' : 'text-fg-subtle', className)}>
+    <span aria-live="polite" className={cn('font-mono text-xs', state === 'failed' ? 'text-danger' : 'text-fg-muted', className)}>
       {LABEL[state]}
     </span>
   );

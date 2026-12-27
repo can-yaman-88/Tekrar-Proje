@@ -23,7 +23,7 @@ function CopyLine({ text, label }: { text: string; label: string }) {
   const [copied, setCopied] = useState(false);
   return (
     <div className="relative">
-      <pre className="overflow-x-auto rounded-lg border border-border bg-surface-muted/60 p-2.5 pr-10 font-mono text-xs whitespace-pre text-fg">{text}</pre>
+      <pre className="overflow-x-auto rounded-lg border border-border bg-surface-muted/60 p-3 pr-10 font-mono text-xs whitespace-pre text-fg">{text}</pre>
       <button
         type="button"
         aria-label={label}
@@ -36,7 +36,7 @@ function CopyLine({ text, label }: { text: string; label: string }) {
             () => showToast('Kopyalanamadı; metni seçip kopyala.', 'danger'),
           )
         }
-        className="absolute top-1.5 right-1.5 rounded-md p-1.5 text-fg-subtle hover:bg-surface-hover hover:text-fg"
+        className="absolute top-1.5 right-1.5 rounded-md p-2 text-fg-muted hover:bg-surface-hover hover:text-fg"
       >
         {copied ? <Check className="size-4 text-success" aria-hidden /> : <ClipboardCopy className="size-4" aria-hidden />}
       </button>
@@ -54,7 +54,7 @@ function ConnectionRow({ connection }: { connection: OutsideConnection }) {
 
   return (
     <li className="flex flex-wrap items-center gap-3 rounded-xl border border-border bg-surface px-4 py-3">
-      <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-primary-muted text-primary">
+      <span className="inline-flex size-9 shrink-0 items-center justify-center rounded-lg bg-surface-muted text-fg-muted">
         <OutsideAiGlyph kind={connection.kind} className="size-4" />
       </span>
       <div className="min-w-0 flex-1">
@@ -83,7 +83,7 @@ function ConnectionRow({ connection }: { connection: OutsideConnection }) {
             <IconButton icon={PencilLine} size="sm" label="Yeniden adlandır" className="size-6" onClick={() => setEditing(true)} />
           </p>
         )}
-        <p className="truncate text-xs text-fg-subtle">
+        <p className="truncate text-xs text-fg-muted">
           {connection.clientName} · son görülme {seenLabel(connection.lastSeenAt)}
         </p>
       </div>
@@ -132,11 +132,11 @@ export function OutsideAiConnectionsCard() {
         title="Dış yapay zekâ bağlantıları (MCP)"
         description="Claude, ChatGPT, Gemini CLI, Claude Code ya da Cursor Tekrar'a bağlanır ve asistanın yapabildiği her şeyi yapar (üyeliğin dışarıdan bağlantıya izin veriyorsa; ChatGPT’de her üyelik vermez); MAS tarafında da Projeler, Günüm, rutinler, aylık hedefler, sayaç ve Gmail radarı dahil elle yapabildiğin her şeyi. Yaptıkları açık Tekrar sekmesinde canlı görünür; her ekrandaki 🔌 düğmesi soruyu onlara devreder."
       />
-      <CardBody className="space-y-5">
-        <div className="space-y-1.5">
+      <CardBody className="space-y-3">
+        <div className="space-y-2">
           <p className="text-xs font-medium text-fg-muted">Sunucu adresi</p>
           <CopyLine text={MCP_SERVER_URL} label="Adresi kopyala" />
-          <p className="text-xs text-fg-subtle">Anahtar kopyalamak yok: yapay zekâ bağlanırken Tekrar hesabınla giriş yapıp izin verirsin.</p>
+          <p className="text-xs text-fg-muted">Anahtar kopyalamak yok: yapay zekâ bağlanırken Tekrar hesabınla giriş yapıp izin verirsin.</p>
         </div>
 
         <div className="space-y-2">
@@ -148,13 +148,13 @@ export function OutsideAiConnectionsCard() {
                   type="button"
                   aria-expanded={open === guide.kind}
                   onClick={() => setOpen((current) => (current === guide.kind ? null : guide.kind))}
-                  className="flex w-full items-center gap-2 px-3.5 py-2.5 text-left text-sm font-medium text-fg hover:bg-surface-hover"
+                  className="flex w-full items-center gap-2 px-4 py-3 text-left text-sm font-medium text-fg hover:bg-surface-hover"
                 >
                   <span className="flex-1">{guide.title}</span>
-                  <ChevronDown className={cn('size-4 text-fg-subtle transition-transform', open === guide.kind && 'rotate-180')} aria-hidden />
+                  <ChevronDown className={cn('size-4 text-fg-muted transition-transform', open === guide.kind && 'rotate-180')} aria-hidden />
                 </button>
                 {open === guide.kind ? (
-                  <div className="space-y-2 px-3.5 pb-3">
+                  <div className="space-y-2 px-4 pb-3">
                     <ol className="list-decimal space-y-1 pl-5 text-sm text-fg-muted">
                       {guide.steps.map((step) => (
                         <li key={step}>{step}</li>
@@ -183,7 +183,7 @@ export function OutsideAiConnectionsCard() {
                 <li key={grant.clientId} className="flex items-center gap-3 rounded-xl border border-dashed border-border px-4 py-3">
                   <span className="min-w-0 flex-1 text-sm text-fg">
                     <span className="font-semibold">{grant.name}</span>
-                    <span className="block text-xs text-fg-subtle">İzin verildi; henüz bir araç çağırmadı.</span>
+                    <span className="block text-xs text-fg-muted">İzin verildi; henüz bir araç çağırmadı.</span>
                   </span>
                   <Badge tone="neutral">bekliyor</Badge>
                   <IconButton

@@ -8,7 +8,7 @@ import { sharedTermStart } from '../model/useTermWeek';
 
 const WEEKS = Array.from({ length: 16 }, (_, index) => index + 1);
 const fieldClass =
-  'h-11 rounded-lg border border-border bg-surface px-3 text-[15px] text-fg hover:border-border-strong focus-visible:border-primary focus-visible:outline-none disabled:opacity-60';
+  'h-11 rounded-lg border border-border bg-surface px-3 text-sm text-fg hover:border-border-strong focus-visible:border-primary focus-visible:outline-none disabled:opacity-60';
 
 /**
  * "Bu hafta derslerin kaçıncı haftası?" for every course at once, saved as it
@@ -35,8 +35,8 @@ export function TermWeekPicker() {
     );
 
   return (
-    <div className="space-y-1.5">
-      <label htmlFor={id} className="block text-[15px] font-medium text-fg">
+    <div className="space-y-2">
+      <label htmlFor={id} className="block text-sm font-medium text-fg">
         Bu hafta derslerin kaçıncı haftası?
       </label>
       <div className="flex flex-wrap items-center gap-2">
@@ -76,7 +76,7 @@ export function TermWeekPicker() {
           />
         ) : null}
       </div>
-      <p className="text-[13px] text-fg-muted">
+      <p className="text-xs text-fg-muted">
         {notStarted
           ? start !== null && week !== null && week < 1
             ? `İlk hafta ${formatShortDate(start)} haftası. Haftası gelmeyen konular plana girmez.`

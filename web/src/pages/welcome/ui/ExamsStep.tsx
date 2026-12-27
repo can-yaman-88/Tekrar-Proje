@@ -19,15 +19,15 @@ export function ExamsStep({ courses, today }: { courses: readonly CourseWithStat
   const selectId = useId();
 
   return (
-    <div className="space-y-5">
+    <div className="space-y-3">
       <SyllabusFindingsCallout />
       <ExamList today={today} />
       <div className="space-y-3">
-        <div className="flex flex-col gap-1.5">
-          <label htmlFor={selectId} className="text-[13px] font-medium text-fg">
+        <div className="flex flex-col gap-2">
+          <label htmlFor={selectId} className="text-xs font-medium text-fg">
             Ders
           </label>
-          <select id={selectId} value={courseId} onChange={(event) => setPicked(event.target.value)} className="h-11 rounded-lg border border-border bg-surface px-3 text-[15px] text-fg">
+          <select id={selectId} value={courseId} onChange={(event) => setPicked(event.target.value)} className="h-11 rounded-lg border border-border bg-surface px-3 text-sm text-fg">
             {courses.map((course) => (
               <option key={course.id} value={course.id}>
                 {course.name}
@@ -39,10 +39,10 @@ export function ExamsStep({ courses, today }: { courses: readonly CourseWithStat
       </div>
       {hidden.includes('radar') ? null : (
         <details className="rounded-xl border border-border px-4 py-3" onToggle={(event) => setSchool(event.currentTarget.open)}>
-          <summary className="cursor-pointer text-[15px] font-medium text-fg">
+          <summary className="cursor-pointer text-sm font-medium text-fg">
             Okul takvimimi bağla <span className="font-normal text-fg-muted">(isteğe bağlı)</span>
           </summary>
-          <p className="mt-2 mb-3 text-[13px] text-fg-muted">Okulun Moodle kullanıyorsa teslim ve sınav tarihleri oradan da gelir. Sonra Radar’dan da bağlayabilirsin.</p>
+          <p className="mt-2 mb-3 text-xs text-fg-muted">Okulun Moodle kullanıyorsa teslim ve sınav tarihleri oradan da gelir. Sonra Radar’dan da bağlayabilirsin.</p>
           {school ? <SchoolRadar /> : null}
         </details>
       )}
@@ -64,12 +64,12 @@ function ExamList({ today }: { today: IsoDate }) {
   return (
     <ul className="divide-y divide-border rounded-xl border border-border" aria-label="Eklediğin sınavlar">
       {exams.data.map((exam) => (
-        <li key={exam.id} className="flex items-center gap-2 px-3 py-1.5">
+        <li key={exam.id} className="flex items-center gap-2 px-3 py-2">
           <span className="size-3 shrink-0 rounded-full" style={{ backgroundColor: courseAccent(exam.course) }} aria-hidden />
-          <span className="min-w-0 flex-1 truncate text-[15px] text-fg">
+          <span className="min-w-0 flex-1 truncate text-sm text-fg">
             {exam.course.name} · {exam.title}
           </span>
-          <span className="shrink-0 text-[13px] text-fg-muted tabular-nums">{formatShortDate(exam.examDate)}</span>
+          <span className="shrink-0 text-xs text-fg-muted tabular-nums">{formatShortDate(exam.examDate)}</span>
           <IconButton icon={Trash2} label={`${exam.course.name} ${exam.title} sınavını sil`} disabled={editor.isRemoving} onClick={() => editor.onRemove(exam.id)} />
         </li>
       ))}

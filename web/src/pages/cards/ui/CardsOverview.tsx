@@ -15,7 +15,7 @@ export function CardsOverview({ vm }: { vm: CardsPageModel }) {
 
   return (
     <div className="grid gap-4 lg:grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)]">
-      <Card className="flex flex-col justify-between gap-5 p-5">
+      <Card className="flex flex-col justify-between gap-3 p-4">
         {queue === null ? (
           <div className="space-y-3">
             <Skeleton className="h-8 w-1/2" />
@@ -26,7 +26,7 @@ export function CardsOverview({ vm }: { vm: CardsPageModel }) {
           <>
             <div>
               <p className="text-sm font-medium text-fg-muted">Bugün</p>
-              <p className="mt-1 text-3xl font-semibold tracking-tight text-fg tabular-nums">
+              <p className="mt-1 text-2xl font-semibold tracking-tight text-fg tabular-nums">
                 {total === 0 ? 'Bitti' : `${total} kart`}
                 {total > 0 ? <span className="ml-2 text-lg font-normal text-fg-muted">~{vm.minutes} dk</span> : null}
               </p>
@@ -36,7 +36,7 @@ export function CardsOverview({ vm }: { vm: CardsPageModel }) {
                 <Count tone="text-primary" value={queue.counts.new} label="yeni" />
                 {queue.counts.exam > 0 ? <Count tone="text-warning" value={queue.counts.exam} label="sınav öncesi" /> : null}
               </div>
-              <p className="mt-3 text-[13px] text-fg-muted">
+              <p className="mt-3 text-xs text-fg-muted">
                 Kartlar günlük kapasitenden düşülmez; görev değildirler.{' '}
                 {queue.newWaiting > 0 ? `${queue.newWaiting} yeni kart sırada bekliyor (günde ${vm.newPerDay}).` : null}
               </p>
@@ -53,7 +53,7 @@ export function CardsOverview({ vm }: { vm: CardsPageModel }) {
 
       <Card>
         <CardHeader icon={Gauge} title="Gidişat" description="Son 30 gün; öğrenilmiş kartlarda “Tekrar” dışındaki her cevap hatırlamadır." />
-        <div className="space-y-4 px-5 pb-5">
+        <div className="space-y-4 px-4 pb-4">
           <div className="grid grid-cols-3 gap-2 text-center">
             <Stat icon={Flame} value={`${stats.streak}`} label="gün üst üste" />
             <Stat icon={Gauge} value={stats.recall === null ? '—' : percent(Math.round(stats.recall * 100), 100)} label="hatırlama" />
@@ -70,13 +70,13 @@ export function CardsOverview({ vm }: { vm: CardsPageModel }) {
                 />
               ))}
             </div>
-            <div className="mt-1 flex justify-between text-[11px] text-fg-subtle">
+            <div className="mt-1 flex justify-between text-xs text-fg-muted">
               <span>{formatShortDate(stats.days[0]?.day ?? vm.today)}</span>
               <span>bugün</span>
             </div>
           </div>
           <div className="flex items-center gap-3 border-t border-border pt-3">
-            <p className="min-w-0 flex-1 text-[13px] text-fg-muted">Günde en çok yeni kart</p>
+            <p className="min-w-0 flex-1 text-xs text-fg-muted">Günde en çok yeni kart</p>
             <IconButton icon={Minus} size="sm" label="5 azalt" disabled={vm.newPerDay <= 0} onClick={() => vm.setNewPerDay(Math.max(0, vm.newPerDay - 5))} />
             <span className="w-8 text-center text-sm font-semibold tabular-nums">{vm.newPerDay}</span>
             <IconButton icon={Plus} size="sm" label="5 artır" disabled={vm.newPerDay >= 200} onClick={() => vm.setNewPerDay(Math.min(200, vm.newPerDay + 5))} />
@@ -112,10 +112,10 @@ function MistakeCardsSetting({ vm }: { vm: CardsPageModel }) {
     <div className="space-y-2 border-t border-border pt-3">
       <div className="flex items-center gap-3">
         <div className="min-w-0 flex-1">
-          <p id="mistake-cards-label" className="text-[13px] text-fg">
+          <p id="mistake-cards-label" className="text-xs text-fg">
             Otomatik kart
           </p>
-          <p className="text-xs text-fg-subtle">
+          <p className="text-xs text-fg-muted">
             {mistakes.enabled
               ? 'Açık: hata defterinde “Doğrusu” yazılmış somut maddeler yapay zekâyla tuzak ya da sınır koşulu kartına dönüşür (“integralde zorlandım” gibi belirsiz maddeler kart olmaz); mini sınavda yanlış yaptığın her soru, sayıları değişmiş şıksız ikiz soru olur.'
               : 'Kapalı: kartlar yalnızca sen istediğinde oluşur — elle, hata defterinde “Karta çevir” ile, sınav sonundaki “Yanlışları karta çevir” ile ya da asistandan isteyerek.'}
@@ -152,10 +152,10 @@ function Count({ tone, value, label }: { tone: string; value: number; label: str
 
 function Stat({ icon: Icon, value, label }: { icon: typeof Flame; value: string; label: string }) {
   return (
-    <div className="rounded-lg bg-surface-muted px-2 py-2.5">
+    <div className="rounded-lg bg-surface-muted px-2 py-3">
       <Icon className="mx-auto mb-1 size-4 text-fg-muted" aria-hidden />
       <p className="text-lg font-semibold text-fg tabular-nums">{value}</p>
-      <p className="text-[11px] text-fg-muted">{label}</p>
+      <p className="text-xs text-fg-muted">{label}</p>
     </div>
   );
 }

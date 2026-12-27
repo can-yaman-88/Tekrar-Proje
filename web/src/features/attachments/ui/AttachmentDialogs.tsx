@@ -117,7 +117,7 @@ export function PreviewDialog({ controller: preview }: { controller: Attachments
               href={preview.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-surface px-3.5 text-sm font-medium text-fg shadow-soft hover:bg-surface-hover"
+              className="inline-flex h-9 items-center gap-2 rounded-lg border border-border bg-surface px-4 text-sm font-medium text-fg shadow-soft hover:bg-surface-hover"
             >
               <ExternalLink className="size-4" aria-hidden />
               Yeni sekmede aç

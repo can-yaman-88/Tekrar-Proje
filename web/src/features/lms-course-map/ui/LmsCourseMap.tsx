@@ -60,7 +60,7 @@ export function LmsCourseMap({ lmsCourses, source = 'app' }: { lmsCourses: reado
   return (
     <div className="space-y-3">
       <div className="flex flex-wrap items-center gap-2">
-        <p className="min-w-0 flex-1 text-[13px] text-fg-muted">
+        <p className="min-w-0 flex-1 text-xs text-fg-muted">
           {calendar
             ? 'Radar yalnızca eşleştirdiğin derslerin takvimini (teslimler, sınavlar) okur.'
             : 'Radar yalnızca eşleştirdiğin derslerin ödevlerini, duyurularını ve takvimini okur.'}{' '}
@@ -79,11 +79,11 @@ export function LmsCourseMap({ lmsCourses, source = 'app' }: { lmsCourses: reado
       </div>
 
       {list.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-[13px] text-fg-muted">
+        <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-xs text-fg-muted">
           Tekrar'da henüz ders yok. Önce Dersler ekranından ders ekle, sonra burada eşleştir.
         </p>
       ) : lmsCourses.length === 0 ? (
-        <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-[13px] text-fg-muted">
+        <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-xs text-fg-muted">
           {calendar
             ? 'Takvimde henüz bir derse ait etkinlik yok. Hocalar teslim ya da sınav ekledikçe dersler burada belirir.'
             : 'Moodle bu hesapta ders listelemedi. "Moodle derslerini yenile" ile tekrar sor.'}
@@ -94,18 +94,18 @@ export function LmsCourseMap({ lmsCourses, source = 'app' }: { lmsCourses: reado
             const suggestion = course.lmsCourseId === null ? suggestions.get(course.id) : undefined;
             const suggested = suggestion === undefined ? undefined : byId.get(suggestion);
             return (
-              <li key={course.id} className="flex flex-col gap-2 px-3.5 py-2.5 sm:flex-row sm:items-center">
+              <li key={course.id} className="flex flex-col gap-2 px-4 py-3 sm:flex-row sm:items-center">
                 <div className="min-w-0 sm:w-56 sm:shrink-0">
                   <p className="truncate text-sm font-medium text-fg">{course.name}</p>
-                  {course.code ? <p className="truncate text-xs text-fg-subtle">{course.code}</p> : null}
+                  {course.code ? <p className="truncate text-xs text-fg-muted">{course.code}</p> : null}
                 </div>
                 <div className="flex min-w-0 flex-1 items-center gap-2">
-                  <Link2 className="size-4 shrink-0 text-fg-subtle" aria-hidden />
+                  <Link2 className="size-4 shrink-0 text-fg-muted" aria-hidden />
                   <select
                     aria-label={`${course.name} için Moodle dersi`}
                     value={course.lmsCourseId ?? ''}
                     onChange={(event) => choose(course, event.target.value === '' ? null : Number(event.target.value))}
-                    className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-surface px-2.5 text-sm text-fg shadow-soft focus-visible:border-primary focus-visible:outline-none"
+                    className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 text-sm text-fg shadow-soft focus-visible:border-primary focus-visible:outline-none"
                   >
                     <option value="">— eşleşme yok —</option>
                     {lmsCourses.map((lms) => (

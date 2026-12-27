@@ -158,6 +158,14 @@ A study task shows one label: "Ödev" when its `source` is `homework` / `ai_atta
 
 `/week` has two views, remembered per browser (`tekrar.week-view`): **Pano**, seven day columns that fit side by side (the default from 1440 px; the page uses `Page width="full"`), and **Liste**, the days one under another with one line per task (the only view below `lg`). Each day shows its work against the planner's own budget (`useCapacityBudget`: class hours and MAS reservations taken off) as a bar: finished, open, and amber past the budget (`dayLoad` in `pages/week/model/weekBoard.ts`; no budget while a label filter is on). Open work comes first in a day, urgent at the top; a past day whose work is all done folds in the list. Web only.
 
+## Look: Petrol, one palette file (2026-12-27)
+
+`supabase/functions/_shared/domain/palette.ts` holds the look both apps share: the Petrol colours (light and dark), ten course colours with a light and a dark value each, the five text sizes (13/15/18/21/25), corner 10, spacing 16/12/24, touch 44. The site's `web/src/shared/ui/theme/renkler.css` is **written from it** by `npm run renkler` (in `web/`); never edit it or put a colour in a component. `palette.test.ts` holds the contrasts (4.5:1 for words, 3:1 for course colours and control edges), `designRules.test.ts` scans every screen: no other text size, no third text colour, spacing in steps of 4, no course colour on words or large fills. The phone app can import the same file when its turn comes; nothing there changed.
+
+- **Accent** (`primary`) only on the main button, the selected section and progress, one main button a screen. Icons beside titles, links and info strips are neutral. `success` is the accent, `danger` and `warning` are one colour.
+- **Course colours:** `courses.color_hex` keeps the light value; screens draw `courseAccent(course)` = `var(--ders-N)`, so dark mode has its own set. Colours from before the palette find their partner (`courseColorIndex`), nothing in the database changed. `courseHex` is for pickers.
+- **Neon** is offered only to accounts opened before 2026-12-27 and where it is already on (`useNeonOffered`).
+
 ## Yeşil neon tema (web skin)
 
 The web app has two skins on top of light/dark: `classic` and `neon`, in `web/src/shared/ui/theme/theme.store.ts` (`tekrar.skin` next to `tekrar.theme`). Neon puts `.dark` and `data-skin="neon"` on `<html>` and never touches the Sistem/Açık/Koyu choice. Tokens: `:root`, `.dark`, `:root[data-skin='neon']` in `web/src/index.css` (`--neon`, `--neon-cyan`, `--neon-glow`, `--project-shade` have classic values too); the `neon:` variant and the `neon-*` classes glow only under neon. The inline script in `web/index.html` mirrors the store one to one; `theme.store.test.ts` runs it. The full-screen timer draws from `useFocusPalette()` (`features/task-timer/ui/focusPalette.ts`). Toggles live in `features/theme-switch`. Web only.

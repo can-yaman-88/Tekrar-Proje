@@ -59,7 +59,7 @@ function ProjectForm({ onClose, project, projects }: Omit<MasProjectDialogProps,
 
   return (
     <form
-      className="space-y-5"
+      className="space-y-3"
       onSubmit={(event) => {
         event.preventDefault();
         save();
@@ -78,8 +78,8 @@ function ProjectForm({ onClose, project, projects }: Omit<MasProjectDialogProps,
         error={error}
         data-autofocus
       />
-      <div className="space-y-1.5">
-        <p className="text-[13px] font-medium text-fg">Renk</p>
+      <div className="space-y-2">
+        <p className="text-xs font-medium text-fg">Renk</p>
         <div className="flex gap-2" role="radiogroup" aria-label="Renk">
           {PROJECT_COLORS.map((value) => (
             <button
@@ -99,8 +99,8 @@ function ProjectForm({ onClose, project, projects }: Omit<MasProjectDialogProps,
         </div>
       </div>
       {project ? (
-        <div className="space-y-1.5">
-          <p className="text-[13px] font-medium text-fg">Durum</p>
+        <div className="space-y-2">
+          <p className="text-xs font-medium text-fg">Durum</p>
           <SegmentedControl<MasProjectStatus> label="Proje durumu" options={STATUS_OPTIONS} value={status} onChange={setStatus} />
         </div>
       ) : null}

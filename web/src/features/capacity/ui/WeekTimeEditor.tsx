@@ -24,17 +24,17 @@ export function WeekTimeEditor({ week }: { week: WeekTimeController }) {
       </div>
       <ul className="divide-y divide-border rounded-xl border border-border">
         {WEEKDAYS.map((day) => (
-          <li key={day} className="flex items-center gap-2 px-3 py-1.5">
-            <span className="flex-1 text-[15px] text-fg">{WEEKDAY_LABEL[day]}</span>
+          <li key={day} className="flex items-center gap-2 px-3 py-2">
+            <span className="flex-1 text-sm text-fg">{WEEKDAY_LABEL[day]}</span>
             <Button variant="ghost" icon={Minus} disabled={week.isSaving || week.time[day] === 0} onClick={() => week.onLess(day)} aria-label={`${WEEKDAY_LABEL[day]} azalt`} />
-            <span className="w-24 text-center text-[15px] font-medium text-fg tabular-nums" aria-live="polite">
+            <span className="w-24 text-center text-sm font-medium text-fg tabular-nums" aria-live="polite">
               {week.time[day] === 0 ? 'çalışmam' : formatMinutes(week.time[day])}
             </span>
             <Button variant="ghost" icon={Plus} disabled={week.isSaving} onClick={() => week.onMore(day)} aria-label={`${WEEKDAY_LABEL[day]} artır`} />
           </li>
         ))}
       </ul>
-      <p className="text-[15px] text-fg">
+      <p className="text-sm text-fg">
         Haftada toplam <strong className="tabular-nums">{formatMinutes(week.total)}</strong>.
       </p>
     </div>

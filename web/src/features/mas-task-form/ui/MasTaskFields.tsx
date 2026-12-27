@@ -8,13 +8,13 @@ import { dateOfChoice, dayChoiceOf, type DayChoice, MINUTE_CHOICES, type Milesto
 import type { MasTaskFormController } from '../model/useMasTaskForm';
 
 const inputClass =
-  'h-9 rounded-lg border border-border bg-surface px-2.5 text-sm text-fg shadow-soft transition-colors hover:border-border-strong focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary-muted focus-visible:outline-none';
+  'h-9 rounded-lg border border-border bg-surface px-3 text-sm text-fg shadow-soft transition-colors hover:border-border-strong focus-visible:border-primary focus-visible:ring-3 focus-visible:ring-primary-muted focus-visible:outline-none';
 
 export { ChecklistEditor, PriorityChoices, ProjectSelect } from '@entities/mas';
 
 const chip = (selected: boolean) =>
   cn(
-    'h-8 rounded-full border px-3 text-[13px] font-medium transition-colors',
+    'h-8 rounded-full border px-3 text-xs font-medium transition-colors',
     selected ? 'border-primary bg-primary-muted text-primary neon-ring' : 'border-border text-fg-muted hover:border-border-strong hover:text-fg',
   );
 
@@ -95,7 +95,7 @@ export function DayChoices({ controller }: { controller: MasTaskFormController }
     { value: 'none', label: form.projectId ? 'Havuz (günsüz)' : 'Günsüz' },
   ];
   return (
-    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Gün">
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Gün">
       {options.map((option) => (
         <button
           key={option.value}
@@ -122,7 +122,7 @@ export function DayChoices({ controller }: { controller: MasTaskFormController }
 export function MinuteChoices({ controller }: { controller: MasTaskFormController }) {
   const { form, patch } = controller;
   return (
-    <div className="flex flex-wrap items-center gap-1.5" role="group" aria-label="Tahmini süre">
+    <div className="flex flex-wrap items-center gap-2" role="group" aria-label="Tahmini süre">
       {MINUTE_CHOICES.map((minutes) => (
         <button key={minutes} type="button" aria-pressed={form.minutes === minutes} className={chip(form.minutes === minutes)} onClick={() => patch({ minutes })}>
           {formatMinutes(minutes)}
@@ -147,10 +147,10 @@ export function CapacitySwitch({ controller, compact = false }: { controller: Ma
   const labelId = useId();
   const { form, setConsumes } = controller;
   return (
-    <div className="flex items-center gap-2.5">
+    <div className="flex items-center gap-3">
       <Switch checked={form.consumesCapacity} onChange={setConsumes} labelledBy={labelId} />
-      <span id={labelId} className="flex items-center gap-1.5 text-[13px] text-fg">
-        <Zap className={cn('size-3.5', form.consumesCapacity ? 'text-primary' : 'text-fg-subtle')} aria-hidden />
+      <span id={labelId} className="flex items-center gap-2 text-xs text-fg">
+        <Zap className={cn('size-3.5', form.consumesCapacity ? 'text-primary' : 'text-fg-muted')} aria-hidden />
         Akademik kapasiteden düş
         {compact ? null : (
           <span className="text-fg-muted">— {form.consumesCapacity ? 'derin iş, çalışma süresinden yer tutar' : 'rutin iş, planı etkilemez'}</span>
@@ -165,8 +165,8 @@ export function TimeField({ controller }: { controller: MasTaskFormController })
   const { form, patch } = controller;
   const disabled = form.scheduledDate === null;
   return (
-    <div className="flex flex-wrap items-center gap-1.5">
-      <Clock className="size-4 text-fg-subtle" aria-hidden />
+    <div className="flex flex-wrap items-center gap-2">
+      <Clock className="size-4 text-fg-muted" aria-hidden />
       <input
         type="time"
         aria-label="Saat"
@@ -181,7 +181,7 @@ export function TimeField({ controller }: { controller: MasTaskFormController })
           Saatsiz
         </button>
       ) : null}
-      {disabled ? <span className="text-xs text-fg-subtle">Saat için önce bir gün seç.</span> : null}
+      {disabled ? <span className="text-xs text-fg-muted">Saat için önce bir gün seç.</span> : null}
     </div>
   );
 }

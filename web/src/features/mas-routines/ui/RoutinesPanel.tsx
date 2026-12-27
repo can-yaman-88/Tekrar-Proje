@@ -19,7 +19,7 @@ export function RoutinesPanel({ projects }: { projects: readonly MasProject[] })
   return (
     <section aria-labelledby="routines-title" className="neon-panel">
       <header className="flex items-center gap-2 border-b border-border px-4 py-3">
-        <Repeat className="size-[18px] text-primary" aria-hidden />
+        <Repeat className="size-[18px] text-fg-muted" aria-hidden />
         <h2 id="routines-title" className="font-mono text-sm font-semibold tracking-wide uppercase">
           Rutinler
         </h2>
@@ -36,13 +36,13 @@ export function RoutinesPanel({ projects }: { projects: readonly MasProject[] })
           <Skeleton className="h-10 w-full" />
         </div>
       ) : list.length === 0 ? (
-        <p className="px-4 py-4 text-[13px] text-fg-subtle">Her gün ya da haftanın belli günleri yaptığın işleri (spor, ilaç, okuma) bir kez yaz; günlerine kendiliğinden gelsin.</p>
+        <p className="px-4 py-4 text-xs text-fg-muted">Her gün ya da haftanın belli günleri yaptığın işleri (spor, ilaç, okuma) bir kez yaz; günlerine kendiliğinden gelsin.</p>
       ) : (
         <ul className="divide-y divide-border">
           {list.map((routine) => {
             const project = routine.projectId ? byId.get(routine.projectId) : undefined;
             return (
-              <li key={routine.id} className={cn('flex items-center gap-3 px-4 py-2.5', !routine.active && 'opacity-60')}>
+              <li key={routine.id} className={cn('flex items-center gap-3 px-4 py-3', !routine.active && 'opacity-60')}>
                 <button type="button" onClick={() => setDialog({ open: true, routine })} className="min-w-0 flex-1 text-left">
                   <span className="block truncate text-sm text-fg">{routine.title}</span>
                   <span className="flex flex-wrap items-center gap-x-2 text-xs text-fg-muted">

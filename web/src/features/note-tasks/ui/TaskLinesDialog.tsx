@@ -132,7 +132,7 @@ export function TaskLinesDialog({ open, onClose, note, body, onLinked }: TaskLin
                   <select
                     value={row.topicId}
                     onChange={(event) => change(index, { topicId: event.target.value })}
-                    className="h-8 rounded-lg border border-border bg-surface px-2 text-[13px] text-fg"
+                    className="h-8 rounded-lg border border-border bg-surface px-2 text-xs text-fg"
                   >
                     <option value="">Konu seç…</option>
                     {topics.map((topic) => (
@@ -148,7 +148,7 @@ export function TaskLinesDialog({ open, onClose, note, body, onLinked }: TaskLin
                     type="date"
                     value={row.dueDate}
                     onChange={(event) => event.target.value && change(index, { dueDate: event.target.value })}
-                    className="h-8 rounded-lg border border-border bg-surface px-2 text-[13px] text-fg"
+                    className="h-8 rounded-lg border border-border bg-surface px-2 text-xs text-fg"
                   />
                 </label>
                 <label className="flex flex-col gap-1 text-fg-muted">
@@ -156,7 +156,7 @@ export function TaskLinesDialog({ open, onClose, note, body, onLinked }: TaskLin
                   <select
                     value={row.group}
                     onChange={(event) => change(index, { group: event.target.value as TaskGroup })}
-                    className="h-8 rounded-lg border border-border bg-surface px-2 text-[13px] text-fg"
+                    className="h-8 rounded-lg border border-border bg-surface px-2 text-xs text-fg"
                   >
                     {GROUPS.map((group) => (
                       <option key={group} value={group}>
@@ -174,7 +174,7 @@ export function TaskLinesDialog({ open, onClose, note, body, onLinked }: TaskLin
                     step={5}
                     value={row.minutes}
                     onChange={(event) => change(index, { minutes: Number(event.target.value) || 30 })}
-                    className="h-8 rounded-lg border border-border bg-surface px-2 text-[13px] text-fg tabular-nums"
+                    className="h-8 rounded-lg border border-border bg-surface px-2 text-xs text-fg tabular-nums"
                   />
                 </label>
               </div>

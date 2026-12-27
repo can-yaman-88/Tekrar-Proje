@@ -20,7 +20,7 @@ export function MasMonthlyView() {
 
       <section aria-labelledby="mas-goals-title" className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
-          <Target className="size-[18px] text-primary" aria-hidden />
+          <Target className="size-[18px] text-fg-muted" aria-hidden />
           <h2 id="mas-goals-title" className="font-mono text-sm font-semibold tracking-wide text-fg uppercase">
             Projelerin bu ayki hedefleri · 4 haftalık kırılım
           </h2>
@@ -33,9 +33,9 @@ export function MasMonthlyView() {
         {vm.canPlan && vm.projects.some((project) => project.status !== 'completed') ? (
           <NewGoalForm key={vm.monthDate} planner={vm.planner} projects={vm.projects} monthDate={vm.monthDate} projectHandles={vm.shell.projectHandles} />
         ) : vm.canPlan ? (
-          <p className="text-[13px] text-fg-subtle">Aylık hedef bir projenin o ayki adımıdır: önce Projeler sayfasından bir proje aç.</p>
+          <p className="text-xs text-fg-muted">Aylık hedef bir projenin o ayki adımıdır: önce Projeler sayfasından bir proje aç.</p>
         ) : (
-          <p className="text-[13px] text-fg-subtle">{monthLabel(vm.monthDate)} bitti; yeni hedef bu ay ya da ileriki aylar için konur.</p>
+          <p className="text-xs text-fg-muted">{monthLabel(vm.monthDate)} bitti; yeni hedef bu ay ya da ileriki aylar için konur.</p>
         )}
         {vm.isLoading ? (
           <Skeleton className="h-48 w-full rounded-2xl" />

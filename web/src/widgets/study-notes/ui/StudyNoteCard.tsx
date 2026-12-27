@@ -64,11 +64,11 @@ export function StudyNoteCard({ task }: { task: Task }) {
           ) : undefined
         }
       />
-      <div className="px-5 pb-5">
+      <div className="px-4 pb-4">
         {note ? (
           <>
-            <div className="max-h-[26rem] overflow-y-auto rounded-xl border border-border px-5 py-4">
-              {note.body.trim() ? <NoteReader body={note.body} world={world} source={note} compact /> : <p className="text-sm text-fg-subtle italic">Not boş.</p>}
+            <div className="max-h-[26rem] overflow-y-auto rounded-xl border border-border px-4 py-4">
+              {note.body.trim() ? <NoteReader body={note.body} world={world} source={note} compact /> : <p className="text-sm text-fg-muted italic">Not boş.</p>}
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
               <Link to={notePath(note.id, { edit: true })}>
@@ -91,7 +91,7 @@ export function StudyNoteCard({ task }: { task: Task }) {
             </div>
           </>
         ) : (
-          <div className="rounded-xl border border-dashed border-border-strong px-4 py-5 text-center">
+          <div className="rounded-xl border border-dashed border-border-strong px-4 py-4 text-center">
             <p className="mb-3 text-sm text-fg-muted">{EMPTY[shown]}</p>
             <Button size="sm" icon={Plus} onClick={write} loading={actions.creating}>
               {shown === 'concept' ? 'Kavram notunu yaz' : 'Feynman kağıdını yaz'}

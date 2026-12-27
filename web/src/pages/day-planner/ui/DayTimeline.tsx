@@ -39,8 +39,8 @@ export function DayTimeline({ vm, onEdit, onNewAt }: { vm: DayPlannerModel; onEd
           className="group absolute inset-x-0 flex border-t border-border/70 text-left hover:bg-surface-hover/40"
           style={{ top: top(hour * 60), height: HOUR_PX }}
         >
-          <span className="w-12 shrink-0 pt-0.5 pl-1 font-mono text-[11px] text-fg-subtle tabular-nums">{clockOf(hour * 60)}</span>
-          <span className="hidden pt-1 text-[11px] text-fg-subtle group-hover:inline">+ görev</span>
+          <span className="w-12 shrink-0 pt-0.5 pl-1 font-mono text-xs text-fg-muted tabular-nums">{clockOf(hour * 60)}</span>
+          <span className="hidden pt-1 text-xs text-fg-muted group-hover:inline">+ görev</span>
         </button>
       ))}
       <div className="pointer-events-none absolute inset-y-0 right-1 left-12">
@@ -71,7 +71,7 @@ export function DayTimeline({ vm, onEdit, onNewAt }: { vm: DayPlannerModel; onEd
                 {task.priority > 0 ? `${'!'.repeat(task.priority)} ` : ''}
                 {task.title}
               </span>
-              <span className="block truncate font-mono text-[10px] text-fg-muted tabular-nums">{timeRangeLabel(task.startTime, task.estimatedMinutes)}</span>
+              <span className="block truncate font-mono text-xs text-fg-muted tabular-nums">{timeRangeLabel(task.startTime, task.estimatedMinutes)}</span>
             </button>
           );
         })}

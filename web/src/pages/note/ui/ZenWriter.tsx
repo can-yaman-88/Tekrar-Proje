@@ -23,7 +23,7 @@ export function SessionClock({ className }: { className?: string }) {
   return (
     <Link
       to={taskPath(running.taskId)}
-      className={cn('inline-flex items-center gap-1.5 rounded-full border border-primary/30 bg-primary-muted px-2.5 py-1 font-mono text-[12px] text-primary tabular-nums', className)}
+      className={cn('inline-flex items-center gap-2 rounded-full border border-primary/30 bg-primary-muted px-3 py-1 font-mono text-xs text-primary tabular-nums', className)}
       title="Açık sayaç — görevine git"
     >
       <Timer className="size-3.5 animate-pulse" aria-hidden />
@@ -51,7 +51,7 @@ export function ZenWriter({ vm, note, editor, onExit }: { vm: NotePageModel; not
 
   return createPortal(
     <div className="fixed inset-0 z-50 flex flex-col bg-background" role="dialog" aria-modal aria-label="Odak modu">
-      <header className="flex items-center gap-3 border-b border-border/60 px-4 py-2 text-[13px] text-fg-muted">
+      <header className="flex items-center gap-3 border-b border-border/60 px-4 py-2 text-xs text-fg-muted">
         <SaveStatus state={vm.autosave.state} problem={vm.autosave.problem} />
         <span className="tabular-nums">{wordsOf(vm.body).toLocaleString('tr-TR')} kelime</span>
         <SessionClock />
@@ -66,14 +66,14 @@ export function ZenWriter({ vm, note, editor, onExit }: { vm: NotePageModel; not
       <div className="flex-1 overflow-y-auto">
         <div className="mx-auto w-full max-w-3xl px-6 pt-12 pb-6">
           {vm.daily ? (
-            <h1 className="mb-6 text-3xl font-semibold tracking-tight text-fg">{dailyLabel(note.dailyDate ?? '')}</h1>
+            <h1 className="mb-6 text-2xl font-semibold tracking-tight text-fg">{dailyLabel(note.dailyDate ?? '')}</h1>
           ) : (
             <input
               value={vm.title}
               onChange={(event) => vm.setTitle(event.target.value)}
               maxLength={NOTE_TITLE_MAX}
               aria-label="Notun adı"
-              className="mb-6 w-full bg-transparent text-3xl font-semibold tracking-tight text-fg outline-none placeholder:text-fg-subtle"
+              className="mb-6 w-full bg-transparent text-2xl font-semibold tracking-tight text-fg outline-none placeholder:text-fg-muted"
             />
           )}
           <Suspense fallback={<Skeleton className="h-[60dvh]" />}>

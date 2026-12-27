@@ -37,9 +37,9 @@ export function WeeklySummaryPage() {
           <Skeleton className="h-56 w-full" />
         </div>
       ) : (
-        <div className="space-y-5">
-          <Card className="p-5">
-            <p className="text-[17px] font-medium text-fg">{vm.headline}</p>
+        <div className="space-y-3">
+          <Card className="p-4">
+            <p className="text-lg font-medium text-fg">{vm.headline}</p>
             <dl className="mt-4 grid grid-cols-2 gap-4 sm:grid-cols-4">
               {vm.stats.map((stat) => (
                 <div key={stat.label}>
@@ -50,10 +50,10 @@ export function WeeklySummaryPage() {
             </dl>
           </Card>
 
-          <div className="grid gap-5 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
+          <div className="grid gap-3 lg:grid-cols-[minmax(0,1.4fr)_minmax(0,1fr)]">
             <Card>
               <CardHeader icon={BarChart3} title="Gün gün çalışma" />
-              <div className="px-5 pb-5">
+              <div className="px-4 pb-4">
                 <WeekBarChart
                   days={vm.days}
                   caption={
@@ -68,9 +68,9 @@ export function WeeklySummaryPage() {
             <Card>
               <CardHeader icon={Clock} title="Derslere göre süre" description="Görev zamanlayıcısı ve Focus Timer birlikte." />
               {vm.courses.length === 0 ? (
-                <p className="border-t border-border px-5 py-4 text-sm text-fg-muted">Bu hafta ölçülen süre yok.</p>
+                <p className="border-t border-border px-4 py-4 text-sm text-fg-muted">Bu hafta ölçülen süre yok.</p>
               ) : (
-                <ul className="space-y-3 border-t border-border px-5 py-4">
+                <ul className="space-y-3 border-t border-border px-4 py-4">
                   {vm.courses.map((course) => (
                     <li key={course.id} className="space-y-1">
                       <div className="flex items-baseline justify-between gap-3 text-sm">
@@ -86,15 +86,15 @@ export function WeeklySummaryPage() {
             </Card>
           </div>
 
-          <div className="grid gap-5 md:grid-cols-2 xl:grid-cols-3">
+          <div className="grid gap-3 md:grid-cols-2 xl:grid-cols-3">
             <Card>
               <CardHeader icon={Tags} title="Etiketlere göre" />
               {vm.groups.length === 0 ? (
-                <p className="border-t border-border px-5 py-4 text-sm text-fg-muted">Bu hafta görev yoktu.</p>
+                <p className="border-t border-border px-4 py-4 text-sm text-fg-muted">Bu hafta görev yoktu.</p>
               ) : (
                 <ul className="divide-y divide-border border-t border-border">
                   {vm.groups.map((group) => (
-                    <li key={group.group} className="flex items-center justify-between px-5 py-2.5 text-sm">
+                    <li key={group.group} className="flex items-center justify-between px-4 py-3 text-sm">
                       <span className="text-fg">{group.label}</span>
                       <span className={cn('tabular-nums', group.completed === group.total ? 'text-success' : 'text-fg-muted')}>
                         {group.completed}/{group.total}
@@ -112,30 +112,30 @@ export function WeeklySummaryPage() {
                 description="Plan bu sürelere göre kuruluyor; sapma büyükse haftalık plan da kayar."
               />
               {vm.calibration.length === 0 ? (
-                <p className="border-t border-border px-5 py-4 text-sm text-fg-muted">
+                <p className="border-t border-border px-4 py-4 text-sm text-fg-muted">
                   Karşılaştırma için bir türden en az iki ölçülmüş oturum gerekiyor.
                 </p>
               ) : (
                 <table className="w-full border-t border-border text-sm">
                   <thead>
                     <tr className="text-left text-xs text-fg-muted">
-                      <th scope="col" className="px-5 py-2 font-medium">Tür</th>
+                      <th scope="col" className="px-4 py-2 font-medium">Tür</th>
                       <th scope="col" className="px-2 py-2 text-right font-medium">Tahmin</th>
                       <th scope="col" className="px-2 py-2 text-right font-medium">Gerçek</th>
-                      <th scope="col" className="px-5 py-2 text-right font-medium">Sapma</th>
+                      <th scope="col" className="px-4 py-2 text-right font-medium">Sapma</th>
                     </tr>
                   </thead>
                   <tbody className="divide-y divide-border">
                     {vm.calibration.map((row) => (
                       <tr key={row.label}>
-                        <th scope="row" className="px-5 py-2 text-left font-normal text-fg">
-                          {row.label} <span className="text-xs text-fg-subtle">({row.samples})</span>
+                        <th scope="row" className="px-4 py-2 text-left font-normal text-fg">
+                          {row.label} <span className="text-xs text-fg-muted">({row.samples})</span>
                         </th>
                         <td className="px-2 py-2 text-right text-fg-muted tabular-nums">{row.estimated} dk</td>
                         <td className="px-2 py-2 text-right text-fg tabular-nums">{row.actual} dk</td>
                         <td
                           className={cn(
-                            'px-5 py-2 text-right font-medium tabular-nums',
+                            'px-4 py-2 text-right font-medium tabular-nums',
                             row.drift > 5 ? 'text-warning' : row.drift < -5 ? 'text-success' : 'text-fg-muted',
                           )}
                         >
@@ -151,14 +151,14 @@ export function WeeklySummaryPage() {
             <Card>
               <CardHeader icon={TrendingDown} title="Zorlandığın konular" />
               {vm.struggling.length === 0 ? (
-                <p className="border-t border-border px-5 py-4 text-sm text-fg-muted">Bu hafta zayıflayan konu yok.</p>
+                <p className="border-t border-border px-4 py-4 text-sm text-fg-muted">Bu hafta zayıflayan konu yok.</p>
               ) : (
                 <ul className="divide-y divide-border border-t border-border">
                   {vm.struggling.map((topic) => (
                     <li key={topic.id}>
                       <Link
                         to={topicPath(topic.id)}
-                        className="block px-5 py-2.5 transition-colors hover:bg-surface-hover"
+                        className="block px-4 py-3 transition-colors hover:bg-surface-hover"
                       >
                         <p className="text-sm font-medium text-fg">{topic.title}</p>
                         <p className="text-xs text-fg-muted">{topic.detail}</p>
@@ -172,14 +172,14 @@ export function WeeklySummaryPage() {
             <Card>
               <CardHeader icon={RefreshCcw} title="Gelecek haftanın tekrarları" />
               {vm.nextWeek.length === 0 ? (
-                <p className="border-t border-border px-5 py-4 text-sm text-fg-muted">Gelecek hafta için planlanmış tekrar yok.</p>
+                <p className="border-t border-border px-4 py-4 text-sm text-fg-muted">Gelecek hafta için planlanmış tekrar yok.</p>
               ) : (
                 <ul className="divide-y divide-border border-t border-border">
                   {vm.nextWeek.map((topic) => (
                     <li key={topic.id}>
                       <Link
                         to={topicPath(topic.id)}
-                        className="block px-5 py-2.5 transition-colors hover:bg-surface-hover"
+                        className="block px-4 py-3 transition-colors hover:bg-surface-hover"
                       >
                         <p className="text-sm font-medium text-fg">{topic.title}</p>
                         <p className="text-xs text-fg-muted">{topic.detail}</p>
@@ -195,7 +195,7 @@ export function WeeklySummaryPage() {
 
             <Card className="md:col-span-2 xl:col-span-2">
               <CardHeader title="Sonraki adım" description="Özet bir karar için: gelecek haftayı buna göre kur, birikeni temizle." />
-              <div className="flex flex-wrap gap-2 px-5 pb-5">
+              <div className="flex flex-wrap gap-2 px-4 pb-4">
                 <PlanWeekButton week="next" label="Gelecek haftayı planla" />
                 <Link to={backlogPath} className={buttonStyles({ variant: 'secondary' })}>
                   Biriken işleri gözden geçir

@@ -156,7 +156,7 @@ export function ReviewSession({ filter, scopeLabel, onEdit, onAskAssistant, foot
               : 'Henüz kartın yok. Kartlar sayfasından ekleyebilir ya da asistana "kart çıkar" diyebilirsin.'
           }
         />
-        {footer ? <div className="flex flex-wrap justify-center gap-2 px-5 pb-6">{footer}</div> : null}
+        {footer ? <div className="flex flex-wrap justify-center gap-2 px-4 pb-6">{footer}</div> : null}
       </Panel>
     );
   }
@@ -173,9 +173,9 @@ export function ReviewSession({ filter, scopeLabel, onEdit, onAskAssistant, foot
         />
         {session.mistakePrompt ? <MistakePromptView session={session} /> : null}
         {session.leechPrompt ? (
-          <LeechCallout lapses={session.leechPrompt.lapses} card={session.leechPrompt.card} onPick={onBad} onDismiss={session.dismissLeech} className="mx-5 mb-4" />
+          <LeechCallout lapses={session.leechPrompt.lapses} card={session.leechPrompt.card} onPick={onBad} onDismiss={session.dismissLeech} className="mx-4 mb-4" />
         ) : null}
-        {footer ? <div className="flex flex-wrap justify-center gap-2 px-5 pb-6">{footer}</div> : null}
+        {footer ? <div className="flex flex-wrap justify-center gap-2 px-4 pb-6">{footer}</div> : null}
         {repairDialog}
       </Panel>
     );
@@ -212,7 +212,7 @@ export function ReviewSession({ filter, scopeLabel, onEdit, onAskAssistant, foot
         {card.schedule.lapses >= LEECH_LAPSES ? (
           <LeechCallout lapses={card.schedule.lapses} card={card} onPick={onBad} className="mb-4" />
         ) : null}
-        <div className={cn('text-[17px] leading-relaxed text-fg', revealed && 'animate-slide-up')} key={`${card.id}-${String(revealed)}`}>
+        <div className={cn('text-lg leading-relaxed text-fg', revealed && 'animate-slide-up')} key={`${card.id}-${String(revealed)}`}>
           <CardContent card={card} revealed={revealed} />
         </div>
         {revealed ? <CardContext card={card} /> : null}
@@ -226,12 +226,12 @@ export function ReviewSession({ filter, scopeLabel, onEdit, onAskAssistant, foot
               type="button"
               onClick={() => session.answer(option.rating)}
               className={cn(
-                'flex flex-col items-center gap-0.5 rounded-xl border bg-surface px-3 py-2.5 shadow-soft transition-colors',
+                'flex flex-col items-center gap-0.5 rounded-xl border bg-surface px-3 py-3 shadow-soft transition-colors',
                 RATING_STYLE[option.rating],
               )}
             >
               <span className="text-sm font-semibold">
-                {option.label} <kbd className="ml-1 text-[11px] font-normal opacity-60">{option.rating}</kbd>
+                {option.label} <kbd className="ml-1 text-xs font-normal opacity-60">{option.rating}</kbd>
               </span>
               <span className="text-xs text-fg-muted tabular-nums">{option.interval}</span>
             </button>
@@ -248,7 +248,7 @@ export function ReviewSession({ filter, scopeLabel, onEdit, onAskAssistant, foot
         <LeechCallout lapses={session.leechPrompt.lapses} card={session.leechPrompt.card} onPick={onBad} onDismiss={session.dismissLeech} />
       ) : null}
 
-      <p className="text-center text-xs text-fg-subtle">
+      <p className="text-center text-xs text-fg-muted">
         Boşluk: göster, sonra İyi · 1–4: değerlendir · Z: geri al{onEdit ? ' · E: düzenle' : ''} · K: bu kart kötü
         {session.minutesLeft > 0 ? ` · kalan ~${session.minutesLeft} dk` : ''}
       </p>
@@ -262,11 +262,11 @@ function CardContext({ card }: { card: Card }) {
   const place = [card.topicTitle ?? 'Konusuz kart', card.topicWeek !== null ? `${card.topicWeek}. hafta` : null].filter(Boolean).join(' · ');
   const source =
     card.source === 'quiz' && card.messageId ? (
-      <Link to={quizPath(card.messageId)} className="text-primary hover:underline">
+      <Link to={quizPath(card.messageId)} className="text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
         Mini sınav yanlışı
       </Link>
     ) : card.source === 'mistake' ? (
-      <Link to={notebookPath('mistakes')} className="text-primary hover:underline">
+      <Link to={notebookPath('mistakes')} className="text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
         Hata defteri
       </Link>
     ) : (
@@ -310,7 +310,7 @@ function BadCardMenu({
           ref={bind(props)}
           type="button"
           title="Bu kart kötü (K)"
-          className="inline-flex h-8 items-center gap-1.5 rounded-lg px-2 text-xs font-medium text-fg-muted hover:bg-surface-hover hover:text-fg"
+          className="inline-flex h-8 items-center gap-2 rounded-lg px-2 text-xs font-medium text-fg-muted hover:bg-surface-hover hover:text-fg"
         >
           <ThumbsDown className="size-4" aria-hidden />
           <span className="hidden sm:inline">Bu kart kötü</span>
@@ -389,7 +389,7 @@ function MistakePromptView({ session }: { session: ReturnType<typeof useReviewSe
     <Callout
       tone="info"
       title="Bu hatayı üç farklı günde doğru hatırladın"
-      className="mx-5 mb-4"
+      className="mx-4 mb-4"
       actions={
         <>
           <Button size="sm" onClick={session.resolveMistake}>
