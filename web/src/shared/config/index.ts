@@ -66,3 +66,12 @@ export {
   type AppModule,
   type AppModuleId,
 } from './modules';
+export {
+  APP_SECTIONS,
+  sectionOf,
+  tabOf,
+  visibleSections,
+  type AppSection,
+  type SectionId,
+  type SectionTab,
+} from './sections';

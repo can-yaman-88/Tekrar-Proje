@@ -119,7 +119,7 @@ export function TaskTimerCard({ timer }: { timer: TaskTimerController }) {
               {timer.elapsedLabel}
             </p>
             <div className="flex flex-wrap gap-2">
-              <Button icon={Square} className="min-w-40 flex-1" loading={timer.isBusy} onClick={timer.onStop}>
+              <Button variant="secondary" icon={Square} className="min-w-40 flex-1" loading={timer.isBusy} onClick={timer.onStop}>
                 Bitir ve kaydet
               </Button>
               <Button variant="secondary" icon={Maximize2} onClick={() => setFullscreen(true)} title="Focus Timer gibi tam ekran">
@@ -139,7 +139,7 @@ export function TaskTimerCard({ timer }: { timer: TaskTimerController }) {
           <div className="space-y-3">
             <StepPicker timer={timer} />
             <div className="flex flex-wrap gap-2">
-              <Button icon={Play} className="min-w-40 flex-1" loading={timer.isBusy} onClick={() => setBriefing('card')}>
+              <Button variant="secondary" icon={Play} className="min-w-40 flex-1" loading={timer.isBusy} onClick={() => setBriefing('card')}>
                 Zamanlayıcıyı başlat
               </Button>
               <Button variant="secondary" icon={Maximize2} disabled={timer.isBusy} onClick={() => setBriefing('fullscreen')}>

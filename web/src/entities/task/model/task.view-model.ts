@@ -30,6 +30,8 @@ export interface TaskCardModel {
   isPinned: boolean;
   /** PDFs, photos and links on the task: the paperclip on the card. */
   attachmentCount: number;
+  /** What it takes today: the day's slice of homework, else the estimate; null when unknown. */
+  minutes: number | null;
 }
 
 export interface SubtaskRow {
@@ -101,5 +103,6 @@ export function toTaskCardModel(
     isUrgent: task.isPriority && (task.status === 'pending' || task.status === 'in_progress'),
     isPinned: task.pinned,
     attachmentCount: task.attachmentCount,
+    minutes: share?.minutes ?? task.estimatedMinutes ?? null,
   };
 }

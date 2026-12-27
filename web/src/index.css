@@ -22,6 +22,14 @@
   --neon-glow: 0 0 #0000;
   /* Project colours are neon-bright: on a white ground they are taken this far toward black. */
   --project-shade: 35%;
+  /* The phone's bottom menu, which things pinned to the bottom of the window stand on. */
+  --menu-height: 3.5rem;
+}
+
+@media (width >= 64rem) {
+  :root {
+    --menu-height: 0px;
+  }
 }
 
 .dark {

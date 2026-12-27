@@ -1,21 +1,13 @@
-import { useStudentQuestions } from '@entities/outside-ai';
-import { selectUserId, useSessionStore } from '@entities/session';
-import { SkinToggleButton, ThemeToggleButton } from '@features/theme-switch';
-import { formatLongDate, useToday } from '@shared/lib/date';
+import { SkinToggleButton } from '@features/theme-switch';
 import { useIsOnline } from '@shared/lib/network';
 import { useRouteTitle } from '@shared/lib/router';
-import { guidePath, paths } from '@shared/config';
+import { guidePath, sectionOf } from '@shared/config';
 import { openPalette } from '@shared/lib/palette';
-import { Badge, buttonStyles, IconButton } from '@shared/ui';
-import { CircleHelp, Menu as MenuIcon, MessageSquareReply, NotebookPen, Search, WifiOff } from 'lucide-react';
-import { Link, useLocation, useNavigate } from 'react-router';
+import { Badge, IconButton } from '@shared/ui';
+import { CircleHelp, Search, WifiOff } from 'lucide-react';
+import { useLocation, useNavigate } from 'react-router';
 import { RunningTimerPill } from './RunningTimerPill';
 import { UserMenu } from './UserMenu';
-
-export interface AppTopBarProps {
-  /** Opens the sidebar drawer; the button shows only below the desktop breakpoint. */
-  onOpenNav: () => void;
-}
 
 /** The "?" button's question: Rehber reads which page the student is on from it. */
 function guideQuestion(title: string | null, pathname: string): string {
@@ -23,72 +15,47 @@ function guideQuestion(title: string | null, pathname: string): string {
   return `${page}. Bu sayfa ne işe yarıyor, burada neler yapabilirim?`;
 }
 
-export function AppTopBar({ onOpenNav }: AppTopBarProps) {
+/** Above every screen: where the student is (on a phone), the search, the running clock and the account. */
+export function AppTopBar() {
   const title = useRouteTitle();
-  const today = useToday();
   const isOnline = useIsOnline();
   const { pathname } = useLocation();
   const navigate = useNavigate();
-  const userId = useSessionStore(selectUserId);
-  const questions = useStudentQuestions(userId !== null);
-  const openQuestions = (questions.data ?? []).filter((row) => row.answeredAt === null);
-  const hasUrgent = openQuestions.some((row) => row.urgent);
 
   return (
-    <header className="relative z-30 flex h-14 shrink-0 items-center gap-2 border-b border-border bg-surface/80 px-3 backdrop-blur sm:px-4 lg:px-6">
-      <IconButton icon={MenuIcon} label="Menüyü aç" className="lg:hidden" onClick={onOpenNav} />
-      <p className="min-w-0 flex-1 truncate text-sm font-semibold text-fg">{title}</p>
+    <header className="relative z-30 flex h-12 shrink-0 items-center gap-2 border-b border-border bg-surface px-3 sm:px-4 lg:h-14 lg:px-8">
+      {/* On a computer the menu on the left already says the section. */}
+      <p className="min-w-0 flex-1 truncate text-sm font-semibold text-fg lg:hidden">{sectionOf(pathname)?.label ?? title}</p>
 
       <button
         type="button"
         onClick={openPalette}
-        className="hidden h-8 items-center gap-2 rounded-lg border border-border bg-surface px-3 text-xs text-fg-muted hover:border-border-strong hover:text-fg md:inline-flex"
+        className="hidden h-10 w-full max-w-sm items-center gap-2 rounded-lg border border-border bg-background px-3 text-sm text-fg-muted hover:border-border-strong hover:text-fg lg:inline-flex"
         title="Ara ve komutlar (Ctrl+K)"
       >
-        <Search className="size-3.5" aria-hidden />
-        Ara
+        <Search className="size-4" aria-hidden />
+        <span className="flex-1 text-left">Ara</span>
         <kbd className="rounded border border-border px-1 text-xs text-fg-muted">Ctrl K</kbd>
       </button>
-      <IconButton icon={Search} label="Ara (Ctrl+K)" className="md:hidden" onClick={openPalette} />
+      <span className="hidden flex-1 lg:block" aria-hidden />
+
       <RunningTimerPill />
-      {openQuestions.length > 0 ? (
-        <Link
-          to={paths.home}
-          title={`Claude soruyor (${openQuestions.length} açık soru)`}
-          className="inline-flex items-center"
-        >
-          <Badge tone={hasUrgent ? 'warning' : 'primary'}>
-            <MessageSquareReply className="size-3.5" aria-hidden />
-            <span className="hidden sm:inline">Claude soruyor</span>
-            <span className="tabular-nums">{openQuestions.length}</span>
-          </Badge>
-        </Link>
-      ) : null}
       {isOnline ? null : (
         <Badge tone="warning" role="status">
           <WifiOff className="size-3.5" aria-hidden />
           Çevrimdışı
         </Badge>
       )}
-      {pathname === paths.checkIn ? null : (
-        <Link to={paths.checkIn} className={buttonStyles({ variant: 'primary', size: 'sm' })} title="Günlük değerlendirme yaz">
-          <NotebookPen className="size-3.5" aria-hidden />
-          <span className="hidden sm:inline">Değerlendir</span>
-          <span className="sr-only sm:hidden">Günlük değerlendirme</span>
-        </Link>
-      )}
-      <time dateTime={today} className="hidden px-2 text-sm text-fg-muted first-letter:uppercase md:block">
-        {formatLongDate(today)}
-      </time>
-      <div className="flex items-center gap-1">
+      <div className="flex shrink-0 items-center gap-1">
+        <IconButton icon={Search} label="Ara (Ctrl+K)" className="lg:hidden" onClick={openPalette} />
         <IconButton
           icon={CircleHelp}
           label="Rehber: bu sayfa ne işe yarıyor?"
+          className="hidden sm:inline-flex"
           onClick={() => void navigate(guidePath(guideQuestion(title, pathname), { send: true }))}
         />
         <SkinToggleButton />
-        <ThemeToggleButton />
-        <UserMenu />
+        <UserMenu askGuide={() => void navigate(guidePath(guideQuestion(title, pathname), { send: true }))} />
       </div>
     </header>
   );

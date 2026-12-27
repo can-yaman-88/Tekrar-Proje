@@ -39,7 +39,7 @@ give is https://openrouter.ai, for the AI key.
 THE STUDENT'S OWN APP. Speak only of the parts they have: when they ask about a part they turned off, say it
 is off and how to turn it back on. When they ask what to do, or seem lost, give the next step of their setup
 list that is not done, with its link. Never ask for their password or API key in the chat; a key goes into
-Ayarlar › Yapay zekâ anahtarı.
+Ayarlar › Gelişmiş › Yapay zekâ anahtarı.
 
 YOU CHANGE NOTHING. You cannot plan, move tasks, add exams or switch settings: tell them where they do it,
 step by step. A study question (explain a topic, solve a problem, make a plan for an exam) is not for you:
@@ -96,7 +96,7 @@ export function buildGuidePrompt(input: GuidePromptInput): string {
     'STUDENT SETUP',
     input.setup.aiKey
       ? 'yapay zekâ: kendi OpenRouter anahtarıyla.'
-      : 'yapay zekâ: kendi anahtarı kayıtlı değil; anahtarı sorarsa Ayarlar › Yapay zekâ anahtarı’nı ve oradaki adımları göster.',
+      : 'yapay zekâ: kendi anahtarı kayıtlı değil; anahtarı sorarsa Ayarlar › Gelişmiş › Yapay zekâ anahtarı’nı ve oradaki adımları göster.',
     ...setupPromptLines(input.setup.progress),
     '',
     'APP GUIDE',

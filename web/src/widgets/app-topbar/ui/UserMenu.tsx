@@ -1,18 +1,22 @@
 import { selectUserEmail, useSessionStore } from '@entities/session';
 import { useSignOut } from '@features/auth';
 import { FeedbackDialog } from '@features/feedback';
-import { guidePath, paths } from '@shared/config';
-import { Avatar, Menu, MenuItem, MenuLabel, MenuSeparator } from '@shared/ui';
-import { ChevronDown, CircleHelp, LogOut, MessageSquareWarning, Settings } from 'lucide-react';
+import { paths } from '@shared/config';
+import { Avatar, Menu, MenuItem, MenuLabel, MenuSeparator, useThemeStore } from '@shared/ui';
+import { ChevronDown, CircleHelp, History, LogOut, MessageSquareWarning, Moon, Settings, Sun } from 'lucide-react';
 import { useState } from 'react';
 import { useLocation, useNavigate } from 'react-router';
 
-export function UserMenu() {
+/** The account's own things: Ayarlar, Geçmiş, light or dark, help and signing out. */
+export function UserMenu({ askGuide }: { askGuide: () => void }) {
   const email = useSessionStore(selectUserEmail);
   const signOut = useSignOut();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const [feedbackOpen, setFeedbackOpen] = useState(false);
+  const scheme = useThemeStore((s) => s.scheme);
+  const neon = useThemeStore((s) => s.skin === 'neon');
+  const setPreference = useThemeStore((s) => s.setPreference);
 
   return (
     <>
@@ -23,7 +27,7 @@ export function UserMenu() {
             type="button"
             {...props}
             aria-label="Hesap menüsü"
-            className="inline-flex h-9 items-center gap-2 rounded-lg pr-2 pl-0.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
+            className="inline-flex h-10 items-center pointer-coarse:h-11 gap-2 rounded-lg pr-2 pl-0.5 text-fg-muted hover:bg-surface-hover hover:text-fg"
           >
             <Avatar email={email} className="size-7 text-xs" />
             <ChevronDown className="size-3.5" aria-hidden />
@@ -38,8 +42,18 @@ export function UserMenu() {
         <MenuItem icon={Settings} onSelect={() => void navigate(paths.settings)}>
           Ayarlar
         </MenuItem>
-        <MenuItem icon={CircleHelp} onSelect={() => void navigate(guidePath())}>
-          Rehber’e sor
+        <MenuItem icon={History} onSelect={() => void navigate(paths.history)}>
+          Geçmiş
+        </MenuItem>
+        {/* Neon has its own dark ground; the choice rests until it is off. */}
+        {neon ? null : (
+          <MenuItem icon={scheme === 'light' ? Moon : Sun} onSelect={() => setPreference(scheme === 'light' ? 'dark' : 'light')}>
+            {scheme === 'light' ? 'Koyu görünüm' : 'Açık görünüm'}
+          </MenuItem>
+        )}
+        <MenuSeparator />
+        <MenuItem icon={CircleHelp} onSelect={askGuide}>
+          Bu sayfayı Rehber’e sor
         </MenuItem>
         <MenuItem icon={MessageSquareWarning} onSelect={() => setFeedbackOpen(true)}>
           Bir şey mi ters gitti?

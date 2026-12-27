@@ -37,7 +37,7 @@ export const APP_MODULES = [
   },
   {
     id: 'review_radar',
-    label: 'Tekrar radarı',
+    label: 'Zayıf konular',
     description: 'Unutulmaya yüz tutan konuların listesi.',
     paths: [paths.reviewRadar],
     advanced: false,
@@ -51,7 +51,7 @@ export const APP_MODULES = [
   },
   {
     id: 'radar',
-    label: 'Radar (okul takvimi)',
+    label: 'Okul takvimi',
     description: 'Moodle takvimindeki ödev teslimleri ve sınavlar.',
     paths: [paths.radar],
     advanced: false,
@@ -94,7 +94,7 @@ export const APP_MODULES = [
   {
     id: 'gmail_radar',
     label: 'Gmail radarı',
-    description: 'Radar’da cevap bekleyen maillerin (yalnız okur).',
+    description: 'Okul takvimi sayfasında cevap bekleyen maillerin (yalnız okur).',
     paths: [],
     advanced: true,
   },

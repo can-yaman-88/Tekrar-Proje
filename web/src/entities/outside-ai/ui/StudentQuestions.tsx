@@ -1,10 +1,10 @@
 import { type StudentQuestion, seenLabel } from '../domain/outside-ai';
-import { useAnswerStudentQuestion, useStudentQuestions } from '../model/outside-ai.queries';
+import { useAnswerStudentQuestion } from '../model/outside-ai.queries';
 import { cn } from '@shared/lib/cn';
 import { describeError } from '@shared/lib/errors';
 import { showToast } from '@shared/lib/toast';
-import { Badge, Button, Card, CardBody, CardHeader } from '@shared/ui';
-import { Check, MessageSquareReply } from 'lucide-react';
+import { Badge, Button } from '@shared/ui';
+import { Check } from 'lucide-react';
 import { useState } from 'react';
 
 /** One open question of an outside AI, answered in place (option and/or a short text). */
@@ -100,7 +100,7 @@ export function StudentQuestionRow({ question }: { question: StudentQuestion }) 
           aria-label="Soruya cevabın"
           className="h-9 min-w-0 flex-1 rounded-lg border border-border bg-surface px-3 text-sm text-fg outline-none placeholder:text-fg-muted focus:border-primary disabled:opacity-60"
         />
-        <Button type="submit" size="sm" icon={Check} loading={answer.isPending} disabled={!canSubmit}>
+        <Button type="submit" size="sm" variant="secondary" icon={Check} loading={answer.isPending} disabled={!canSubmit}>
           Cevapla
         </Button>
       </form>
@@ -108,33 +108,13 @@ export function StudentQuestionRow({ question }: { question: StudentQuestion }) 
   );
 }
 
-/**
- * Pending async questions left by Claude (ask_student). Shown on Bugün until
- * answered; hidden completely when there are no open questions.
- */
-export function ClaudeQuestionsCard() {
-  const questions = useStudentQuestions();
-  const open = (questions.data ?? []).filter((row) => row.answeredAt === null);
-
-  if (open.length === 0) return null;
-
-  const hasUrgent = open.some((row) => row.urgent);
-
+/** The open questions an outside AI left (ask_student), each answered in place. */
+export function StudentQuestionList({ questions }: { questions: readonly StudentQuestion[] }) {
   return (
-    <Card aria-label="Claude soruyor">
-      <CardHeader
-        icon={MessageSquareReply}
-        title="Claude soruyor"
-        description="Cevabın bir sonraki Claude oturumunda doğrudan görünür."
-        actions={<Badge tone={hasUrgent ? 'warning' : 'primary'}>{open.length} açık</Badge>}
-      />
-      <CardBody>
-        <ul className="space-y-3">
-          {open.map((question) => (
-            <StudentQuestionRow key={question.id} question={question} />
-          ))}
-        </ul>
-      </CardBody>
-    </Card>
+    <ul className="space-y-3">
+      {questions.map((question) => (
+        <StudentQuestionRow key={question.id} question={question} />
+      ))}
+    </ul>
   );
 }

@@ -50,7 +50,7 @@ export function TopicCardsCard({ topicId }: { topicId: string }) {
       ) : null}
       <div className="flex flex-wrap gap-2 px-4 pb-4">
         {own.length > 0 ? (
-          <Link to={cardReviewPath({ topic: topicId })} className={buttonStyles({ size: 'sm' })}>
+          <Link to={cardReviewPath({ topic: topicId })} className={buttonStyles({ size: 'sm', variant: 'secondary' })}>
             <Play className="size-4" aria-hidden />
             Bu konunun kartları
           </Link>

@@ -1,7 +1,4 @@
-import { paths } from '@shared/config';
-import { buttonStyles, ErrorState, Page, SegmentedControl, Skeleton } from '@shared/ui';
-import { Radar, TrendingUp } from 'lucide-react';
-import { Link } from 'react-router';
+import { ErrorState, Page, SegmentedControl, Skeleton } from '@shared/ui';
 import { useNotebookPage, type NotebookTab } from '../model/useNotebookPage';
 import { MistakesTab } from './MistakesTab';
 import { ReviewsTab } from './ReviewsTab';
@@ -30,18 +27,6 @@ export function NotebookPage() {
     <Page
       title="Defter"
       description="Aralıklı tekrar takvimin ve çalışırken takıldığın yerlerin kaydı."
-      actions={
-        <>
-          <Link to={paths.reviewRadar} className={buttonStyles({ variant: 'secondary', size: 'sm' })}>
-            <Radar className="size-4" aria-hidden />
-            Tekrar radarı
-          </Link>
-          <Link to={paths.progress} className={buttonStyles({ variant: 'secondary', size: 'sm' })}>
-            <TrendingUp className="size-4" aria-hidden />
-            Gidişat ›
-          </Link>
-        </>
-      }
     >
       <div className="space-y-6">
         <SegmentedControl<NotebookTab>

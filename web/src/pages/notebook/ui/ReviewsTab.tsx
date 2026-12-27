@@ -40,13 +40,13 @@ export function ReviewsTab({ vm }: { vm: NotebookController }) {
             message={
               reviews.studiedTopics === 0
                 ? 'Bir görevi bitirdiğinde ya da değerlendirme yazdığında konu tekrar takvimine girer; günü gelince görevi kendiliğinden düşer.'
-                : 'Takvimdeki konuların tekrarı daha ileride. Radarda hepsini görebilirsin.'
+                : 'Takvimdeki konuların tekrarı daha ileride. Hepsini Zayıf konular’da görebilirsin.'
             }
           />
           <div className="flex justify-center">
             <Link to={paths.reviewRadar} className={buttonStyles({ variant: 'secondary' })}>
               <Radar className="size-4" aria-hidden />
-              Tekrar radarı
+              Zayıf konular
             </Link>
           </div>
         </Card>

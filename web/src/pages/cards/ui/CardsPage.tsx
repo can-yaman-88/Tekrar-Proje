@@ -47,7 +47,7 @@ export function CardsPage() {
           <Button variant="secondary" icon={Plus} onClick={() => openEditor(null)}>
             Kart ekle
           </Button>
-          <Link to={cardReviewPath()} className={buttonStyles()}>
+          <Link to={cardReviewPath()} className={buttonStyles({ variant: 'secondary' })}>
             <Play className="size-4" aria-hidden />
             Çalış
           </Link>

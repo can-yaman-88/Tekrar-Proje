@@ -17,7 +17,7 @@ export const PALETTE_COMMANDS: readonly PaletteCommand[] = [
   { id: 'new-note', label: 'Yeni not', keywords: 'not yaz olustur create', group: 'Yap', action: 'new-note' },
   { id: 'daily-note', label: 'Bugünün notu', keywords: 'gunluk daily bugun', group: 'Yap', action: 'daily-note' },
   { id: 'new-canvas', label: 'Yeni beyaz tahta', keywords: 'canvas tahta tuval cizim', group: 'Yap', action: 'new-canvas' },
-  { id: 'checkin', label: 'Günlük değerlendirme yaz', keywords: 'checkin rapor degerlendirme', group: 'Yap', to: paths.checkIn },
+  { id: 'checkin', label: 'Günü kapat', keywords: 'checkin rapor gunluk degerlendirme yaz', group: 'Yap', to: paths.checkIn },
   { id: 'today', label: 'Bugün', keywords: 'pano gorevler today', group: 'Git', to: paths.home },
   { id: 'week', label: 'Hafta', keywords: 'haftalik plan week', group: 'Git', to: paths.week },
   { id: 'notes', label: 'Notlar', keywords: 'not merkezi notes', group: 'Git', to: paths.notes },
@@ -30,6 +30,10 @@ export const PALETTE_COMMANDS: readonly PaletteCommand[] = [
   { id: 'notebook', label: 'Defter', keywords: 'hata defteri notebook', group: 'Git', to: paths.notebook },
   { id: 'exam-analysis', label: 'Sınav analizi', keywords: 'gecmis sinav analiz', group: 'Git', to: paths.examAnalysis },
   { id: 'history', label: 'Geçmiş', keywords: 'history gecmis', group: 'Git', to: paths.history },
+  { id: 'weekly-summary', label: 'Haftalık özet', keywords: 'hafta ozet summary', group: 'Git', to: paths.weeklySummary },
+  { id: 'review-radar', label: 'Zayıf konular', keywords: 'tekrar radari unutulan radar', group: 'Git', to: paths.reviewRadar },
+  { id: 'outside-assistant', label: 'Dış Asistan', keywords: 'claude chatgpt mcp', group: 'Git', to: paths.outsideAssistant },
+  { id: 'automation', label: 'Not otomasyonu', keywords: 'otomasyon betik', group: 'Git', to: paths.automation },
   {
     id: 'study-time',
     label: 'Çalışma süreleri',
@@ -41,7 +45,7 @@ export const PALETTE_COMMANDS: readonly PaletteCommand[] = [
   { id: 'mas', label: 'MAS kokpiti', keywords: 'mas proje kokpit', group: 'Git', to: paths.mas },
   { id: 'projects', label: 'Projeler', keywords: 'proje projects', group: 'Git', to: paths.projects },
   { id: 'day-planner', label: 'Günüm', keywords: 'gun plan planlayici gunluk rutin yapilacak todo', group: 'Git', to: paths.projectsDay },
-  { id: 'radar', label: 'Radar', keywords: 'okul moodle gmail radar', group: 'Git', to: paths.radar },
+  { id: 'radar', label: 'Okul takvimi', keywords: 'okul moodle gmail radar', group: 'Git', to: paths.radar },
   { id: 'settings', label: 'Ayarlar', keywords: 'settings ayar model tema', group: 'Git', to: paths.settings },
 ];
 

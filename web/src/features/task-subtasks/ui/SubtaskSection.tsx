@@ -90,7 +90,7 @@ export function SubtaskSection({ subtasks, onToggleStep, pendingStepId }: Subtas
             maxLength={200}
             hint={subtasks.rows.length >= subtasks.maxSteps ? `En fazla ${subtasks.maxSteps} adım.` : undefined}
           />
-          <Button type="submit" icon={Plus} loading={subtasks.isAdding} disabled={!subtasks.canSubmit} className="mb-px h-10">
+          <Button variant="secondary" type="submit" icon={Plus} loading={subtasks.isAdding} disabled={!subtasks.canSubmit} className="mb-px h-10">
             Ekle
           </Button>
         </form>

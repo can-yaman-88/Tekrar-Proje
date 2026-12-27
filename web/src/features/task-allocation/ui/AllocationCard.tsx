@@ -149,7 +149,7 @@ export function AllocationCard({ allocation }: { allocation: TaskAllocationContr
               >
                 Hepsi otomatik
               </Button>
-              <Button loading={allocation.isSaving} disabled={!allocation.hasChanges} onClick={allocation.onSave}>
+              <Button variant="secondary" loading={allocation.isSaving} disabled={!allocation.hasChanges} onClick={allocation.onSave}>
                 Kaydet
               </Button>
             </div>

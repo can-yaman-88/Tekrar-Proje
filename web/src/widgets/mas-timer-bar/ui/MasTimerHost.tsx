@@ -26,7 +26,7 @@ export function MasTimerHost() {
         <div
           role="status"
           aria-label="MAS sayacı çalışıyor"
-          className="fixed bottom-[calc(1rem+var(--toast-offset,0px))] left-1/2 z-40 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-full border border-primary/60 bg-surface/95 py-2 pr-2 pl-3 shadow-lg backdrop-blur neon-ring"
+          className="fixed bottom-[calc(1rem+var(--toast-offset,0px)+var(--menu-height))] left-1/2 z-40 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2 rounded-full border border-primary/60 bg-surface/95 py-2 pr-2 pl-3 shadow-lg backdrop-blur neon-ring"
         >
           <span className="size-2 shrink-0 animate-pulse rounded-full bg-primary" aria-hidden />
           <span className="font-mono text-xs tracking-wider text-fg-muted uppercase">MAS</span>

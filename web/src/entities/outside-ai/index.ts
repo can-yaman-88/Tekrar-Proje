@@ -12,6 +12,7 @@ export {
   OUTSIDE_AI_LABEL,
   type OutsideAiKind,
   outsideAiKindOf,
+  openQuestions,
   outsideAiName,
   outsideButtonLabel,
   type OutsideConnection,
@@ -96,4 +97,4 @@ export {
   useSetLogRead,
   useUpdateOutsideLogSettings,
 } from './model/outside-log.queries';
-export { ClaudeQuestionsCard, StudentQuestionRow } from './ui/StudentQuestions';
+export { StudentQuestionList, StudentQuestionRow } from './ui/StudentQuestions';

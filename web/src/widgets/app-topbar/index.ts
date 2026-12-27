@@ -1,1 +1,1 @@
-export { AppTopBar, type AppTopBarProps } from './ui/AppTopBar';
+export { AppTopBar } from './ui/AppTopBar';

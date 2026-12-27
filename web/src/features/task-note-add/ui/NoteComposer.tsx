@@ -19,7 +19,7 @@ export function NoteComposer({ form }: { form: NoteFormController }) {
         {...form.register('body')}
       />
       <div className="flex justify-end">
-        <Button type="submit" loading={form.isSaving}>
+        <Button variant="secondary" type="submit" loading={form.isSaving}>
           Not ekle
         </Button>
       </div>

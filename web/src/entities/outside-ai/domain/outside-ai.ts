@@ -51,6 +51,20 @@ export interface StudentQuestion {
   createdAt: string;
 }
 
+/**
+ * How long a suggestion or a question stands in front of the student. After
+ * a week it leaves Bugün and the menu's marks by itself; it stays where it
+ * was made (the conversation, the Dış Asistan page) and can still be used there.
+ */
+export const SUGGESTION_DAYS = 7;
+
+export const isFresh = (createdAt: string, nowMs: number = Date.now()): boolean =>
+  !(nowMs - Date.parse(createdAt) > SUGGESTION_DAYS * 86_400_000);
+
+/** The questions still worth asking on Bugün: unanswered, and not older than a week. */
+export const openQuestions = (questions: readonly StudentQuestion[], nowMs: number = Date.now()): StudentQuestion[] =>
+  questions.filter((row) => row.answeredAt === null && isFresh(row.createdAt, nowMs));
+
 export type HandoffStatus = 'open' | 'claimed' | 'done';
 
 /** A question handed from Tekrar to an outside AI, tracked across open/claimed/done. */

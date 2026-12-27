@@ -76,7 +76,7 @@ export const PRIVACY_SECTIONS: PrivacySection[] = [
   {
     title: 'Haklarını nasıl kullanırsın',
     paragraphs: [
-      'Ayarlar → Verilerin ve hesabın bölümünden bütün kayıtlarını tek dosya olarak indirebilir ya da hesabını kalıcı olarak silebilirsin.',
+      'Ayarlar → Hesap ve veriler → Verilerin ve hesabın bölümünden bütün kayıtlarını tek dosya olarak indirebilir ya da hesabını kalıcı olarak silebilirsin.',
       `Diğer istekler için ${PRIVACY_OWNER.contact} adresine yaz. Başvurunu en geç 30 gün içinde yanıtlarız.`,
     ],
   },

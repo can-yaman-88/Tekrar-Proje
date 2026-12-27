@@ -41,7 +41,7 @@ function NoConnection({ onClose }: { onClose: () => void }) {
       </p>
       <Link to={`${paths.settings}#dis-yapay-zeka`} onClick={onClose} className="inline-flex items-center gap-2 font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
         <Plug className="size-4" aria-hidden />
-        Ayarlar → Dış yapay zekâ bağlantıları
+        Ayarlar → Gelişmiş → Dış yapay zekâ bağlantıları
       </Link>
     </div>
   );

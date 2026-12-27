@@ -136,7 +136,7 @@ export function CourseDetailPage() {
                 <Button size="sm" variant="secondary" disabled={editor.selectedIn === 0} loading={editor.isSaving} onClick={() => editor.onApply(false)}>
                   Döngüden çıkar ({editor.selectedIn})
                 </Button>
-                <Button size="sm" disabled={editor.selectedOut === 0} loading={editor.isSaving} onClick={() => editor.onApply(true)}>
+                <Button variant="secondary" size="sm" disabled={editor.selectedOut === 0} loading={editor.isSaving} onClick={() => editor.onApply(true)}>
                   Döngüye al ({editor.selectedOut})
                 </Button>
                 <Button size="sm" variant="danger-soft" icon={Trash2} disabled={editor.selected.size === 0} loading={editor.isRemoving} onClick={() => void editor.onRemove()}>

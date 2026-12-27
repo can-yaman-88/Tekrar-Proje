@@ -72,7 +72,7 @@ export function StudyNoteCard({ task }: { task: Task }) {
             </div>
             <div className="mt-3 flex flex-wrap gap-2">
               <Link to={notePath(note.id, { edit: true })}>
-                <Button size="sm" icon={PencilLine}>
+                <Button size="sm" variant="secondary" icon={PencilLine}>
                   Yaz
                 </Button>
               </Link>
@@ -93,7 +93,7 @@ export function StudyNoteCard({ task }: { task: Task }) {
         ) : (
           <div className="rounded-xl border border-dashed border-border-strong px-4 py-4 text-center">
             <p className="mb-3 text-sm text-fg-muted">{EMPTY[shown]}</p>
-            <Button size="sm" icon={Plus} onClick={write} loading={actions.creating}>
+            <Button variant="secondary" size="sm" icon={Plus} onClick={write} loading={actions.creating}>
               {shown === 'concept' ? 'Kavram notunu yaz' : 'Feynman kağıdını yaz'}
             </Button>
           </div>

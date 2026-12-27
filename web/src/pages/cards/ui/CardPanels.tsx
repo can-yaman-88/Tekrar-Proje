@@ -31,7 +31,7 @@ export function DraftsPanel({ vm }: { vm: CardsPageModel }) {
             <Button size="sm" variant="ghost" icon={Trash2} onClick={() => vm.deleteDrafts(ids)}>
               Hepsini sil
             </Button>
-            <Button size="sm" icon={Check} onClick={() => vm.approveDrafts(ids)}>
+            <Button size="sm" variant="secondary" icon={Check} onClick={() => vm.approveDrafts(ids)}>
               Hepsini onayla
             </Button>
           </>

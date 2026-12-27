@@ -142,7 +142,7 @@ export function OAuthConsentPage() {
                 <p className="flex gap-2 rounded-lg bg-surface-muted/60 px-3 py-2 text-xs text-fg-muted">
                   <ShieldCheck className="size-4 shrink-0 text-success" aria-hidden />
                   Tarihleri, puanları ve görevleri yine Tekrar'ın planlayıcıları yazar. Değişiklik iznini ya da bağlantının kendisini
-                  Ayarlar → Dış yapay zekâ bağlantıları'ndan istediğin an kapatabilirsin.
+                  Ayarlar → Gelişmiş → Dış yapay zekâ bağlantıları'ndan istediğin an kapatabilirsin.
                   {state.details.scopes.length > 0 ? ` İstenen kapsam: ${state.details.scopes.join(', ')}.` : ''}
                 </p>
                 <div className="flex flex-wrap justify-end gap-2">

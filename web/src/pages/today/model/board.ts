@@ -11,11 +11,11 @@ import {
   toTaskCardModel,
   type DailyShare,
   type Task,
+  type TaskCardModel,
   type TaskGroup,
   workMinutes,
 } from '@entities/task';
 import { addDays, formatMinutes, formatShortDate, isoWeekday } from '@shared/lib/date';
-import type { TaskSection } from '@widgets/task-sections';
 
 /** Work with no estimate and no question count still has to cost something. */
 const DEFAULT_HOMEWORK_MINUTES = 45;
@@ -190,6 +190,11 @@ export function countGroups(cards: readonly Task[], groupsOf: (card: Task) => Se
   return counts;
 }
 
+export interface TaskSection {
+  key: 'overdue' | 'today' | 'done';
+  data: TaskCardModel[];
+}
+
 export interface BoardSummary {
   sections: TaskSection[];
   done: number;
@@ -221,9 +226,9 @@ export function buildSections(
   const closed = cards.filter((task) => task.status === 'completed' || task.status === 'failed');
 
   const sections: TaskSection[] = [
-    { key: 'overdue' as const, title: 'Geciken', data: overdue },
-    { key: 'today' as const, title: 'Bugün', data: open },
-    { key: 'done' as const, title: 'Bitenler', data: closed },
+    { key: 'overdue' as const, data: overdue },
+    { key: 'today' as const, data: open },
+    { key: 'done' as const, data: closed },
   ]
     .filter((section) => section.data.length > 0)
     .map((section) => ({

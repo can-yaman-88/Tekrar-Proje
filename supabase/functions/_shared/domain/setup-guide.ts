@@ -61,7 +61,7 @@ export const SETUP_STEPS: readonly SetupStepDefinition[] = [
   { id: 'courses', title: 'Derslerini ekle', where: 'Dersler › Ders ekle' },
   { id: 'topics', title: 'Konularını gir', where: 'Dersler › ders › Konu ekle' },
   { id: 'exams', title: 'Sınav tarihlerini gir', where: 'Dersler › ders › Sınavlar' },
-  { id: 'capacity', title: 'Hangi gün ne kadar çalışacağını söyle', where: 'Ayarlar › Günlük çalışma kapasiten' },
+  { id: 'capacity', title: 'Hangi gün ne kadar çalışacağını söyle', where: 'Ayarlar › Planlama › Günlük çalışma kapasiten' },
   { id: 'first_plan', title: 'İlk haftanı planla', where: 'Bugün ya da Hafta › Haftayı planla' },
 ];
 

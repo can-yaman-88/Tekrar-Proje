@@ -1,9 +1,8 @@
 import { TopicRow } from '@entities/topic';
-import { paths, topicPath } from '@shared/config';
+import { topicPath } from '@shared/config';
 import { cn } from '@shared/lib/cn';
-import { Badge, buttonStyles, Card, CardBody, CardHeader, EmptyState, ErrorState, Page, Skeleton } from '@shared/ui';
-import { ArrowLeft, Radar } from 'lucide-react';
-import { Link } from 'react-router';
+import { Badge, Card, CardBody, CardHeader, EmptyState, ErrorState, Page, Skeleton } from '@shared/ui';
+import { Radar } from 'lucide-react';
 import { useReviewRadarPage } from '../model/useReviewRadarPage';
 
 export function ReviewRadarPage() {
@@ -11,7 +10,7 @@ export function ReviewRadarPage() {
 
   if (vm.error) {
     return (
-      <Page title="Tekrar radarı" width="wide">
+      <Page title="Zayıf konular" width="wide">
         <ErrorState title={vm.error.title} message={vm.error.message} action={{ label: 'Tekrar dene', onClick: vm.retry }} />
       </Page>
     );
@@ -19,15 +18,9 @@ export function ReviewRadarPage() {
 
   return (
     <Page
-      title="Tekrar radarı"
-      description="Unutulmak üzere olanı gösterir. Tekrar günü gelen konunun görevi o gün Görevler ekranına düşer. Bir konuya tıklayarak son çalışmanı, güven puanını ve bütün tekrar geçmişini görebilirsin."
+      title="Zayıf konular"
+      description="Unutulmak üzere olan konular. Tekrar günü gelen konunun görevi o gün Bugün’e düşer. Konuya tıkla: son çalışman, güven puanın ve tekrar geçmişin açılır."
       width="wide"
-      actions={
-        <Link to={paths.notebook} className={buttonStyles({ variant: 'secondary', size: 'sm' })}>
-          <ArrowLeft className="size-4" aria-hidden />
-          Deftere dön
-        </Link>
-      }
     >
       {vm.isLoading ? (
         <div className="grid gap-3 lg:grid-cols-2" aria-busy>
@@ -40,7 +33,7 @@ export function ReviewRadarPage() {
         <Card>
           <EmptyState
             icon={Radar}
-            title="Radar boş"
+            title="Henüz zayıf konu yok"
             message="Konular çalışılmaya başlandıkça tekrar takvimi burada oluşur."
           />
         </Card>

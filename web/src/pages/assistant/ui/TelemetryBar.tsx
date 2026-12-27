@@ -71,7 +71,7 @@ export function TelemetryBar({
         inherited={profile.data?.llmEffort ?? null}
         inheritedLoading={profile.isPending}
         resetLabel="Ayarlar’daki seviyeye dön"
-        note="Yalnızca bu sohbet için. Varsayılanı Ayarlar → Yapay zekâ modeli bölümünden değiştirebilirsin."
+        note="Yalnızca bu sohbet için. Varsayılanı Ayarlar → Gelişmiş → Yapay zekâ modeli bölümünden değiştirebilirsin."
       />
       {usage ? (
         <div className="hidden items-center gap-3 text-xs text-fg-muted @3xl:flex" aria-label="Son cevabın telemetrisi">

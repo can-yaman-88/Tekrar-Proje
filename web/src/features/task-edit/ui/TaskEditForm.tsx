@@ -165,7 +165,7 @@ export function TaskEditForm({ form }: { form: TaskEditController }) {
                   Vazgeç
                 </Button>
               ) : null}
-              <Button type="submit" loading={form.isSaving} disabled={!form.isDirty}>
+              <Button variant="secondary" type="submit" loading={form.isSaving} disabled={!form.isDirty}>
                 {form.isDirty ? 'Değişiklikleri kaydet' : 'Kaydedildi'}
               </Button>
             </div>

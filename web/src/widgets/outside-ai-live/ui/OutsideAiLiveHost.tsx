@@ -112,7 +112,7 @@ function LiveLine({
     <div
       role="status"
       aria-live="polite"
-      className="fixed right-4 bottom-[calc(1rem+var(--toast-offset,0px))] z-40 flex max-w-[min(28rem,calc(100vw-2rem))] items-center gap-2 rounded-2xl border border-primary/50 bg-surface/95 py-2 pr-2 pl-3 shadow-lg backdrop-blur neon-ring"
+      className="fixed right-4 bottom-[calc(1rem+var(--toast-offset,0px)+var(--menu-height))] z-40 flex max-w-[min(28rem,calc(100vw-2rem))] items-center gap-2 rounded-2xl border border-primary/50 bg-surface/95 py-2 pr-2 pl-3 shadow-lg backdrop-blur neon-ring"
     >
       {event.status === 'running' ? (
         <Spinner className="size-4 text-primary" />

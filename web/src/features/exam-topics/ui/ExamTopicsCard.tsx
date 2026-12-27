@@ -78,7 +78,7 @@ export function ExamTopicsCard({ examId, courseId }: ExamTopicsCardProps) {
                 Bu sınava henüz konu bağlanmadı. Sınavda hangi konuların çıkacağını seç: hazırlık durumu, sınav planı
                 ve haftalık plandaki sınav önceliği bu listeden çıkar.
               </p>
-              <Button onClick={editor.onStart}>Konuları seç</Button>
+              <Button variant="secondary" onClick={editor.onStart}>Konuları seç</Button>
             </div>
           ) : (
             <div className="space-y-2">
@@ -218,7 +218,7 @@ function ExamTopicsEditorBody({ editor }: { editor: ExamTopicsEditor }) {
         </div>
 
         <div className="flex flex-wrap items-center gap-2 pt-1">
-          <Button loading={editor.isSaving} onClick={editor.onSave}>
+          <Button variant="secondary" loading={editor.isSaving} onClick={editor.onSave}>
             {editor.selectedCount === 0 ? 'Kaydet (konusuz)' : `Kaydet (${editor.selectedCount} konu)`}
           </Button>
           <Button variant="ghost" disabled={editor.isSaving} onClick={editor.onCancel}>

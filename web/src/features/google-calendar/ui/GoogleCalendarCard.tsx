@@ -49,7 +49,7 @@ export function GoogleCalendarCard() {
                 <p className="text-xs text-fg-muted">
                   Takvim bağlantısı Gmail radarıyla aynı Google OAuth istemcisini kullanır.{' '}
                   <Link to={paths.radar} className="font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
-                    Radar sayfasından
+                    Okul takvimi sayfasından
                   </Link>{' '}
                   istemci kimliği ve sırrını kaydettikten sonra buradan bağlanabilirsin.
                 </p>

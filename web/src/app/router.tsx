@@ -9,7 +9,7 @@ const titled = (title: string): RouteHandle => ({ title });
 
 /**
  * Every screen and where it lives. Pages load on first visit, each in its own
- * chunk. The sidebar's links (widgets/app-sidebar) list the same screens.
+ * chunk. The menu's sections and tabs (shared/config/sections) list the same screens.
  */
 export const router = createBrowserRouter([
   {
@@ -56,7 +56,7 @@ export const router = createBrowserRouter([
             element: <AppShell />,
             children: [
               {
-                // A screen that fails is replaced inside the shell; the sidebar stays.
+                // A screen that fails is replaced inside the shell; the menu stays.
                 errorElement: <RouteErrorBoundary />,
                 children: [
                   {
@@ -116,7 +116,7 @@ export const router = createBrowserRouter([
                   },
                   {
                     path: paths.reviewRadar,
-                    handle: titled('Tekrar radarı'),
+                    handle: titled('Zayıf konular'),
                     lazy: lazyPage(() => import('@pages/review-radar'), 'ReviewRadarPage'),
                   },
                   {
@@ -187,7 +187,7 @@ export const router = createBrowserRouter([
                   {
                     // Okul (Moodle) and Gmail radars, side by side.
                     path: paths.radar,
-                    handle: titled('Radar'),
+                    handle: titled('Okul takvimi'),
                     lazy: lazyPage(() => import('@pages/radar'), 'RadarPage'),
                   },
                   {

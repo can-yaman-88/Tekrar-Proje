@@ -166,6 +166,15 @@ A study task shows one label: "Ödev" when its `source` is `homework` / `ai_atta
 - **Course colours:** `courses.color_hex` keeps the light value; screens draw `courseAccent(course)` = `var(--ders-N)`, so dark mode has its own set. Colours from before the palette find their partner (`courseColorIndex`), nothing in the database changed. `courseHex` is for pickers.
 - **Neon** is offered only to accounts opened before 2026-12-27 and where it is already on (`useNeonOffered`).
 
+## Five sections: menu, Bugün, Ayarlar (2026-12-27)
+
+`web/src/shared/config/sections.ts` (`APP_SECTIONS`) is the one list of the site's screens: **Bugün, Plan, Dersler, Tekrar, Asistan**, each with its screens as tabs. `widgets/app-nav` draws it three ways: `SideNav` (computer, left), `BottomNav` (phone, bottom; no drawer any more) and `SectionTabs` (above the page). A new screen goes into a section there, as a tab or under `also`; `sections.test.ts` fails when a route has no section, or when Rehber (`app-guide.ts`, `menu`) names another place. Ayarlar and Geçmiş are in the account menu. Things pinned to the bottom of the window add `var(--menu-height)`. Screens that still wait to be merged (Defter, Kartlar, Zayıf konular; Haftalık özet, Gidişat, Çalışma süreleri) are tabs side by side until then.
+
+- **Bugün** (`pages/today`) answers "şimdi ne yapacağım?": `arrangeDay` picks the next job (the one whose clock runs, else urgent, late, today's), `NextJobCard` has the screen's one filled button (Başla → Bitirdim), `JobList` is a plain list whose rows open their second level (steps, Buna başla, Yarına bırak = `features/task-postpone`). `noticesOf` orders everything that may stand above the work and only the first shows ("2 uyarı daha"); a new warning goes in there, never as a card of its own. The day's load is on Plan › Hafta, the Claude board on Dış Asistan.
+- **Suggestions** older than a week (`SUGGESTION_DAYS`) leave Bugün and the menu's marks by themselves and count as expired on Dış Asistan; the conversation keeps them.
+- **Ayarlar** has five groups (`pages/settings/model/groups.ts`, `?grup=`); each group reads only its own cards' data. A card other screens link to lists its id in its group's `anchors`, so `/settings#yapay-zeka-anahtari` opens the right group.
+- One filled button a screen: `Button` without a `variant` is the main one; everything beside it is `secondary` or `ghost`.
+
 ## Yeşil neon tema (web skin)
 
 The web app has two skins on top of light/dark: `classic` and `neon`, in `web/src/shared/ui/theme/theme.store.ts` (`tekrar.skin` next to `tekrar.theme`). Neon puts `.dark` and `data-skin="neon"` on `<html>` and never touches the Sistem/Açık/Koyu choice. Tokens: `:root`, `.dark`, `:root[data-skin='neon']` in `web/src/index.css` (`--neon`, `--neon-cyan`, `--neon-glow`, `--project-shade` have classic values too); the `neon:` variant and the `neon-*` classes glow only under neon. The inline script in `web/index.html` mirrors the store one to one; `theme.store.test.ts` runs it. The full-screen timer draws from `useFocusPalette()` (`features/task-timer/ui/focusPalette.ts`). Toggles live in `features/theme-switch`. Web only.

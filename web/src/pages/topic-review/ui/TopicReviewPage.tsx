@@ -277,7 +277,7 @@ function ReviewStatusCard({ vm }: { vm: TopicReviewController }) {
 
       <p className="border-t border-border px-4 py-3 text-xs text-fg-muted">
         {vm.review.loopFinished
-          ? 'Tekrar günü geldiğinde 5 soruluk tekrar görevi Görevler ekranına kendiliğinden düşer. Vaktinden önce çalışırsan aralık uzamaz, saat yeniden başlar; takılırsan konu ertesi güne döner.'
+          ? 'Tekrar günü geldiğinde 5 soruluk tekrar görevi Bugün’e kendiliğinden düşer. Vaktinden önce çalışırsan aralık uzamaz, saat yeniden başlar; takılırsan konu ertesi güne döner.'
           : 'Tekrarlar döngü bitince başlar. Feynman sayfası ve 10 soruluk sınav bitince ilk tekrar 6 gün sonraya kurulur; sınavda soruların %60’ından azını doğru yaptıysan ertesi güne.'}
       </p>
     </Card>

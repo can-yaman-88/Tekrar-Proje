@@ -49,7 +49,7 @@ export function ExamForm({ editor }: { editor: ExamEditorController }) {
           error={editor.errors.untilWeek}
         />
       </div>
-      <Button type="submit" icon={Plus} loading={editor.isSaving}>
+      <Button variant="secondary" type="submit" icon={Plus} loading={editor.isSaving}>
         Sınavı ekle
       </Button>
     </form>

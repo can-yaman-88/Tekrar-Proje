@@ -1,6 +1,7 @@
 import type { AssistantCard } from '@contracts/assistant.contract';
 import type { IsoDate } from '@contracts/enums.contract';
 import { addDays, localDateOf } from '@shared/lib/date';
+import { isFresh } from './outside-ai';
 
 /**
  * The Dış Asistan log: what outside AIs (Claude, ChatGPT, ...) did in Tekrar,
@@ -609,7 +610,8 @@ export function pendingApprovals(messages: readonly OutsideCardMessage[], nowMs:
         card,
         title: titleOf(card),
         expiresAt,
-        expired: Number.isFinite(expiresMs) && expiresMs < nowMs,
+        // Its own time ran out, or a week passed with no answer.
+        expired: (Number.isFinite(expiresMs) && expiresMs < nowMs) || !isFresh(message.createdAt, nowMs),
       });
     }
   }

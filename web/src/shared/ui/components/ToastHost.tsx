@@ -23,7 +23,7 @@ export function ToastHost() {
   }, [toast, dismiss]);
 
   return (
-    <div aria-live="polite" role="status" className="pointer-events-none fixed right-4 bottom-[calc(1rem+var(--toast-offset,0px))] z-50 flex max-w-[calc(100vw-2rem)] transition-[bottom]">
+    <div aria-live="polite" role="status" className="pointer-events-none fixed right-4 bottom-[calc(1rem+var(--toast-offset,0px)+var(--menu-height))] z-50 flex max-w-[calc(100vw-2rem)] transition-[bottom]">
       {toast ? (
         <div
           key={toast.id}

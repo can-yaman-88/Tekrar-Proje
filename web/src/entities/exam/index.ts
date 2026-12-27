@@ -24,6 +24,4 @@ export {
   useApplyExamRetro,
   useExamMode,
 } from './model/exam-mode.queries';
-export { toExamChipModel, type ExamChipModel } from './model/exam.view-model';
-export { ExamChip, ExamChipSkeleton, type ExamChipProps } from './ui/ExamChip';
 

@@ -42,7 +42,7 @@ export function ExamsStep({ courses, today }: { courses: readonly CourseWithStat
           <summary className="cursor-pointer text-sm font-medium text-fg">
             Okul takvimimi bağla <span className="font-normal text-fg-muted">(isteğe bağlı)</span>
           </summary>
-          <p className="mt-2 mb-3 text-xs text-fg-muted">Okulun Moodle kullanıyorsa teslim ve sınav tarihleri oradan da gelir. Sonra Radar’dan da bağlayabilirsin.</p>
+          <p className="mt-2 mb-3 text-xs text-fg-muted">Okulun Moodle kullanıyorsa teslim ve sınav tarihleri oradan da gelir. Sonra Plan › Okul takvimi’nden de bağlayabilirsin.</p>
           {school ? <SchoolRadar /> : null}
         </details>
       )}

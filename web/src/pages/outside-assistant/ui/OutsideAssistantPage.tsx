@@ -9,7 +9,7 @@ import {
   type OutsideToolKind,
 } from '@entities/outside-ai';
 import { ClaudeBoardPanel } from '@widgets/claude-board';
-import { paths } from '@shared/config';
+import { settingsPath } from '@shared/config';
 import { cn } from '@shared/lib/cn';
 import {
   Button,
@@ -346,7 +346,7 @@ export function OutsideAssistantPage() {
         <span className="flex items-center gap-1">
           <IconButton icon={Settings2} label="Dış Asistan ayarları" onClick={() => setSettingsOpen(true)} />
           <Link
-            to={paths.settings}
+            to={settingsPath('outsideAi')}
             className="hidden h-9 items-center gap-2 rounded-lg px-3 text-sm text-fg-muted hover:bg-surface-hover hover:text-fg sm:inline-flex"
           >
             <Plug className="size-4" aria-hidden /> Bağlantılar
@@ -405,7 +405,7 @@ export function OutsideAssistantPage() {
         <aside
           aria-label="Bekleyen onaylar"
           className={cn(
-            'min-w-0 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-6rem)] lg:self-start lg:overflow-y-auto lg:overscroll-contain lg:pr-1',
+            'min-w-0 lg:sticky lg:top-4 lg:max-h-[calc(100dvh-8rem)] lg:self-start lg:overflow-y-auto lg:overscroll-contain lg:pr-1',
             mobileTab !== 'pending' && 'hidden lg:block',
           )}
         >

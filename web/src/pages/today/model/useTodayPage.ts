@@ -1,14 +1,18 @@
 import { WINDOW_DAYS } from '@domain/workload';
 import { useLastCheckinDate } from '@entities/daily-log';
-import { nextExamDaysByCourse, toExamChipModel, useUpcomingExams } from '@entities/exam';
+import { nextExamDaysByCourse, useUpcomingExams } from '@entities/exam';
+import { openQuestions, useStudentQuestions } from '@entities/outside-ai';
+import { useSetupGuide } from '@entities/setup-guide';
 import { isMixedSet, useMissionTasks, useWeekTasks, type Task } from '@entities/task';
-import { useSessionsSince } from '@entities/task-session';
+import { useRunningSession, useSessionsSince } from '@entities/task-session';
 import { useReviewRadar } from '@entities/topic';
 import { useCapacityBudget } from '@features/capacity';
+import { useLmsInbox } from '@features/lms-inbox';
 import { useMixedSet } from '@features/mixed-set';
 import { useEnsureReviewTasks } from '@features/review-cycle';
+import { usePostponeTask } from '@features/task-postpone';
 import { useToggleTaskStatus } from '@features/task-toggle-status';
-import { addDays, diffInDays, formatLongDate, formatMinutes, useToday } from '@shared/lib/date';
+import { addDays, diffInDays, formatLongDate, formatMinutes, localDateOf, useToday } from '@shared/lib/date';
 import { describeError } from '@shared/lib/errors';
 import type { TaskGroupFilterValue } from '@widgets/task-group-filter';
 import { useCallback, useMemo } from 'react';
@@ -23,7 +27,11 @@ import {
   measuredByTask,
   withTheirSteps,
 } from './board';
+import { arrangeDay } from './day';
+import { noticesOf } from './notices';
 import { usePressureBanner } from './pressureBanner.store';
+import { upcomingOf } from './upcoming';
+import { useTodayCards } from './useTodayCards';
 
 const isGroupFilter = (value: string | null): boolean =>
   value === 'concepts' || value === 'quiz' || value === 'feynman' || value === 'homework';
@@ -36,6 +44,13 @@ export function useTodayPage() {
   const capacity = useCapacityBudget();
   const toggleStatus = useToggleTaskStatus();
   const mixedSet = useMixedSet();
+  const postpone = usePostponeTask();
+  const running = useRunningSession().data ?? null;
+  const setup = useSetupGuide();
+  const inbox = useLmsInbox();
+  const questionRows = useStudentQuestions().data;
+  const questions = useMemo(() => openQuestions(questionRows ?? []), [questionRows]);
+  const cards = useTodayCards();
   // The backlog dialog's state lives in the address, so a link can open it.
   const [params, setParams] = useSearchParams();
   const backlogOpen = params.get('backlog') === 'open';
@@ -105,22 +120,18 @@ export function useTodayPage() {
   const boardTasks = useMemo(() => boardTasksOf(tasks, today, workload.shares), [tasks, today, workload.shares]);
   const groupsOf = useMemo(() => groupsResolver(tasks), [tasks]);
   const groupCounts = useMemo(() => countGroups(boardTasks, groupsOf), [boardTasks, groupsOf]);
-  const visibleTasks = useMemo(
-    () => (filter === 'all' ? boardTasks : boardTasks.filter((task) => groupsOf(task).has(filter))),
-    [boardTasks, filter, groupsOf],
-  );
-
   const summary = useMemo(
     () =>
       buildSections(
         // Steps travel with their parent so the card can show them; only the parent is a row.
-        withTheirSteps(visibleTasks, tasks),
+        withTheirSteps(boardTasks, tasks),
         today,
         nextExamDaysByCourse(exams, today),
         workload.shares,
       ),
-    [visibleTasks, tasks, exams, today, workload.shares],
+    [boardTasks, tasks, exams, today, workload.shares],
   );
+  const day = useMemo(() => arrangeDay(summary.sections, running?.taskId ?? null), [running?.taskId, summary.sections]);
 
   const taskById = useMemo(() => new Map(tasks.map((task) => [task.id, task])), [tasks]);
   const { toggle } = toggleStatus;
@@ -136,12 +147,29 @@ export function useTodayPage() {
     [openMixedSet, taskById, toggle],
   );
 
-  const headline =
-    summary.total === 0
-      ? 'Bugün görev yok'
-      : summary.done === summary.total
-        ? 'Bugünü bitirdin'
-        : `${summary.total - summary.done} görev kaldı`;
+  // The label picks among the jobs in the list; the next job stays what it is.
+  const inFilter = (cardId: string): boolean => {
+    const task = taskById.get(cardId);
+    return filter === 'all' || (task !== undefined && groupsOf(task).has(filter));
+  };
+
+  const last = lastCheckin.data;
+  const notices = noticesOf({
+    isStale: tasksQuery.isError && tasksQuery.data !== undefined,
+    setupNext: setup.shown ? (setup.progress?.next?.title ?? null) : null,
+    hasPressure: workload.pressureMessage !== null && banner.hiddenOn !== today,
+    questions: { count: questions.length, urgent: questions.some((question) => question.urgent) },
+    late: summary.overdue,
+    // Just applied: what it did shows in the same place until it is closed.
+    schoolUpdates: inbox.link ? (inbox.result ? Math.max(1, inbox.inbox.length) : inbox.inbox.length) : 0,
+    daysSinceReport: last ? diffInDays(last, today) : null,
+    cardDrafts: cards.drafts,
+  });
+
+  const upcoming = upcomingOf(exams, tasks, today);
+  const minutesToday = (sessions.data ?? [])
+    .filter((session) => localDateOf(session.startedAt) === today)
+    .reduce((sum, session) => sum + (session.minutes ?? 0), 0);
 
   return {
     state:
@@ -153,42 +181,42 @@ export function useTodayPage() {
     retry: () => void tasksQuery.refetch(),
     header: {
       dateLabel: formatLongDate(today),
-      headline,
       done: summary.done,
       total: summary.total,
-      overdue: summary.overdue,
+      /** "3/7 görev tamam · 1 sa 20 dk kaldı". */
+      progressLabel: [
+        `${summary.done}/${summary.total} görev tamam`,
+        load !== null && load.booked > 0 ? `${formatMinutes(load.booked)} kaldı` : null,
+      ]
+        .filter(Boolean)
+        .join(' · '),
     },
-    /** The board failed to refresh but still shows what it had. */
-    staleWarning: tasksQuery.isError && tasksQuery.data !== undefined ? describeError(tasksQuery.error) : null,
-    deadlinePressure:
-      workload.pressureMessage === null || banner.hiddenOn === today
-        ? null
-        : {
-            message: workload.pressureMessage,
-            isExpanded: banner.expanded,
-            onToggle: banner.toggle,
-            onHideForToday: () => banner.hideFor(today),
-          },
-    load:
-      load === null
-        ? null
-        : {
-            budgetLabel: formatMinutes(load.budget),
-            bookedLabel: formatMinutes(load.booked),
-            freeLabel: load.free >= 0 ? `${formatMinutes(load.free)} boş` : `${formatMinutes(-load.free)} fazla`,
-            ratio: load.budget === 0 ? (load.booked > 0 ? 1 : 0) : load.booked / load.budget,
-            isOver: load.free < 0,
-            isClosedDay: load.budget === 0,
-          },
-    exams: { exams: exams.map((exam) => toExamChipModel(exam, today)), loading: examsQuery.isPending },
-    filter: { value: filter, counts: groupCounts, onChange: setFilter },
+    notices: {
+      list: notices,
+      pressureMessage: workload.pressureMessage,
+      onHidePressure: () => banner.hideFor(today),
+      setup,
+      questions,
+      inbox,
+    },
+    /** The next job, with its task for the clock. */
+    next: day.next ? { card: day.next, task: taskById.get(day.next.id) ?? null } : null,
     list: {
-      sections: summary.sections,
-      isEmpty: summary.sections.length === 0,
-      isFiltered: filter !== 'all',
+      rows: day.rest.filter((card) => inFilter(card.id)),
+      total: day.rest.length,
+      done: day.done,
+      taskOf: (cardId: string): Task | undefined => taskById.get(cardId),
       onToggle,
       pendingId: toggleStatus.pendingTaskId,
+      onPostpone: (task: Task) => postpone.postpone(task, tasks),
+      isPostponing: postpone.isPending,
     },
+    filter: { value: filter, counts: groupCounts, onChange: setFilter },
+    cards,
+    upcoming,
+    clock: { minutesToday, running },
+    /** Whether today's report is written. */
+    isDayClosed: last === today,
     rating: toggleStatus.rating,
     mixedSet,
     backlog: {
@@ -211,21 +239,7 @@ export function useTodayPage() {
           { replace: true },
         ),
     },
-    // After a break, one report can cover the whole gap.
-    catchUp: (() => {
-      const last = lastCheckin.data;
-      if (last === undefined) return null;
-      const missedDays = last === null ? null : diffInDays(last, today);
-      if (missedDays !== null && missedDays <= 1) return null;
-      return missedDays === null
-        ? {
-            title: 'Henüz değerlendirme yazmadın',
-            message: 'İlkini yazınca plan sana göre şekillenmeye başlar: neyi bitirdin, nerede takıldın, neye bakamadın.',
-          }
-        : {
-            title: `${missedDays} gündür değerlendirme yok`,
-            message: 'Hepsini tek seferde anlatabilirsin: “pazartesi şunu bitirdim, dün hiç çalışamadım” gibi.',
-          };
-    })(),
   };
 }
+
+export type TodayPageModel = ReturnType<typeof useTodayPage>;

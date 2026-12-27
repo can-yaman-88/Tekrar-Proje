@@ -13,13 +13,13 @@ export function RadarPage() {
   const hidden = useHiddenModules();
   if (hidden.includes('gmail_radar')) {
     return (
-      <Page title="Radar" description="Okulundan gelenler. Hiçbir şey sen onaylamadan planına girmez." width="narrow">
+      <Page title="Okul takvimi" description="Okulundan gelenler. Hiçbir şey sen onaylamadan planına girmez." width="narrow">
         <SchoolRadar />
       </Page>
     );
   }
   return (
-    <Page title="Radar" description="Okulundan ve Gmail'inden gelenler tek yerde. Hiçbir şey sen onaylamadan planına girmez." width="wide">
+    <Page title="Okul takvimi" description="Okulundan ve Gmail'inden gelenler tek yerde. Hiçbir şey sen onaylamadan planına girmez." width="wide">
       <div className="grid gap-6 xl:grid-cols-[minmax(0,3fr)_minmax(0,2fr)]">
         <SchoolRadar />
         <div className="min-w-0">

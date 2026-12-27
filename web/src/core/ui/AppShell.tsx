@@ -5,24 +5,21 @@ import { MODULES_SECTION_ID } from '@features/module-switches';
 import { hiddenModuleOf, paths } from '@shared/config';
 import { useDocumentTitle, useRouteTitle } from '@shared/lib/router';
 import { EmptyState, TestSiteStrip } from '@shared/ui';
-import { AppSidebar } from '@widgets/app-sidebar';
+import { BottomNav, SectionTabs, SideNav } from '@widgets/app-nav';
 import { AppTopBar } from '@widgets/app-topbar';
 import { CommandPalette } from '@widgets/command-palette';
 import { MasTimerHost } from '@widgets/mas-timer-bar';
 import { OutsideAiLiveHost } from '@widgets/outside-ai-live';
 import { SessionDebriefHost } from '@widgets/session-debrief';
-import { useCallback, useState } from 'react';
 import { EyeOff } from 'lucide-react';
 import { Navigate, Outlet, useLocation, useNavigate } from 'react-router';
 
 /**
- * The desktop frame around every signed-in screen: the sidebar on the left,
- * the top bar above the page, and the page scrolling on its own between them.
+ * The frame around every signed-in screen. The five sections are on the left
+ * on a computer and at the bottom on a phone; the top bar and the section's
+ * tabs are above the page, which scrolls on its own between them.
  */
 export function AppShell() {
-  const [drawerOpen, setDrawerOpen] = useState(false);
-  const openDrawer = useCallback(() => setDrawerOpen(true), []);
-  const closeDrawer = useCallback(() => setDrawerOpen(false), []);
   useDocumentTitle(useRouteTitle());
   // "Otomatik kart": mistake-book entries waiting for their card are written in the background.
   useAutoMistakeCards();
@@ -40,13 +37,15 @@ export function AppShell() {
       >
         İçeriğe geç
       </a>
-      <AppSidebar drawerOpen={drawerOpen} onDrawerClose={closeDrawer} />
+      <SideNav />
       <div className="flex min-w-0 flex-1 flex-col">
         <TestSiteStrip />
-        <AppTopBar onOpenNav={openDrawer} />
+        <AppTopBar />
+        <SectionTabs />
         <main id="main" tabIndex={-1} className="relative flex-1 overflow-y-auto focus:outline-none">
           <ModuleGate />
         </main>
+        <BottomNav />
       </div>
       {/* Yarış Mühendisi: asked after a session that overran or was left half done. */}
       <SessionDebriefHost />

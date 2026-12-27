@@ -274,7 +274,7 @@ function SprintPlanCard({ vm }: { vm: ExamModeController }) {
 
         {vm.planDays.length > 0 ? (
           <div>
-            <Button icon={Sparkles} loading={vm.isCreating} onClick={vm.onCreateTasks}>
+            <Button variant="secondary" icon={Sparkles} loading={vm.isCreating} onClick={vm.onCreateTasks}>
               {vm.cramTasks.open > 0 ? 'Planı güncelle' : 'Planı görevlere ekle'}
             </Button>
           </div>
@@ -361,7 +361,7 @@ function RetroCard({ vm }: { vm: ExamModeController }) {
         />
 
         <div>
-          <Button loading={retro.isSaving} disabled={!retro.canSubmit} onClick={retro.onSubmit}>
+          <Button variant="secondary" loading={retro.isSaving} disabled={!retro.canSubmit} onClick={retro.onSubmit}>
             Sonucu kaydet
           </Button>
         </div>
