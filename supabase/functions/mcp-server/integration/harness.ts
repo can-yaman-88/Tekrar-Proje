@@ -148,6 +148,8 @@ export async function withTestUser(fn: (fixture: TestFixture) => Promise<void>):
   const email = `it-faz1a-${crypto.randomUUID().slice(0, 10)}@tekrar.test`;
   const password = `Tekrar-IT-${crypto.randomUUID().slice(0, 12)}!`;
 
+  // Sign-up is open to school addresses only; the test's own address is let in by name.
+  await service.from('signup_allowed_emails').upsert({ email, note: 'Bütünleşme testi' });
   const created = await service.auth.admin.createUser({ email, password, email_confirm: true });
   if (created.error || !created.data.user) {
     throw new Error(`createUser failed: ${created.error?.message ?? 'no user'}`);
@@ -190,6 +192,7 @@ export async function withTestUser(fn: (fixture: TestFixture) => Promise<void>):
     await fn(fixture);
   } finally {
     await service.auth.admin.deleteUser(userId);
+    await service.from('signup_allowed_emails').delete().eq('email', email);
   }
 }
 
