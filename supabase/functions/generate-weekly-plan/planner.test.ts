@@ -665,3 +665,68 @@ Deno.test('atlanan konseptten sonra döngünün geri kalanı sürer', () => {
   });
   assertEquals(slots.map((s) => s.step), ['feynman', 'quiz']);
 });
+
+// --- Konusuz planlanan dersler ------------------------------------------------
+
+const general = (id: string) => ({ courseId: id, courseLabel: `D${id}`, courseName: `Ders ${id}`, topicId: `genel-${id}` });
+
+const ALL_SET = { 1: 'override', 2: 'override', 3: 'override', 4: 'override', 5: 'override', 6: 'override', 7: 'override' } as const;
+
+Deno.test('konusuz derse haftada tek çalışma konur, varsa ders gününe', () => {
+  const { slots, notes } = planWeek({
+    weekStart: MONDAY,
+    topics: [],
+    exams: [],
+    generalCourses: [general('c1'), general('c2')],
+    courseClassDays: { c1: [3] },
+    capacityByWeekday: { 1: 60, 2: 90, 3: 60, 4: 60, 5: 60, 6: 0, 7: 0 },
+    capacitySources: ALL_SET,
+  });
+  assertEquals(
+    slots.map((slot) => [slot.topicId, slot.dueDate, slot.estimatedMinutes, slot.title]),
+    [
+      ['genel-c2', '2026-09-22', 60, 'Ders c2: haftalık çalışma'],
+      ['genel-c1', WEDNESDAY, 60, 'Ders c1: haftalık çalışma'],
+    ],
+  );
+  assertEquals(notes, []);
+});
+
+Deno.test('konusuz ders dolu haftada kısalır; dışarıda bırakılan ders plana girmez', () => {
+  const tight = planWeek({
+    weekStart: MONDAY,
+    topics: [],
+    exams: [],
+    generalCourses: [general('c1')],
+    dailyCapacityMinutes: 30,
+    capacityByWeekday: { 1: 30, 2: 30, 3: 30, 4: 30, 5: 30, 6: 30, 7: 30 },
+    capacitySources: ALL_SET,
+  });
+  assertEquals(tight.slots.map((slot) => slot.estimatedMinutes), [30]);
+  const frozen = planWeek({
+    weekStart: MONDAY,
+    topics: [],
+    exams: [],
+    generalCourses: [general('c1')],
+    directives: { ...EMPTY_DIRECTIVES, frozenCourseIds: ['c1'] },
+  });
+  assertEquals(frozen.slots, []);
+});
+
+Deno.test('konusuz ders, konulu derslerin ilk oturumundan sonra ve sınavlarından önce yer alır', () => {
+  const { slots } = planWeek({
+    weekStart: MONDAY,
+    topics: [topic('a')],
+    exams: [],
+    generalCourses: [general('c2')],
+    capacityByWeekday: { 1: 55, 2: 60, 3: 0, 4: 0, 5: 0, 6: 0, 7: 0 },
+    capacitySources: ALL_SET,
+  });
+  assertEquals(slots.map((slot) => slot.topicId), ['a', 'a', 'genel-c2']);
+});
+
+Deno.test('hiç konu yokken plan nedenini söyler', () => {
+  const { slots, notes } = planWeek({ weekStart: MONDAY, topics: [], exams: [] });
+  assertEquals(slots, []);
+  assertEquals(notes, ['Derslerinde planlanacak konu yok. Ders sayfasından konularını ekle ya da dersi konusuz planla.']);
+});

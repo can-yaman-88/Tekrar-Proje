@@ -5,7 +5,7 @@ import { TaskCardSkeleton } from '@entities/task';
 import { LmsInboxStrip } from '@features/lms-inbox';
 import { MixedSetDialog } from '@features/mixed-set';
 import { TaskAddDialog } from '@features/task-add';
-import { GeneratePlanButton } from '@features/weekly-plan';
+import { GeneratePlanButton, PlanWeekButton } from '@features/weekly-plan';
 import { paths } from '@shared/config';
 import { cn } from '@shared/lib/cn';
 import { Button, buttonStyles, Callout, Card, CardHeader, EmptyState, ErrorState, Page, ProgressBar } from '@shared/ui';
@@ -168,9 +168,10 @@ export function TodayPage() {
                   <EmptyState
                     icon={Sparkles}
                     title="Planın boş"
-                    message="Haftanı asistanla planlayınca görevlerin burada görünür. Derslerin yoksa önce izlenceni yükle."
+                    message="Tek düğmeyle haftanı planla: konuların günlerine dağılır, önce ne ekleneceğini görürsün."
                   />
-                  <div className="flex justify-center">
+                  <div className="flex flex-wrap justify-center gap-2">
+                    <PlanWeekButton />
                     <GeneratePlanButton />
                   </div>
                 </div>

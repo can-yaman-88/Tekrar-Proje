@@ -122,13 +122,14 @@ jobs:
       - uses: denoland/setup-deno@v2
         with:
           deno-version: v2.x
-      - name: Dış asistanın okuma araçları dolu cevap veriyor mu
+      # Dış asistanın okuma araçları dolu cevap veriyor mu; anahtarsız hesap plan alıyor mu.
+      - name: Canlı yığında uçtan uca denemeler
         run: |
           set -euo pipefail
           eval "$(supabase status -o env)"
           export TEKRAR_IT_URL="$API_URL" TEKRAR_IT_ANON_KEY="$ANON_KEY" TEKRAR_IT_SERVICE_KEY="$SERVICE_ROLE_KEY"
           cd supabase/functions/mcp-server
-          deno test --allow-all integration/okuma-araclari.integration.test.ts
+          deno test --allow-all integration/okuma-araclari.integration.test.ts integration/anahtarsiz-plan.integration.test.ts
       - uses: actions/setup-node@v4
         with:
           node-version: 22

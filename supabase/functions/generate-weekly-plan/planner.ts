@@ -82,6 +82,15 @@ export interface PlanExam {
   topicIds: string[];
 }
 
+/** A course the student plans without topics: one sitting a week on the course as a whole. */
+export interface PlanGeneralCourse {
+  courseId: string;
+  courseLabel: string;
+  courseName: string;
+  /** The course's hidden "Genel" topic, which the task hangs on. */
+  topicId: string;
+}
+
 /** Minutes of class per ISO weekday (labs included: they still fill the day). */
 export type ClassLoad = Readonly<Record<number, number>>;
 
@@ -130,6 +139,8 @@ export interface PlanInput {
   today?: IsoDate;
   topics: readonly PlanTopic[];
   exams: readonly PlanExam[];
+  /** Courses without topics that still get a sitting this week; one already planned or done is left out. */
+  generalCourses?: readonly PlanGeneralCourse[];
   /** Work with its own deadline; it takes its share of the week first. */
   commitments?: readonly PlanCommitment[];
   classLoad?: ClassLoad;
@@ -180,6 +191,8 @@ export interface PlanResult {
 }
 
 const DAYS = 7;
+/** A sitting on a course without topics: an hour, or what a full week still has room for. */
+const GENERAL_MINUTES = [60, 45, 30] as const;
 const MAX_TOPICS_PER_WEEK = 10;
 /** Concept page, quiz, Feynman page, and the optional harder set. */
 const MAX_STEPS_PER_TOPIC = 4;
@@ -447,6 +460,7 @@ export function planWeek({
   today = weekStart,
   topics,
   exams,
+  generalCourses = [],
   commitments,
   classLoad,
   courseClassDays,
@@ -532,8 +546,21 @@ export function planWeek({
     if (topic) notes.push(`“${topic.title}” için bu hafta yapılacak adım yok: işi zaten tahtada ya da tamamlanmış.`);
   }
 
-  if (planned.length === 0) {
-    notes.push('Planlanacak uygun konu bulunamadı; açık görevlerin zaten var.');
+  const generals = generalCourses.filter(
+    (course) =>
+      !d.frozenCourseIds.includes(course.courseId) &&
+      (d.onlyCourseIds.length === 0 || d.onlyCourseIds.includes(course.courseId)) &&
+      (shareTotal < 100 || sharedCourses.has(course.courseId)),
+  );
+
+  if (planned.length === 0 && generals.length === 0) {
+    notes.push(
+      topics.length === 0
+        ? 'Derslerinde planlanacak konu yok. Ders sayfasından konularını ekle ya da dersi konusuz planla.'
+        : heldBack.size === topics.length
+          ? 'Bu hafta için işlenmiş konu yok; ders haftaları gelince plana girecekler.'
+          : 'Planlanacak uygun konu bulunamadı; açık görevlerin zaten var.',
+    );
     return { weekStart, weekEnd, slots: [], notes };
   }
 
@@ -874,6 +901,46 @@ export function planWeek({
     started.set(placement.courseId, count + 1);
     placement.placeNext();
   }
+
+  // A course without topics gets its one sitting before anyone's quiz too: on
+  // its own class day with the most room, or on the emptiest day of the week.
+  for (const course of generals) {
+    const teachingDays = courseClassDays?.[course.courseId] ?? [];
+    const taughtOn = followTimetable ? days.filter((day) => teachingDays.includes(isoWeekday(day))) : [];
+    const roomiest = (among: readonly IsoDate[], minutes: number): IsoDate | null =>
+      among
+        .filter((day) => (remaining.get(day) ?? 0) >= minutes && roomForCard(day))
+        .sort((a, b) => (remaining.get(b) ?? 0) - (remaining.get(a) ?? 0) || a.localeCompare(b))[0] ?? null;
+    let placed = false;
+    for (const minutes of GENERAL_MINUTES) {
+      const day = roomiest(taughtOn, minutes) ?? roomiest(days, minutes);
+      if (day === null) continue;
+      remaining.set(day, (remaining.get(day) ?? 0) - minutes);
+      cards.set(day, (cards.get(day) ?? 0) + 1);
+      const bucket = bucketOf(course.courseId);
+      shareUsed.set(bucket, (shareUsed.get(bucket) ?? 0) + minutes);
+      slots.push({
+        topicId: course.topicId,
+        courseId: course.courseId,
+        courseLabel: course.courseLabel,
+        topicTitle: course.courseName,
+        type: 'concept_review',
+        step: 'concept_note',
+        targetCount: null,
+        estimatedMinutes: minutes,
+        dueDate: day,
+        reason: 'cycle',
+        learningGroupKey: null,
+        title: `${course.courseName}: haftalık çalışma`.slice(0, 200),
+        instructions: 'Bu haftanın ders notlarını gözden geçir, anlamadığın yerleri işaretle ve birkaç soru çöz.',
+        why: 'Bu dersi konusuz planlıyorsun: haftada bir genel çalışma.',
+      });
+      placed = true;
+      break;
+    }
+    if (!placed) skippedForCapacity++;
+  }
+
   for (const placement of placements) {
     while (placement.pending.length > 0) placement.placeNext();
   }

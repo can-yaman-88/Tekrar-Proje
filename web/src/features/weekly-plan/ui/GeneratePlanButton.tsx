@@ -16,11 +16,12 @@ const REQUEST = {
 } as const;
 
 /**
- * Opens the assistant with the plan request already in the box: the student
+ * The other way to plan, for wishes in words ("cuma hafif olsun"); the plain
+ * plan needs no AI (`PlanWeekButton`). Opens the assistant with the plan request already in the box: the student
  * can add their wishes before sending, and the plan comes back as a preview
  * that is applied — and undone — from the conversation.
  */
-export function GeneratePlanButton({ variant = 'primary', week = 'this', label = 'Asistanla planla' }: GeneratePlanButtonProps) {
+export function GeneratePlanButton({ variant = 'ghost', week = 'this', label = 'Asistanla planla' }: GeneratePlanButtonProps) {
   return (
     <span className="inline-flex flex-wrap items-center gap-2">
       <Link to={assistantAskPath(REQUEST[week], undefined, { needs: 'write' })} className={buttonStyles({ variant })}>
@@ -28,7 +29,7 @@ export function GeneratePlanButton({ variant = 'primary', week = 'this', label =
         {label}
       </Link>
       {/* The same request to an outside AI connected over MCP; its preview shows here, live. */}
-      <OutsideAiButton text={REQUEST[week]} needs="write" variant="secondary" />
+      <OutsideAiButton text={REQUEST[week]} needs="write" variant="ghost" />
     </span>
   );
 }

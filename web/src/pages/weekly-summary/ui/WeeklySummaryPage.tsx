@@ -1,4 +1,4 @@
-import { GeneratePlanButton } from '@features/weekly-plan';
+import { PlanWeekButton } from '@features/weekly-plan';
 import { useWeeklySummary, WeekBarChart } from '@features/weekly-summary';
 import { OutsideAiButton } from '@entities/outside-ai';
 import { cn } from '@shared/lib/cn';
@@ -196,7 +196,7 @@ export function WeeklySummaryPage() {
             <Card className="md:col-span-2 xl:col-span-2">
               <CardHeader title="Sonraki adım" description="Özet bir karar için: gelecek haftayı buna göre kur, birikeni temizle." />
               <div className="flex flex-wrap gap-2 px-5 pb-5">
-                <GeneratePlanButton week="next" label="Gelecek haftayı planla" />
+                <PlanWeekButton week="next" label="Gelecek haftayı planla" />
                 <Link to={backlogPath} className={buttonStyles({ variant: 'secondary' })}>
                   Biriken işleri gözden geçir
                 </Link>

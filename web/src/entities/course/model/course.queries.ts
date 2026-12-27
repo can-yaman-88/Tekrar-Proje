@@ -33,6 +33,7 @@ export const courseMutationKeys = {
   create: [...courseKeys.all, 'create'] as const,
   update: [...courseKeys.all, 'update'] as const,
   remove: [...courseKeys.all, 'delete'] as const,
+  generalStudy: [...courseKeys.all, 'general-study'] as const,
   archive: [...courseKeys.all, 'archive'] as const,
   termStart: [...courseKeys.all, 'term-start'] as const,
 };
@@ -57,6 +58,17 @@ export function useUpdateCourse() {
     mutationFn: ({ courseId, draft }: { courseId: string; draft: CourseDraft }) => courseRepository.update(courseId, draft),
     // Its name and colour are on every task, note and card.
     onSettled: () => queryClient.invalidateQueries(),
+  });
+}
+
+/** "Konusuz planla": from the next plan on, the course gets one general sitting a week. */
+export function useSetGeneralStudy() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationKey: courseMutationKeys.generalStudy,
+    networkMode: 'always',
+    mutationFn: ({ courseId, on }: { courseId: string; on: boolean }) => courseRepository.setGeneralStudy(courseId, on),
+    onSettled: () => queryClient.invalidateQueries({ queryKey: courseKeys.all }),
   });
 }
 

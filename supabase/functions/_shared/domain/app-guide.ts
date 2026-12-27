@@ -63,7 +63,7 @@ export const GUIDE_PAGES: readonly GuidePage[] = [
     howTo: [
       'Bir görevi bitirince yanındaki işaretle tamamla; görevin adına tıklayınca görev sayfası açılır.',
       '“Görev ekle” ile kendi işini yazarsın; konu seçmezsen dersin geneline eklenir.',
-      'Plan boşsa “Asistanla planla” haftanın planını asistanda önizleme olarak çıkarır.',
+      'Plan boşsa “Haftayı planla” konularını günlere dağıtır ve önce gösterir; yapay zekâ anahtarı istemez. “Asistanla planla” ise isteğini kendi sözlerinle yazmak içindir.',
       'Geciken iş varsa üstteki “… geciken” düğmesi onları gösterir ve dağıtmayı önerir.',
     ],
   },
@@ -150,7 +150,10 @@ export const GUIDE_PAGES: readonly GuidePage[] = [
     path: '/week',
     menu: 'Menü › Çalışma › Hafta',
     summary: 'Haftanın yedi günü: her günün işi ve çalışma bütçesine göre doluluğu.',
-    howTo: ['Gelecek hafta için “Gelecek haftayı planla” asistanı planlama isteğiyle açar.'],
+    howTo: [
+      '“Haftayı planla” haftanın işlerini günlere dağıtır; önizlemeyi görür, “Planı uygula”ya basınca yazılır ve Geçmiş’ten geri alınır.',
+      'Konu girmek istemediğin bir ders için ders sayfasında “Konusuz planla”yı aç: plan o derse haftada bir genel çalışma koyar.',
+    ],
   },
   {
     id: 'check-in',
@@ -305,7 +308,7 @@ export const GUIDE_FAQ: readonly GuideFaqItem[] = [
   {
     question: 'Nereden başlamalıyım?',
     answer:
-      'Kurulum sayfasındaki sırayla (/kurulum): yapay zekâ anahtarını ekle, izlenceni yükle, sınav tarihlerini kontrol et, dönem haftasını ve ders programını gir, sonra asistana ilk haftanı planlat (Bugün’deki “Asistanla planla”). Her gün Bugün’deki görevleri yap, günün sonunda değerlendirme yaz.',
+      'Kurulum sayfasındaki sırayla (/kurulum): yapay zekâ anahtarını ekle, izlenceni yükle, sınav tarihlerini kontrol et, dönem haftasını ve ders programını gir, sonra Bugün’deki “Haftayı planla” ile ilk haftanı kur. Her gün Bugün’deki görevleri yap, günün sonunda değerlendirme yaz.',
   },
   {
     question: 'Uygulama nasıl işliyor?',
@@ -346,7 +349,7 @@ export const GUIDE_FAQ: readonly GuideFaqItem[] = [
   {
     question: 'Anahtar girmezsem ne olur?',
     answer:
-      'Tekrar’ın içindeki yapay zekâ işleri (izlence okuma, plan, değerlendirme, Asistan, Rehber) çalışmaz. Üyeliği dışarıdan bağlantıya izin veren bir yapay zekân (örneğin Claude) varsa onu Ayarlar › Dış yapay zekâ bağlantıları (MCP) altından bağlayabilirsin; ChatGPT’de bu her üyelikte yok.',
+      'Uygulamanın temeli çalışır: ders, konu, sınav ve görev ekleme, “Haftayı planla”, sayaç, kartlar, dosyalar ve notlar. Yapay zekâ isteyenler (izlence okuma, değerlendirme, Asistan, Rehber) çalışmaz. Üyeliği dışarıdan bağlantıya izin veren bir yapay zekân (örneğin Claude) varsa onu Ayarlar › Dış yapay zekâ bağlantıları (MCP) altından bağlayabilirsin; ChatGPT’de bu her üyelikte yok.',
   },
   {
     question: 'Şifremi unuttum.',

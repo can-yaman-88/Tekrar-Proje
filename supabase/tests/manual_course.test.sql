@@ -5,7 +5,7 @@
 -- "Görev ekle", as the student: allowed for their own course, refused for
 -- someone else's, and the topics taken back in one step.
 begin;
-select plan(13);
+select plan(17);
 
 create extension if not exists pgtap with schema extensions;
 
@@ -74,6 +74,24 @@ select lives_ok(
 select throws_ok(
   $$ select public.course_general_topic('cccccccc-0000-4000-8000-0000000040b2') $$,
   'P0002', NULL, 'not on someone else''s course'
+);
+
+-- "Konusuz planla"
+select is(
+  (select general_study from public.courses where id = 'cccccccc-0000-4000-8000-0000000040a1'),
+  false, 'a course is planned by its topics until the student says otherwise'
+);
+select lives_ok(
+  $$ select public.set_course_general_study('cccccccc-0000-4000-8000-0000000040a1', true) $$,
+  'the student has it planned without topics'
+);
+select is(
+  (select general_study from public.courses where id = 'cccccccc-0000-4000-8000-0000000040a1'),
+  true, 'and it is kept'
+);
+select throws_ok(
+  $$ select public.set_course_general_study('cccccccc-0000-4000-8000-0000000040b2', true) $$,
+  'P0002', NULL, 'not for someone else''s course'
 );
 
 select public.revert_undo_batch(((select result ->> 'batch_id' from batch))::uuid);

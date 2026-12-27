@@ -175,6 +175,7 @@ export async function previewWeek(deps: WeekPreviewDeps, ask: WeekPreviewRequest
     today,
     topics: context.topics,
     exams: context.exams,
+    generalCourses: context.generalCourses,
     commitments: context.commitments,
     classLoad: context.classLoad,
     courseClassDays: context.courseClassDays,

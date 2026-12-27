@@ -10,7 +10,7 @@ import { useWelcomePage, WELCOME_STEPS } from '../model/useWelcomePage';
 const INTROS = [
   'Tekrar derslerini izlencelerinden okur, konuları günlere dağıtır ve sen çalıştıkça planı yeniden kurar. Üç kısa adımda uygulamayı kendine göre ayarlayalım.',
   'Kullanmayacağın bölümleri kapat; menüden kalkarlar. Verilerin silinmez, istediğin zaman Ayarlar’dan geri açarsın.',
-  'İzlence okuma, haftalık plan, günlük değerlendirme, Asistan ve Rehber bir yapay zekâ modeliyle çalışır. Anahtarını şimdi ekleyebilir ya da sonraya bırakabilirsin.',
+  'İzlence okuma, günlük değerlendirme, Asistan ve Rehber bir yapay zekâ modeliyle çalışır. Ders eklemek ve haftanı planlamak için anahtar gerekmez; şimdi ekleyebilir ya da sonraya bırakabilirsin.',
 ];
 
 /** İlk kurulum sihirbazı (/hos-geldin): three short screens before the app opens for the first time. */
@@ -70,7 +70,7 @@ export function WelcomePage() {
                   ))}
                 </ol>
                 <ul className="list-disc space-y-1.5 pl-5 text-sm text-fg-muted">
-                  <li>Plan senin: yapay zekâ önerir, sen “Uygula”ya basmadan hiçbir şey değişmez.</li>
+                  <li>Plan senin: önce gösterilir, sen uygulamadan hiçbir şey değişmez.</li>
                   <li>Takıldığında sağ üstteki “?” düğmesi Rehber’e o sayfayı sorar.</li>
                   <li>Verilerin senin: Ayarlar’dan hepsini indirir ya da hesabını silersin.</li>
                 </ul>

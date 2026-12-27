@@ -67,8 +67,11 @@ export function LlmKeyHelp({ hasKey, className }: { hasKey: boolean; className?:
       </Section>
       <Section title="Anahtar girmezsem ne olur?" open={false}>
         <ul className="list-disc space-y-1.5 pl-5 marker:text-fg-subtle">
-          <li>Tekrar’ın kendi yapay zekâ işleri çalışmaz: izlence okuma, haftalık plan, günlük değerlendirme ve asistan.</li>
-          <li>Sayaç, kartlar, dosyalar, notlar ve elle eklediğin görevler çalışmaya devam eder.</li>
+          <li>
+            Uygulamanın temeli çalışır: ders, konu, sınav ve görev ekleme, “Haftayı planla”, sayaç, kartlar, dosyalar ve
+            notlar.
+          </li>
+          <li>Yapay zekâ isteyenler çalışmaz: izlence okuma, günlük değerlendirme ve asistan.</li>
           <li>
             Üyeliğin dışarıdan bağlantıya izin veriyorsa kendi Claude’unu Tekrar’a bağlayabilirsin (ücretsiz Claude tek
             bağlantıya izin verir). ChatGPT’de bu her üyelikte yok, olanlarda da sınırlı. Yaptıkları{' '}

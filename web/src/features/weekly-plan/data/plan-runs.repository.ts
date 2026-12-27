@@ -2,10 +2,16 @@ import type { IsoDate } from '@contracts/enums.contract';
 import {
   PlanInterpretationSchema,
   PlanRunSummarySchema,
+  WeeklyPlanApplyResponseSchema,
+  WeeklyPlanResponseSchema,
   type PlanInterpretation,
   type PlanRunSummary,
+  type WeeklyPlanApplyResponse,
+  type WeeklyPlanMode,
+  type WeeklyPlanResponse,
 } from '@contracts/weekly-plan.contract';
 import { BaseRepository } from '@shared/api/repository';
+import { invokeEdgeFunction } from '@shared/api/supabase';
 import { AppError } from '@shared/lib/errors';
 import { z } from 'zod';
 
@@ -42,6 +48,16 @@ const RUN_SELECT =
   'id, week_start, week_end, day, source, mode, status, request_text, interpretation, summary, applied_at, reverted_at';
 
 class PlanRunsRepository extends BaseRepository {
+  /** "Haftayı planla": the week laid out by the planner's own rules, without any AI. Nothing on the board changes. */
+  async preview(ask: { today: IsoDate; weekStart: IsoDate; mode: WeeklyPlanMode }): Promise<WeeklyPlanResponse> {
+    return invokeEdgeFunction('generate-weekly-plan', { action: 'preview', phrase: false, ...ask }, WeeklyPlanResponseSchema);
+  }
+
+  /** Writes a previewed plan; refused when the week changed after the preview. */
+  async apply(runId: string): Promise<WeeklyPlanApplyResponse> {
+    return invokeEdgeFunction('generate-weekly-plan', { action: 'apply', runId }, WeeklyPlanApplyResponseSchema);
+  }
+
   /** Plans that were written, newest first. Previews never applied are not history. */
   async listRecent(limit = 20): Promise<PlanRun[]> {
     const rows = await this.execute(

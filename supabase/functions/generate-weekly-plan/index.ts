@@ -1,5 +1,5 @@
 // POST /functions/v1/generate-weekly-plan
-//   { action: 'preview', weekStart?, today?, request?, day?, mode? }  → a plan, nothing written
+//   { action: 'preview', weekStart?, today?, request?, day?, mode?, phrase? }  → a plan, nothing written
 //   { action: 'apply', runId }                                → the preview, written
 //   { action: 'generate', weekStart?, today?, userId? }        → both (the Monday job)
 //
@@ -80,7 +80,8 @@ Deno.serve(
         request: body.request ?? null,
         source: isCron ? 'auto' : 'manual',
         deadline: startedAt + MODEL_BUDGET_MS,
-        phrase: true,
+        // "Haftayı planla" (the site's button) needs no AI at all: the templates name the work.
+        phrase: body.phrase,
       },
     );
     if (preview.response.runId === null) return jsonResponse(preview.response);

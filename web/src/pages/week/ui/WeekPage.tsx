@@ -1,13 +1,13 @@
 import { ConfidenceDialog } from '@entities/topic';
 import { MixedSetDialog } from '@features/mixed-set';
 import { TaskAddDialog } from '@features/task-add';
-import { GeneratePlanButton } from '@features/weekly-plan';
+import { GeneratePlanButton, PlanWeekButton, WeekPlanDialog } from '@features/weekly-plan';
 import { paths } from '@shared/config';
 import { Button, buttonStyles, ErrorState, IconButton, Page, ProgressBar, SegmentedControl, type SegmentOption } from '@shared/ui';
 import { TaskGroupFilter } from '@widgets/task-group-filter';
 import { BarChart3, ChevronLeft, ChevronRight, Columns3, List, Plus, Wand2 } from 'lucide-react';
 import { useState } from 'react';
-import { Link } from 'react-router';
+import { Link, useSearchParams } from 'react-router';
 import { useWeekPage, type WeekView } from '../model/useWeekPage';
 import { WeekShapePanel } from './WeekShapePanel';
 import { WeekBoardView, WeekListView } from './WeekViews';
@@ -21,6 +21,7 @@ export function WeekPage() {
   const vm = useWeekPage();
   const [shapeOpen, setShapeOpen] = useState(false);
   const [addingTask, setAddingTask] = useState(false);
+  const [params, setParams] = useSearchParams();
   const viewProps = { days: vm.days, weekStart: vm.weekStart, isLoading: vm.isLoading, onToggle: vm.onToggle, pendingId: vm.pendingId, onSetBudget: vm.onSetBudget, budgetPending: vm.budgetPending };
 
   return (
@@ -46,7 +47,7 @@ export function WeekPage() {
         <div className="space-y-4">
           <div className="flex flex-wrap items-center gap-2">
             {vm.planWeek ? (
-              <GeneratePlanButton week={vm.planWeek} variant="primary" label={vm.planWeek === 'next' ? 'Gelecek haftayı planla' : 'Bu haftayı planla'} />
+              <PlanWeekButton key={vm.planWeek} week={vm.planWeek} label={vm.planWeek === 'next' ? 'Gelecek haftayı planla' : 'Bu haftayı planla'} />
             ) : null}
             {vm.canShape ? (
               <Button variant="secondary" icon={Wand2} onClick={() => setShapeOpen(true)}>
@@ -56,6 +57,7 @@ export function WeekPage() {
             <Button variant="ghost" icon={Plus} onClick={() => setAddingTask(true)}>
               Görev ekle
             </Button>
+            {vm.planWeek ? <GeneratePlanButton week={vm.planWeek} /> : null}
             <Link to={paths.weeklySummary} className={buttonStyles({ variant: 'ghost' })}>
               <BarChart3 className="size-4" aria-hidden />
               Haftalık özet
@@ -90,6 +92,7 @@ export function WeekPage() {
           )}
         </div>
       )}
+      {params.has('planla') ? <WeekPlanDialog onClose={() => setParams({}, { replace: true })} /> : null}
       {addingTask ? <TaskAddDialog onClose={() => setAddingTask(false)} /> : null}
       <ConfidenceDialog {...vm.rating} />
       <MixedSetDialog controller={vm.mixedSet} />

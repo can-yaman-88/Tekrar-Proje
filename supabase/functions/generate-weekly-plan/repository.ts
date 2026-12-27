@@ -28,7 +28,7 @@ import {
 import { readSideLoad } from '../_shared/mas-load.ts';
 import { DAY_CAPACITY_SELECT, type DayCapacityRow, dateBudgets, toDayCapacityChanges } from '../_shared/domain/day-budgets.ts';
 import { readDirectives } from './directives.ts';
-import type { ClassLoad, CourseClassDays, PlanCommitment, PlanExam, PlanSlot, PlanTopic } from './planner.ts';
+import type { ClassLoad, CourseClassDays, PlanCommitment, PlanExam, PlanGeneralCourse, PlanSlot, PlanTopic } from './planner.ts';
 
 const RECENT_FAILURE_DAYS = 21;
 /** PostgREST returns at most this many rows per request; a term's tasks need several. */
@@ -48,6 +48,8 @@ function dbError(operation: string, cause: unknown): HttpError {
 export interface PlanContext {
   topics: PlanTopic[];
   exams: PlanExam[];
+  /** Courses planned without topics (courses.general_study) that have no sitting in the week yet. */
+  generalCourses: PlanGeneralCourse[];
   /** Minutes of class per ISO weekday, labs included: they still fill the day. */
   classLoad: ClassLoad;
   /** Teaching days per course, labs excluded: the planner puts work on these. */
@@ -232,6 +234,7 @@ export class WeeklyPlanRepository {
       looseTimerResult,
       profileResult,
       coursesResult,
+      generalTopicsResult,
       removableResult,
     ] =
       await Promise.all([
@@ -292,9 +295,10 @@ export class WeeklyPlanRepository {
           .maybeSingle(),
         this.service
           .from('courses')
-          .select('id, name, code, term_start_date')
+          .select('id, name, code, term_start_date, general_study')
           .eq('user_id', this.userId)
           .is('archived_at', null),
+        this.service.from('topics').select('id, course_id').eq('user_id', this.userId).eq('is_general', true),
         // The same definition apply_weekly_plan_run deletes by: what is planned
         // around here is exactly what applying removes. Adding removes nothing.
         replace.additive
@@ -317,6 +321,7 @@ export class WeeklyPlanRepository {
     if (looseTimerResult.error) throw dbError('load loose focus timer sessions', looseTimerResult.error);
     if (profileResult.error) throw dbError('load profile', profileResult.error);
     if (coursesResult.error) throw dbError('load courses', coursesResult.error);
+    if (generalTopicsResult.error) throw dbError('load general topics', generalTopicsResult.error);
     if (removableResult.error) throw dbError('load replaceable tasks', removableResult.error);
 
     const activeCourseIds = new Set(coursesResult.data.map((course) => course.id));
@@ -362,10 +367,13 @@ export class WeeklyPlanRepository {
     const bookedMinutes: Record<IsoDate, number> = {};
     const bookedCards: Record<IsoDate, number> = {};
     const keptIds: string[] = [];
+    /** Topics with plan work of the week that stays or is done: a course's one general sitting is not planned twice. */
+    const plannedThisWeek = new Set<string>();
 
     for (const task of tasksResult.data) {
       // A task that is about to be replaced must not look like existing work.
       if (removable.has(task.id)) continue;
+      if (task.source === 'ai_weekly_plan' && task.due_date >= weekStart && task.due_date <= weekEnd) plannedThisWeek.add(task.topic_id);
 
       const open = task.status === 'pending' || task.status === 'in_progress';
       const inRange = task.due_date >= replace.from && task.due_date <= replace.to;
@@ -501,7 +509,18 @@ export class WeeklyPlanRepository {
 
     const courseLabel = (course: { name: string; code: string | null }) => course.code ?? course.name;
 
+    // A course planned without topics: only while it really has none to study.
+    const coursesWithTopics = new Set(activeTopics.map((topic) => topic.course_id));
+    const generalTopicOf = new Map(generalTopicsResult.data.map((topic) => [topic.course_id, topic.id]));
+    const generalCourses = coursesResult.data.flatMap((course): PlanGeneralCourse[] => {
+      const topicId = generalTopicOf.get(course.id);
+      if (!course.general_study || topicId === undefined) return [];
+      if (coursesWithTopics.has(course.id) || plannedThisWeek.has(topicId)) return [];
+      return [{ courseId: course.id, courseLabel: courseLabel(course), courseName: course.name, topicId }];
+    });
+
     return {
+      generalCourses,
       classLoad,
       courseClassDays,
       capacity,

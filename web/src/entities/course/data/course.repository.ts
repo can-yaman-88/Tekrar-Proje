@@ -15,6 +15,12 @@ export interface CourseDraft {
   colorHex: string | null;
 }
 
+/** One course with what its own page needs. */
+export interface CourseDetail extends CourseRef {
+  /** "Konusuz planla": without topics it still gets one general sitting a week. */
+  generalStudy: boolean;
+}
+
 export interface CourseWithStats extends CourseRef {
   topicCount: number;
   nextExam: { title: string; examDate: string } | null;
@@ -50,12 +56,16 @@ export class CourseRepository extends BaseRepository {
     );
   }
 
-  async getById(courseId: string): Promise<CourseRef> {
+  async getById(courseId: string): Promise<CourseDetail> {
     const row = await this.execute(
       'courses.getById',
-      this.db.from('courses').select('id, name, code, color_hex, archived_at').eq('id', courseId).single(),
+      this.db.from('courses').select('id, name, code, color_hex, archived_at, general_study').eq('id', courseId).single(),
     );
-    return toCourseRef(row);
+    return { ...toCourseRef(row), generalStudy: row.general_study };
+  }
+
+  async setGeneralStudy(courseId: string, on: boolean): Promise<void> {
+    await this.execute('courses.setGeneralStudy', this.db.rpc('set_course_general_study', { p_course_id: courseId, p_on: on }));
   }
 
   /** Archives or restores a course through undo_batches so the change stays reversible in Geçmiş. */

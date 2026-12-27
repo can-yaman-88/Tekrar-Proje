@@ -83,8 +83,8 @@ export const SETUP_STEPS: readonly SetupStepDefinition[] = [
     id: 'ai_key',
     title: 'Yapay zekâ anahtarını ekle',
     why:
-      'İzlence okuma, plan ve değerlendirme yapay zekâyla çalışır; masrafı senin OpenRouter hesabından düşer. ' +
-      'Anahtarsız da planlayabilir, görev ve konu takip edebilirsin; anahtar yalnız yapay zekâ özellikleri için gerekir.',
+      'İzlence okuma, günlük değerlendirme ve asistan yapay zekâyla çalışır; masrafı senin OpenRouter hesabından düşer. ' +
+      'Anahtarsız da ders ekler, haftanı planlar ve takip edersin.',
     where: 'Ayarlar › Yapay zekâ anahtarı',
     skipLabel: 'Anahtarsız devam et',
     needsAi: false,
@@ -131,13 +131,13 @@ export const SETUP_STEPS: readonly SetupStepDefinition[] = [
   },
   {
     id: 'first_plan',
-    title: 'Asistanla haftanı planla',
+    title: 'Haftanı planla',
     why:
-      'Asistan derslerini, sınavlarını ve boş zamanını bilir: haftanın görevlerini günlere dağıtıp önizleme olarak gösterir. ' +
-      'Beğenirsen “Uygula”ya basarsın, her plan geri alınır.',
-    where: 'Bugün › “Asistanla planla” › önizlemede “Uygula”',
+      'Konularını, sınavlarını ve boş zamanını bilir: haftanın görevlerini günlere dağıtıp önizleme olarak gösterir. ' +
+      'Beğenirsen “Planı uygula”ya basarsın, her plan geri alınır. Yapay zekâ anahtarı istemez.',
+    where: 'Bugün ya da Hafta › “Haftayı planla”',
     skipLabel: 'Atla',
-    needsAi: true,
+    needsAi: false,
   },
   {
     id: 'first_session',

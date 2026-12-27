@@ -24,6 +24,12 @@ A course can be built without a syllabus and without any AI. `features/course-ad
 - **Topics go through `apply_topic_course_batch`** (`topicRepository.addToCourse`, `updateByHand`, `removeMany`), so adding, renaming, moving and deleting are taken back in Geçmiş.
 - **A task without a topic** hangs on the course's hidden "Genel" topic (`course_general_topic`). The label follows the task's words (`guessTaskGroup`), the day and minutes follow the label, until the student sets one. pgTAP `manual_course`.
 
+## Planning the week without AI (2026-12-27)
+
+"Haftayı planla" (`features/weekly-plan` › `PlanWeekButton`, `WeekPlanDialog`; on Bugün when it is empty, Hafta, Haftalık özet, Geçmiş › Planlar, and `/week?planla=1`) calls `generate-weekly-plan` with `action: 'preview', phrase: false`: the planner is deterministic, so no key is needed and nothing is charged. The student sees the week day by day and presses "Planı uygula" (`action: 'apply'`); the toast's "Geri al" and Geçmiş take it back. On a Sunday it offers next week. "Asistanla planla" (`GeneratePlanButton`) stays as the second way, for wishes in words.
+
+A course without topics can be planned as a whole: `courses.general_study` ("Konusuz planla" on the course page, `set_course_general_study`, migration `20261227100000`) makes `planWeek` put one general sitting a week on its "Genel" topic (`generalCourses`) while the course has no topic to study. Off by default, so no existing plan changes. End-to-end proof in CI: `mcp-server/integration/anahtarsiz-plan.integration.test.ts`.
+
 ## Test site, backups, versions (2026-12-27)
 
 - **Test site:** `.github/workflows/deneme-sitesi.yml` (the user presses it) puts `main` on a second Supabase project and GitHub Pages with made-up students (`docs/deneme-sitesi.md`). Every plan step is tried there before it goes live. `VITE_BASE_PATH` lets the web run under a folder: build an address another site calls back with `absoluteUrl(path)`, and a raw `href` with `BASE_PATH`. `VITE_TEST_SITE=1` shows the strip.

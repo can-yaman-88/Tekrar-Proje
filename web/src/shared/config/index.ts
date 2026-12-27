@@ -52,6 +52,7 @@ export {
   type AskRef,
   type AutomationTab,
   type SettingsSection,
+  weekPlanPath,
 } from './routes';
 
 export {

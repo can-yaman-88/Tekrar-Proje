@@ -4,4 +4,6 @@ export { buildRunCard, laterOverlapping, type RunCardModel } from './model/planV
 export { usePlanHistory, type PlanHistoryController } from './model/usePlanHistory';
 export { AutoPlanCard } from './ui/AutoPlanCard';
 export { GeneratePlanButton, type GeneratePlanButtonProps } from './ui/GeneratePlanButton';
+export { PlanWeekButton, type PlanWeekButtonProps } from './ui/PlanWeekButton';
+export { WeekPlanDialog, type WeekPlanDialogProps } from './ui/WeekPlanDialog';
 export { PlanHistory, type PlanHistoryProps } from './ui/PlanHistory';

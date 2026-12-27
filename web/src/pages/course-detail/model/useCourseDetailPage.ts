@@ -1,5 +1,5 @@
 import { teachingWeekOf } from '@domain/term';
-import { courseAccent, useCourse, useCourseTerms, useDeleteCourse, useSetCourseArchived } from '@entities/course';
+import { courseAccent, useCourse, useCourseTerms, useDeleteCourse, useSetCourseArchived, useSetGeneralStudy } from '@entities/course';
 import { EXAM_KIND_LABEL, useCourseExams } from '@entities/exam';
 import { entriesBetween, summarizeByTopic, totalMinutes, useCourseStudyTime } from '@entities/study-time';
 import { isWeak, MASTERY_LABEL, masteryOf, type Topic, type TopicRowModel, useCourseTopics, useSetAdvancedMaterial } from '@entities/topic';
@@ -80,6 +80,7 @@ export function useCourseDetailPage(courseId: string) {
   const examEditor = useExamEditor(courseId);
   const deleteCourse = useDeleteCourse();
   const setArchived = useSetCourseArchived();
+  const setGeneralStudy = useSetGeneralStudy();
   const [isEditing, setIsEditing] = useState(false);
   const [selected, setSelected] = useState<ReadonlySet<string>>(new Set());
   const [showExamForm, setShowExamForm] = useState(false);
@@ -166,6 +167,19 @@ export function useCourseDetailPage(courseId: string) {
     dialog,
     onOpenDialog: setDialog,
     onCloseDialog: () => setDialog(null),
+    generalStudy: {
+      on: courseQuery.data?.generalStudy ?? false,
+      onToggle: () => {
+        const on = !(courseQuery.data?.generalStudy ?? false);
+        setGeneralStudy.mutate(
+          { courseId, on },
+          {
+            onSuccess: () => showToast(on ? 'Plan bu derse haftada bir genel çalışma koyacak.' : 'Bu derse konusuz çalışma konmayacak.', 'success'),
+            onError: (error) => showToast(describeError(error).message, 'danger'),
+          },
+        );
+      },
+    },
     examEditor,
     showExamForm,
     toggleExamForm: () => setShowExamForm((value) => !value),

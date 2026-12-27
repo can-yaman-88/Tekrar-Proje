@@ -146,9 +146,14 @@ export function CourseDetailPage() {
                 <EmptyState
                   icon={ListChecks}
                   title="Konu yok"
-                  message="İzlencedeki haftalık listeyi yapıştırabilirsin. Konular burada hafta hafta sıralanır."
+                  message={
+                    vm.generalStudy.on
+                      ? 'Bu ders konusuz planlanıyor: her haftaya bir genel çalışma konur. Konu eklersen plan konulara geçer.'
+                      : 'İzlencedeki haftalık listeyi yapıştırabilirsin. Konu girmek istemezsen plan derse haftada bir genel çalışma koyar.'
+                  }
                   className="py-6"
                   action={{ label: 'Konu ekle', onClick: () => vm.onOpenDialog('topics') }}
+                  secondaryAction={{ label: vm.generalStudy.on ? 'Konusuz planlamayı kapat' : 'Konusuz planla', onClick: vm.generalStudy.onToggle }}
                 />
               ) : (
                 view.weeks.map(([week, rows]) => (

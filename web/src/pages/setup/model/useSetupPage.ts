@@ -1,6 +1,6 @@
 import type { SetupStepId } from '@domain/setup-guide';
 import { useSetupGuide } from '@entities/setup-guide';
-import { assistantAskPath, paths, settingsPath } from '@shared/config';
+import { paths, settingsPath, weekPlanPath } from '@shared/config';
 
 /** Where each step is done, and the button that takes the student there. */
 export const STEP_ACTIONS: Record<SetupStepId, { to: string; label: string }> = {
@@ -10,8 +10,7 @@ export const STEP_ACTIONS: Record<SetupStepId, { to: string; label: string }> = 
   term_week: { to: settingsPath('termWeek'), label: 'Dönem haftasını gir' },
   class_schedule: { to: settingsPath('classSchedule'), label: 'Ders programına git' },
   capacity: { to: settingsPath('capacity'), label: 'Kapasiteyi ayarla' },
-  // The request Bugün's "Asistanla planla" writes: the student reads it, sends it, applies the preview.
-  first_plan: { to: assistantAskPath('Bu haftamı planla ve önizlemesini göster.', undefined, { needs: 'write' }), label: 'Asistanı aç' },
+  first_plan: { to: weekPlanPath(), label: 'Haftayı planla' },
   first_session: { to: paths.home, label: 'Bugün’e git' },
   first_check_in: { to: paths.checkIn, label: 'Değerlendirme yaz' },
 };

@@ -1623,6 +1623,7 @@ export type Database = {
           code: string | null
           color_hex: string | null
           created_at: string
+          general_study: boolean
           id: string
           lms_course_id: number | null
           name: string
@@ -1637,6 +1638,7 @@ export type Database = {
           code?: string | null
           color_hex?: string | null
           created_at?: string
+          general_study?: boolean
           id?: string
           lms_course_id?: number | null
           name: string
@@ -1651,6 +1653,7 @@ export type Database = {
           code?: string | null
           color_hex?: string | null
           created_at?: string
+          general_study?: boolean
           id?: string
           lms_course_id?: number | null
           name?: string
@@ -6906,6 +6909,10 @@ export type Database = {
       }
       send_error_digest: { Args: never; Returns: number }
       send_review_reminders: { Args: never; Returns: number }
+      set_course_general_study: {
+        Args: { p_course_id: string; p_on: boolean }
+        Returns: undefined
+      }
       set_course_lms_link: {
         Args: { p_course_id: string; p_lms_course_id?: number }
         Returns: undefined

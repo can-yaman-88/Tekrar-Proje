@@ -24,7 +24,7 @@ export function AutoPlanCard() {
           <p className="text-[13px] text-fg-muted">
             {enabled
               ? 'Pazartesi sabahları plan kendiliğinden kurulur ve kalıcı talimatlarına uyar. Dokunduğun görevler korunur; her plan geri alınabilir.'
-              : 'Kapalı. Haftayı asistanla kurarsın; isteğini yazarsın, önizlemeyi görüp uygularsın.'}
+              : 'Kapalı. Haftayı “Haftayı planla” düğmesiyle sen kurarsın: önizlemeyi görür, beğenirsen uygularsın.'}
           </p>
         </div>
         <button

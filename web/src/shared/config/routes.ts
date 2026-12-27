@@ -287,6 +287,9 @@ export const projectPagePath = (projectId: string, pageId: string): string =>
 /** The day's board with the backlog dialog open. */
 export const backlogPath = '/?backlog=open';
 
+/** Hafta with the plan preview already open: a first step or a card can lead straight to it. */
+export const weekPlanPath = (): string => `${paths.week}?planla=1`;
+
 
 /** The Ayarlar cards other screens link to, by the id their wrapper carries. */
 export const SETTINGS_SECTIONS = {

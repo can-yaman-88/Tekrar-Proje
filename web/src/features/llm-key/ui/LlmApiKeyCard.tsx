@@ -10,7 +10,7 @@ export function LlmApiKeyCard({ apiKey }: { apiKey: LlmApiKeyController }) {
       <CardHeader
         icon={KeyRound}
         title="Yapay zekâ anahtarı"
-        description="Tekrar'ın kendi yapay zekâ özellikleri (asistan, değerlendirme, izlence, haftalık plan) senin OpenRouter anahtarınla çalışır ve ücreti senin hesabından düşer. Anahtar sunucuda şifreli saklanır; uygulamaya bir daha inmez, bu yüzden kutucuk her zaman boş açılır."
+        description="Tekrar'ın kendi yapay zekâ özellikleri (asistan, değerlendirme, izlence okuma) senin OpenRouter anahtarınla çalışır ve ücreti senin hesabından düşer. Anahtar sunucuda şifreli saklanır; uygulamaya bir daha inmez, bu yüzden kutucuk her zaman boş açılır."
       />
       <div className="space-y-3 px-5 pb-5">
         {apiKey.isLoading ? (

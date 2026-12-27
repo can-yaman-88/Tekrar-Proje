@@ -108,6 +108,12 @@ export const WeeklyPlanRequestSchema = z.object({
   day: IsoDateSchema.optional(),
   /** "Üstüne ekle": plan on top of the week without removing anything. */
   mode: WeeklyPlanModeSchema.default('replace'),
+  /**
+   * Whether a model may reword the planned work. false plans without any AI,
+   * for the site's "Haftayı planla": no key needed, nothing charged. A
+   * request in words still needs the model to read it.
+   */
+  phrase: z.boolean().default(true),
   /** apply: the preview to write. */
   runId: z.uuid().optional(),
   /** Only honoured for service-role callers (the cron job). */
