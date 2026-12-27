@@ -760,7 +760,9 @@ select throws_ok(
 );
 reset role;
 
--- A due review becomes work on the board — once per scheduled date.
+-- A due review becomes work on the board — once per scheduled date. (A's Sunday
+-- was closed above; open again, or these tests would fail every Sunday.)
+update public.profiles set blocked_weekdays = '{}' where id = 'aaaaaaaa-0000-4000-8000-000000000001';
 update public.topics set next_review_on = current_date, review_task_on = null
  where id = 'd0000000-0000-4000-8000-0000000000a2';
 
