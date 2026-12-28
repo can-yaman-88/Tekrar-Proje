@@ -1,18 +1,8 @@
-import {
-  LOOKBACK_WEEKS,
-  planningBudget,
-  resolveCapacity,
-  type CapacitySource,
-  type WeekdayCapacity,
-} from '@domain/capacity';
-import { isScheduleBlockInRange } from '@domain/schedule';
-import { sessionMinutes, useClassSchedule, WEEKDAY_LABEL, WEEKDAY_SHORT, WEEKDAYS, type Weekday } from '@entities/class-session';
-import { useProfile } from '@entities/profile';
-import { useMasTasks } from '@entities/mas';
-import { useCompletedSince } from '@entities/task';
-import { useLooseStudySince, useSessionsSince } from '@entities/task-session';
-import { addDays, formatMinutes, formatShortDate, localDateOf, useToday } from '@shared/lib/date';
+import { LOOKBACK_WEEKS, planningBudget, type CapacitySource, type WeekdayCapacity } from '@domain/capacity';
+import { WEEKDAY_LABEL, WEEKDAY_SHORT, WEEKDAYS, type Weekday } from '@entities/class-session';
+import { formatMinutes, formatShortDate } from '@shared/lib/date';
 import { useMemo } from 'react';
+import { useWeekCapacity } from './useWeekCapacity';
 
 export type CapacityMode = 'auto' | 'manual' | 'closed';
 
@@ -71,57 +61,13 @@ export interface CapacityView {
 
 /** The budget every planner uses, per weekday, with provenance — the very function the Edge Functions run. */
 export function useCapacityView(): CapacityView & { isLoading: boolean } {
-  const today = useToday();
-  const windowStart = useMemo(() => addDays(today, -LOOKBACK_WEEKS * 7), [today]);
-  const finished = useCompletedSince(windowStart);
-  const sessions = useSessionsSince(windowStart);
-  const loose = useLooseStudySince(windowStart);
-  const schedule = useClassSchedule();
-  const profile = useProfile();
-  const mas = useMasTasks();
+  const { week, overrides, isPending } = useWeekCapacity();
 
   const view = useMemo<CapacityView>(() => {
-    const capacity = resolveCapacity({
-      today,
-      // Finished MAS deep work counts as productive time, as in the planners.
-      sideWork: (mas.data ?? []).flatMap((task) =>
-        task.status === 'done' && task.consumesCapacity && task.completedAt
-          ? [{ finishedOn: localDateOf(task.completedAt), minutes: task.estimatedMinutes }]
-          : [],
-      ),
-      finished: (finished.data ?? []).map((task) => ({
-        taskId: task.id,
-        parentTaskId: task.parentTaskId,
-        finishedOn: localDateOf(task.completedAt),
-        estimatedMinutes: task.estimatedMinutes,
-      })),
-      timed: (sessions.data ?? []).flatMap((session) =>
-        session.minutes === null
-          ? []
-          : [{ taskId: session.taskId, startedOn: localDateOf(session.startedAt), minutes: session.minutes }],
-      ),
-      looseStudy: (loose.data ?? []).map((session) => ({
-        startedOn: localDateOf(session.startedAt),
-        minutes: session.minutes,
-      })),
-      blockedWeekdays: profile.data?.blockedWeekdays ?? [],
-      overrides: profile.data?.capacityOverrides ?? {},
-    });
-
-    const weekEnd = addDays(today, 6);
-    const classByWeekday = new Map<number, number>();
-    for (const session of schedule.data ?? []) {
-      if (!session.attend) continue;
-      if (!isScheduleBlockInRange({ validFrom: session.validFrom, validUntil: session.validUntil }, today, weekEnd)) {
-        continue;
-      }
-      classByWeekday.set(session.weekday, (classByWeekday.get(session.weekday) ?? 0) + sessionMinutes(session));
-    }
-
+    const { capacity } = week;
     const rows: CapacityRow[] = WEEKDAYS.map((weekday) => {
       const day = capacity.days[weekday - 1] as WeekdayCapacity;
-      const classMinutes = classByWeekday.get(weekday) ?? 0;
-      const overrides = profile.data?.capacityOverrides ?? {};
+      const classMinutes = week.classMinutes[weekday] ?? 0;
       return {
         weekday,
         label: WEEKDAY_LABEL[weekday],
@@ -132,7 +78,7 @@ export function useCapacityView(): CapacityView & { isLoading: boolean } {
         source: day.source,
         sourceLabel: SOURCE_LABEL[day.source],
         detail: describeCapacityDay(day, LOOKBACK_WEEKS),
-        override: overrides[weekday] ?? null,
+        override: overrides?.[weekday] ?? null,
       };
     });
 
@@ -152,10 +98,7 @@ export function useCapacityView(): CapacityView & { isLoading: boolean } {
       measuredDays: capacity.measuredDays,
       weeks: LOOKBACK_WEEKS,
     };
-  }, [finished.data, loose.data, mas.data, profile.data, schedule.data, sessions.data, today]);
+  }, [overrides, week]);
 
-  return {
-    ...view,
-    isLoading: finished.isPending || sessions.isPending || loose.isPending || schedule.isPending || profile.isPending,
-  };
+  return { ...view, isLoading: isPending };
 }
