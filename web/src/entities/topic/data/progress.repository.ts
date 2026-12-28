@@ -35,9 +35,11 @@ export class ProgressRepository extends BaseRepository {
         this.db
           .from('topics')
           .select(
-            'id, course_id, title, ease_factor, repetitions, next_review_on, loop_preserved_steps, loop_style, course:courses!topics_course_fk(id, name, code)',
+            'id, course_id, title, ease_factor, repetitions, next_review_on, loop_preserved_steps, loop_style, course:courses!topics_course_fk!inner(id, name, code)',
           )
           .eq('in_study_cycle', true)
+          // In the database, not after it: archived courses must not use up the limit.
+          .is('course.archived_at', null)
           .limit(400),
       ),
       this.loadFinishedAndFailed(),
