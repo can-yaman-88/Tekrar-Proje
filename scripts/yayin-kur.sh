@@ -16,10 +16,19 @@ dur() { echo "✗ $1" >&2; shift; for satir in "$@"; do echo "  $satir" >&2; don
 
 if [[ "${1:-}" == --kaldir ]]; then
   id "$KIM" > /dev/null 2>&1 || { echo "✓ Zaten kurulu değil."; exit 0; }
-  klasor="$(sed -nE 's/^command="[^ ]+ -wo ([^"]+)".*/\1/p' "$YETKI" 2>/dev/null | head -n 1)"
+  klasor="$(sed -nE 's/^command="[^ ]+ -wo ([^"]+)".*/\1/p' "$YETKI" 2> /dev/null | head -n 1 || true)"
   [[ -n "$klasor" && -d "$klasor" ]] && chown -R root: "$klasor"
   rm -f "$YETKI"
-  userdel --remove "$KIM" 2> /dev/null || userdel "$KIM"
+  # The key is dead from here on. systemd keeps a process of the user for a while after its last
+  # connection, and userdel refuses while one runs: end this user's own ones first.
+  loginctl terminate-user "$KIM" 2> /dev/null || true
+  for deneme in 1 2 3 4 5; do
+    pkill -KILL -u "$KIM" 2> /dev/null || true
+    pgrep -u "$KIM" > /dev/null || break
+    sleep 1
+  done
+  userdel --remove "$KIM" 2> /dev/null || { ! id "$KIM" > /dev/null 2>&1; } \
+    || dur "Anahtar silindi, GitHub artık bağlanamaz; ama $KIM kullanıcısı silinemedi." "Birazdan yeniden çalıştır: sudo bash scripts/yayin-kur.sh --kaldir"
   echo "✓ Kaldırıldı: GitHub'daki anahtar artık bu sunucuda geçmez. Site klasörü yerinde duruyor."
   exit 0
 fi
