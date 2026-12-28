@@ -35,5 +35,8 @@ supabase/.temp/
 supabase/.branches/
 supabase/functions/.env
 
+# Written by scripts/kodu-getir.sh into a server folder that is no checkout
+.tekrar-kaynak
+
 # A symlink, not a folder: "node_modules/" above does not match it
 web/node_modules

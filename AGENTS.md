@@ -69,6 +69,7 @@ A course without topics can be planned as a whole: `courses.general_study` ("Kon
 - **Test site:** `.github/workflows/deneme-sitesi.yml` (the user presses it) puts `main` on a second Supabase project and GitHub Pages with made-up students (`docs/deneme-sitesi.md`). Every plan step is tried there before it goes live. `VITE_BASE_PATH` lets the web run under a folder: build an address another site calls back with `absoluteUrl(path)`, and a raw `href` with `BASE_PATH`. `VITE_TEST_SITE=1` shows the strip.
 - **Backups:** `scripts/yedek/` (Node built-ins only): `yedek:kur` (nightly crontab on the server), `yedek:al`, `yedek:geri-yukle` (local stack only). CI takes one, wipes the database and restores it (`check-yedek.sh`). A new storage bucket or auth table needs nothing; a table outside `public` does (`wanted` in `geri-yukle.mjs`).
 - **Which version is live:** `/surum.json` and Settings › Oturum show the commit; `npm run canli:kontrol` (server) checks version, database, secrets, headers and backup.
+- **A server folder that is no git checkout** (so no `.git` can be served) gets the code from a clone with `bash scripts/kodu-getir.sh <folder>`: it refuses when the folder differs from the version it last held, writes only what changed, deletes what the repo deleted, and names the commit in `<folder>/.tekrar-kaynak`, which `canli:kontrol` and vite's `surum.json` read when git cannot. `docs/sunucuda-yayin.md` › "Sunucun farklı kurulduysa" (also Node < 22 and a site served from another folder).
 
 ## Pending work (bekleyen öneriler)
 

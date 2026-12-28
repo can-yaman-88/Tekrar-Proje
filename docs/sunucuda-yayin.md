@@ -34,8 +34,8 @@ npm run canli:kontrol
 
 - `git status --short` hiçbir şey yazmamalı.
 - `canli:kontrol` yalnız bakar. "Veritabanı bu koddan geride" yazması normal, 4. adım onu düzeltir.
-- Kendi terminalinde çalıştır. Bir yapay zekâ ajanı çalıştırırsa veritabanı güncelken de "geride" yazar: Supabase
-  aracı ajanlara başka biçimde cevap verir.
+- `git status` "not a git repository" derse klasör bir git deposu değildir: `git status --short` ve `git pull`
+  yerine [aşağıdaki üç satırı](#klasör-bir-git-deposu-değil) yap, sonra `npm ci` ile devam et.
 
 ## 2. Eksik varsa tamamla
 
@@ -104,7 +104,9 @@ cd ..
 ```
 
 nginx siteyi `web/dist` klasöründen sunuyorsa yayın bitti. Başka bir klasörden sunuyorsa `web/dist` içeriğini
-oraya kopyala. Hangisi olduğunu görmek için: `grep -rn "root " /etc/nginx/sites-enabled/`
+oraya kopyala ([nasıl](#site-başka-bir-klasörden-sunuluyor)). Hangisi olduğunu görmek için: `grep -rn "root " /etc/nginx/sites-enabled/`
+
+`npm run build` Node sürümünden yakınırsa: [Sunucudaki Node 22'den eski](#sunucudaki-node-22den-eski).
 
 ## 6. Bak
 
@@ -134,6 +136,8 @@ mv web/dist ~/tekrar-yeni-site
 cp -a ~/tekrar-eski-site web/dist
 ```
 
+Site başka bir klasörden sunuluyorsa tek komut: [aşağıda](#site-başka-bir-klasörden-sunuluyor).
+
 Sorun sitede değil de asistan, değerlendirme ya da haftalık plandaysa fonksiyonları da eski sürümden gönder
 (geri-donus.md, 3. adım; eski sürümün kodu `cat ~/tekrar-eski-site/surum.json` içindeki yedi harf, bu yayında
 `bb48cc9` olmalı). Veritabanı geri alınmaz ve gerek yok.
@@ -162,6 +166,81 @@ Denendi, yerel bir kopyada (28 Aralık 2026, önceki sürüm `bb48cc9` üzerine)
 
 Denenemedi: gerçek Supabase projesi, `yedek:al` (yalnız GitHub'daki denemede, yerel Supabase'le çalışıyor), nginx,
 fonksiyonları eski koddan geri göndermek, yayındaki site ve telefon uygulaması.
+
+## Sunucun farklı kurulduysa
+
+Bu rehber, depo `/var/www/tekrar-web` klasörüne klonlanmış ve nginx siteyi `web/dist`'ten sunuyor diye yazıldı.
+Sunucun öyle değilse aşağıdakilerden biri, ikisi ya da üçü birden geçerlidir.
+
+### Klasör bir git deposu değil
+
+`git status` "not a git repository" der. Klasöre `git init` yapma: nginx bu klasörü sunuyorsa `.git` de dışarı
+açılabilir. Depoyu bir kez başka bir yere klonla:
+
+```bash
+git clone https://github.com/can-yaman-88/Tekrar-Proje.git ~/tekrar-proje-github
+```
+
+1. adımda `git status --short` ve `git pull` yerine:
+
+```bash
+cd ~/tekrar-proje-github && git pull
+bash scripts/kodu-getir.sh /var/www/tekrar-web
+cd /var/www/tekrar-web
+```
+
+Sonra 1. adımın kalanıyla (`npm ci`, `npm run canli:kontrol`) devam et.
+
+- Betik yalnız değişen ve yeni dosyaları yazar, GitHub'dan silinenleri siler. `.env` dosyalarına ve depoda hiç
+  olmamış dosyalara dokunmaz.
+- Klasörde elle değiştirilmiş ya da silinmiş bir dosya varsa hiçbir şey yapmadan durur ve onları sayar: `git status
+  --short`'un boş çıkması gibi, önce onları ele al.
+- Getirdiği sürümü klasördeki `.tekrar-kaynak` dosyasına yazar. `canli:kontrol`'ün "Klasördeki kod" satırı ve sitenin
+  `surum.json`'ı kodu oradan okur.
+- İlk seferde klasördeki sürümü `web/dist/surum.json`'dan bulur. O da yoksa yedi harfli kodu sen ver:
+  `bash scripts/kodu-getir.sh /var/www/tekrar-web bb48cc9`.
+- Fonksiyonları eski sürümden göndermek gerekirse ([geri-donus.md](geri-donus.md), 3. adım) `git worktree` satırlarını
+  klonda çalıştır: `git -C ~/tekrar-proje-github worktree add ~/tekrar-eski-kod <kod>`, gönderme komutunu
+  `/var/www/tekrar-web` içinde, sonunda `git -C ~/tekrar-proje-github worktree remove ~/tekrar-eski-kod`.
+
+### Sunucudaki Node 22'den eski
+
+`node --version` 22'den küçük bir sayı yazar. Kök klasördeki `npm ci`, `canli:kontrol`, yedek ve yayın betikleri
+eski Node ile de çalışır, site derlemesi çalışmaz. 5. adımdaki dört satır yerine Docker'la derle:
+
+```bash
+docker run --rm -v "$PWD":/app -w /app/web node:22 sh -c 'npm ci && npm run build'
+```
+
+### Site başka bir klasörden sunuluyor
+
+`grep -rn "root " /etc/nginx/sites-enabled/` `web/dist` dışında bir klasör yazar. 3. adım olduğu gibi çalışır:
+`web/dist` bir önceki yayının derlemesidir. 5. adımın sonunda derlemeyi o klasöre kopyala. Eski dosyalar kalsın,
+açık sekmeler onları ister; `index.html` en son gitsin:
+
+```bash
+site=<grep'in yazdığı klasör>
+cp -r web/dist/assets/. "$site/assets/"
+cp web/dist/favicon.svg web/dist/surum.json "$site/"
+cp web/dist/index.html "$site/"
+```
+
+Geri dönmek bu düzende tek komut, veri değişmez: `cp -a ~/tekrar-eski-site/. "$site/"`
+
+nginx o klasörde `/surum.json`'ı da açmalı, yoksa `canli:kontrol` yayındaki sürümü okuyamaz ("sürümünü söylemiyor"
+der). Site bloğuna:
+
+```nginx
+location = /surum.json {
+    add_header Cache-Control "no-cache";
+    try_files /surum.json =404;
+}
+```
+
+Güvenlik başlıklarını bir dosyadan `include` ediyorsan o satırı bu bloğa da yaz: `add_header` yazan bir blok
+üsttekileri devralmaz. Sonra `sudo nginx -t && sudo systemctl reload nginx`. Site klasörü projenin kendisiyse nginx
+yalnız `index.html`, `favicon.svg`, `surum.json` ve `assets/`'i açmalı, gerisini `index.html`'e düşürmeli: `.env`
+dosyaları da orada.
 
 ## Sunucuyu taşıyorsan
 

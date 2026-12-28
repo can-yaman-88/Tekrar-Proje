@@ -13,12 +13,20 @@ const SHARED = here('../supabase/functions/_shared');
 
 const { version } = JSON.parse(readFileSync(here('./package.json'), 'utf8')) as { version: string };
 
-/** The commit this build comes from ("fe7edeb"); '' outside a checkout. */
+/**
+ * The commit this build comes from ("fe7edeb"). In a folder that is no checkout, the one
+ * scripts/kodu-getir.sh last brought there (`.tekrar-kaynak`); '' when neither says.
+ */
 function commit(): string {
   try {
     return execFileSync('git', ['rev-parse', '--short=7', 'HEAD'], { cwd: here('.'), stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
   } catch {
-    return '';
+    try {
+      const brought = readFileSync(here('../.tekrar-kaynak'), 'utf8').split(/\s/)[0] ?? '';
+      return /^[0-9a-f]{7,40}$/.test(brought) ? brought : '';
+    } catch {
+      return '';
+    }
   }
 }
 

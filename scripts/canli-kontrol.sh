@@ -14,7 +14,11 @@ problems=0
 ok() { echo "✓ $1"; }
 bad() { echo "✗ $1"; [[ -n "${2:-}" ]] && echo "    → $2"; problems=$((problems + 1)); }
 
-echo "Klasördeki kod: $(git log -1 --format='%h, %cd' --date=format:'%d.%m.%Y %H:%M')"
+# A folder that is no git checkout names its code in .tekrar-kaynak (scripts/kodu-getir.sh writes it).
+if code="$(git log -1 --format='%h, %cd' --date=format:'%d.%m.%Y %H:%M' 2>/dev/null)"; then :
+elif [[ -f .tekrar-kaynak ]]; then read -r hash when < .tekrar-kaynak; code="$hash, $when"
+else code="bilinmiyor (git deposu değil; kodu scripts/kodu-getir.sh ile getir)"; fi
+echo "Klasördeki kod: $code"
 live="$(curl -fsS --max-time 20 "$SITE/surum.json" 2>/dev/null || true)"
 if [[ "$live" == *'"commit"'* ]]; then
   ok "Yayındaki site: $(sed -E 's/.*"commit":"([^"]*)".*"builtAt":"([^"]*)".*/\1, \2/' <<< "$live")"
@@ -23,7 +27,9 @@ else
 fi
 
 newest="$(ls supabase/migrations | grep -oE '^[0-9]+' | sort | tail -n 1)"
-if list="$(supa migration list --linked 2>/dev/null)"; then
+# `-o pretty`: the CLI answers an AI agent (AI_AGENT, CLAUDECODE…) in JSON when it is not told, and the
+# check below reads the table.
+if list="$(supa migration list --linked -o pretty 2>/dev/null)"; then
   if grep -qE "^[^0-9]*${newest}[^0-9]+${newest}" <<< "$list"; then ok "Veritabanı bu kodla aynı ($newest)"
   else bad "Veritabanı bu koddan geride (son değişiklik $newest yok)" "npm run deploy:backend"; fi
 else
