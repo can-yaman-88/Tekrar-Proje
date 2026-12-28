@@ -1,0 +1,6584 @@
+
+### genis | giris | Giriş yap · Rondelet | /sign-in
+Rondelet
+Daha çok çöz,
+daha az unut.
+
+Mühendislik öğrencileri için, gününe göre kendini güncelleyen bir çalışma planı.
+
+İzlenceden plana
+
+Dersini elle ekle ya da izlence PDF’ini yükle: konular ve sınav tarihleri ondan çıkar.
+
+Haftana göre bir plan
+
+Kapasitene, ders programına ve yaklaşan sınavlara göre görevler.
+
+Akşam iki cümle yeter
+
+Gününü yaz; ne yaptığını anlayıp planı ve tekrar takvimini günceller.
+
+Telefondaki Rondelet uygulamasıyla aynı hesap ve aynı veriler.
+
+Giriş yap
+
+Telefondaki hesabınla aynı e-posta ve şifre.
+
+E-posta
+Şifre
+Şifremi unuttum
+Giriş yap
+
+Hesabın yok mu? Oluştur
+
+Verilerinin nasıl işlendiğini Aydınlatma Metni'nde okuyabilirsin.
+[etiketler] Koyu temaya geç · ad.soyad@universite.edu.tr · Şifreyi göster
+[simge] http://127.0.0.1:3000/favicon.svg <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#0B6B61"/><path fill-rule="evenodd" d="M20.7 21.75h15.7a7.8 7.8 0 0 1 0 15.6h-9.7v9.4h-6zM26.7 27.15v4.8h9.7a2.4 2.4 0 0 0 0-4.8z" fill="#fff"/><path d="M35.72 40.37a10.2 10.2 0 0 1 7.58 6.83" stroke="#fff" stroke-width="5" stroke-linecap="round" fill="none" opacity=".55"/></svg>
+
+
+### genis | gizlilik | Aydınlatma Metni · Rondelet | /gizlilik
+Rondelet
+Kişisel Verilerin İşlenmesine İlişkin Aydınlatma Metni
+
+Son güncelleme: 14 Aralık 2026
+
+Veri sorumlusu
+
+Rondelet, öğrencilerin ders çalışmasını planlamaları için geliştirilen açık kaynak ve ücretsiz bir uygulamadır. 6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") kapsamında veri sorumlusu [Veri sorumlusunun adı soyadı]'dır. Bize [iletişim e-posta adresi] adresinden ulaşabilirsin.
+
+Hangi verilerini işliyoruz
+Hesap bilgilerin: e-posta adresin ve şifrenin geri çevrilemeyen özeti.
+Profil ve ayarların: görünen adın, saat dilimin, günlük çalışma kapasiten ve uygulama tercihlerin.
+Çalışma içeriklerin: derslerin, konuların, sınavların, görevlerin, notların, kartların, değerlendirmelerin ve asistanla sohbetlerin.
+Yüklediğin dosyalar: izlenceler, ders notları, fotoğraflar ve benzerleri.
+Bağladığın hizmetlerin anahtarları: kendi yapay zekâ anahtarın, okul sistemi, Google Takvim ve Gmail bağlantıların. Bunlar şifreli kasada saklanır ve uygulamaya geri gönderilmez.
+Dış yapay zekâ günlükleri: bağladığın Claude, ChatGPT gibi bir yapay zekânın Rondelet içinde yaptığı işlemlerin kaydı.
+Teknik kayıtlar: hata kayıtları ve kötüye kullanımı önlemek için istek sayıları.
+Neden ve hangi hukuki sebeple
+
+Verilerini yalnızca Rondelet hizmetini sana sunmak için işleriz: planını hazırlamak, notlarını ve kartlarını saklamak, istediğinde yapay zekâ özelliklerini çalıştırmak. Hukuki sebep, kullandığın hizmetin sunulmasıdır (KVKK md. 5/2-c).
+
+Hataları gidermek ve hizmeti kötüye kullanıma karşı korumak için tutulan teknik kayıtların hukuki sebebi meşru menfaattir (KVKK md. 5/2-f).
+
+Verilerini satmayız, reklam için kullanmayız ve başka bir amaçla paylaşmayız.
+
+Kimlere aktarılıyor
+Barındırma: veriler Supabase altyapısında ([Supabase sunucu bölgesi]) saklanır.
+Yapay zekâ sağlayıcısı: Rondelet'in yapay zekâ özelliklerini kullandığında, o işin gerektirdiği içerik kendi anahtarınla seçtiğin sağlayıcıya (ör. OpenRouter ve onun aracılık ettiği model sağlayıcısı) gönderilir.
+Dış yapay zekâ: Claude, ChatGPT gibi bir yapay zekâyı sen bağlarsan, o yapay zekâ senin izin verdiğin araçlarla verilerini okuyabilir ve değiştirebilir.
+Google Takvim, Gmail ve okul sistemi: yalnızca sen bağlarsan ve yalnızca bağlantının gerektirdiği kadar.
+Bu hizmetlerin sunucuları yurt dışında olabilir. Bağlantıları sen başlatırsın ve istediğin zaman Ayarlar’dan kaldırabilirsin.
+Ne kadar süre saklıyoruz
+
+Verilerin hesabın açık kaldığı sürece saklanır. Bazı kayıtları (ör. dış yapay zekâ günlüğü) Ayarlar’da seçtiğin süre sonunda kendiliğimizden sileriz.
+
+Hesabını sildiğinde kayıtların, dosyaların ve kayıtlı anahtarların hemen silinir. Barındırma sağlayıcısının yedeklerinde kalan kopyalar, yedeklerin kendi saklama süresi dolunca silinir.
+
+Hakların
+
+KVKK md. 11 uyarınca şunları isteyebilirsin:
+
+Verilerinin işlenip işlenmediğini öğrenmek ve işlendiyse bilgi istemek.
+İşlenme amacını ve amacına uygun kullanılıp kullanılmadığını öğrenmek.
+Yurt içinde veya yurt dışında aktarıldığı kişileri bilmek.
+Eksik ya da yanlış işlenmişse düzeltilmesini, silinmesini veya yok edilmesini istemek.
+Bu düzeltme ve silmelerin aktarıldığı kişilere bildirilmesini istemek.
+Yalnızca otomatik sistemlerle analiz edilmesi sonucu aleyhine bir sonuç çıkmasına itiraz etmek.
+Kanuna aykırı işleme nedeniyle zarara uğradıysan zararının giderilmesini istemek.
+Haklarını nasıl kullanırsın
+
+Ayarlar → Hesap ve veriler → Verilerin ve hesabın bölümünden bütün kayıtlarını tek dosya olarak indirebilir ya da hesabını kalıcı olarak silebilirsin.
+
+Diğer istekler için [iletişim e-posta adresi] adresine yaz. Başvurunu en geç 30 gün içinde yanıtlarız.
+[etiketler] Rondelet
+
+### genis | sifremi-unuttum | Şifremi unuttum · Rondelet | /sign-in
+Rondelet
+Daha çok çöz,
+daha az unut.
+
+Mühendislik öğrencileri için, gününe göre kendini güncelleyen bir çalışma planı.
+
+İzlenceden plana
+
+Dersini elle ekle ya da izlence PDF’ini yükle: konular ve sınav tarihleri ondan çıkar.
+
+Haftana göre bir plan
+
+Kapasitene, ders programına ve yaklaşan sınavlara göre görevler.
+
+Akşam iki cümle yeter
+
+Gününü yaz; ne yaptığını anlayıp planı ve tekrar takvimini günceller.
+
+Telefondaki Rondelet uygulamasıyla aynı hesap ve aynı veriler.
+
+Şifreni mi unuttun?
+
+E-posta adresini yaz, yeni şifre seçmen için bir bağlantı gönderelim.
+
+E-posta
+Bağlantı gönder
+
+Girişe dön
+
+Verilerinin nasıl işlendiğini Aydınlatma Metni'nde okuyabilirsin.
+[etiketler] Koyu temaya geç · ad.soyad@universite.edu.tr
+
+### genis | sifre-postasi-gitti | Şifremi unuttum · Rondelet | /sign-in
+Rondelet
+Daha çok çöz,
+daha az unut.
+
+Mühendislik öğrencileri için, gününe göre kendini güncelleyen bir çalışma planı.
+
+İzlenceden plana
+
+Dersini elle ekle ya da izlence PDF’ini yükle: konular ve sınav tarihleri ondan çıkar.
+
+Haftana göre bir plan
+
+Kapasitene, ders programına ve yaklaşan sınavlara göre görevler.
+
+Akşam iki cümle yeter
+
+Gününü yaz; ne yaptığını anlayıp planı ve tekrar takvimini günceller.
+
+Telefondaki Rondelet uygulamasıyla aynı hesap ve aynı veriler.
+
+Gelen kutunu kontrol et
+
+deniz@ornek.test adresiyle bir hesap varsa, şifreni yenileme bağlantısı birkaç dakika içinde gelir. Bağlantıyı açınca yeni şifreni seçeceğin sayfaya gelirsin.
+
+Gelmezse gereksiz (spam) klasörüne de bak.
+
+Girişe dön
+
+Verilerinin nasıl işlendiğini Aydınlatma Metni'nde okuyabilirsin.
+[etiketler] Koyu temaya geç
+[posta] Admin <admin@email.com> | Reset your password
+-------------------
+Reset your password
+-------------------
+
+We received a request to reset your password. Follow the link below to choose a new one.
+
+Reset password ( http://127.0.0.1:54321/auth/v1/verify?token=…&type=recovery&redirect_to=http://127.0.0.1:3000/reset-password )
+
+If you didn't request this, you can safely ignore this email.
+
+### genis | yeni-sifre | Yeni şifre · Rondelet | /reset-password
+Rondelet
+Yeni şifreni seç
+
+deniz@ornek.test hesabı için.
+
+Yeni şifre
+
+En az 8 karakter.
+
+Yeni şifre (tekrar)
+Şifreyi kaydet
+
+Vazgeç
+[etiketler] Şifreyi göster
+
+### genis | sifre-kaydedildi | Yeni şifre · Rondelet | /reset-password
+Rondelet
+Yeni şifren kaydedildi
+
+Bundan sonra bu şifreyle giriş yapacaksın; telefondaki uygulamada da aynı.
+
+Rondelet'e geç
+[etiketler] 
+
+### genis | bugun | Bugün · Rondelet | /
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+28 Aralık Pazartesi
+Görev ekle
+
+2/6 görev tamam · 2 sa 45 dk kaldı
+
+Sıradaki iş
+
+Sürtünme ve eğik düzlem: 10 soru
+
+FIZ 101 · Sürtünme ve eğik düzlem
+
+Yaklaşık 50 dk
+
+Başla
+Görevi aç
+Sonraki işler
+İntegral teknikleri: ders notlarını çalış
+MAT 101 · İntegral teknikleri
+45 dk
+Fonksiyonlar: 6 soru
+BIL 110 · Fonksiyonlar
+30 dk
+Koşullu olasılık: 8 soru
+IST 201 · Koşullu olasılık
+40 dk
+Bitenler (2)
+En yakın sınav ya da teslim
+Ödev 4: listeler
+Teslim · BIL 110 · Çar 30 Ara
+2 gün
+Sonraki 4 tarih
+Bugün çalıştığın süre
+
+1 sa 5 dk
+
+Günü kapat
+
+Ne yaptığını, nerede takıldığını birkaç cümleyle yaz; yarının planı ona göre düzelir.
+
+Günü kapat
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · 6 görevden 2 tanesi tamam · Sıradaki iş · "İntegral teknikleri: ders notlarını çalış" görevini tamamla · "Fonksiyonlar: 6 soru" görevini tamamla · "Koşullu olasılık: 8 soru" görevini tamamla · Bitenler · Yaklaşanlar ve günün sonu · Çalışma süresi · Günü kapat
+
+### genis | hafta | Hafta · Rondelet | /week
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Hafta
+Okul takvimi
+Haftalık özet
+Gidişat
+Çalışma süreleri
+Projeler
+Bu hafta
+
+28 Aralık Pazartesi – 3 Ocak Pazar
+
+Bu haftayı planla
+Haftayı düzenle
+Görev ekle
+Asistanla planla
+Claude ile
+Haftalık özet
+Pano
+Liste
+Tümü
+Çalışma
+4
+Soru
+4
+Ödev
+1
+
+2/9 tamam · 6 sa 15 dk iş
+
+28 Aralık Pazartesi
+bugün
+2/6 tamam
+3 sa 50 dk / 1 sa 30 dk · +2 sa 20 dk
+Sürtünme ve eğik düzlem: 10 soru
+Acil
+
+FIZ 101 · Sürtünme ve eğik düzlem
+
+0/10
+Soru
+50 dk
+İntegral teknikleri: ders notlarını çalış
+
+MAT 101 · İntegral teknikleri
+
+Öğrenme
+45 dk
+Fonksiyonlar: 6 soru
+
+BIL 110 · Fonksiyonlar
+
+0/6
+Soru
+30 dk
+Koşullu olasılık: 8 soru
+
+IST 201 · Koşullu olasılık
+
+0/8
+Soru
+40 dk
+Vektörler: 5 soruluk tekrar
+
+FIZ 101 · Vektörler
+
+Soru
+25 dk
+Türev uygulamaları: konu tekrarı
+
+MAT 101 · Türev uygulamaları
+
+Çalışma
+40 dk
+29 Aralık Salı
+0/1 tamam
+40 dk / 2 sa 30 dk
+Momentum ve çarpışmalar: yarım kalan konuyu bitir
+
+FIZ 101 · Momentum ve çarpışmalar
+
+Öğrenme
+40 dk
+30 Aralık Çarşamba
+0/2 tamam
+1 sa 45 dk / 2 sa 30 dk
+Dönme hareketi: ders notlarını çalış
+
+FIZ 101 · Dönme hareketi
+
+Öğrenme
+45 dk
+Ödev 4: listeler
+
+BIL 110 · Döngüler ve listeler
+
+Ödev
+1 sa
+31 Aralık Perşembe
+boş
+1 sa 30 dk yer var
+1 Ocak Cuma
+boş
+2 sa 30 dk yer var
+2 Ocak Cumartesi
+boş
+2 sa 30 dk yer var
+3 Ocak Pazar
+boş
+2 sa 30 dk yer var
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Plan sekmeleri · Önceki hafta · Sonraki hafta · Bu soruyu Claude ile aç; yaptığı Rondelet'te canlı izlenir · Görünüm · Etikete göre filtrele · Haftanın ilerlemesi · 3 sa 50 dk / 1 sa 30 dk · +2 sa 20 dk · 28 Aralık Pazartesi için çalışma bütçesi · "Sürtünme ve eğik düzlem: 10 soru" görevini tamamla · FIZ 101 · Sürtünme ve eğik düzlem · "İntegral teknikleri: ders notlarını çalış" görevini tamamla · MAT 101 · İntegral teknikleri · "Fonksiyonlar: 6 soru" görevini tamamla · BIL 110 · Fonksiyonlar · "Koşullu olasılık: 8 soru" görevini tamamla · IST 201 · Koşullu olasılık · "Vektörler: 5 soruluk tekrar" görevini geri al · FIZ 101 · Vektörler · "Türev uygulamaları: konu tekrarı" görevini geri al · MAT 101 · Türev uygulamaları · 40 dk / 2 sa 30 dk · 29 Aralık Salı için çalışma bütçesi · "Momentum ve çarpışmalar: yarım kalan konuyu bitir" görevini tamamla · FIZ 101 · Momentum ve çarpışmalar · 1 sa 45 dk / 2 sa 30 dk · 30 Aralık Çarşamba için çalışma bütçesi · "Dönme hareketi: ders notlarını çalış" görevini tamamla · FIZ 101 · Dönme hareketi · "Ödev 4: listeler" görevini tamamla · BIL 110 · Döngüler ve listeler · 1 sa 30 dk yer var · 31 Aralık Perşembe için çalışma bütçesi · 2 sa 30 dk yer var · 1 Ocak Cuma için çalışma bütçesi · 2 Ocak Cumartesi için çalışma bütçesi · 3 Ocak Pazar için çalışma bütçesi
+
+### genis | gidisat | Gidişat · Rondelet | /progress
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Hafta
+Okul takvimi
+Haftalık özet
+Gidişat
+Çalışma süreleri
+Projeler
+Gidişat
+
+Her ders için: kaç konunun döngüsü bitti, sıradaki sınava ne kadar kaldı ve son üç haftanın hızıyla yetişip yetişmediğin. Yeterli veri yoksa uydurulmaz.
+
+Deftere dön
+Fizik I · FIZ 101
+
+0/7 konu hazır · 5 yarım
+
+isabet %81
+Veri az
+Derse git ›
+%0
+Final · 8 Oca · 0/7 hazır
+Sınav modu ›
+
+Final 11 gün sonra: 7 konu kaldı, haftada 4,5 konu gerekiyor. Hız için yeterli geçmiş yok.
+
+Kalkülüs I · MAT 101
+
+1/3 konu hazır · 1 yarım
+
+isabet %80
+Veri az
+Derse git ›
+%33
+Final · 5 Oca · 1/3 hazır
+Sınav modu ›
+
+Final 8 gün sonra: 2 konu kaldı, haftada 1,8 konu gerekiyor. Hız için yeterli geçmiş yok.
+
+Olasılık ve İstatistik · IST 201
+
+0/2 konu hazır · 1 yarım
+
+isabet %80
+Veri az
+Derse git ›
+%0
+Final · 13 Oca · 0/2 hazır
+Sınav modu ›
+
+Final 16 gün sonra: 2 konu kaldı, haftada 0,9 konu gerekiyor. Hız için yeterli geçmiş yok.
+
+Programlamaya Giriş · BIL 110
+
+0/2 konu hazır · 2 yarım
+
+isabet %80
+Veri az
+Derse git ›
+%0
+Final · 11 Oca · 0/2 hazır
+Sınav modu ›
+
+Final 14 gün sonra: 2 konu kaldı, haftada 1 konu gerekiyor. Hız için yeterli geçmiş yok.
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Plan sekmeleri · 0/7 konu hazır · 5 yarım · 1/3 konu hazır · 1 yarım · 0/2 konu hazır · 1 yarım · 0/2 konu hazır · 2 yarım
+
+### genis | ayarlar-kapasite | Ayarlar · Rondelet | /settings
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Ayarlar
+Hesap ve veriler
+E-posta, şifre, verini indirme, çıkış
+Dersler ve dönem
+Dersler, izlence, dönem haftası, ders saatleri
+Planlama
+Çalışma düzeni, günlük kapasite, kendiliğinden plan
+Görünüm ve bildirimler
+Açık ya da koyu, kullandığın bölümler, takvim
+Gelişmiş
+Yapay zekâ anahtarı ve modeli, bağlantılar
+Planlama
+Çalışma düzeni
+
+Bir konuyu hangi adımlarla çalıştığın. Haftalık plan görevleri buna göre çıkarır, konunun ne zaman bittiği ve ilk tekrarın günü de buna bağlıdır.
+
+Çalış ve soru çöz
+Önerilen
+Konuyu çalış, sonra 10 soru çöz. İlk tekrar 3 gün sonra, 5 soruyla.
+Çoğu derse uyar.
+Anlatarak öğren
+Konsept sayfası, boş kâğıda anlatım (Feynman) ve 10 soruluk sınav. İlk tekrar 6 gün sonra, 5 soruyla.
+Konuyu derinlemesine öğrenmek isteyene uyar.
+Tek oturum
+Konuyu çalış, sonunda aklında kalanı yaz. İlk tekrar 2 gün sonra; tekrarda da aklında kalanı yazarsın.
+Sözel derslere ve vakti az olana uyar.
+Günlük çalışma kapasiten
+
+Haftada 15 sa 30 dk · İlk kaydın 22 Ara; o günden beri 1 gün çalıştın.
+
+Plan her günü kendi bütçesine göre doldurur. Bir güne tıklayıp kendi sayını girebilir ya da günü kapatabilirsin.
+
+Pzt
+2 sa 30 dk
+Varsayılan 150 dk
+
+2 sa ders var: planda 1 sa 30 dk.
+
+Sal
+2 sa 30 dk
+Varsayılan 150 dk
+Çar
+2 sa 30 dk
+Varsayılan 150 dk
+Per
+2 sa 30 dk
+Varsayılan 150 dk
+
+2 sa ders var: planda 1 sa 30 dk.
+
+Cum
+2 sa 30 dk
+Varsayılan 150 dk
+Cmt
+2 sa 30 dk
+Varsayılan 150 dk
+Paz
+2 sa 30 dk
+Varsayılan 150 dk
+öğrenilen
+senin sayın
+tahmini
+
+Otomatik haftalık plan
+
+Pazartesi sabahları plan kendiliğinden kurulur ve kalıcı talimatlarına uyar. Dokunduğun görevler korunur; her plan geri alınabilir.
+
+Saat dilimi
+
+Günlerin bu saat dilimine göre hesaplanır: bugünün görevleri, raporun hangi güne sayıldığı, tekrar zamanları.
+
+Eşit
+Bu tarayıcı
+Europe/Istanbul (GMT+3)
+Profilin
+Europe/Istanbul (GMT+3)
+Senin için bugün
+28 Aralık Pazartesi
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Ayar grupları · Planlama · Çalışma düzeni · Pazartesi: 150 dakika, Varsayılan 150 dk. Düzenlemek için tıkla. · Pazartesi kapasite · Salı: 150 dakika, Varsayılan 150 dk. Düzenlemek için tıkla. · Salı kapasite · Çarşamba: 150 dakika, Varsayılan 150 dk. Düzenlemek için tıkla. · Çarşamba kapasite · Perşembe: 150 dakika, Varsayılan 150 dk. Düzenlemek için tıkla. · Perşembe kapasite · Cuma: 150 dakika, Varsayılan 150 dk. Düzenlemek için tıkla. · Cuma kapasite · Cumartesi: 150 dakika, Varsayılan 150 dk. Düzenlemek için tıkla. · Cumartesi kapasite · Pazar: 150 dakika, Varsayılan 150 dk. Düzenlemek için tıkla. · Pazar kapasite
+
+### genis | ilk-kurulum | İlk kurulum · Rondelet | /hos-geldin
+Rondelet
+Kapat
+Dersler
+Konular
+Sınavlar
+Vakit
+Bu dönem hangi derslerin var?
+
+Adını yazıp Enter’a basman yeter. Dört kısa sorudan sonra ilk haftanın planı hazır olur.
+
+Dersin adı
+Ekle
+Fizik I
+Kalkülüs I
+Olasılık ve İstatistik
+Programlamaya Giriş
+Devam
+[etiketler] Sorular · Dersin adı, örn. Statik · Eklediğin dersler · Fizik I dersini düzenle · Fizik I dersini sil · Kalkülüs I dersini düzenle · Kalkülüs I dersini sil · Olasılık ve İstatistik dersini düzenle · Olasılık ve İstatistik dersini sil · Programlamaya Giriş dersini düzenle · Programlamaya Giriş dersini sil
+
+### genis | haftalik-ozet | Haftalık özet · Rondelet | /weekly-summary
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Hafta
+Okul takvimi
+Haftalık özet
+Gidişat
+Çalışma süreleri
+Projeler
+Bu hafta
+
+28 Ara – 3 Oca · haftanın dürüst özeti
+
+2/9 görev bitti. Değerlendirme az yazıldığı için plan da körlemesine ilerledi.
+
+Biten görev
+2/9
+Ölçülen süre
+1 sa 5 dk
+Değerlendirme
+0 gün
+Takılan görev
+0
+Gün gün çalışma
+0 dk
+45 dk
+90 dk
+1 sa 5 dk
+
+Pzt
+
+2 görev
+
+Sal
+
+0 görev
+
+Çar
+
+0 görev
+
+Per
+
+0 görev
+
+Cum
+
+0 görev
+
+Cmt
+
+0 görev
+
+Paz
+
+0 görev
+
+Sütunlar zamanlayıcıyla ve Focus Timer’la ölçülen süre; altındaki sayı o gün biten görev.
+Tablo olarak göster
+Derslere göre süre
+
+Görev zamanlayıcısı ve Focus Timer birlikte.
+
+MAT 101
+40 dk
+
+Türev uygulamaları 40 dk
+
+FIZ 101
+25 dk
+
+Vektörler 25 dk
+
+Etiketlere göre
+Çalışma
+1/4
+Soru
+1/4
+Ödev
+0/1
+Tahmin – gerçek
+
+Plan bu sürelere göre kuruluyor; sapma büyükse haftalık plan da kayar.
+
+Karşılaştırma için bir türden en az iki ölçülmüş oturum gerekiyor.
+
+Zorlandığın konular
+
+Sürtünme ve eğik düzlem
+
+FIZ 101 · kolaylık 1,90
+
+Gelecek haftanın tekrarları
+
+Fonksiyonlar
+
+BIL 110 · 4 Ocak Pazartesi
+
+Sayma yöntemleri
+
+IST 201 · 5 Ocak Salı
+
+Doğrusal hareket
+
+FIZ 101 · 6 Ocak Çarşamba
+
+Limit ve süreklilik
+
+MAT 101 · 7 Ocak Perşembe
+
+Vektörler
+
+FIZ 101 · 9 Ocak Cumartesi
+
+Sonraki adım
+
+Özet bir karar için: gelecek haftayı buna göre kur, birikeni temizle.
+
+Gelecek haftayı planla
+Biriken işleri gözden geçir
+Gidişata bak
+Asistanla değerlendir
+Claude ile
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Plan sekmeleri · Önceki hafta · Sonraki hafta · Sütunlar zamanlayıcıyla ve Focus Timer’la ölçülen süre; altındaki sayı o gün biten görev. · 28 Aralık Pazartesi: 1 sa 5 dk, 2 görev bitti · 29 Aralık Salı: 0 dk, 0 görev bitti · 30 Aralık Çarşamba: 0 dk, 0 görev bitti · 31 Aralık Perşembe: 0 dk, 0 görev bitti · 1 Ocak Cuma: 0 dk, 0 görev bitti · 2 Ocak Cumartesi: 0 dk, 0 görev bitti · 3 Ocak Pazar: 0 dk, 0 görev bitti · MAT 101: 40 dk · FIZ 101: 25 dk · Bu soruyu Claude ile aç; yaptığı Rondelet'te canlı izlenir
+
+### genis | calisma-sureleri | Çalışma süreleri · Rondelet | /study-time
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Hafta
+Okul takvimi
+Haftalık özet
+Gidişat
+Çalışma süreleri
+Projeler
+Çalışma süreleri
+
+Rondelet kronometresi, Focus Timer ve elle girilen tüm sürelerin özeti.
+
+Asistana sor
+Claude ile
+
+Bugün
+
+1 sa 5 dk
+
+Bu hafta
+
+1 sa 5 dk
+
+Bu ay
+
+14 sa 15 dk
+
+Haftalık günlük ort.
+
+1 sa 5 dk
+
+Pzt’den bugüne 1 gün
+
+Aylık günlük ort.
+
+31 dk
+
+Ay başından 28 gün
+
+Seri
+
+1 gün
+
+En uzun seri: 1 gün
+
+Oturum
+
+15
+
+Ort. 57 dk
+
+Günlük hedef
+
+Bugün 1 sa 5 dk çalıştın. Günlük bir süre hedefi koyarak gün içi ilerlemeni takip edebilirsin.
+
+Hedef koy
+7 gün
+30 gün
+90 gün
+Tümü
+
+29 Kas – 28 Ara · 14 sa 15 dk
+
+Günlük grafik
+
+Toplam 14 sa 15 dk · günlük ortalama 29 dk · en yüksek 22 Ara (13 sa 10 dk)
+
+0
+7 sa
+14 sa
+29 Kas
+5 Ara
+11 Ara
+17 Ara
+23 Ara
+28 Ara
+Rondelet kronometresi
+Focus Timer
+Elle girilen
+Günlük ort. (29 dk)
+Düzen
+
+Haftanın günlerine göre ortalama ve günün saatlerine göre dağılım.
+
+HAFTANIN GÜNLERİ (GÜNLÜK ORT.)
+Pzt
+13 dk
+Sal
+3 sa 18 dk
+Çar
+0 dk
+Per
+0 dk
+Cum
+0 dk
+Cmt
+0 dk
+Paz
+0 dk
+GÜNÜN SAATLERİ
+Sabah 05–12
+1 sa 5 dk · %8
+
+Günlük ort. 2 dk · 2 oturum
+
+Öğle 12–17
+0 dk · %0
+Akşam 17–22
+13 sa 10 dk · %92
+
+Günlük ort. 26 dk · 13 oturum
+
+Gece 22–05
+0 dk · %0
+Derslere göre
+
+Ders ve konulara göre harcanan toplam süre.
+
+FIZ 101
+7 sa 50 dk%55· 7 oturum
+Vektörler
+2 sa · 2
+Doğrusal hareket
+1 sa 50 dk · 1
+Newton yasaları
+1 sa 20 dk · 1
+İş ve enerji
+1 sa 10 dk · 1
++2 konu daha göster
+MAT 101
+3 sa 35 dk%25· 4 oturum
+Türev uygulamaları
+2 sa 5 dk · 2
+Limit ve süreklilik
+1 sa · 1
+İntegral teknikleri
+30 dk · 1
+BIL 110
+1 sa 35 dk%11· 2 oturum
+Fonksiyonlar
+50 dk · 1
+Döngüler ve listeler
+45 dk · 1
+IST 201
+1 sa 15 dk%9· 2 oturum
+Sayma yöntemleri
+55 dk · 1
+Koşullu olasılık
+20 dk · 1
+Kaynaklar
+
+Sürelerin hangi saatlerden geldiği.
+
+Rondelet kronometresi
+1 sa 5 dk%8· 2
+Focus Timer
+0 dk%0· 0
+Elle girilen
+13 sa 10 dk%92· 13
+Günler
+
+2 aktif gün, en yeniden eskiye.
+
+Pzt 28 Ara(bugün)
+1 sa 5 dk· 2 oturum
+Rondelet kronometresi: 1 sa 5 dk
+Sal 22 Ara
+13 sa 10 dk· 13 oturum
+Elle girilen: 13 sa 10 dk
+Oturumlar
+
+Toplam 15 oturum, en yeniden eskiye.
+
+CSV indir
+Tümü
+15
+Rondelet kronometresi
+2
+Focus Timer
+0
+Elle girilen
+13
+Tüm dersler
+FIZ 101
+MAT 101
+BIL 110
+IST 201
+28 Ara · 11:00–11:40
+Rondelet kronometresi
+
+MAT 101›Türev uygulamaları›Türev uygulamaları: konu tekrarı
+
+40 dk
+28 Ara · 10:00–10:25
+Rondelet kronometresi
+
+FIZ 101›Vektörler›Vektörler: 5 soruluk tekrar
+
+25 dk
+22 Ara · 19:09–19:29
+Elle girilen
+
+IST 201›Koşullu olasılık
+
+20 dk
+22 Ara · 19:04–19:29
+Elle girilen
+
+FIZ 101›Momentum ve çarpışmalar
+
+25 dk
+22 Ara · 18:59–19:29
+Elle girilen
+
+MAT 101›İntegral teknikleri
+
+30 dk
+22 Ara · 18:44–19:29
+Elle girilen
+
+BIL 110›Döngüler ve listeler
+
+45 dk
+22 Ara · 18:39–19:29
+Elle girilen
+
+BIL 110›Fonksiyonlar
+
+50 dk
+22 Ara · 18:34–19:29
+Elle girilen
+
+IST 201›Sayma yöntemleri
+
+55 dk
+22 Ara · 18:29–19:29
+Elle girilen
+
+MAT 101›Limit ve süreklilik
+
+1 sa
+22 Ara · 18:24–19:29
+Elle girilen
+
+FIZ 101›Sürtünme ve eğik düzlem
+
+1 sa 5 dk
+22 Ara · 18:19–19:29
+Elle girilen
+
+FIZ 101›İş ve enerji
+
+1 sa 10 dk
+22 Ara · 18:09–19:29
+Elle girilen
+
+FIZ 101›Newton yasaları
+
+1 sa 20 dk
+22 Ara · 18:04–19:29
+Elle girilen
+
+MAT 101›Türev uygulamaları
+
+1 sa 25 dk
+22 Ara · 17:54–19:29
+Elle girilen
+
+FIZ 101›Vektörler
+
+1 sa 35 dk
+22 Ara · 17:39–19:29
+Elle girilen
+
+FIZ 101›Doğrusal hareket
+
+1 sa 50 dk
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Plan sekmeleri · Bu soruyu Claude ile aç; yaptığı Rondelet'te canlı izlenir · Zaman aralığı · Son 30 günlük çalışma grafiği: toplam 14 sa 15 dk, günlük ortalama 29 dk, en yüksek gün 22 Aralık Salı (13 sa 10 dk). · FIZ 101: 7 sa 50 dk (%55) · MAT 101: 3 sa 35 dk (%25) · BIL 110: 1 sa 35 dk (%11) · IST 201: 1 sa 15 dk (%9) · Rondelet kronometresi: 1 sa 5 dk (%8) · Focus Timer: 0 dk (%0) · Elle girilen: 13 sa 10 dk (%92) · Ders filtresi
+
+### genis | okul-takvimi | Okul takvimi · Rondelet | /radar
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Hafta
+Okul takvimi
+Haftalık özet
+Gidişat
+Çalışma süreleri
+Projeler
+Okul takvimi
+
+Okulundan ve Gmail'inden gelenler tek yerde. Hiçbir şey sen onaylamadan planına girmez.
+
+Okul radarı · Moodle takvimi
+
+Okulunun Moodle takvimini bağla: ödev teslim tarihleri ve sınavlar buraya ve Bugün ekranına öneri olarak düşer; onayladığında planına işlenir. Moodle'ın Google ya da Outlook takvimine verdiği bağlantıyı kullanır: şifre ya da uygulama anahtarı gerekmez.
+
+1
+Moodle'da takvim bağlantısını al
+
+Bu sayfa Moodle mobil uygulamasında yok ve bazı okullar takvimdeki düğmesini gizliyor: sitenin adresini yazıp sayfayı tarayıcıda doğrudan aç (gerekirse okul hesabınla giriş yap). Düğme görünüyorsa yolu: Takvim → Import or export calendars → Export calendar.
+
+Moodle adresi
+Dışa aktarma sayfasını aç
+Seçimlere takılma: Rondelet her zaman tüm etkinlikleri ister; Moodle bu bağlantıyla son 5 günü ve önümüzdeki 60 günü verir. Get calendar URL (Takvim URL'sini al) düğmesine bas.
+Sayfanın üstünde çıkan adresi kopyala. …/calendar/export_execute.php?userid=…&authtoken=… gibi görünür.
+2
+Bağlantıyı yapıştır
+Takvim bağlantısı
+Takvimi bağla
+
+Bu adres yalnızca takvimini okumaya yarar; şifren ya da Moodle anahtarın değildir. Yine de adresi bilen takvimini görebilir: başka yerde paylaşma. Rondelet onu şifreli kasada (Vault) tutar, uygulamaya geri göndermez.
+
+Takvimden neler gelir?
+GMAİL RADARI
+
+Radar, Gmail'inde yanıt bekleyen ve kaçırmaman gereken mailleri bulur. Yalnızca okur (gmail.readonly); kimlik bilgileri şifreli kasada (Vault) durur.
+
+Gmail radarını kur
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Plan sekmeleri · https://lms.okul.edu.tr · https://lms.okul.edu.tr/calendar/export_execute.php?userid=…&authtoken=…
+
+### genis | gunum | Günüm · Rondelet | /projects/day
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Hafta
+Okul takvimi
+Haftalık özet
+Gidişat
+Çalışma süreleri
+Projeler
+
+MAS · GÜNLÜK PLANLAYICI
+
+Günüm_
+
+28 Aralık Pazartesi · bugün
+
+Görev
+Günüm
+· günlük planlayıcı
+Projeler
+· üretim atölyesi
+MAS kokpiti
+PZT
+28
+·
+SAL
+29
+·
+ÇAR
+30
+·
+PER
+31
+·
+CUM
+1
+·
+CMT
+2
+·
+PAZ
+3
+·
+Günün odağı
+Hızlı görev ekle
+Ekle
+
+Saat 18:30 · süre 45dk / 1,5sa · öncelik ! !! !!! · proje #ad · yarın
+
+0/0 iş
+0 dk / 0 dk
+
+Çalışma tarafı
+2/6 ders işi · 3 sa 50 dk
+GÜNÜN PLANI
+Liste
+Zaman çizelgesi
+Bugün için plan yok
+
+Yukarıya bir iş yaz ve Enter'a bas; saat için 18:30, süre için 45dk ekle. Her gün yaptığın işler için bir rutin aç.
+
+GELEN KUTUSU
+· 0
+
+Günü belli olmayan günlük işler burada bekler. Bir görevi düzenleyip "Günsüz" seçersen buraya düşer.
+
+RUTİNLER
+Yeni rutin
+
+Her gün ya da haftanın belli günleri yaptığın işleri (spor, ilaç, okuma) bir kez yaz; günlerine kendiliğinden gelsin.
+
+GÜN SONU
+Enerji
+1
+2
+3
+4
+5
+Günü kapat
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Plan sekmeleri · Projeler görünümleri · Önceki hafta · Sonraki hafta · Günün odağı: bugünü iyi bir gün yapacak tek şey… · Bugüne ekle: "Market 18:30 45dk !! #ev" · Günün ilerleyişi · Görünüm · Gün sonu notu · Bugün ne iyi gitti, ne takıldı? · Enerji · Bitkin · Yorgun · İdare · İyi · Dolu
+
+### genis | projeler | Projeler · Rondelet | /projects
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Hafta
+Okul takvimi
+Haftalık özet
+Gidişat
+Çalışma süreleri
+Projeler
+
+MAS · ÜRETİM ATÖLYESİ
+
+Projeler_
+
+Her projenin kendi hafızası: nerede kaldın, bu ayın hedefi, sayfaları, bağlantıları ve havuzu.
+
+Yeni proje
+Günüm
+· günlük planlayıcı
+Projeler
+· üretim atölyesi
+MAS kokpiti
+Henüz proje yok
+
+Bir yan proje, okuma ya da spor programı aç: hedefi, sayfaları ve havuzu burada tutulur.
+
+Yeni proje
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Plan sekmeleri · Projeler görünümleri
+
+### genis | mas-hafta | MAS · Haftalık · Rondelet | /mas/weekly
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Hafta
+Okul takvimi
+Haftalık özet
+Gidişat
+Çalışma süreleri
+Projeler
+
+MERKEZİ ASİSTAN SİSTEMİ
+
+MAS_▍
+
+28 Aralık Pazartesi · günlük işler, haftalık plan, aylık hedefler
+
+Görev
+Günlük Kokpit
+Haftalık Plan & İlerleyiş
+Aylık Hedefler & Genel Durum
+HAFTANIN ÖZETİ
+28 Ara – 3 Oca
+
+Bu hafta için henüz MAS görevi yok. Bu haftaya düşen bir kilometre taşı yok.
+
+PZT
+28 Ara
+
+−2 sa 20 dk
+
+ak.
+3 sa 50 dk
+MAS
+0 dk
+SAL
+29 Ara
+
+1 sa 50 dk
+
+ak.
+40 dk
+MAS
+0 dk
+ÇAR
+30 Ara
+
+45 dk
+
+ak.
+1 sa 45 dk
+MAS
+0 dk
+PER
+31 Ara
+
+1 sa 30 dk
+
+ak.
+0 dk
+MAS
+0 dk
+CUM
+1 Oca
+
+2 sa 30 dk
+
+ak.
+0 dk
+MAS
+0 dk
+CMT
+2 Oca
+
+2 sa 30 dk
+
+ak.
+0 dk
+MAS
+0 dk
+PAZ
+3 Oca
+
+2 sa 30 dk
+
+ak.
+0 dk
+MAS
+0 dk
+Akademik yük
+MAS derin iş
+Kalan boşluk
+BU HAFTANIN KİLOMETRE TAŞLARI
+Aylık hedefler
+Bu haftaya düşen kilometre taşı yok
+
+Aylık sekmesinde bir hedef koy; dört haftaya bölünür ve her hafta burada bir kilometre taşı olur.
+
+HAFTALIK GÖREV PANOSU
+Yeni MAS görevi
+Ekle
+Günlük iş (proje yok)
+Bugün
+Yarın
+Günsüz
+15 dk
+30 dk
+45 dk
+1 sa
+1 sa 30 dk
+2 sa
+3 sa
+Akademik kapasiteden düş
+PZT 28 ARA
+BUGÜN
+· 0
+
+Boş.
+
+SAL 29 ARA
+· 0
+
+Boş.
+
+ÇAR 30 ARA
+· 0
+
+Boş.
+
+PER 31 ARA
+· 0
+
+Boş.
+
+CUM 1 OCA
+· 0
+
+Boş.
+
+CMT 2 OCA
+· 0
+
+Boş.
+
+PAZ 3 OCA
+· 0
+
+Boş.
+
+BU HAFTA (GÜNSÜZ)
+· 0
+
+Boş.
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Plan sekmeleri · MAS görünümleri · Önceki hafta · Sonraki hafta · Haftanın günleri: akademik yük, MAS derin iş, kalan boşluk · Pzt 28 Ara: akademik 3 sa 50 dk, MAS derin iş 0 dk, 2 sa 20 dk aşım · Sal 29 Ara: akademik 40 dk, MAS derin iş 0 dk, 1 sa 50 dk boş · Çar 30 Ara: akademik 1 sa 45 dk, MAS derin iş 0 dk, 45 dk boş · Per 31 Ara: akademik 0 dk, MAS derin iş 0 dk, 1 sa 30 dk boş · Cum 1 Oca: akademik 0 dk, MAS derin iş 0 dk, 2 sa 30 dk boş · Cmt 2 Oca: akademik 0 dk, MAS derin iş 0 dk, 2 sa 30 dk boş · Paz 3 Oca: akademik 0 dk, MAS derin iş 0 dk, 2 sa 30 dk boş · Yeni görev… (ör. Portfolyo: iletişim formu) · Proje · Gün · Başka bir gün · Tahmini süre · Dakika · Pzt 28 Ara: görev ekle · Sal 29 Ara: görev ekle · Çar 30 Ara: görev ekle · Per 31 Ara: görev ekle · Cum 1 Oca: görev ekle · Cmt 2 Oca: görev ekle · Paz 3 Oca: görev ekle · Bu hafta (günsüz): görev ekle
+
+### genis | dersler | Dersler · Rondelet | /courses
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Dersler
+Notlar
+Dosyalar
+Sınav analizi
+Not otomasyonu
+Dersler
+
+Her dersin konuları izlence sırasıyla, sınavları ve çalışma süresi.
+
+İzlence yükle
+Ders ekle
+
+Teslim tarihlerin okul takviminden gelsin
+
+Moodle takviminin bağlantısını bir kez yapıştır. Ödevler ve sınavlar öneri olarak düşer, onayladığın planına girer. Şifre ya da yapay zekâ anahtarı istemez.
+
+Takvimi bağla
+Gösterme
+
+Fizik I
+
+FIZ 101
+
+7 konu
+Final ·
+11 gün sonra
+
+Kalkülüs I
+
+MAT 101
+
+3 konu
+Final ·
+8 gün sonra
+
+Olasılık ve İstatistik
+
+IST 201
+
+2 konu
+Final ·
+16 gün sonra
+
+Programlamaya Giriş
+
+BIL 110
+
+2 konu
+Final ·
+14 gün sonra
+Arşivlenen dersler (1)
+
+Arşivdeki Kimya
+
+Arşivli
+
+KIM 101 · 2 konu
+
+Geri getir
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Dersler sekmeleri
+
+### genis | ders | Ders · Rondelet | /courses/d9e4b2b4-931d-4978-a9a7-959de8de9d41
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Dersler
+Notlar
+Dosyalar
+Sınav analizi
+Not otomasyonu
+Fizik I
+
+FIZ 101
+Dönemin 13. haftası
+
+Dersler
+Dosyalar
+Asistana sor
+Claude ile
+Dersi düzenle
+Görev ekle
+
+Konu
+
+7
+
+Sağlam
+
+%29
+
+2 konu
+
+Açık görev
+
+3
+
+Bu hafta
+
+25 dk
+
+toplam 7 sa 50 dk
+
+Zayıf konular
+
+Kolaylığı düşen ya da takıldığın konular; plan bunlara öncelik verir.
+
+6. hafta · 10 problem · 1 açık görev · 1 sa 5 dk çalışıldı
+
+Sürtünme ve eğik düzlem
+
+Tekrar: 30 Ara (2 gün)
+
+Zayıf
+Konular
+
+İzlence sırasıyla. Döngü dışı konular plana ve tekrarlara girmez.
+
+Düzenle
+Konu ekle
+1. HAFTA
+
+25 problem · 2 sa çalışıldı
+
+Vektörler
+
+Tekrar: 9 Oca (12 gün)
+
+Sağlam
+Zor soru
+3. HAFTA
+
+20 problem · 1 sa 50 dk çalışıldı
+
+Doğrusal hareket
+
+Tekrar: 6 Oca (9 gün)
+
+Sağlam
+Zor soru
+5. HAFTA
+
+10 problem · 1 sa 20 dk çalışıldı
+
+Newton yasaları
+
+Tekrar: 1 Oca (4 gün)
+
+Öğreniliyor
+Zor soru
+6. HAFTA
+
+10 problem · 1 açık görev · 1 sa 5 dk çalışıldı
+
+Sürtünme ve eğik düzlem
+
+Tekrar: 30 Ara (2 gün)
+
+Zayıf
+Zor soru
+8. HAFTA
+
+10 problem · 1 sa 10 dk çalışıldı
+
+İş ve enerji
+
+Tekrar: 2 Oca (5 gün)
+
+Öğreniliyor
+Zor soru
+10. HAFTA
+
+1 açık görev · 25 dk çalışıldı
+
+Momentum ve çarpışmalar
+
+Yeni
+Zor soru
+12. HAFTA
+
+1 açık görev
+
+Dönme hareketi
+
+Yeni
+Zor soru
+Sınavlar
+
+Kapsamı seçilmemiş sınav için plan kurulmaz.
+
+Ekle
+
+Ara sınav
+
+Vize · 17 Kas · geçti
+
+4 konu
+
+Final
+
+Final · 8 Oca · 11 gün
+
+7 konu
+Tarih
+Çalışma süresi
+
+Görev zamanlayıcısı ve Focus Timer birlikte.
+
+Vektörler
+2 sa
+
+2 oturum · son 28 Ara
+
+Doğrusal hareket
+1 sa 50 dk
+
+1 oturum · son 22 Ara
+
+Newton yasaları
+1 sa 20 dk
+
+1 oturum · son 22 Ara
+
+İş ve enerji
+1 sa 10 dk
+
+1 oturum · son 22 Ara
+
+Sürtünme ve eğik düzlem
+1 sa 5 dk
+
+1 oturum · son 22 Ara
+
+Momentum ve çarpışmalar
+25 dk
+
+1 oturum · son 22 Ara
+
+Arşivlenen dersin verileri silinmez, yalnızca haftalık plandan ve aktif listelerden çıkar.
+
+Arşivle
+
+Dersi silmek konularını, sınavlarını ve görevlerini de siler.
+
+Dersi sil
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Dersler sekmeleri · Bu soruyu Claude ile aç; yaptığı Rondelet'te canlı izlenir · Sürtünme ve eğik düzlem — tekrar durumu · Vektörler — tekrar durumu · Vektörler için elimde ileri seviye sorular var · Doğrusal hareket — tekrar durumu · Doğrusal hareket için elimde ileri seviye sorular var · Newton yasaları — tekrar durumu · Newton yasaları için elimde ileri seviye sorular var · Sürtünme ve eğik düzlem için elimde ileri seviye sorular var · İş ve enerji — tekrar durumu · İş ve enerji için elimde ileri seviye sorular var · Momentum ve çarpışmalar — tekrar durumu · Momentum ve çarpışmalar için elimde ileri seviye sorular var · Dönme hareketi — tekrar durumu · Dönme hareketi için elimde ileri seviye sorular var · Ara sınav sınavını sil · Final sınavını sil
+
+### genis | konu | Konu · Rondelet | /topics/a339c7e3-cdfc-4495-a0c5-daabdccf5780
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Dersler
+Notlar
+Dosyalar
+Sınav analizi
+Not otomasyonu
+Defter
+
+Fizik I · 5. hafta
+
+Newton yasaları
+Konunun dosyaları
+Asistana sor
+Claude ile
+Öğreniliyor
+Taze
+Tekrar durumu
+Sıradaki tekrar
+1 Ocak Cuma · 4 gün sonra
+Aralık ilerlemesi
+%0
+Son çalışma
+23 Aralık Çarşamba · 5 gün önce
+Son güven puanı
+Puan verilmedi
+Son isabet
+8/10 doğru
+Çalışma süresi
+1 sa 20 dk · 1 oturum · son 22 Ara
+Aralık
+4 gün
+Başarılı tekrar
+1
+Kolaylık
+2,30
+
+Tekrarlar konu bitince başlar. Konuyu çalışıp 10 soruyu çözünce ilk tekrar 3 gün sonraya kurulur; soruların %60’ından azını doğru yaptıysan ertesi güne.
+
+Tekrar geçmişi
+
+Henüz sayılmış bir tekrar yok. Bu konunun bir görevini bitirdiğinde ya da değerlendirmede bahsettiğinde burada görünür.
+
+Takıldığın yerler
+0 açık
+
+Bu konuda kayıtlı takılma yok.
+
++ Madde ekle
+Görevler
+
+SON BİTENLER
+
+Newton yasaları: 10 soru
+
+Tamamlandı · 22 Ara · 8/10 doğru
+
+Kartlar
+
+Bu konunun kartı yok. Elle ekleyebilir ya da asistana çıkarttırabilirsin.
+
+Kart ekle
+Asistana çıkarttır
+Claude ile
+
+Elimde zor sorular var
+
+Açıksa konu bitince bir de zor sorular için görev planlanır.
+
+Çalışma döngüsünde
+
+Haftalık plan, tekrarlar ve sınav hazırlığı bu konuyu hesaba katar. Dersin tanıtımı gibi işlenecek bir şey içermiyorsa kapat.
+
+Konunun ekleri · 1
+Dosya
+Link
+Newton yasaları: özet
+PDF · 27 KB · el yazısı yok
+
+PDF, JPEG, PNG, WebP · dosya başı 20 MB · sürükleyip bırakabilirsin
+
+Konunun notları · 1
+Yeni not
+Newton yasaları özeti
+Üç yasa Eylemsizlik 
+𝐹
+=
+𝑚
+𝑎
+F=maEtki ve tepki
+Kendi notun
+Bugün
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Dersler sekmeleri · Bu soruyu Claude ile aç; yaptığı Rondelet'te canlı izlenir · Tekrar aralığının yüzde 0'i geçti · Konu ayarları ve ekler · Konunun ekleri · Newton yasaları: özet için seçenekler · Newton yasaları özeti için seçenekler
+
+### genis | sinav | Sınav modu · Rondelet | /exams/764cfcf1-4818-4bac-a08d-c7d64854064b
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Dersler
+Notlar
+Dosyalar
+Sınav analizi
+Not otomasyonu
+Görevler
+
+FIZ 101 · Final
+
+Final
+11 gün kaldı
+8 Ocak Cuma
+Sınavın dosyaları
+Sınavın kartları
+Çıkmış sorular
+Asistanla planla
+Claude ile
+Kapsadığı konular
+
+7 konu · 1, 3, 5–6, 8, 10, 12. hafta
+
+Düzenle
+· Vektörler
+· Doğrusal hareket
+· Newton yasaları
+· Sürtünme ve eğik düzlem
+· İş ve enerji
+· Momentum ve çarpışmalar
+
++1 konu daha
+
+Konu hazırlığı
+Momentum ve çarpışmalar
+Zayıf
+2 adım kaldı
+Dönme hareketi
+Zayıf
+2 adım kaldı
+Sürtünme ve eğik düzlem
+Zayıf
+1 adım kaldı
+↳ Sürtünmeyi hep $\mu m g$ aldım, eğik düzlemde normal kuvveti yeniden hesaplamadım.
+Newton yasaları
+Zayıf
+1 adım kaldı
+İş ve enerji
+Zayıf
+1 adım kaldı
+Doğrusal hareket
+Zayıf
+1 adım kaldı
+Vektörler
+Orta
+1 adım kaldı
+Sınav modu
+
+Sınava 7 günden fazla var. Şimdilik haftalık plan yeterli; sınav yaklaşınca buradaki sprint planı devreye girer.
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Dersler sekmeleri · Bu soruyu Claude ile aç; yaptığı Rondelet'te canlı izlenir
+
+### genis | gorev | Görev · Rondelet | /tasks/a07e5122-1f68-4fbb-bd5a-401678dbbd85
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Görevler
+
+FIZ 101 · Sürtünme ve eğik düzlem
+
+Sürtünme ve eğik düzlem: 10 soru
+Soru
+Tamamlandı
+22 Ara teslim · 6 gün önce
+22 Aralık Salı bitti
+8/10 doğru (%80)
+
+Konunun sıradaki tekrarı 30 Ara (2 gün sonra)
+
+Geçen sefer takıldığın yerler
+
+Hata defterindeki açık maddeler. Birine tıkla: tamamını görür, düzenler, sorunun fotoğrafını ya da çözümünü eklersin. Artık biliyorsan “Çözdüm” de.
+
+C · kavram
+×2
+Sürtünmeyi hep 
+𝜇
+𝑚
+𝑔
+μmg aldım, eğik düzlemde normal kuvveti yeniden hesaplamadım.
+Doğrusu: Eğik düzlemde 
+𝑁
+=
+𝑚
+𝑔
+cos
+⁡
+𝜃
+N=mgcosθ, sürtünme de 
+𝜇
+𝑁
+μN olur.
+22 Ara
+Çözdüm
+Görevi düzenle
+
+Durum
+
+Bekliyor
+Devam ediyor
+Tamamlandı
+Takıldım
+Atlandı
+
+Durum hemen kaydedilir; tamamlamak konunun tekrar takvimini de ilerletir.
+
+Etiket
+
+Çalışma
+Soru
+Anlatım
+Ödev
+Teslim tarihi
+Bugün
+Yarın
++3 gün
++1 hafta
+Çözülen
+Hedef
+Süre (dk)
+Yönerge
+Görevi sil
+Kaydedildi
+Notlar
+
+Takıldığın yeri yazarsan bu görevi bir dahaki açışında karşına çıkar.
+
+Yeni not
+Not ekle
+Tamamlandı · geri al
+Asistanla çalış
+Bu görev etiketli yeni bir sohbet açar; sohbet eklerde kalır
+Claude ile
+Çalışma süresi
+
+Gerçek süre planın kapasiteni öğrenmesini sağlar.
+
+Tahmin 1 sa; henüz süre ölçülmedi.
+
+Görev kapandı. Görevden uzakta çalıştıysan süreyi aşağıdan elle ekleyebilirsin.
+
+Elle ekle
+
+15 dk
+25 dk
+45 dk
+Özel dakika
+Ekle
+Ekler
+Dosya
+Link
+Ders notunun PDF’i, tahtanın fotoğrafı ya da konu anlatım videosu: buraya eklediğin her şey bu konunun sonraki tekrarlarında da karşına çıkar.
+
+PDF, JPEG, PNG, WebP · dosya başı 20 MB · sürükleyip bırakabilirsin
+
+Notlar
+Yeni not
+
+Henüz not yok. Asistanın bir cevabının altındaki “Not olarak kaydet” ile ya da “Yeni not” ile kendi notunu buraya ekleyebilirsin; notlar dosyalardan ayrı tutulur ve asistana # ile verilir.
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · C: kavram · 2 kez tekrar etti · "Sürtünmeyi hep $\mu m g$ aldım, eğik düzlemde normal kuvveti yeniden hesaplamadım." maddesini çözüldü olarak işaretle · Düzenle ya da sil · Görev durumu · Etiket · — · Neye odaklanmalısın? · Nerede takıldın, hangi formülü unuttun? (Ctrl+Enter ile ekle) · Görev eylemleri · Bu soruyu Claude ile aç; yaptığı Rondelet'te canlı izlenir · Tahmine göre ölçülen süre · 15 dakika ekle · 25 dakika ekle · 45 dakika ekle · dk
+
+### genis | notlar | Notlar · Rondelet | /notes
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Dersler
+Notlar
+Dosyalar
+Sınav analizi
+Not otomasyonu
+Notlar
+
+Ders notların, kavramların, Feynman kağıtların ve günlük notların; birbirine [[bağlantılarla]] bağlı.
+
+Grafik
+Bugünün notu
+Yeni not
+Günlük notlar
+Sal 22 Ara
+Çar 23 Ara
+Per 24 Ara
+Cum 25 Ara
+Cmt 26 Ara
+Paz 27 Ara
+Pzt 28 Ara
+Günlük not tarihi seç
+Hepsi
+
+KAYITLI GÖRÜNÜMLER
+
+Bu görünümü kaydet
+
+GÖRÜNÜM
+
+Tüm notlar
+2
+Yıldızlılar
+0
+Günlük notlar
+0
+Bağlantısız notlar
+2
+
+TÜR
+
+Ders notları
+0
+Kavram notları
+0
+Feynman kağıtları
+0
+Genel notlar
+2
+Beyaz tahtalar
+0
+
+DERS
+
+Fizik I
+1
+Genel
+1
+
+ARŞİV
+
+Arşiv
+0
+Notlarda ara
+Liste
+Tablo
+Pano
+Galeri
+Takvim
+Son değişen
+Süzgeç
+Yayından sonra yazılan not
+Bağlantı yazabiliyor.
+Not
+Asistanın cevabından
+Genel · Bugün
+Newton yasaları özeti
+Üç yasa Eylemsizlik 
+𝐹
+=
+𝑚
+𝑎
+F=maEtki ve tepki
+Not
+Kendi notun
+Fizik I › Newton yasaları · Bugün
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Dersler sekmeleri · Sal 22 Ara için not yaz · Çar 23 Ara için not yaz · Per 24 Ara için not yaz · Cum 25 Ara için not yaz · Cmt 26 Ara için not yaz · Paz 27 Ara için not yaz · Pzt 28 Ara için not yaz · Herhangi bir tarih için günlük not aç · Herhangi bir geçmiş veya gelecek tarih için günlük not aç · Not görünümleri · Ara: başlık, metin, #etiket… · Düzen · Yayından sonra yazılan not için seçenekler · Newton yasaları özeti için seçenekler
+
+### genis | not | Not · Rondelet | /notes/c75c135a-7db2-4a12-99e9-30e2c55f2224
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Dersler
+Notlar
+Dosyalar
+Sınav analizi
+Not otomasyonu
+Notlar
+Notlar
+Fizik I
+Newton yasaları
+Newton yasaları özeti
+Düzenle
+Genel not
+Durum
+—
+Taslak
+Devam ediyor
+Tekrar edilecek
+Tamam
+Tarih
+Özellik ekle
+Üç yasa
+Eylemsizlik
+𝐹
+=
+𝑚
+𝑎
+F=ma
+Etki ve tepki
+Ana hatlar
+Üç yasa
+Bağlantılar
+
+[[ yazarak başka bir nota, konuya ya da göreve bağla.
+
+Geri bağlantılar
+0
+
+Henüz hiçbir not buraya bağlanmıyor.
+
+Bağlantısız bahsetmeler
+0
+Giden bağlantılar
+0
+Yerel grafik
+1
+2
+Newton yasaları özeti
+Newton yasaları
+Bütün grafikte aç →
+Kendini sına
+
+Bir yeri {{…}} içine al: okurken gizlenir, tıklayınca açılır. Metin seçince “Karta çevir” ve “Hata defterine gönder” çıkar.
+
+Sürümler
+
+Yazarken en çok 10 dakikada bir; asistan ya da bir yeniden adlandırma değiştirdiğinde her zaman.
+
+Henüz eski sürüm yok. Not değiştikçe burada birikir.
+
+Asistanla çalış
+
+Not asistana # ile verilmiş gibi gider; asistan metnini okur.
+
+Feynman kontrolcüsü (blok blok)
+Asistanla sohbette kontrol ettir
+Özetlet
+Soru sor, sınav ya da kart…
+Claude ile çalış…
+Bilgiler
+Yeri
+Fizik I › Newton yasaları
+Nereden
+Kendi notun
+Oluşturuldu
+28 Aralık Pazartesi
+Son değişiklik
+28 Aralık Pazartesi
+Başka yere taşı
+Şablon olarak kaydet
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Dersler sekmeleri · Notun yeri · Yıldızla · Yanına bir not aç · PDF'i yanında aç · Eskiz ekle · Odak modu (zen) · Newton yasaları özeti için seçenekler · Türünü değiştir · Etiket ekle · + etiket ekle · Durum · Tarih · Bölümü katla ya da aç · Notun başlıkları · Derinlik · Bilgi grafiği: 2 düğüm, 1 bağlantı · Yakınlaştır · Uzaklaştır · Sığdır
+
+### genis | dosyalar | Dosyalar · Rondelet | /files
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Dersler
+Notlar
+Dosyalar
+Sınav analizi
+Not otomasyonu
+Dosyalar
+
+PDF’lerin, fotoğrafların, linklerin ve notların: derslere ve konulara göre klasörlerde, içinde geçen sözle aranabilir.
+
+Alan
+27 KB / 1 GB
+Yeni not
+Link ekle
+Yükle
+Dosyalarda ara
+Tarih: en yeni
+Tarih: en eski
+Ad: A → Z
+Ad: Z → A
+Boyut: en büyük
+Boyut: en küçük
+Türe göre
+Derse göre
+Liste
+Kutular
+Tümü
+PDF
+Görsel
+Link
+Not
+Tüm dersler
+Arşivdeki Kimya
+Fizik I
+Kalkülüs I
+Olasılık ve İstatistik
+Programlamaya Giriş
+Genel (derssiz)
+Yıldızlı
+Tümü
+Özet
+1
+SON EKLENENLER
+Newton yasaları: özet
+Fizik I › Newton yasaları
+PDF · 27 KB · Bugün
+YAKLAŞAN SINAVLAR
+
+Sınavın konularındaki ve dersin genelindeki her şey, tek klasörde
+
+Kalkülüs I · Final
+8 gün kaldı · 0 dosya
+Fizik I · Final
+11 gün kaldı · 1 dosya
+Programlamaya Giriş · Final
+14 gün kaldı · 0 dosya
+Olasılık ve İstatistik · Final
+16 gün kaldı · 0 dosya
+KLASÖRLER
+Fizik I
+1 dosya · 27 KB
+Arşivdeki Kimya
+Boş — yükleyebilirsin
+Kalkülüs I
+Boş — yükleyebilirsin
+Olasılık ve İstatistik
+Boş — yükleyebilirsin
+Programlamaya Giriş
+Boş — yükleyebilirsin
+Notlar
+2 not · cevaplar ve kendi notların
+Asistanın hazırladıkları
+1 belge
+TÜM DOSYALAR · 1
+AD
+YER
+TÜR
+EKLENME
+Newton yasaları: özet
+Özet
+Yalnızca metin
+Fizik I › Newton yasaları
+PDF · 27 KB
+2 sayfa
+Bugün
+SON NOTLAR
+· 2
+Yeni not
+Yayından sonra yazılan not
+Bağlantı yazabiliyor.
+Not
+Asistanın cevabından
+Genel · Bugün
+Newton yasaları özeti
+Üç yasa Eylemsizlik 
+𝐹
+=
+𝑚
+𝑎
+F=maEtki ve tepki
+Not
+Kendi notun
+Fizik I › Newton yasaları · Bugün
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Dersler sekmeleri · Dosya alanın: her dosya 20 MB’a kadar, toplam 1 GB · Kullanılan dosya alanı · Ara: dosya adı, ders, konu ya da içinde geçen bir söz… · Sırala · Görünüm · Dosya türü · Ders · Kategori · Hepsini seç · Newton yasaları: özet seç · El yazısı yok: asistan basılı metnini okur, taramaya para ödenmez. · Newton yasaları: özet için seçenekler · Notlar · Yayından sonra yazılan not için seçenekler · Newton yasaları özeti için seçenekler
+
+### genis | dosya | Dosya · Rondelet | /files/7b06a7b5-9535-4e6b-9aee-69796b39b92a
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Dersler
+Notlar
+Dosyalar
+Sınav analizi
+Not otomasyonu
+Dosyalar
+Dosyalar
+Fizik I
+Newton yasaları
+Newton yasaları: özet
+Özet
+PDF · 27 KB
+2 sayfa
+Yalnızca metin
+Asistan hazırladı
+PDF · 27 KB · 2 sayfa
+Önizle
+Dosyayı düzenle
+Ad
+Türü
+Ders notu
+Slaytlar, ders notları, tahta fotoğrafı, konu anlatım videosu
+Sınav
+Çıkmış sorular, vize/final, quiz, deneme sınavı
+Ödev ve soru
+Ödevler, problem setleri, çalışma kağıtları
+Çözüm
+Çözümler, cevap anahtarları
+Özet
+Özetler, formül kağıtları
+Kaynak
+Kitap bölümleri, makaleler, ek kaynaklar
+Diğer
+Başka bir şey
+
+Yeri
+
+Ders
+Genel (bir derse bağlı değil)
+Arşivdeki Kimya · KIM 101
+Fizik I · FIZ 101
+Kalkülüs I · MAT 101
+Olasılık ve İstatistik · IST 201
+Programlamaya Giriş · BIL 110
+Konu
+Dersin geneli (bir konuya ait değil)
+1. hafta · Vektörler
+3. hafta · Doğrusal hareket
+5. hafta · Newton yasaları
+6. hafta · Sürtünme ve eğik düzlem
+8. hafta · İş ve enerji
+10. hafta · Momentum ve çarpışmalar
+12. hafta · Dönme hareketi
+
+El yazısı yok
+
+Açıkken asistan PDF’in basılı metnini okur, taramaya para ödenmez. Hemen kaydedilir.
+
+Dosyayı sil
+Kaydet
+Notlar
+
+Bu dosya ne için, neresinde takıldın — bir dahaki açışında karşına çıkar.
+
+Not
+Notu kaydet
+İndir
+Yıldızla
+Asistanla çalış
+Temize çek
+Sınav hazırla
+Bağlı olduğu yerler
+Ders
+Fizik I
+Konu
+Newton yasaları
+Kaynağı
+Asistanın belgesi
+Bilgiler
+Eklendi
+28 Aralık Pazartesi
+Nereden
+Asistan hazırladı
+Boyut
+27 KB
+Asistan okuması
+Yalnızca metin
+El yazısı yok: asistan basılı metnini okur, taramaya para ödenmez.
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Dersler sekmeleri · Dosyanın yeri · El yazısı yok: asistan basılı metnini okur, taramaya para ödenmez. · Örneğin: 3. sorunun çözümü burada; 12. sayfadaki ispatı anlamadım. · Dosya eylemleri · El yazısını temiz bir LaTeX notuna çevir · Bu PDF’ten cevap anahtarlı sınav hazırla
+
+### genis | belge | Belge · Rondelet | /documents/c778ee48-fee9-4a2f-9258-7eaa12c175db
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Dersler
+Notlar
+Dosyalar
+Sınav analizi
+Not otomasyonu
+Asistan
+Konu özeti
+English
+Newton yasaları: özet
+FIZ 101 › Newton yasaları
+Görüntüle
+Düzenle
+Üç yasa
+Eylemsizlik
+𝐹
+=
+𝑚
+𝑎
+F=ma
+Etki ve tepki
+
+Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla.
+
+Önizle
+Düzenle
+Markdown indir
+Sohbette aç
+Eklere kaydet
+Konu
+Konu seç…
+Fizik I › Newton yasaları
+Arşivdeki Kimya › Atomun yapısı
+Arşivdeki Kimya › Mol kavramı
+Fizik I › Vektörler
+Fizik I › Doğrusal hareket
+Fizik I › Sürtünme ve eğik düzlem
+Fizik I › İş ve enerji
+Fizik I › Momentum ve çarpışmalar
+Fizik I › Dönme hareketi
+Kalkülüs I › Limit ve süreklilik
+Kalkülüs I › Türev uygulamaları
+Kalkülüs I › İntegral teknikleri
+Olasılık ve İstatistik › Sayma yöntemleri
+Olasılık ve İstatistik › Koşullu olasılık
+Programlamaya Giriş › Fonksiyonlar
+Programlamaya Giriş › Döngüler ve listeler
+Görev (isteğe bağlı)
+Yalnızca konuya
+Newton yasaları: 10 soru · 2026-12-22
+Eklere kaydet (PDF)
+
+Bu belge daha önce eklere kaydedildi. Görev ve konu ekranlarında, telefonda da görünür. Dosyayı aç
+
+Bilgiler
+Yazıldı
+28 Aralık Pazartesi
+Sohbet
+Newton yasalarını kısaca anlat
+Eklerde
+PDF’i aç
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Dersler sekmeleri · Görünüm · Belge eylemleri
+
+### genis | sinav-analizi | Sınav analizi · Rondelet | /exam-analysis
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Dersler
+Notlar
+Dosyalar
+Sınav analizi
+Not otomasyonu
+Sınav analizi
+
+Eski vize ve finallerin sorularına ayrılır ve konulara bağlanır. Sadece analiz: planına dokunmaz.
+
+Sınav yükle
+Henüz çıkmış sınav yok
+
+Eski vize ve finallerini PDF ya da fotoğraf olarak yükle (buraya sürükleyip bırakabilirsin). Her kağıdı sorularına ayırır, konulara bağlarım: hangi konu ne sıklıkla çıkıyor görürsün, seçtiğin sorulara benzer yeni bir sınavı asistana hazırlatırsın. Dosyalar'a “Sınav” türüyle yüklediğin kağıtlar da burada görünür; asistanın hazırladığı deneme sınavları görünmez.
+
+Sınav yükle
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Dersler sekmeleri
+
+### genis | not-otomasyonu | Not otomasyonu · Rondelet | /automation
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Dersler
+Notlar
+Dosyalar
+Sınav analizi
+Not otomasyonu
+Not otomasyonu
+
+El yazısı notlarını temize çek, onlardan cevap anahtarlı sınav hazırla. İşi kendi makinende çalışan otomasyon yapar; sonuçlar Dosyalar’a düşer.
+
+Otomasyonu bir makineye bağla
+
+Notları temize çeken ve sınav hazırlayan scriptler (main.py, examiner_5.py) LaTeX gerektirdiği için senin makinende ya da sunucunda çalışır. sync.py o makineyi siteye bağlar: buraya yüklediğin her şeyi o işler, sonuç Dosyalar’a düşer.
+
+Çalıştırıcı bağla
+Temize çek
+Sınav
+Sistem promptu
+Loglar
+Sınav oluşturucu
+El yazısı notlarını bırak ya da seç
+PDF · birden fazla olabilir · her biri en fazla 50 MB
+Bilgisayardan / telefondan
+Dosyalarımdan
+TEMİZ NOT NEREYE GİTSİN?
+Ders
+Genel (bir derse bağlı değil)
+Arşivdeki Kimya · KIM 101
+Fizik I · FIZ 101
+Kalkülüs I · MAT 101
+Olasılık ve İstatistik · IST 201
+Programlamaya Giriş · BIL 110
+Konu
+—
+
+Model ve düşünme seviyesi
+
+Bu seçim notu yazan modeli belirler; ikinci kontrol ve onarım çalıştırıcının kendi modeliyle yapılır. Varsayılan, çalıştırıcının .env dosyasındaki modeldir.
+
+Model
+Orta
+
+İkinci AI kontrolü
+
+Derlemeden önce LaTeX’i ikinci bir modelle ayrıca doğrula. Her not için bir model çağrısı daha.
+
+Derleme hata verirse AI ile onar
+
+Derleyicinin hataları ikinci modele gönderilip belge onarılır; yine olmazsa hatalarla da olsa en iyi PDF tutulur.
+
+Henüz bağlı bir çalıştırıcı yok: iş sırada bekler. Üstten “Çalıştırıcı bağla”ya bas.
+Temize çek
+
+PDF sayfa sayfa görüntüye çevrilir, model LaTeX not yazar, LaTeX derlenir (gerekirse AI onarır). Bitince el yazısı yükleme silinir, temiz PDF Dosyalar’a gelir.
+
+NOTLARIN
+Tümü
+0
+Henüz temize çekilmiş not yok
+
+Soldan bir el yazısı PDF bırak. Çalıştırıcı onu alır, birkaç dakikada temiz LaTeX notu olarak Dosyalar’a koyar; ilerlemesini burada canlı izlersin.
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Dersler sekmeleri · Not otomasyonu · Kapalıyken yalnızca not temizleme görünür. Prompt, seçenekler ve eski sınavlar silinmez; açınca geri gelir. · Notu yazan model · Modelin ne kadar düşüneceği · İkinci AI kontrolü · AI onarımı · Notların · Duruma göre
+
+### genis | defter | Defter · Rondelet | /notebook
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Defter
+Kartlar
+Zayıf konular
+Defter
+
+Aralıklı tekrar takvimin ve çalışırken takıldığın yerlerin kaydı.
+
+Tekrarlar
+Takıldığım yerler (4)
+0
+Geciken
+0
+Bugün
+6
+Bu hafta
+BU HAFTA
+6
+
+FIZ 101 · 6. hafta
+
+Sürtünme ve eğik düzlem
+
+30 Ara · 2 gün sonra
+%0
+
+Son çalışma 23 Ara (5 gün önce)
+
+2 günlük aralık · 1. başarılı tekrar
+
+BIL 110 · 8. hafta
+
+Döngüler ve listeler
+
+31 Ara · 3 gün sonra
+%0
+
+Son çalışma 23 Ara (5 gün önce)
+
+3 günlük aralık · 1. başarılı tekrar
+
+FIZ 101 · 5. hafta
+
+Newton yasaları
+
+1 Oca · 4 gün sonra
+%0
+
+Son çalışma 23 Ara (5 gün önce)
+
+4 günlük aralık · 1. başarılı tekrar
+
+FIZ 101 · 8. hafta
+
+İş ve enerji
+
+2 Oca · 5 gün sonra
+%0
+
+Son çalışma 23 Ara (5 gün önce)
+
+5 günlük aralık · 1. başarılı tekrar
+
+MAT 101 · 6. hafta
+
+Türev uygulamaları
+
+3 Oca · 6 gün sonra
+%0
+
+Son çalışma 23 Ara (5 gün önce)
+
+6 günlük aralık · 2. başarılı tekrar
+
+BIL 110 · 5. hafta
+
+Fonksiyonlar
+
+4 Oca · 7 gün sonra
+%0
+
+Son çalışma 23 Ara (5 gün önce)
+
+7 günlük aralık · 2. başarılı tekrar
+
+SONRAKİ HAFTA
+4
+
+IST 201 · 4. hafta
+
+Sayma yöntemleri
+
+5 Oca · 8 gün sonra
+%0
+
+Son çalışma 23 Ara (5 gün önce)
+
+8 günlük aralık · 2. başarılı tekrar
+
+FIZ 101 · 3. hafta
+
+Doğrusal hareket
+
+6 Oca · 9 gün sonra
+%0
+
+Son çalışma 23 Ara (5 gün önce)
+
+9 günlük aralık · 3. başarılı tekrar
+
+MAT 101 · 2. hafta
+
+Limit ve süreklilik
+
+7 Oca · 10 gün sonra
+%0
+
+Son çalışma 23 Ara (5 gün önce)
+
+10 günlük aralık · 3. başarılı tekrar
+
+FIZ 101 · 1. hafta
+
+Vektörler
+
+9 Oca · 12 gün sonra
+%0
+
+Son çalışma 23 Ara (5 gün önce)
+
+12 günlük aralık · 4. başarılı tekrar
+
+Bütün konular: tekrar radarı ›
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Tekrar sekmeleri · Defter bölümü · Bu hafta · Sürtünme ve eğik düzlem, 30 Ara · 2 gün sonra. Ayrıntı için tıkla. · Tekrar aralığının yüzde 0'i geçti · Döngüler ve listeler, 31 Ara · 3 gün sonra. Ayrıntı için tıkla. · Newton yasaları, 1 Oca · 4 gün sonra. Ayrıntı için tıkla. · İş ve enerji, 2 Oca · 5 gün sonra. Ayrıntı için tıkla. · Türev uygulamaları, 3 Oca · 6 gün sonra. Ayrıntı için tıkla. · Fonksiyonlar, 4 Oca · 7 gün sonra. Ayrıntı için tıkla. · Sonraki hafta · Sayma yöntemleri, 5 Oca · 8 gün sonra. Ayrıntı için tıkla. · Doğrusal hareket, 6 Oca · 9 gün sonra. Ayrıntı için tıkla. · Limit ve süreklilik, 7 Oca · 10 gün sonra. Ayrıntı için tıkla. · Vektörler, 9 Oca · 12 gün sonra. Ayrıntı için tıkla.
+
+### genis | kartlar | Kartlar · Rondelet | /cards
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Defter
+Kartlar
+Zayıf konular
+Kartlar
+
+Hata defterinden, mini sınav yanlışlarından, asistandan ve elle gelen kartlar — FSRS ile, unutmadan hemen önce sorulur.
+
+Asistana çıkarttır
+Claude ile
+Kart ekle
+Çalış
+
+Bugün
+
+Bitti
+
+0 tekrar
+0 öğreniliyor
+0 yeni
+
+Kartlar günlük kapasitenden düşülmez; görev değildirler.
+
+Bugünlük kart kalmadı
+Gidişat
+
+Son 30 gün; öğrenilmiş kartlarda “Tekrar” dışındaki her cevap hatırlamadır.
+
+0
+
+gün üst üste
+
+—
+
+hatırlama
+
+0
+
+bugün cevap
+
+15 Ara
+bugün
+
+Günde en çok yeni kart
+
+15
+
+Otomatik kart
+
+Kapalı: kartlar yalnızca sen istediğinde oluşur — elle, hata defterinde “Karta çevir” ile, sınav sonundaki “Yanlışları karta çevir” ile ya da asistandan isteyerek.
+
+Bütün kartlar
+
+0 kart
+
+Kartlarda ara
+Bütün dersler
+Bütün türler
+Soru–cevap
+Boşluk doldurma
+Hata kartı
+Fotoğraflı kart
+En yeni
+Sırası yakın
+En çok unutulan
+Sorulanlar
+Askıda
+Hepsi
+Henüz kartın yok
+
+Kartlar yalnızca sen istediğinde oluşur: elle ekle, asistana bir dosyadan ya da konudan kart çıkarttır, mini sınavın sonunda yanlışlarını karta çevir.
+
+Kart ekle
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Tekrar sekmeleri · Bu soruyu Claude ile aç; yaptığı Rondelet'te canlı izlenir · Son 14 günde gün gün cevap sayısı · Sal 15 Ara: 0 cevap · Çar 16 Ara: 0 cevap · Per 17 Ara: 0 cevap · Cum 18 Ara: 0 cevap · Cmt 19 Ara: 0 cevap · Paz 20 Ara: 0 cevap · Pzt 21 Ara: 0 cevap · Sal 22 Ara: 0 cevap · Çar 23 Ara: 0 cevap · Per 24 Ara: 0 cevap · Cum 25 Ara: 0 cevap · Cmt 26 Ara: 0 cevap · Paz 27 Ara: 0 cevap · Pzt 28 Ara: 0 cevap · 5 azalt · 5 artır · Kartlarda ara… · Ders · Kart türü · Sıralama · Durum
+
+### genis | zayif-konular | Zayıf konular · Rondelet | /review-radar
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Defter
+Kartlar
+Zayıf konular
+Zayıf konular
+
+Unutulmak üzere olan konular. Tekrar günü gelen konunun görevi o gün Bugün’e düşer. Konuya tıkla: son çalışman, güven puanın ve tekrar geçmişin açılır.
+
+Tekrar zamanı gelenler
+
+Aralıklı tekrar takvimine göre şimdi bakılması gerekenler.
+
+0
+
+Bu grupta konu yok.
+
+Bu hafta sırada
+
+Önümüzdeki yedi günde tekrar zamanı gelecek konular.
+
+6
+
+6. hafta · 10 problem
+
+FIZ 101 · Sürtünme ve eğik düzlem
+
+Sıradaki tekrar 30 Ara · 2 gün
+
+Son çalışma 5 gün önce
+
+Zayıf
+
+8. hafta · 10 problem
+
+BIL 110 · Döngüler ve listeler
+
+Sıradaki tekrar 31 Ara · 3 gün
+
+Son çalışma 5 gün önce
+
+Öğreniliyor
+
+5. hafta · 10 problem
+
+FIZ 101 · Newton yasaları
+
+Sıradaki tekrar 1 Oca · 4 gün
+
+Son çalışma 5 gün önce
+
+Öğreniliyor
+
+8. hafta · 10 problem
+
+FIZ 101 · İş ve enerji
+
+Sıradaki tekrar 2 Oca · 5 gün
+
+Son çalışma 5 gün önce
+
+Öğreniliyor
+
+6. hafta · 20 problem
+
+MAT 101 · Türev uygulamaları
+
+Sıradaki tekrar 3 Oca · 6 gün
+
+Son çalışma 5 gün önce
+
+Öğreniliyor
+
+5. hafta · 10 problem
+
+BIL 110 · Fonksiyonlar
+
+Sıradaki tekrar 4 Oca · 7 gün
+
+Son çalışma 5 gün önce
+
+Öğreniliyor
+Zayıflayanlar
+
+Takıldığın ya da tekrar aralığı kısalan konular; plan bunlara öncelik verir.
+
+0
+
+Bu grupta konu yok.
+
+Hiç çalışılmamışlar
+
+Döngüye henüz girmemiş konular (izlence sırasıyla).
+
+4
+
+10. hafta
+
+FIZ 101 · Momentum ve çarpışmalar
+
+Yeni
+
+12. hafta
+
+FIZ 101 · Dönme hareketi
+
+Yeni
+
+9. hafta
+
+IST 201 · Koşullu olasılık
+
+Yeni
+
+10. hafta
+
+MAT 101 · İntegral teknikleri
+
+Yeni
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Tekrar sekmeleri · FIZ 101 · Sürtünme ve eğik düzlem — tekrar durumu · BIL 110 · Döngüler ve listeler — tekrar durumu · FIZ 101 · Newton yasaları — tekrar durumu · FIZ 101 · İş ve enerji — tekrar durumu · MAT 101 · Türev uygulamaları — tekrar durumu · BIL 110 · Fonksiyonlar — tekrar durumu · FIZ 101 · Momentum ve çarpışmalar — tekrar durumu · FIZ 101 · Dönme hareketi — tekrar durumu · IST 201 · Koşullu olasılık — tekrar durumu · MAT 101 · İntegral teknikleri — tekrar durumu
+
+### genis | asistan | Asistan · Rondelet | /assistant
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Sohbet
+Dış Asistan
+Yeni sohbet
+Dış yapay zekâ sohbetleri (1) artık Dış Asistan'da
+
+Henüz sohbet yok.
+
+Arşivi göster
+Asistan
+gpt-5-mini
+· varsayılan
+Düşünme:
+Orta
+· varsayılan
+Bugün ne çalışalım?
+
+Derslerini, görevlerini, hata defterini ve sınavlarını görüyorum. Plan değiştirmeden önce sorarım; her değişiklik geri alınabilir.
+
+Henüz değerlendirme yok
+Ne yaptığını yazmadan plan, yapılan işi bilemiyor.
+
+HAZIR SORULAR · MESAJ KUTUSUNDA / YAZ
+
+Vize planı
+Eksik analizi
+Gecikenleri dağıt
+Feynman kontrolü
+Çalışma kâğıdı
+Kart çıkar
+Günü boşalt
+Asistana sor
+Durum yok
+Salt Okunur Tavsiye
+Web kapalı
+Dosya üretimi kapalı
+MCP kapalı
+
+Asistan tarih saymaz, puan hesaplamaz, görev yazmaz: hepsini Rondelet'in planlayıcıları yapar. Her değişiklik geri alınabilir.
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Asistan sekmeleri · Sohbet listesini gizle · Sohbetlerde ara · Yeni grup · Yeni grup: sohbetleri bir araya topla · Sohbetler · Sohbetler (gizli) · Sohbet listesini göster · Yeni sohbet · Sohbet listesi · Bu sohbetin modeli · Bu sohbette modelin ne kadar düşüneceği · Hafıza ve kalıcı kurallar · Çalışma tuvalini aç · Sınava kadar çalışma planı; kapsam eksikse önce sorar. · Hata defteri, isabet ve tekrar radarından zayıf konular. · Biriken işleri boş kapasiteye yayar. · Anlatımını izlenceyle karşılaştırır, eksikleri bulur. · Özet, formüller ve çözümlü sorularla bir kâğıt. · Konudan taslak kartlar; Kartlar sayfasında onaylarsın. · O günün işlerini diğer günlere dağıtır. · Sor ya da yaz…  @ ders/konu/sınav/görev · # ek/hata · / hazır sorular · Dosya ekle (PDF ya da görsel) · Dosya ekle — sürükle-bırak ya da Ctrl+V da olur · Dosyalarımdan ekle · Dosyalarımdan ekle — kütüphanendeki PDF ve fotoğraflar · Notlarımdan ekle · Notlarımdan ekle — kaydettiğin cevaplar ve kendi notların · Asistanın yetenekleri · 📋 Durum gönderilmiyor · 📋 Durum gönderilmiyor — Açıkken derslerin, sınavların, günlerin, görevlerin, konuların ve hata defterin her mesajla modele gider — plan ve gidişat soruları için. Kapalıyken yalnızca andıkların (@, #), sorunun adını verdiği konular, hafıza ve dosyalar gider: istem küçülür, cevap hızlanır. · 🔒 Salt Okunur Tavsiye · 🔒 Salt Okunur Tavsiye — Açıkken asistan plan önizlemesi, değişiklik önerisi ve geri alınabilir değişiklik yapabilir. · 🌐 Web kapalı · 🌐 Web kapalı — Açıkken web ve akademik kaynaklarda arar, sayfa okur, derin araştırma yapar. · 📄 Dosya üretimi kapalı · 📄 Dosya üretimi kapalı — Açıkken çalışma kâğıdı, formül özeti, deneme ve tuvalde çözülen mini sınav hazırlar. · 🔌 MCP kapalı · 🔌 MCP kapalı — Açıkken Ayarlar'dan bağladığın MCP araçlarını kullanabilir. · Gönder · Gönder (Enter) · yeni satır: Shift+Enter
+
+### genis | asistan-kaydi | Asistan · Rondelet | /assistant/16b4e40b-6043-40a8-8ddb-7b9f093ab831
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Sohbet
+Dış Asistan
+Newton yasalarını kısaca anlat
+gpt-5-mini
+Orta
+Newton yasalarını kısaca anlat
+Düzenle
+
+🔌 Claude isteği açtı ve üzerinde çalışıyor.
+
+Not olarak kaydet
+🔌 Claude · 0,1 sn
+🔌 Claude · 📝 Not: Yayından sonra yazılan not
+Düzenle
+
+Not oluşturuldu: 
+N4bdaa2fe
+Yayından sonra yazılan not
+ Yayından sonra yazılan not
+
+Notlarda
+🔌 Claude · 0,1 sn
+🔌 Claude · 📄 Konu özeti
+Düzenle
+Düşünme süreci · 1 araç · 13 ms
+Konu özeti: Newton yasaları: özet
+Çalışma tuvalinde aç
+Tam sayfa
+
+Konu özeti tuvalde açıldı.
+
+Not olarak kaydet
+🔌 Claude · 0,1 sn
+Bu sohbeti Claude MCP ile yürütüyor; kartlardaki düğmeler burada da çalışır. Buraya yazarsan Rondelet'in kendi asistanı cevaplar.
+Adım adım günlük
+Asistana sor
+
+Asistan tarih saymaz, puan hesaplamaz, görev yazmaz: hepsini Rondelet'in planlayıcıları yapar. Her değişiklik geri alınabilir.
+
+Plan & Gidişat
+Feynman
+Canlı sınav
+Dosyalar
+1
+Konu özeti
+Newton yasaları: özet
+Tam sayfa
+Nota aktar
+Markdown indir
+Konu
+Konu seç…
+Fizik I › Newton yasaları
+Arşivdeki Kimya › Atomun yapısı
+Arşivdeki Kimya › Mol kavramı
+Fizik I › Vektörler
+Fizik I › Doğrusal hareket
+Fizik I › Sürtünme ve eğik düzlem
+Fizik I › İş ve enerji
+Fizik I › Momentum ve çarpışmalar
+Fizik I › Dönme hareketi
+Kalkülüs I › Limit ve süreklilik
+Kalkülüs I › Türev uygulamaları
+Kalkülüs I › İntegral teknikleri
+Olasılık ve İstatistik › Sayma yöntemleri
+Olasılık ve İstatistik › Koşullu olasılık
+Programlamaya Giriş › Fonksiyonlar
+Programlamaya Giriş › Döngüler ve listeler
+Görev (isteğe bağlı)
+Yalnızca konuya
+Newton yasaları: 10 soru · 2026-12-22
+Eklere kaydet (PDF)
+
+Bu belge daha önce eklere kaydedildi. Görev ve konu ekranlarında, telefonda da görünür. Dosyayı aç
+
+Üç yasa
+Eylemsizlik
+𝐹
+=
+𝑚
+𝑎
+F=ma
+Etki ve tepki
+
+Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla. Sürtünmeli yüzeyde normal kuvveti her seferinde yeniden hesapla.
+
+Konunun mevcut ekleri:
+Konu seç…
+Atomun yapısı
+Vektörler
+Mol kavramı
+Limit ve süreklilik
+Doğrusal hareket
+Sayma yöntemleri
+Newton yasaları
+Fonksiyonlar
+Sürtünme ve eğik düzlem
+Türev uygulamaları
+Döngüler ve listeler
+İş ve enerji
+Koşullu olasılık
+İntegral teknikleri
+Momentum ve çarpışmalar
+Dönme hareketi
+Konunun ekleri · 1
+Dosya
+Link
+Newton yasaları: özet
+PDF · 27 KB · el yazısı yok
+
+PDF, JPEG, PNG, WebP · dosya başı 20 MB · sürükleyip bırakabilirsin
+
+Konunun notları · 1
+Yeni not
+Newton yasaları özeti
+Üç yasa Eylemsizlik 
+𝐹
+=
+𝑚
+𝑎
+F=maEtki ve tepki
+Kendi notun
+Bugün
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Asistan sekmeleri · Sohbet listesini gizle · Sohbetlerde ara · Yeni grup · Yeni grup: sohbetleri bir araya topla · Sohbetler · Bugün · Claude ile (MCP): Newton yasalarını kısaca anlat · Claude ile · Seçenekler · Sohbetler (gizli) · Sohbet listesini göster · Yeni sohbet · Sohbet listesi · Bu sohbetin modeli · Bu sohbette modelin ne kadar düşüneceği · Son cevabın telemetrisi · Bağlamdaki kısa tutamaçlar · Ders: 0 · Konu: 0 · Görev: 0 · Hata: 0 · İstem 0 / 60.000 karakter · Model çağrısı · Son cevapta durum (dersler, görevler, sınavlar…) gönderilmedi. · Hafıza ve kalıcı kurallar · Tuvali kapat · Düzenle ve yeniden sor — yeni bir dal açılır · Cevabı kopyala · Kopyala · Yeniden üret · Başka bir cevap — aynı soru yeniden cevaplanır, eskisi kaybolmaz · Not olarak kaydet · Bu cevabı notlarına kaydet: Dosyalar’da, konunun ve görevin sayfasında “Notlar” olarak durur · Bu cevap not olarak kaydedildi; notu aç · Tam sayfa görüntüle · Sor ya da yaz…  @ ders/konu/sınav/görev · # ek/hata · / hazır sorular · Dosya ekle (PDF ya da görsel) · Dosya ekle — sürükle-bırak ya da Ctrl+V da olur · Dosyalarımdan ekle · Dosyalarımdan ekle — kütüphanendeki PDF ve fotoğraflar · Notlarımdan ekle · Notlarımdan ekle — kaydettiğin cevaplar ve kendi notların · Asistanın yetenekleri · 📋 Durum gönderilmiyor · 📋 Durum gönderilmiyor — Açıkken derslerin, sınavların, günlerin, görevlerin, konuların ve hata defterin her mesajla modele gider — plan ve gidişat soruları için. Kapalıyken yalnızca andıkların (@, #), sorunun adını verdiği konular, hafıza ve dosyalar gider: istem küçülür, cevap hızlanır. · ⚡ Plan & Görev Değiştirme İzni · ⚡ Plan & Görev Değiştirme İzni — Açıkken asistan plan önizlemesi, değişiklik önerisi ve geri alınabilir değişiklik yapabilir. · 🌐 Web kapalı · 🌐 Web kapalı — Açıkken web ve akademik kaynaklarda arar, sayfa okur, derin araştırma yapar. · 📄 Dosya & Sınav Üretici · 📄 Dosya & Sınav Üretici — Açıkken çalışma kâğıdı, formül özeti, deneme ve tuvalde çözülen mini sınav hazırlar. · 🔌 MCP kapalı · 🔌 MCP kapalı — Açıkken Ayarlar'dan bağladığın MCP araçlarını kullanabilir. · Gönder · Gönder (Enter) · yeni satır: Shift+Enter · Çalışma tuvali · Tuval sekmeleri · Konunun ekleri · Newton yasaları: özet için seçenekler · Newton yasaları özeti için seçenekler
+
+### genis | dis-asistan | Dış Asistan · Rondelet | /dis-asistan
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Sohbet
+Dış Asistan
+Dış Asistan
+
+Bağladığın yapay zekâların (Claude, ChatGPT…) Rondelet'te ne yaptığı ve senden onay bekleyenler.
+
+Bağlantılar
+
+8
+
+Bugünkü işlem
+
+4
+
+Bugünkü değişiklik
+
+0
+
+Bugünkü hata
+
+0
+
+Seni bekleyen
+
+Günlükte ara
+Bugün
+Dün
+Son 7 gün
+Son 30 gün
+Tümü
+Süz
+Claude ile konuşma
+7 yeni
+7 işlem
+· Bugün · 19:29–19:30 · 7 işlem
+İzle
+Sohbeti aç
+Claude ile konuşma
+1 yeni
+1 işlem
+· Bugün · 19:30 · 1 işlem
+İzle
+Sohbeti aç
+Bekleyen onaylar
+Bekleyen onay yok
+
+Dış yapay zekâ bir plan ya da değişiklik önerdiğinde burada kart olarak görünür; Uygula, Geri al ya da Vazgeç diyebilirsin.
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Asistan sekmeleri · Dış Asistan ayarları · Bölüm · Günlükte ara… · Zaman aralığı · Günlük işlemleri · Claude ile konuşma · Bekleyen onaylar
+
+### genis | degerlendirme | Günlük değerlendirme · Rondelet | /check-in
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Bugün nasıl geçti?
+
+Bir arkadaşına anlatır gibi yaz. Yapamadığın işler kendiliğinden yeniden planlanır.
+
+Günün raporu
+
+Neyi çözdüğünü, nerede takıldığını ve neye bakamadığını yaz. Birkaç gün ara verdiysen hepsini tek seferde anlat: “pazartesi…”, “dün…”. Bir istek için başa “/” koy.
+
+0/4000
+/ Komut
+Bugünkü görevlerin hepsini bitirdim.
+Bugün hiç çalışamadım.
+Yarın sadece 1 saatim var.
+Yarın ne var?
+Neler yazabilirim?
+Dosya ekle
+PDF ya da fotoğraf · en fazla 5 dosya, her biri 10 MB · sürükleyip bırakabilirsin
+Ctrl + Enter ile gönder
+Günümü değerlendir
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · örn. "30 kafes problemini bitirdim, iyiydi. Carnot setine başladım ama verim türetmesinde takıldım. Gauss'a hiç bakamadım." · Hazır cümleler · Yazdığını komuta çevirir: tüm durumun gönderilir · Cümleyi raporun sonuna ekler
+
+### genis | gecmis | Geçmiş · Rondelet | /history
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Geçmiş
+
+Yazdığın değerlendirmeler, bitirdiğin işler ve uygulanan planlar.
+
+Değerlendirmeler
+Biten işler
+Planlar
+Henüz değerlendirme yok
+
+İlk günlük değerlendirmeni yazdığında burada görünecek.
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Geçmiş
+
+### genis | ayarlar-hesap | Ayarlar · Rondelet | /settings
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Ayarlar
+Hesap ve veriler
+E-posta, şifre, verini indirme, çıkış
+Dersler ve dönem
+Dersler, izlence, dönem haftası, ders saatleri
+Planlama
+Çalışma düzeni, günlük kapasite, kendiliğinden plan
+Görünüm ve bildirimler
+Açık ya da koyu, kullandığın bölümler, takvim
+Gelişmiş
+Yapay zekâ anahtarı ve modeli, bağlantılar
+Hesap ve veriler
+Hesap
+
+Telefondaki uygulamayla aynı hesap; veriler ikisinde de aynı.
+
+E-posta
+deniz@ornek.test
+Görünen ad
+Deniz
+Katılma tarihi
+9 Ekim 2026
+Şifre
+Şifreyi değiştir
+İlk kurulum
+Dört soruyu yeniden aç
+Oturum
+
+Ortak bir bilgisayardaysan işin bitince çıkış yap.
+
+Çıkış yap
+
+Rondelet açık kaynaktır ve GNU AGPL-3.0 lisansıyla dağıtılır. Kaynak kodu
+
+Yayındaki sürüm: 0.1.0 · 7d9a96c · 28 Aralık 2026 19:30
+
+Verilerin ve hesabın
+
+Rondelet'te tutulan bütün kayıtlarını indirebilir ya da hesabını tamamen silebilirsin.
+
+Verilerimi indir
+
+Tek bir JSON dosyası iner. Yüklediğin dosyaları Dosyalar sayfasından ayrıca indirebilirsin.
+
+Hesabımı sil
+
+Verilerinin nasıl işlendiğini Aydınlatma Metni'nde okuyabilirsin.
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Ayar grupları · Hesap ve veriler
+
+### genis | ayarlar-dersler | Ayarlar · Rondelet | /settings
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Ayarlar
+Hesap ve veriler
+E-posta, şifre, verini indirme, çıkış
+Dersler ve dönem
+Dersler, izlence, dönem haftası, ders saatleri
+Planlama
+Çalışma düzeni, günlük kapasite, kendiliğinden plan
+Görünüm ve bildirimler
+Açık ya da koyu, kullandığın bölümler, takvim
+Gelişmiş
+Yapay zekâ anahtarı ve modeli, bağlantılar
+Dersler ve dönem
+Dersler
+
+İzlence yükleyince dersler burada oluşur. Bir dersi silmek konularını, sınavlarını, görevlerini ve program satırlarını da siler.
+
+Arşivdeki Kimya
+
+2 konu · yaklaşan sınav yok
+
+KIM 101
+Arşivli
+Geri getir
+Sil
+Fizik I
+
+7 konu · sıradaki sınav: Final (11 gün sonra)
+
+FIZ 101
+Arşivle
+Sil
+Kalkülüs I
+
+3 konu · sıradaki sınav: Final (8 gün sonra)
+
+MAT 101
+Arşivle
+Sil
+Olasılık ve İstatistik
+
+2 konu · sıradaki sınav: Final (16 gün sonra)
+
+IST 201
+Arşivle
+Sil
+Programlamaya Giriş
+
+2 konu · sıradaki sınav: Final (14 gün sonra)
+
+BIL 110
+Arşivle
+Sil
+İzlence yükle
+
+Dersin PDF izlencesini seç. Haftalık konular eklenir; teslimleri ve sınavları önce sana gösterir.
+
+PDF seç
+
+Okumak için yapay zekâ anahtarı gerekir. Taranmış, yani fotoğraf gibi olan PDF'lerin yazısı okunamaz. İkisi de sana uymuyorsa dersin sayfasındaki “Konu ekle” listeyi yapıştırarak alır.
+
+Dönem haftası
+
+Bu hafta dönemin 13. haftası.
+
+1. hafta 5 Eki haftası. 1 dersin izlencesinde farklı bir başlangıç var.
+
+−
+
+13. hafta
+
++
+Kendi başlangıcı olan 1 dersi de buna çek
+Sabit program bloğu ekle
+
+Ders, uygulama, laboratuvar ya da derssiz sabit bloklar (antrenman, iş). Katılmadığın blokları işaretlemeden bırakırsan kapasiteyi daraltmaz.
+
+Tür
+Ders
+Uygulama
+Lab
+Antrenman
+İş
+Diğer
+Ders (isteğe bağlı)
+Derssiz blok (antrenman, iş…)
+KIM 101
+FIZ 101
+MAT 101
+IST 201
+BIL 110
+Blok başlığı (derssiz blokta zorunlu)
+Gün
+Pzt
+Sal
+Çar
+Per
+Cum
+Cmt
+Paz
+Başlangıç
+Bitiş
+Yer (isteğe bağlı)
+Geçerlilik başlangıcı (isteğe bağlı)
+Geçerlilik bitişi (isteğe bağlı)
+Bu bloğa katılıyorum
+İşaretliyse günlük kapasiteden ve boş aralıklardan düşer; işaretli değilse listede kalır ama günü meşgul saymaz.
+Programa ekle
+Sabit program ve gün penceresi
+
+Katıldığın bloklar günlük kapasiteden ve boş aralıklardan düşer; katılmadığın bloklar ya da tek günlük iptal istisnaları günü meşgul saymaz.
+
+Aktif gün penceresi (boş aralık hesabı)
+
+Varsayılan 08:00–22:00. Gece yarısını aşan bitiş saatleri (ör. 02:30) ertesi geceye taşarak desteklenir.
+
+Başlangıç
+Bitiş
+Pencereyi kaydet
+Pazartesi
+
+2 sa
+
+FIZ 101
+
+09:00–11:00 · 2 sa
+
+Ders
+Atla
+İstisna
+Sil
+
+FIZ 101
+
+13:00–17:00 · 4 sa
+
+Ders
+Katılmıyorum
+Katıl
+İstisna
+Sil
+Salı
+
+4 sa
+
+FIZ 101
+
+09:00–13:00 · 4 sa · 2026-10-09 – 2026-12-18
+
+Ders
+Atla
+İstisna
+Sil
+Perşembe
+
+2 sa
+
+FIZ 101
+
+10:00–12:00 · 2 sa
+
+Ders
+Atla
+İstisna
+Sil
+Cuma
+
+FIZ 101
+
+09:00–15:00 · 6 sa
+
+Ders
+Katılmıyorum
+Katıl
+İstisna
+Sil
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Ayar grupları · Dersler ve dönem · Arşivdeki Kimya dersini sil · Fizik I dersini sil · Kalkülüs I dersini sil · Olasılık ve İstatistik dersini sil · Programlamaya Giriş dersini sil · PDF izlence seç · Bir hafta geri · Bir hafta ileri · Tür · Ders · örn. Spor salonu, Yarı zamanlı iş, Recitation · Gün · 09:00 · 10:50 · D-201 · 08:00 · 22:00 · Pazartesi · Katılmıyorum yap (kapasiteden düşmesin) · FIZ 101 09:00 bloğunu sil · Katılıyorum yap · FIZ 101 13:00 bloğunu sil · Salı · Perşembe · FIZ 101 10:00 bloğunu sil · Cuma
+
+### genis | ayarlar-planlama | Ayarlar · Rondelet | /settings
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Ayarlar
+Hesap ve veriler
+E-posta, şifre, verini indirme, çıkış
+Dersler ve dönem
+Dersler, izlence, dönem haftası, ders saatleri
+Planlama
+Çalışma düzeni, günlük kapasite, kendiliğinden plan
+Görünüm ve bildirimler
+Açık ya da koyu, kullandığın bölümler, takvim
+Gelişmiş
+Yapay zekâ anahtarı ve modeli, bağlantılar
+Planlama
+Çalışma düzeni
+
+Bir konuyu hangi adımlarla çalıştığın. Haftalık plan görevleri buna göre çıkarır, konunun ne zaman bittiği ve ilk tekrarın günü de buna bağlıdır.
+
+Çalış ve soru çöz
+Önerilen
+Konuyu çalış, sonra 10 soru çöz. İlk tekrar 3 gün sonra, 5 soruyla.
+Çoğu derse uyar.
+Anlatarak öğren
+Konsept sayfası, boş kâğıda anlatım (Feynman) ve 10 soruluk sınav. İlk tekrar 6 gün sonra, 5 soruyla.
+Konuyu derinlemesine öğrenmek isteyene uyar.
+Tek oturum
+Konuyu çalış, sonunda aklında kalanı yaz. İlk tekrar 2 gün sonra; tekrarda da aklında kalanı yazarsın.
+Sözel derslere ve vakti az olana uyar.
+Günlük çalışma kapasiten
+
+Haftada 15 sa 30 dk · İlk kaydın 22 Ara; o günden beri 1 gün çalıştın.
+
+Plan her günü kendi bütçesine göre doldurur. Bir güne tıklayıp kendi sayını girebilir ya da günü kapatabilirsin.
+
+Pzt
+2 sa 30 dk
+Varsayılan 150 dk
+
+2 sa ders var: planda 1 sa 30 dk.
+
+Sal
+2 sa 30 dk
+Varsayılan 150 dk
+Çar
+2 sa 30 dk
+Varsayılan 150 dk
+Per
+2 sa 30 dk
+Varsayılan 150 dk
+
+2 sa ders var: planda 1 sa 30 dk.
+
+Cum
+2 sa 30 dk
+Varsayılan 150 dk
+Cmt
+2 sa 30 dk
+Varsayılan 150 dk
+Paz
+2 sa 30 dk
+Varsayılan 150 dk
+öğrenilen
+senin sayın
+tahmini
+
+Otomatik haftalık plan
+
+Pazartesi sabahları plan kendiliğinden kurulur ve kalıcı talimatlarına uyar. Dokunduğun görevler korunur; her plan geri alınabilir.
+
+Saat dilimi
+
+Günlerin bu saat dilimine göre hesaplanır: bugünün görevleri, raporun hangi güne sayıldığı, tekrar zamanları.
+
+Eşit
+Bu tarayıcı
+Europe/Istanbul (GMT+3)
+Profilin
+Europe/Istanbul (GMT+3)
+Senin için bugün
+28 Aralık Pazartesi
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Ayar grupları · Planlama · Çalışma düzeni · Pazartesi: 150 dakika, Varsayılan 150 dk. Düzenlemek için tıkla. · Pazartesi kapasite · Salı: 150 dakika, Varsayılan 150 dk. Düzenlemek için tıkla. · Salı kapasite · Çarşamba: 150 dakika, Varsayılan 150 dk. Düzenlemek için tıkla. · Çarşamba kapasite · Perşembe: 150 dakika, Varsayılan 150 dk. Düzenlemek için tıkla. · Perşembe kapasite · Cuma: 150 dakika, Varsayılan 150 dk. Düzenlemek için tıkla. · Cuma kapasite · Cumartesi: 150 dakika, Varsayılan 150 dk. Düzenlemek için tıkla. · Cumartesi kapasite · Pazar: 150 dakika, Varsayılan 150 dk. Düzenlemek için tıkla. · Pazar kapasite
+
+### genis | ayarlar-gorunum | Ayarlar · Rondelet | /settings
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Ayarlar
+Hesap ve veriler
+E-posta, şifre, verini indirme, çıkış
+Dersler ve dönem
+Dersler, izlence, dönem haftası, ders saatleri
+Planlama
+Çalışma düzeni, günlük kapasite, kendiliğinden plan
+Görünüm ve bildirimler
+Açık ya da koyu, kullandığın bölümler, takvim
+Gelişmiş
+Yapay zekâ anahtarı ve modeli, bağlantılar
+Görünüm ve bildirimler
+Görünüm
+
+“Sistem” cihazının açık/koyu ayarını izler. Seçim yalnızca bu tarayıcıda saklanır.
+
+Sistem
+Açık
+Koyu
+
+Yeşil neon tema
+
+Bütün ekranlar, MAS ve zamanlayıcı koyu zeminde yeşil neonla çizilir; üst çubuktaki ⚡ ile de açılıp kapanır.
+
+Kullandığın bölümler
+
+Kullanmadığın bölümleri kapat: menüden kalkar, senin için görev de hatırlatma da üretmez. Hiçbir şey silinmez, açınca her şey kaldığı gibi geri gelir.
+
+Notlar
+
+Not merkezi: ders notların, kavram kağıtların ve günlük notların.
+
+Kartlar
+
+Ezber kartları ve aralıklı kart tekrarı.
+
+Aralıklı tekrar
+
+Biten konuların tekrar günleri, tekrar görevleri ve hatırlatmaları. Kapatınca hiçbiri çıkmaz.
+
+Defter
+
+Tekrar takviminin ve takıldığın yerlerin (hata defteri) sayfası. Kapatınca deftere bir şey yazılmaz.
+
+Zayıf konular
+
+Unutulmaya yüz tutan konuların listesi.
+
+Çalışma süreleri
+
+Sayaçla tuttuğun sürelerin istatistikleri.
+
+Okul takvimi
+
+Moodle takvimindeki ödev teslimleri ve sınavlar.
+
+Gelişmiş
+Ders planlamak için gerekmeyen bölümler. 7 bölümden 7 tanesi açık.
+
+Kapattığın bölüm için bağlı bir yapay zekâ da işlem yapamaz, “bu bölüm kapalı” cevabını alır. Bugün listende duran eski görevler kalır, istersen silersin.
+
+Google Takvim eşitlemesi
+
+Sınavlarını (90 dk ve 30 dk bildirimle), ödev/lab teslimlerini ve istersen sabit ders programını ayrı bir "Rondelet" takvimine tek yönlü eşitler. Kişisel takvimlerine erişmez.
+
+Bağlı değil
+
+Önce Google OAuth istemcisi gerekiyor
+
+Takvim bağlantısı Gmail radarıyla aynı Google OAuth istemcisini kullanır. Okul takvimi sayfasından istemci kimliği ve sırrını kaydettikten sonra buradan bağlanabilirsin. Kurarken Google Calendar API’yi de etkinleştir.
+
+Takvim: Rondelet
+
+Son eşitleme: henüz yapılmadı
+
+Google Takvim'i bağla
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Ayar grupları · Görünüm ve bildirimler · Tema
+
+### genis | ayarlar-gelismis | Ayarlar · Rondelet | /settings
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Ayarlar
+Hesap ve veriler
+E-posta, şifre, verini indirme, çıkış
+Dersler ve dönem
+Dersler, izlence, dönem haftası, ders saatleri
+Planlama
+Çalışma düzeni, günlük kapasite, kendiliğinden plan
+Görünüm ve bildirimler
+Açık ya da koyu, kullandığın bölümler, takvim
+Gelişmiş
+Yapay zekâ anahtarı ve modeli, bağlantılar
+Gelişmiş
+Yapay zekâ anahtarı
+
+Rondelet'in kendi yapay zekâ özellikleri (asistan, değerlendirme, izlence okuma) senin OpenRouter anahtarınla çalışır ve ücreti senin hesabından düşer. Anahtar sunucuda şifreli saklanır; uygulamaya bir daha inmez, bu yüzden kutucuk her zaman boş açılır.
+
+Henüz anahtar girmedin. Rondelet'in kendi içindeki yapay zekâ özellikleri (asistan, günlük değerlendirme, izlence okuma) için buraya anahtarını gir.
+
+OpenRouter anahtarı
+Anahtarı kaydet
+Anahtarı nasıl alırım?
+openrouter.ai
+’de bir hesap aç.
+API anahtarları sayfasında
+ “Create”e bas ve anahtara bir ad ver (ör. “Rondelet”). İstersen “Credit limit” ile bu anahtarın harcayabileceği en yüksek tutarı da belirle.
+sk-or- ile başlayan anahtarı hemen kopyala ve aşağıdaki alana yapıştır. OpenRouter tam anahtarı yalnızca bir kez gösterir.
+Ücretli modeller için Credits sayfasından
+ hesabına bakiye yükle. Ücreti senin hesabından düşer; Rondelet ücret almaz.
+
+Model listesinde ücretsiz yazan modeller bakiyesiz de çalışır, ama daha zayıftır ve OpenRouter bunları bakiye yüklemeyen hesaplarda günde 50 istekle sınırlar.
+
+Anahtar girmezsem ne olur?
+
+Anahtar sunucuda şifreli saklanır, ekranda bir daha gösterilmez ve kimseyle paylaşılmaz. Bir yerde göründüğünü düşünürsen OpenRouter’da sil ve buraya yenisini gir.
+
+Bakiye yetmezse çağrılar “bakiye yetmedi” hatasıyla döner.
+
+Yapay zekâ modeli
+
+Değerlendirme, izlence okuma, haftalık plan ve asistan bu modelle ve bu düşünme seviyesiyle çalışır. Anahtar sunucuda kalır; burada yalnızca model ve seviye seçilir.
+
+Şu an kullanılan
+
+gpt-5-mini
+
+Proje varsayılanı
+
+Düşünme seviyesi: Orta · modelin varsayılanı
+
+En az
+Düşük
+Orta
+Yüksek
+
+Dengeli: çoğu soru için iyi bir hız–özen dengesi.
+
+Model değişince seviye korunur; yeni model o seviyeyi almıyorsa en yakını kullanılır. Asistanda her sohbetin kendi seviyesi olabilir.
+
+Model ara (3 uygun model)
+GPT-5 mini
+gpt-5-mini
+GPT-5
+gpt-5
+GPT-4.1 mini
+gpt-4.1-mini
+Seçili modeli dene
+
+Sınavları otomatik PDF olarak kaydet
+
+Kapalı: sınavlar yalnızca tuvaldeki “Eklere kaydet” ile kaydedilir.
+
+Sınav ve materyal tercihleri
+
+Mini sınav, çalışma kâğıdı ve deneme sınavı yazım talimatlarına otomatik eklenen varsayılan tercihlerin.
+
+Alt şık yok (a/b/c bölme)
+Sorular a/b/c alt parçalarına ayrılmaz; her soru tek bütün hâlinde yazılır.
+Varsayılan soru sayısı (3–24)
+Azami süre (dk, isteğe bağlı)
+Varsayılan belge dili
+İngilizce
+Türkçe
+Tercihleri kaydet
+
+BOOX PDF sayfa boyutu
+
+BOOX düzeninde üretilen deneme ve çalışma kâğıtlarında (her soru ayrı sayfada, altında çözüm alanı) kullanılacak sayfa boyutu.
+
+A4
+A5
+Letter
+Dış yapay zekâ bağlantıları (MCP)
+
+Claude, ChatGPT, Gemini CLI, Claude Code ya da Cursor Rondelet'e bağlanır ve asistanın yapabildiği her şeyi yapar (üyeliğin dışarıdan bağlantıya izin veriyorsa; ChatGPT’de her üyelik vermez); MAS tarafında da Projeler, Günüm, rutinler, aylık hedefler, sayaç ve Gmail radarı dahil elle yapabildiğin her şeyi. Yaptıkları açık Rondelet sekmesinde canlı görünür; her ekrandaki 🔌 düğmesi soruyu onlara devreder.
+
+Sunucu adresi
+
+http://127.0.0.1:54321/functions/v1/mcp-server
+
+Anahtar kopyalamak yok: yapay zekâ bağlanırken Rondelet hesabınla giriş yapıp izin verirsin.
+
+Nasıl bağlanır?
+
+Claude (claude.ai ve masaüstü)
+ChatGPT
+Claude Code
+Gemini CLI
+Cursor
+Diğerleri (Codex, VS Code, MCP Inspector…)
+
+Bağlı yapay zekâlar
+
+Claude
+
+claude-ai · son görülme az önce
+
+Değişiklik yapabilir
+Notlar eşitlemesi
+
+Bilgisayarındaki Notlar klasörünü (memory/**, _Genel/** ve üretilen PDF'ler) Rondelet ile iki yönlü eşitler. Jeton yalnızca bu uçta çalışır; başka hiçbir uçta geçerli değildir.
+
+Henüz eşitlenmedi
+Cihaz etiketi
+Jeton oluştur
+
+Etkin eşitleme jetonları
+
+Henüz eşitleme jetonu yok. Yeni bir jeton oluşturup aşağıdaki kurulum komutunu bilgisayarında çalıştır.
+
+Kurulum komutu
+
+python3 automation/tekrar-sync/tekrar_sync.py --setup --server-url http://127.0.0.1:54321/functions/v1/agent-sync
+python3 automation/tekrar-sync/tekrar_sync.py --once --verbose
+
+Depo klasöründe çalıştır; ilk komut jetonu görünmeden sorar ve 600 izniyle kaydeder. Ayrıntılı systemd kurulumu: automation/tekrar-sync/README.md
+
+MCP bağlantıları
+
+Asistanın çağırabileceği dış araçlar (Model Context Protocol). Sohbette 🔌 anahtarı açıkken kullanılır.
+
+Ekle
+
+Henüz bağlantı yok. En çok 10 sunucu eklenebilir; adresler https olmalı.
+
+Focus Timer cihaz bağlantısı
+
+Focus Timer'da ders, konu ya da görev seçip çalıştığında süre buraya gelir; ders ve konu ekranlarında, haftalık özette görünür. Timer'ı en fazla 5 cihazda kullanabilirsin. Bağlantı yalnızca ders, konu ve görev adlarını okuyup çalışma süresi yazabilir.
+
+Bağlı cihaz yok.
+
+Başka bir cihaz için kod al
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Ayar grupları · Gelişmiş · sk-or-v1-… · Şifreyi göster · Düşünme seviyesi · gemini, gpt, claude… · 10 · örn. 50 · 210 × 297 mm · varsayılan · 148 × 210 mm · kompakt tablet · 216 × 279 mm · Adresi kopyala · Yeniden adlandır · Kapalıyken plana, görevlere, hata defterine, notlara ve MAS'a (projeler, Günüm) dokunamaz; yalnızca okur ve önerir. · Değişiklik yapabilir · Bağlantıyı kes · örn. Linux dizüstü · Kurulum komutunu kopyala
+
+### genis | olmayan-sayfa | Sayfa bulunamadı · Rondelet | /olmayan-sayfa
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Bu sayfa yok
+
+Adres yanlış yazılmış ya da sayfa kaldırılmış olabilir.
+
+Ana sayfaya dön
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü
+
+### genis | baglanti-karti | Ayarlar · Rondelet | /settings
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Ayarlar
+Hesap ve veriler
+E-posta, şifre, verini indirme, çıkış
+Dersler ve dönem
+Dersler, izlence, dönem haftası, ders saatleri
+Planlama
+Çalışma düzeni, günlük kapasite, kendiliğinden plan
+Görünüm ve bildirimler
+Açık ya da koyu, kullandığın bölümler, takvim
+Gelişmiş
+Yapay zekâ anahtarı ve modeli, bağlantılar
+Gelişmiş
+Yapay zekâ anahtarı
+
+Rondelet'in kendi yapay zekâ özellikleri (asistan, değerlendirme, izlence okuma) senin OpenRouter anahtarınla çalışır ve ücreti senin hesabından düşer. Anahtar sunucuda şifreli saklanır; uygulamaya bir daha inmez, bu yüzden kutucuk her zaman boş açılır.
+
+Henüz anahtar girmedin. Rondelet'in kendi içindeki yapay zekâ özellikleri (asistan, günlük değerlendirme, izlence okuma) için buraya anahtarını gir.
+
+OpenRouter anahtarı
+Anahtarı kaydet
+Anahtarı nasıl alırım?
+openrouter.ai
+’de bir hesap aç.
+API anahtarları sayfasında
+ “Create”e bas ve anahtara bir ad ver (ör. “Rondelet”). İstersen “Credit limit” ile bu anahtarın harcayabileceği en yüksek tutarı da belirle.
+sk-or- ile başlayan anahtarı hemen kopyala ve aşağıdaki alana yapıştır. OpenRouter tam anahtarı yalnızca bir kez gösterir.
+Ücretli modeller için Credits sayfasından
+ hesabına bakiye yükle. Ücreti senin hesabından düşer; Rondelet ücret almaz.
+
+Model listesinde ücretsiz yazan modeller bakiyesiz de çalışır, ama daha zayıftır ve OpenRouter bunları bakiye yüklemeyen hesaplarda günde 50 istekle sınırlar.
+
+Anahtar girmezsem ne olur?
+
+Anahtar sunucuda şifreli saklanır, ekranda bir daha gösterilmez ve kimseyle paylaşılmaz. Bir yerde göründüğünü düşünürsen OpenRouter’da sil ve buraya yenisini gir.
+
+Bakiye yetmezse çağrılar “bakiye yetmedi” hatasıyla döner.
+
+Yapay zekâ modeli
+
+Değerlendirme, izlence okuma, haftalık plan ve asistan bu modelle ve bu düşünme seviyesiyle çalışır. Anahtar sunucuda kalır; burada yalnızca model ve seviye seçilir.
+
+Şu an kullanılan
+
+gpt-5-mini
+
+Proje varsayılanı
+
+Düşünme seviyesi: Orta · modelin varsayılanı
+
+En az
+Düşük
+Orta
+Yüksek
+
+Dengeli: çoğu soru için iyi bir hız–özen dengesi.
+
+Model değişince seviye korunur; yeni model o seviyeyi almıyorsa en yakını kullanılır. Asistanda her sohbetin kendi seviyesi olabilir.
+
+Model ara (3 uygun model)
+GPT-5 mini
+gpt-5-mini
+GPT-5
+gpt-5
+GPT-4.1 mini
+gpt-4.1-mini
+Seçili modeli dene
+
+Sınavları otomatik PDF olarak kaydet
+
+Kapalı: sınavlar yalnızca tuvaldeki “Eklere kaydet” ile kaydedilir.
+
+Sınav ve materyal tercihleri
+
+Mini sınav, çalışma kâğıdı ve deneme sınavı yazım talimatlarına otomatik eklenen varsayılan tercihlerin.
+
+Alt şık yok (a/b/c bölme)
+Sorular a/b/c alt parçalarına ayrılmaz; her soru tek bütün hâlinde yazılır.
+Varsayılan soru sayısı (3–24)
+Azami süre (dk, isteğe bağlı)
+Varsayılan belge dili
+İngilizce
+Türkçe
+Tercihleri kaydet
+
+BOOX PDF sayfa boyutu
+
+BOOX düzeninde üretilen deneme ve çalışma kâğıtlarında (her soru ayrı sayfada, altında çözüm alanı) kullanılacak sayfa boyutu.
+
+A4
+A5
+Letter
+Dış yapay zekâ bağlantıları (MCP)
+
+Claude, ChatGPT, Gemini CLI, Claude Code ya da Cursor Rondelet'e bağlanır ve asistanın yapabildiği her şeyi yapar (üyeliğin dışarıdan bağlantıya izin veriyorsa; ChatGPT’de her üyelik vermez); MAS tarafında da Projeler, Günüm, rutinler, aylık hedefler, sayaç ve Gmail radarı dahil elle yapabildiğin her şeyi. Yaptıkları açık Rondelet sekmesinde canlı görünür; her ekrandaki 🔌 düğmesi soruyu onlara devreder.
+
+Sunucu adresi
+
+http://127.0.0.1:54321/functions/v1/mcp-server
+
+Anahtar kopyalamak yok: yapay zekâ bağlanırken Rondelet hesabınla giriş yapıp izin verirsin.
+
+Nasıl bağlanır?
+
+Claude (claude.ai ve masaüstü)
+ChatGPT
+Claude Code
+Gemini CLI
+Cursor
+Diğerleri (Codex, VS Code, MCP Inspector…)
+
+Bağlı yapay zekâlar
+
+Claude
+
+claude-ai · son görülme az önce
+
+Değişiklik yapabilir
+Notlar eşitlemesi
+
+Bilgisayarındaki Notlar klasörünü (memory/**, _Genel/** ve üretilen PDF'ler) Rondelet ile iki yönlü eşitler. Jeton yalnızca bu uçta çalışır; başka hiçbir uçta geçerli değildir.
+
+Henüz eşitlenmedi
+Cihaz etiketi
+Jeton oluştur
+
+Etkin eşitleme jetonları
+
+Henüz eşitleme jetonu yok. Yeni bir jeton oluşturup aşağıdaki kurulum komutunu bilgisayarında çalıştır.
+
+Kurulum komutu
+
+python3 automation/tekrar-sync/tekrar_sync.py --setup --server-url http://127.0.0.1:54321/functions/v1/agent-sync
+python3 automation/tekrar-sync/tekrar_sync.py --once --verbose
+
+Depo klasöründe çalıştır; ilk komut jetonu görünmeden sorar ve 600 izniyle kaydeder. Ayrıntılı systemd kurulumu: automation/tekrar-sync/README.md
+
+MCP bağlantıları
+
+Asistanın çağırabileceği dış araçlar (Model Context Protocol). Sohbette 🔌 anahtarı açıkken kullanılır.
+
+Ekle
+
+Henüz bağlantı yok. En çok 10 sunucu eklenebilir; adresler https olmalı.
+
+Focus Timer cihaz bağlantısı
+
+Focus Timer'da ders, konu ya da görev seçip çalıştığında süre buraya gelir; ders ve konu ekranlarında, haftalık özette görünür. Timer'ı en fazla 5 cihazda kullanabilirsin. Bağlantı yalnızca ders, konu ve görev adlarını okuyup çalışma süresi yazabilir.
+
+Bağlı cihaz yok.
+
+Başka bir cihaz için kod al
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Ayar grupları · Gelişmiş · sk-or-v1-… · Şifreyi göster · Düşünme seviyesi · gemini, gpt, claude… · 10 · örn. 50 · 210 × 297 mm · varsayılan · 148 × 210 mm · kompakt tablet · 216 × 279 mm · Adresi kopyala · Yeniden adlandır · Kapalıyken plana, görevlere, hata defterine, notlara ve MAS'a (projeler, Günüm) dokunamaz; yalnızca okur ve önerir. · Değişiklik yapabilir · Bağlantıyı kes · örn. Linux dizüstü · Kurulum komutunu kopyala
+
+### genis | kurulum-Claude (claude.ai ve masaüstü) | Ayarlar · Rondelet | /settings
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Ayarlar
+Hesap ve veriler
+E-posta, şifre, verini indirme, çıkış
+Dersler ve dönem
+Dersler, izlence, dönem haftası, ders saatleri
+Planlama
+Çalışma düzeni, günlük kapasite, kendiliğinden plan
+Görünüm ve bildirimler
+Açık ya da koyu, kullandığın bölümler, takvim
+Gelişmiş
+Yapay zekâ anahtarı ve modeli, bağlantılar
+Gelişmiş
+Yapay zekâ anahtarı
+
+Rondelet'in kendi yapay zekâ özellikleri (asistan, değerlendirme, izlence okuma) senin OpenRouter anahtarınla çalışır ve ücreti senin hesabından düşer. Anahtar sunucuda şifreli saklanır; uygulamaya bir daha inmez, bu yüzden kutucuk her zaman boş açılır.
+
+Henüz anahtar girmedin. Rondelet'in kendi içindeki yapay zekâ özellikleri (asistan, günlük değerlendirme, izlence okuma) için buraya anahtarını gir.
+
+OpenRouter anahtarı
+Anahtarı kaydet
+Anahtarı nasıl alırım?
+openrouter.ai
+’de bir hesap aç.
+API anahtarları sayfasında
+ “Create”e bas ve anahtara bir ad ver (ör. “Rondelet”). İstersen “Credit limit” ile bu anahtarın harcayabileceği en yüksek tutarı da belirle.
+sk-or- ile başlayan anahtarı hemen kopyala ve aşağıdaki alana yapıştır. OpenRouter tam anahtarı yalnızca bir kez gösterir.
+Ücretli modeller için Credits sayfasından
+ hesabına bakiye yükle. Ücreti senin hesabından düşer; Rondelet ücret almaz.
+
+Model listesinde ücretsiz yazan modeller bakiyesiz de çalışır, ama daha zayıftır ve OpenRouter bunları bakiye yüklemeyen hesaplarda günde 50 istekle sınırlar.
+
+Anahtar girmezsem ne olur?
+
+Anahtar sunucuda şifreli saklanır, ekranda bir daha gösterilmez ve kimseyle paylaşılmaz. Bir yerde göründüğünü düşünürsen OpenRouter’da sil ve buraya yenisini gir.
+
+Bakiye yetmezse çağrılar “bakiye yetmedi” hatasıyla döner.
+
+Yapay zekâ modeli
+
+Değerlendirme, izlence okuma, haftalık plan ve asistan bu modelle ve bu düşünme seviyesiyle çalışır. Anahtar sunucuda kalır; burada yalnızca model ve seviye seçilir.
+
+Şu an kullanılan
+
+gpt-5-mini
+
+Proje varsayılanı
+
+Düşünme seviyesi: Orta · modelin varsayılanı
+
+En az
+Düşük
+Orta
+Yüksek
+
+Dengeli: çoğu soru için iyi bir hız–özen dengesi.
+
+Model değişince seviye korunur; yeni model o seviyeyi almıyorsa en yakını kullanılır. Asistanda her sohbetin kendi seviyesi olabilir.
+
+Model ara (3 uygun model)
+GPT-5 mini
+gpt-5-mini
+GPT-5
+gpt-5
+GPT-4.1 mini
+gpt-4.1-mini
+Seçili modeli dene
+
+Sınavları otomatik PDF olarak kaydet
+
+Kapalı: sınavlar yalnızca tuvaldeki “Eklere kaydet” ile kaydedilir.
+
+Sınav ve materyal tercihleri
+
+Mini sınav, çalışma kâğıdı ve deneme sınavı yazım talimatlarına otomatik eklenen varsayılan tercihlerin.
+
+Alt şık yok (a/b/c bölme)
+Sorular a/b/c alt parçalarına ayrılmaz; her soru tek bütün hâlinde yazılır.
+Varsayılan soru sayısı (3–24)
+Azami süre (dk, isteğe bağlı)
+Varsayılan belge dili
+İngilizce
+Türkçe
+Tercihleri kaydet
+
+BOOX PDF sayfa boyutu
+
+BOOX düzeninde üretilen deneme ve çalışma kâğıtlarında (her soru ayrı sayfada, altında çözüm alanı) kullanılacak sayfa boyutu.
+
+A4
+A5
+Letter
+Dış yapay zekâ bağlantıları (MCP)
+
+Claude, ChatGPT, Gemini CLI, Claude Code ya da Cursor Rondelet'e bağlanır ve asistanın yapabildiği her şeyi yapar (üyeliğin dışarıdan bağlantıya izin veriyorsa; ChatGPT’de her üyelik vermez); MAS tarafında da Projeler, Günüm, rutinler, aylık hedefler, sayaç ve Gmail radarı dahil elle yapabildiğin her şeyi. Yaptıkları açık Rondelet sekmesinde canlı görünür; her ekrandaki 🔌 düğmesi soruyu onlara devreder.
+
+Sunucu adresi
+
+http://127.0.0.1:54321/functions/v1/mcp-server
+
+Anahtar kopyalamak yok: yapay zekâ bağlanırken Rondelet hesabınla giriş yapıp izin verirsin.
+
+Nasıl bağlanır?
+
+Claude (claude.ai ve masaüstü)
+Ayarlar → Connectors (Bağlayıcılar) → "Add custom connector".
+Ad: Tekrar (uygulamanın eski adı; bağlantı bu adı taşır) · Adres: aşağıdaki adres. "Add" de, sonra "Connect".
+Açılan Rondelet sayfasında izin ver. Sohbette araçlar menüsünden “Tekrar” bağlantısını aç.
+http://127.0.0.1:54321/functions/v1/mcp-server
+ChatGPT
+Claude Code
+Gemini CLI
+Cursor
+Diğerleri (Codex, VS Code, MCP Inspector…)
+
+Bağlı yapay zekâlar
+
+Claude
+
+claude-ai · son görülme az önce
+
+Değişiklik yapabilir
+Notlar eşitlemesi
+
+Bilgisayarındaki Notlar klasörünü (memory/**, _Genel/** ve üretilen PDF'ler) Rondelet ile iki yönlü eşitler. Jeton yalnızca bu uçta çalışır; başka hiçbir uçta geçerli değildir.
+
+Henüz eşitlenmedi
+Cihaz etiketi
+Jeton oluştur
+
+Etkin eşitleme jetonları
+
+Henüz eşitleme jetonu yok. Yeni bir jeton oluşturup aşağıdaki kurulum komutunu bilgisayarında çalıştır.
+
+Kurulum komutu
+
+python3 automation/tekrar-sync/tekrar_sync.py --setup --server-url http://127.0.0.1:54321/functions/v1/agent-sync
+python3 automation/tekrar-sync/tekrar_sync.py --once --verbose
+
+Depo klasöründe çalıştır; ilk komut jetonu görünmeden sorar ve 600 izniyle kaydeder. Ayrıntılı systemd kurulumu: automation/tekrar-sync/README.md
+
+MCP bağlantıları
+
+Asistanın çağırabileceği dış araçlar (Model Context Protocol). Sohbette 🔌 anahtarı açıkken kullanılır.
+
+Ekle
+
+Henüz bağlantı yok. En çok 10 sunucu eklenebilir; adresler https olmalı.
+
+Focus Timer cihaz bağlantısı
+
+Focus Timer'da ders, konu ya da görev seçip çalıştığında süre buraya gelir; ders ve konu ekranlarında, haftalık özette görünür. Timer'ı en fazla 5 cihazda kullanabilirsin. Bağlantı yalnızca ders, konu ve görev adlarını okuyup çalışma süresi yazabilir.
+
+Bağlı cihaz yok.
+
+Başka bir cihaz için kod al
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Ayar grupları · Gelişmiş · sk-or-v1-… · Şifreyi göster · Düşünme seviyesi · gemini, gpt, claude… · 10 · örn. 50 · 210 × 297 mm · varsayılan · 148 × 210 mm · kompakt tablet · 216 × 279 mm · Adresi kopyala · Kopyala · Yeniden adlandır · Kapalıyken plana, görevlere, hata defterine, notlara ve MAS'a (projeler, Günüm) dokunamaz; yalnızca okur ve önerir. · Değişiklik yapabilir · Bağlantıyı kes · örn. Linux dizüstü · Kurulum komutunu kopyala
+
+### genis | kurulum-ChatGPT | Ayarlar · Rondelet | /settings
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Ayarlar
+Hesap ve veriler
+E-posta, şifre, verini indirme, çıkış
+Dersler ve dönem
+Dersler, izlence, dönem haftası, ders saatleri
+Planlama
+Çalışma düzeni, günlük kapasite, kendiliğinden plan
+Görünüm ve bildirimler
+Açık ya da koyu, kullandığın bölümler, takvim
+Gelişmiş
+Yapay zekâ anahtarı ve modeli, bağlantılar
+Gelişmiş
+Yapay zekâ anahtarı
+
+Rondelet'in kendi yapay zekâ özellikleri (asistan, değerlendirme, izlence okuma) senin OpenRouter anahtarınla çalışır ve ücreti senin hesabından düşer. Anahtar sunucuda şifreli saklanır; uygulamaya bir daha inmez, bu yüzden kutucuk her zaman boş açılır.
+
+Henüz anahtar girmedin. Rondelet'in kendi içindeki yapay zekâ özellikleri (asistan, günlük değerlendirme, izlence okuma) için buraya anahtarını gir.
+
+OpenRouter anahtarı
+Anahtarı kaydet
+Anahtarı nasıl alırım?
+openrouter.ai
+’de bir hesap aç.
+API anahtarları sayfasında
+ “Create”e bas ve anahtara bir ad ver (ör. “Rondelet”). İstersen “Credit limit” ile bu anahtarın harcayabileceği en yüksek tutarı da belirle.
+sk-or- ile başlayan anahtarı hemen kopyala ve aşağıdaki alana yapıştır. OpenRouter tam anahtarı yalnızca bir kez gösterir.
+Ücretli modeller için Credits sayfasından
+ hesabına bakiye yükle. Ücreti senin hesabından düşer; Rondelet ücret almaz.
+
+Model listesinde ücretsiz yazan modeller bakiyesiz de çalışır, ama daha zayıftır ve OpenRouter bunları bakiye yüklemeyen hesaplarda günde 50 istekle sınırlar.
+
+Anahtar girmezsem ne olur?
+
+Anahtar sunucuda şifreli saklanır, ekranda bir daha gösterilmez ve kimseyle paylaşılmaz. Bir yerde göründüğünü düşünürsen OpenRouter’da sil ve buraya yenisini gir.
+
+Bakiye yetmezse çağrılar “bakiye yetmedi” hatasıyla döner.
+
+Yapay zekâ modeli
+
+Değerlendirme, izlence okuma, haftalık plan ve asistan bu modelle ve bu düşünme seviyesiyle çalışır. Anahtar sunucuda kalır; burada yalnızca model ve seviye seçilir.
+
+Şu an kullanılan
+
+gpt-5-mini
+
+Proje varsayılanı
+
+Düşünme seviyesi: Orta · modelin varsayılanı
+
+En az
+Düşük
+Orta
+Yüksek
+
+Dengeli: çoğu soru için iyi bir hız–özen dengesi.
+
+Model değişince seviye korunur; yeni model o seviyeyi almıyorsa en yakını kullanılır. Asistanda her sohbetin kendi seviyesi olabilir.
+
+Model ara (3 uygun model)
+GPT-5 mini
+gpt-5-mini
+GPT-5
+gpt-5
+GPT-4.1 mini
+gpt-4.1-mini
+Seçili modeli dene
+
+Sınavları otomatik PDF olarak kaydet
+
+Kapalı: sınavlar yalnızca tuvaldeki “Eklere kaydet” ile kaydedilir.
+
+Sınav ve materyal tercihleri
+
+Mini sınav, çalışma kâğıdı ve deneme sınavı yazım talimatlarına otomatik eklenen varsayılan tercihlerin.
+
+Alt şık yok (a/b/c bölme)
+Sorular a/b/c alt parçalarına ayrılmaz; her soru tek bütün hâlinde yazılır.
+Varsayılan soru sayısı (3–24)
+Azami süre (dk, isteğe bağlı)
+Varsayılan belge dili
+İngilizce
+Türkçe
+Tercihleri kaydet
+
+BOOX PDF sayfa boyutu
+
+BOOX düzeninde üretilen deneme ve çalışma kâğıtlarında (her soru ayrı sayfada, altında çözüm alanı) kullanılacak sayfa boyutu.
+
+A4
+A5
+Letter
+Dış yapay zekâ bağlantıları (MCP)
+
+Claude, ChatGPT, Gemini CLI, Claude Code ya da Cursor Rondelet'e bağlanır ve asistanın yapabildiği her şeyi yapar (üyeliğin dışarıdan bağlantıya izin veriyorsa; ChatGPT’de her üyelik vermez); MAS tarafında da Projeler, Günüm, rutinler, aylık hedefler, sayaç ve Gmail radarı dahil elle yapabildiğin her şeyi. Yaptıkları açık Rondelet sekmesinde canlı görünür; her ekrandaki 🔌 düğmesi soruyu onlara devreder.
+
+Sunucu adresi
+
+http://127.0.0.1:54321/functions/v1/mcp-server
+
+Anahtar kopyalamak yok: yapay zekâ bağlanırken Rondelet hesabınla giriş yapıp izin verirsin.
+
+Nasıl bağlanır?
+
+Claude (claude.ai ve masaüstü)
+ChatGPT
+Settings → Apps & Connectors → Advanced settings → Developer mode'u aç.
+"Create" → Ad: Tekrar (uygulamanın eski adı; bağlantı bu adı taşır) · MCP Server URL: aşağıdaki adres · Authentication: OAuth.
+Açılan Rondelet sayfasında izin ver. Sohbette "+" → Developer mode → Tekrar.
+Developer mode'u göremiyorsan üyeliğin buna izin vermiyor demektir; bazı üyelikler yalnız okumaya izin verir.
+http://127.0.0.1:54321/functions/v1/mcp-server
+Claude Code
+Gemini CLI
+Cursor
+Diğerleri (Codex, VS Code, MCP Inspector…)
+
+Bağlı yapay zekâlar
+
+Claude
+
+claude-ai · son görülme az önce
+
+Değişiklik yapabilir
+Notlar eşitlemesi
+
+Bilgisayarındaki Notlar klasörünü (memory/**, _Genel/** ve üretilen PDF'ler) Rondelet ile iki yönlü eşitler. Jeton yalnızca bu uçta çalışır; başka hiçbir uçta geçerli değildir.
+
+Henüz eşitlenmedi
+Cihaz etiketi
+Jeton oluştur
+
+Etkin eşitleme jetonları
+
+Henüz eşitleme jetonu yok. Yeni bir jeton oluşturup aşağıdaki kurulum komutunu bilgisayarında çalıştır.
+
+Kurulum komutu
+
+python3 automation/tekrar-sync/tekrar_sync.py --setup --server-url http://127.0.0.1:54321/functions/v1/agent-sync
+python3 automation/tekrar-sync/tekrar_sync.py --once --verbose
+
+Depo klasöründe çalıştır; ilk komut jetonu görünmeden sorar ve 600 izniyle kaydeder. Ayrıntılı systemd kurulumu: automation/tekrar-sync/README.md
+
+MCP bağlantıları
+
+Asistanın çağırabileceği dış araçlar (Model Context Protocol). Sohbette 🔌 anahtarı açıkken kullanılır.
+
+Ekle
+
+Henüz bağlantı yok. En çok 10 sunucu eklenebilir; adresler https olmalı.
+
+Focus Timer cihaz bağlantısı
+
+Focus Timer'da ders, konu ya da görev seçip çalıştığında süre buraya gelir; ders ve konu ekranlarında, haftalık özette görünür. Timer'ı en fazla 5 cihazda kullanabilirsin. Bağlantı yalnızca ders, konu ve görev adlarını okuyup çalışma süresi yazabilir.
+
+Bağlı cihaz yok.
+
+Başka bir cihaz için kod al
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Ayar grupları · Gelişmiş · sk-or-v1-… · Şifreyi göster · Düşünme seviyesi · gemini, gpt, claude… · 10 · örn. 50 · 210 × 297 mm · varsayılan · 148 × 210 mm · kompakt tablet · 216 × 279 mm · Adresi kopyala · Kopyala · Yeniden adlandır · Kapalıyken plana, görevlere, hata defterine, notlara ve MAS'a (projeler, Günüm) dokunamaz; yalnızca okur ve önerir. · Değişiklik yapabilir · Bağlantıyı kes · örn. Linux dizüstü · Kurulum komutunu kopyala
+
+### genis | kurulum-Cursor | Ayarlar · Rondelet | /settings
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Ayarlar
+Hesap ve veriler
+E-posta, şifre, verini indirme, çıkış
+Dersler ve dönem
+Dersler, izlence, dönem haftası, ders saatleri
+Planlama
+Çalışma düzeni, günlük kapasite, kendiliğinden plan
+Görünüm ve bildirimler
+Açık ya da koyu, kullandığın bölümler, takvim
+Gelişmiş
+Yapay zekâ anahtarı ve modeli, bağlantılar
+Gelişmiş
+Yapay zekâ anahtarı
+
+Rondelet'in kendi yapay zekâ özellikleri (asistan, değerlendirme, izlence okuma) senin OpenRouter anahtarınla çalışır ve ücreti senin hesabından düşer. Anahtar sunucuda şifreli saklanır; uygulamaya bir daha inmez, bu yüzden kutucuk her zaman boş açılır.
+
+Henüz anahtar girmedin. Rondelet'in kendi içindeki yapay zekâ özellikleri (asistan, günlük değerlendirme, izlence okuma) için buraya anahtarını gir.
+
+OpenRouter anahtarı
+Anahtarı kaydet
+Anahtarı nasıl alırım?
+openrouter.ai
+’de bir hesap aç.
+API anahtarları sayfasında
+ “Create”e bas ve anahtara bir ad ver (ör. “Rondelet”). İstersen “Credit limit” ile bu anahtarın harcayabileceği en yüksek tutarı da belirle.
+sk-or- ile başlayan anahtarı hemen kopyala ve aşağıdaki alana yapıştır. OpenRouter tam anahtarı yalnızca bir kez gösterir.
+Ücretli modeller için Credits sayfasından
+ hesabına bakiye yükle. Ücreti senin hesabından düşer; Rondelet ücret almaz.
+
+Model listesinde ücretsiz yazan modeller bakiyesiz de çalışır, ama daha zayıftır ve OpenRouter bunları bakiye yüklemeyen hesaplarda günde 50 istekle sınırlar.
+
+Anahtar girmezsem ne olur?
+
+Anahtar sunucuda şifreli saklanır, ekranda bir daha gösterilmez ve kimseyle paylaşılmaz. Bir yerde göründüğünü düşünürsen OpenRouter’da sil ve buraya yenisini gir.
+
+Bakiye yetmezse çağrılar “bakiye yetmedi” hatasıyla döner.
+
+Yapay zekâ modeli
+
+Değerlendirme, izlence okuma, haftalık plan ve asistan bu modelle ve bu düşünme seviyesiyle çalışır. Anahtar sunucuda kalır; burada yalnızca model ve seviye seçilir.
+
+Şu an kullanılan
+
+gpt-5-mini
+
+Proje varsayılanı
+
+Düşünme seviyesi: Orta · modelin varsayılanı
+
+En az
+Düşük
+Orta
+Yüksek
+
+Dengeli: çoğu soru için iyi bir hız–özen dengesi.
+
+Model değişince seviye korunur; yeni model o seviyeyi almıyorsa en yakını kullanılır. Asistanda her sohbetin kendi seviyesi olabilir.
+
+Model ara (3 uygun model)
+GPT-5 mini
+gpt-5-mini
+GPT-5
+gpt-5
+GPT-4.1 mini
+gpt-4.1-mini
+Seçili modeli dene
+
+Sınavları otomatik PDF olarak kaydet
+
+Kapalı: sınavlar yalnızca tuvaldeki “Eklere kaydet” ile kaydedilir.
+
+Sınav ve materyal tercihleri
+
+Mini sınav, çalışma kâğıdı ve deneme sınavı yazım talimatlarına otomatik eklenen varsayılan tercihlerin.
+
+Alt şık yok (a/b/c bölme)
+Sorular a/b/c alt parçalarına ayrılmaz; her soru tek bütün hâlinde yazılır.
+Varsayılan soru sayısı (3–24)
+Azami süre (dk, isteğe bağlı)
+Varsayılan belge dili
+İngilizce
+Türkçe
+Tercihleri kaydet
+
+BOOX PDF sayfa boyutu
+
+BOOX düzeninde üretilen deneme ve çalışma kâğıtlarında (her soru ayrı sayfada, altında çözüm alanı) kullanılacak sayfa boyutu.
+
+A4
+A5
+Letter
+Dış yapay zekâ bağlantıları (MCP)
+
+Claude, ChatGPT, Gemini CLI, Claude Code ya da Cursor Rondelet'e bağlanır ve asistanın yapabildiği her şeyi yapar (üyeliğin dışarıdan bağlantıya izin veriyorsa; ChatGPT’de her üyelik vermez); MAS tarafında da Projeler, Günüm, rutinler, aylık hedefler, sayaç ve Gmail radarı dahil elle yapabildiğin her şeyi. Yaptıkları açık Rondelet sekmesinde canlı görünür; her ekrandaki 🔌 düğmesi soruyu onlara devreder.
+
+Sunucu adresi
+
+http://127.0.0.1:54321/functions/v1/mcp-server
+
+Anahtar kopyalamak yok: yapay zekâ bağlanırken Rondelet hesabınla giriş yapıp izin verirsin.
+
+Nasıl bağlanır?
+
+Claude (claude.ai ve masaüstü)
+ChatGPT
+Claude Code
+Gemini CLI
+Cursor
+~/.cursor/mcp.json dosyasına ekle; Cursor Settings → MCP'de tekrar yazan satırdaki "Needs login"e tıkla.
+{
+  "mcpServers": {
+    "tekrar": {
+      "url": "http://127.0.0.1:54321/functions/v1/mcp-server"
+    }
+  }
+}
+Diğerleri (Codex, VS Code, MCP Inspector…)
+
+Bağlı yapay zekâlar
+
+Claude
+
+claude-ai · son görülme az önce
+
+Değişiklik yapabilir
+Notlar eşitlemesi
+
+Bilgisayarındaki Notlar klasörünü (memory/**, _Genel/** ve üretilen PDF'ler) Rondelet ile iki yönlü eşitler. Jeton yalnızca bu uçta çalışır; başka hiçbir uçta geçerli değildir.
+
+Henüz eşitlenmedi
+Cihaz etiketi
+Jeton oluştur
+
+Etkin eşitleme jetonları
+
+Henüz eşitleme jetonu yok. Yeni bir jeton oluşturup aşağıdaki kurulum komutunu bilgisayarında çalıştır.
+
+Kurulum komutu
+
+python3 automation/tekrar-sync/tekrar_sync.py --setup --server-url http://127.0.0.1:54321/functions/v1/agent-sync
+python3 automation/tekrar-sync/tekrar_sync.py --once --verbose
+
+Depo klasöründe çalıştır; ilk komut jetonu görünmeden sorar ve 600 izniyle kaydeder. Ayrıntılı systemd kurulumu: automation/tekrar-sync/README.md
+
+MCP bağlantıları
+
+Asistanın çağırabileceği dış araçlar (Model Context Protocol). Sohbette 🔌 anahtarı açıkken kullanılır.
+
+Ekle
+
+Henüz bağlantı yok. En çok 10 sunucu eklenebilir; adresler https olmalı.
+
+Focus Timer cihaz bağlantısı
+
+Focus Timer'da ders, konu ya da görev seçip çalıştığında süre buraya gelir; ders ve konu ekranlarında, haftalık özette görünür. Timer'ı en fazla 5 cihazda kullanabilirsin. Bağlantı yalnızca ders, konu ve görev adlarını okuyup çalışma süresi yazabilir.
+
+Bağlı cihaz yok.
+
+Başka bir cihaz için kod al
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Ayar grupları · Gelişmiş · sk-or-v1-… · Şifreyi göster · Düşünme seviyesi · gemini, gpt, claude… · 10 · örn. 50 · 210 × 297 mm · varsayılan · 148 × 210 mm · kompakt tablet · 216 × 279 mm · Adresi kopyala · Kopyala · Yeniden adlandır · Kapalıyken plana, görevlere, hata defterine, notlara ve MAS'a (projeler, Günüm) dokunamaz; yalnızca okur ve önerir. · Değişiklik yapabilir · Bağlantıyı kes · örn. Linux dizüstü · Kurulum komutunu kopyala
+
+### genis-koyu | giris | Giriş yap · Rondelet | /sign-in
+Rondelet
+Daha çok çöz,
+daha az unut.
+
+Mühendislik öğrencileri için, gününe göre kendini güncelleyen bir çalışma planı.
+
+İzlenceden plana
+
+Dersini elle ekle ya da izlence PDF’ini yükle: konular ve sınav tarihleri ondan çıkar.
+
+Haftana göre bir plan
+
+Kapasitene, ders programına ve yaklaşan sınavlara göre görevler.
+
+Akşam iki cümle yeter
+
+Gününü yaz; ne yaptığını anlayıp planı ve tekrar takvimini günceller.
+
+Telefondaki Rondelet uygulamasıyla aynı hesap ve aynı veriler.
+
+Giriş yap
+
+Telefondaki hesabınla aynı e-posta ve şifre.
+
+E-posta
+Şifre
+Şifremi unuttum
+Giriş yap
+
+Hesabın yok mu? Oluştur
+
+Verilerinin nasıl işlendiğini Aydınlatma Metni'nde okuyabilirsin.
+[etiketler] Açık temaya geç · ad.soyad@universite.edu.tr · Şifreyi göster
+
+### genis-koyu | bugun | Bugün · Rondelet | /
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+28 Aralık Pazartesi
+Görev ekle
+
+2/6 görev tamam · 2 sa 45 dk kaldı
+
+Sıradaki iş
+
+Sürtünme ve eğik düzlem: 10 soru
+
+FIZ 101 · Sürtünme ve eğik düzlem
+
+Yaklaşık 50 dk
+
+Başla
+Görevi aç
+Sonraki işler
+İntegral teknikleri: ders notlarını çalış
+MAT 101 · İntegral teknikleri
+45 dk
+Fonksiyonlar: 6 soru
+BIL 110 · Fonksiyonlar
+30 dk
+Koşullu olasılık: 8 soru
+IST 201 · Koşullu olasılık
+40 dk
+Bitenler (2)
+En yakın sınav ya da teslim
+Ödev 4: listeler
+Teslim · BIL 110 · Çar 30 Ara
+2 gün
+Sonraki 4 tarih
+Bugün çalıştığın süre
+
+1 sa 5 dk
+
+Günü kapat
+
+Ne yaptığını, nerede takıldığını birkaç cümleyle yaz; yarının planı ona göre düzelir.
+
+Günü kapat
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · 6 görevden 2 tanesi tamam · Sıradaki iş · "İntegral teknikleri: ders notlarını çalış" görevini tamamla · "Fonksiyonlar: 6 soru" görevini tamamla · "Koşullu olasılık: 8 soru" görevini tamamla · Bitenler · Yaklaşanlar ve günün sonu · Çalışma süresi · Günü kapat
+
+### genis-koyu | hafta | Hafta · Rondelet | /week
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Hafta
+Okul takvimi
+Haftalık özet
+Gidişat
+Çalışma süreleri
+Projeler
+Bu hafta
+
+28 Aralık Pazartesi – 3 Ocak Pazar
+
+Bu haftayı planla
+Haftayı düzenle
+Görev ekle
+Asistanla planla
+Claude ile
+Haftalık özet
+Pano
+Liste
+Tümü
+Çalışma
+4
+Soru
+4
+Ödev
+1
+
+2/9 tamam · 6 sa 15 dk iş
+
+28 Aralık Pazartesi
+bugün
+2/6 tamam
+3 sa 50 dk / 1 sa 30 dk · +2 sa 20 dk
+Sürtünme ve eğik düzlem: 10 soru
+Acil
+
+FIZ 101 · Sürtünme ve eğik düzlem
+
+0/10
+Soru
+50 dk
+İntegral teknikleri: ders notlarını çalış
+
+MAT 101 · İntegral teknikleri
+
+Öğrenme
+45 dk
+Fonksiyonlar: 6 soru
+
+BIL 110 · Fonksiyonlar
+
+0/6
+Soru
+30 dk
+Koşullu olasılık: 8 soru
+
+IST 201 · Koşullu olasılık
+
+0/8
+Soru
+40 dk
+Vektörler: 5 soruluk tekrar
+
+FIZ 101 · Vektörler
+
+Soru
+25 dk
+Türev uygulamaları: konu tekrarı
+
+MAT 101 · Türev uygulamaları
+
+Çalışma
+40 dk
+29 Aralık Salı
+0/1 tamam
+40 dk / 2 sa 30 dk
+Momentum ve çarpışmalar: yarım kalan konuyu bitir
+
+FIZ 101 · Momentum ve çarpışmalar
+
+Öğrenme
+40 dk
+30 Aralık Çarşamba
+0/2 tamam
+1 sa 45 dk / 2 sa 30 dk
+Dönme hareketi: ders notlarını çalış
+
+FIZ 101 · Dönme hareketi
+
+Öğrenme
+45 dk
+Ödev 4: listeler
+
+BIL 110 · Döngüler ve listeler
+
+Ödev
+1 sa
+31 Aralık Perşembe
+boş
+1 sa 30 dk yer var
+1 Ocak Cuma
+boş
+2 sa 30 dk yer var
+2 Ocak Cumartesi
+boş
+2 sa 30 dk yer var
+3 Ocak Pazar
+boş
+2 sa 30 dk yer var
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Plan sekmeleri · Önceki hafta · Sonraki hafta · Bu soruyu Claude ile aç; yaptığı Rondelet'te canlı izlenir · Görünüm · Etikete göre filtrele · Haftanın ilerlemesi · 3 sa 50 dk / 1 sa 30 dk · +2 sa 20 dk · 28 Aralık Pazartesi için çalışma bütçesi · "Sürtünme ve eğik düzlem: 10 soru" görevini tamamla · FIZ 101 · Sürtünme ve eğik düzlem · "İntegral teknikleri: ders notlarını çalış" görevini tamamla · MAT 101 · İntegral teknikleri · "Fonksiyonlar: 6 soru" görevini tamamla · BIL 110 · Fonksiyonlar · "Koşullu olasılık: 8 soru" görevini tamamla · IST 201 · Koşullu olasılık · "Vektörler: 5 soruluk tekrar" görevini geri al · FIZ 101 · Vektörler · "Türev uygulamaları: konu tekrarı" görevini geri al · MAT 101 · Türev uygulamaları · 40 dk / 2 sa 30 dk · 29 Aralık Salı için çalışma bütçesi · "Momentum ve çarpışmalar: yarım kalan konuyu bitir" görevini tamamla · FIZ 101 · Momentum ve çarpışmalar · 1 sa 45 dk / 2 sa 30 dk · 30 Aralık Çarşamba için çalışma bütçesi · "Dönme hareketi: ders notlarını çalış" görevini tamamla · FIZ 101 · Dönme hareketi · "Ödev 4: listeler" görevini tamamla · BIL 110 · Döngüler ve listeler · 1 sa 30 dk yer var · 31 Aralık Perşembe için çalışma bütçesi · 2 sa 30 dk yer var · 1 Ocak Cuma için çalışma bütçesi · 2 Ocak Cumartesi için çalışma bütçesi · 3 Ocak Pazar için çalışma bütçesi
+
+### genis-koyu | gidisat | Gidişat · Rondelet | /progress
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Hafta
+Okul takvimi
+Haftalık özet
+Gidişat
+Çalışma süreleri
+Projeler
+Gidişat
+
+Her ders için: kaç konunun döngüsü bitti, sıradaki sınava ne kadar kaldı ve son üç haftanın hızıyla yetişip yetişmediğin. Yeterli veri yoksa uydurulmaz.
+
+Deftere dön
+Fizik I · FIZ 101
+
+0/7 konu hazır · 5 yarım
+
+isabet %81
+Veri az
+Derse git ›
+%0
+Final · 8 Oca · 0/7 hazır
+Sınav modu ›
+
+Final 11 gün sonra: 7 konu kaldı, haftada 4,5 konu gerekiyor. Hız için yeterli geçmiş yok.
+
+Kalkülüs I · MAT 101
+
+1/3 konu hazır · 1 yarım
+
+isabet %80
+Veri az
+Derse git ›
+%33
+Final · 5 Oca · 1/3 hazır
+Sınav modu ›
+
+Final 8 gün sonra: 2 konu kaldı, haftada 1,8 konu gerekiyor. Hız için yeterli geçmiş yok.
+
+Olasılık ve İstatistik · IST 201
+
+0/2 konu hazır · 1 yarım
+
+isabet %80
+Veri az
+Derse git ›
+%0
+Final · 13 Oca · 0/2 hazır
+Sınav modu ›
+
+Final 16 gün sonra: 2 konu kaldı, haftada 0,9 konu gerekiyor. Hız için yeterli geçmiş yok.
+
+Programlamaya Giriş · BIL 110
+
+0/2 konu hazır · 2 yarım
+
+isabet %80
+Veri az
+Derse git ›
+%0
+Final · 11 Oca · 0/2 hazır
+Sınav modu ›
+
+Final 14 gün sonra: 2 konu kaldı, haftada 1 konu gerekiyor. Hız için yeterli geçmiş yok.
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Plan sekmeleri · 0/7 konu hazır · 5 yarım · 1/3 konu hazır · 1 yarım · 0/2 konu hazır · 1 yarım · 0/2 konu hazır · 2 yarım
+
+### genis-koyu | ayarlar-gelismis | Ayarlar · Rondelet | /settings
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Ayarlar
+Hesap ve veriler
+E-posta, şifre, verini indirme, çıkış
+Dersler ve dönem
+Dersler, izlence, dönem haftası, ders saatleri
+Planlama
+Çalışma düzeni, günlük kapasite, kendiliğinden plan
+Görünüm ve bildirimler
+Açık ya da koyu, kullandığın bölümler, takvim
+Gelişmiş
+Yapay zekâ anahtarı ve modeli, bağlantılar
+Gelişmiş
+Yapay zekâ anahtarı
+
+Rondelet'in kendi yapay zekâ özellikleri (asistan, değerlendirme, izlence okuma) senin OpenRouter anahtarınla çalışır ve ücreti senin hesabından düşer. Anahtar sunucuda şifreli saklanır; uygulamaya bir daha inmez, bu yüzden kutucuk her zaman boş açılır.
+
+Henüz anahtar girmedin. Rondelet'in kendi içindeki yapay zekâ özellikleri (asistan, günlük değerlendirme, izlence okuma) için buraya anahtarını gir.
+
+OpenRouter anahtarı
+Anahtarı kaydet
+Anahtarı nasıl alırım?
+openrouter.ai
+’de bir hesap aç.
+API anahtarları sayfasında
+ “Create”e bas ve anahtara bir ad ver (ör. “Rondelet”). İstersen “Credit limit” ile bu anahtarın harcayabileceği en yüksek tutarı da belirle.
+sk-or- ile başlayan anahtarı hemen kopyala ve aşağıdaki alana yapıştır. OpenRouter tam anahtarı yalnızca bir kez gösterir.
+Ücretli modeller için Credits sayfasından
+ hesabına bakiye yükle. Ücreti senin hesabından düşer; Rondelet ücret almaz.
+
+Model listesinde ücretsiz yazan modeller bakiyesiz de çalışır, ama daha zayıftır ve OpenRouter bunları bakiye yüklemeyen hesaplarda günde 50 istekle sınırlar.
+
+Anahtar girmezsem ne olur?
+
+Anahtar sunucuda şifreli saklanır, ekranda bir daha gösterilmez ve kimseyle paylaşılmaz. Bir yerde göründüğünü düşünürsen OpenRouter’da sil ve buraya yenisini gir.
+
+Bakiye yetmezse çağrılar “bakiye yetmedi” hatasıyla döner.
+
+Yapay zekâ modeli
+
+Değerlendirme, izlence okuma, haftalık plan ve asistan bu modelle ve bu düşünme seviyesiyle çalışır. Anahtar sunucuda kalır; burada yalnızca model ve seviye seçilir.
+
+Şu an kullanılan
+
+gpt-5-mini
+
+Proje varsayılanı
+
+Düşünme seviyesi: Orta · modelin varsayılanı
+
+En az
+Düşük
+Orta
+Yüksek
+
+Dengeli: çoğu soru için iyi bir hız–özen dengesi.
+
+Model değişince seviye korunur; yeni model o seviyeyi almıyorsa en yakını kullanılır. Asistanda her sohbetin kendi seviyesi olabilir.
+
+Model ara (3 uygun model)
+GPT-5 mini
+gpt-5-mini
+GPT-5
+gpt-5
+GPT-4.1 mini
+gpt-4.1-mini
+Seçili modeli dene
+
+Sınavları otomatik PDF olarak kaydet
+
+Kapalı: sınavlar yalnızca tuvaldeki “Eklere kaydet” ile kaydedilir.
+
+Sınav ve materyal tercihleri
+
+Mini sınav, çalışma kâğıdı ve deneme sınavı yazım talimatlarına otomatik eklenen varsayılan tercihlerin.
+
+Alt şık yok (a/b/c bölme)
+Sorular a/b/c alt parçalarına ayrılmaz; her soru tek bütün hâlinde yazılır.
+Varsayılan soru sayısı (3–24)
+Azami süre (dk, isteğe bağlı)
+Varsayılan belge dili
+İngilizce
+Türkçe
+Tercihleri kaydet
+
+BOOX PDF sayfa boyutu
+
+BOOX düzeninde üretilen deneme ve çalışma kâğıtlarında (her soru ayrı sayfada, altında çözüm alanı) kullanılacak sayfa boyutu.
+
+A4
+A5
+Letter
+Dış yapay zekâ bağlantıları (MCP)
+
+Claude, ChatGPT, Gemini CLI, Claude Code ya da Cursor Rondelet'e bağlanır ve asistanın yapabildiği her şeyi yapar (üyeliğin dışarıdan bağlantıya izin veriyorsa; ChatGPT’de her üyelik vermez); MAS tarafında da Projeler, Günüm, rutinler, aylık hedefler, sayaç ve Gmail radarı dahil elle yapabildiğin her şeyi. Yaptıkları açık Rondelet sekmesinde canlı görünür; her ekrandaki 🔌 düğmesi soruyu onlara devreder.
+
+Sunucu adresi
+
+http://127.0.0.1:54321/functions/v1/mcp-server
+
+Anahtar kopyalamak yok: yapay zekâ bağlanırken Rondelet hesabınla giriş yapıp izin verirsin.
+
+Nasıl bağlanır?
+
+Claude (claude.ai ve masaüstü)
+ChatGPT
+Claude Code
+Gemini CLI
+Cursor
+Diğerleri (Codex, VS Code, MCP Inspector…)
+
+Bağlı yapay zekâlar
+
+Claude
+
+claude-ai · son görülme az önce
+
+Değişiklik yapabilir
+Notlar eşitlemesi
+
+Bilgisayarındaki Notlar klasörünü (memory/**, _Genel/** ve üretilen PDF'ler) Rondelet ile iki yönlü eşitler. Jeton yalnızca bu uçta çalışır; başka hiçbir uçta geçerli değildir.
+
+Henüz eşitlenmedi
+Cihaz etiketi
+Jeton oluştur
+
+Etkin eşitleme jetonları
+
+Henüz eşitleme jetonu yok. Yeni bir jeton oluşturup aşağıdaki kurulum komutunu bilgisayarında çalıştır.
+
+Kurulum komutu
+
+python3 automation/tekrar-sync/tekrar_sync.py --setup --server-url http://127.0.0.1:54321/functions/v1/agent-sync
+python3 automation/tekrar-sync/tekrar_sync.py --once --verbose
+
+Depo klasöründe çalıştır; ilk komut jetonu görünmeden sorar ve 600 izniyle kaydeder. Ayrıntılı systemd kurulumu: automation/tekrar-sync/README.md
+
+MCP bağlantıları
+
+Asistanın çağırabileceği dış araçlar (Model Context Protocol). Sohbette 🔌 anahtarı açıkken kullanılır.
+
+Ekle
+
+Henüz bağlantı yok. En çok 10 sunucu eklenebilir; adresler https olmalı.
+
+Focus Timer cihaz bağlantısı
+
+Focus Timer'da ders, konu ya da görev seçip çalıştığında süre buraya gelir; ders ve konu ekranlarında, haftalık özette görünür. Timer'ı en fazla 5 cihazda kullanabilirsin. Bağlantı yalnızca ders, konu ve görev adlarını okuyup çalışma süresi yazabilir.
+
+Bağlı cihaz yok.
+
+Başka bir cihaz için kod al
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Ayar grupları · Gelişmiş · sk-or-v1-… · Şifreyi göster · Düşünme seviyesi · gemini, gpt, claude… · 10 · örn. 50 · 210 × 297 mm · varsayılan · 148 × 210 mm · kompakt tablet · 216 × 279 mm · Adresi kopyala · Yeniden adlandır · Kapalıyken plana, görevlere, hata defterine, notlara ve MAS'a (projeler, Günüm) dokunamaz; yalnızca okur ve önerir. · Değişiklik yapabilir · Bağlantıyı kes · örn. Linux dizüstü · Kurulum komutunu kopyala
+
+### telefon | giris | Giriş yap · Rondelet | /sign-in
+Rondelet
+Giriş yap
+
+Telefondaki hesabınla aynı e-posta ve şifre.
+
+E-posta
+Şifre
+Şifremi unuttum
+Giriş yap
+
+Hesabın yok mu? Oluştur
+
+Verilerinin nasıl işlendiğini Aydınlatma Metni'nde okuyabilirsin.
+[etiketler] Koyu temaya geç · ad.soyad@universite.edu.tr · Şifreyi göster
+
+### telefon | bugun | Bugün · Rondelet | /
+İçeriğe geç
+
+Bugün
+
+D
+28 Aralık Pazartesi
+Görev ekle
+
+2/6 görev tamam · 2 sa 45 dk kaldı
+
+Sıradaki iş
+
+Sürtünme ve eğik düzlem: 10 soru
+
+FIZ 101 · Sürtünme ve eğik düzlem
+
+Yaklaşık 50 dk
+
+Başla
+Görevi aç
+Sonraki işler
+İntegral teknikleri: ders notlarını çalış
+MAT 101 · İntegral teknikleri
+45 dk
+Fonksiyonlar: 6 soru
+BIL 110 · Fonksiyonlar
+30 dk
+Koşullu olasılık: 8 soru
+IST 201 · Koşullu olasılık
+40 dk
+Bitenler (2)
+En yakın sınav ya da teslim
+Ödev 4: listeler
+Teslim · BIL 110 · Çar 30 Ara
+2 gün
+Sonraki 4 tarih
+Bugün çalıştığın süre
+
+1 sa 5 dk
+
+Günü kapat
+
+Ne yaptığını, nerede takıldığını birkaç cümleyle yaz; yarının planı ona göre düzelir.
+
+Günü kapat
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · 6 görevden 2 tanesi tamam · Sıradaki iş · "İntegral teknikleri: ders notlarını çalış" görevini tamamla · "Fonksiyonlar: 6 soru" görevini tamamla · "Koşullu olasılık: 8 soru" görevini tamamla · Bitenler · Yaklaşanlar ve günün sonu · Çalışma süresi · Günü kapat
+
+### telefon | hafta | Hafta · Rondelet | /week
+İçeriğe geç
+
+Plan
+
+D
+Hafta
+Okul takvimi
+Haftalık özet
+Gidişat
+Çalışma süreleri
+Projeler
+Bu hafta
+
+28 Aralık Pazartesi – 3 Ocak Pazar
+
+Bu haftayı planla
+Haftayı düzenle
+Görev ekle
+Asistanla planla
+Claude ile
+Haftalık özet
+Tümü
+Çalışma
+4
+Soru
+4
+Ödev
+1
+
+2/9 tamam · 6 sa 15 dk iş
+
+28 Aralık Pazartesi
+bugün
+2/6 tamam
+3 sa 50 dk / 1 sa 30 dk · +2 sa 20 dk
+Sürtünme ve eğik düzlem: 10 soru
+Acil
+
+FIZ 101 · Sürtünme ve eğik düzlem · Soru · 50 dk
+
+İntegral teknikleri: ders notlarını çalış
+
+MAT 101 · İntegral teknikleri · Öğrenme · 45 dk
+
+Fonksiyonlar: 6 soru
+
+BIL 110 · Fonksiyonlar · Soru · 30 dk
+
+Koşullu olasılık: 8 soru
+
+IST 201 · Koşullu olasılık · Soru · 40 dk
+
+Vektörler: 5 soruluk tekrar
+
+FIZ 101 · Vektörler · Soru · 25 dk
+
+Türev uygulamaları: konu tekrarı
+
+MAT 101 · Türev uygulamaları · Çalışma · 40 dk
+
+29 Aralık Salı
+0/1 tamam
+40 dk / 2 sa 30 dk
+Momentum ve çarpışmalar: yarım kalan konuyu bitir
+
+FIZ 101 · Momentum ve çarpışmalar · Öğrenme · 40 dk
+
+30 Aralık Çarşamba
+0/2 tamam
+1 sa 45 dk / 2 sa 30 dk
+Dönme hareketi: ders notlarını çalış
+
+FIZ 101 · Dönme hareketi · Öğrenme · 45 dk
+
+Ödev 4: listeler
+
+BIL 110 · Döngüler ve listeler · Ödev · 1 sa
+
+31 Aralık Perşembe
+boş
+1 sa 30 dk yer var
+1 Ocak Cuma
+boş
+2 sa 30 dk yer var
+2 Ocak Cumartesi
+boş
+2 sa 30 dk yer var
+3 Ocak Pazar
+boş
+2 sa 30 dk yer var
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Plan sekmeleri · Önceki hafta · Sonraki hafta · Bu soruyu Claude ile aç; yaptığı Rondelet'te canlı izlenir · Görünüm · Etikete göre filtrele · Haftanın ilerlemesi · 3 sa 50 dk / 1 sa 30 dk · +2 sa 20 dk · 28 Aralık Pazartesi için çalışma bütçesi · "Sürtünme ve eğik düzlem: 10 soru" görevini tamamla · FIZ 101 · Sürtünme ve eğik düzlem · "İntegral teknikleri: ders notlarını çalış" görevini tamamla · MAT 101 · İntegral teknikleri · "Fonksiyonlar: 6 soru" görevini tamamla · BIL 110 · Fonksiyonlar · "Koşullu olasılık: 8 soru" görevini tamamla · IST 201 · Koşullu olasılık · "Vektörler: 5 soruluk tekrar" görevini geri al · FIZ 101 · Vektörler · "Türev uygulamaları: konu tekrarı" görevini geri al · MAT 101 · Türev uygulamaları · 40 dk / 2 sa 30 dk · 29 Aralık Salı için çalışma bütçesi · "Momentum ve çarpışmalar: yarım kalan konuyu bitir" görevini tamamla · FIZ 101 · Momentum ve çarpışmalar · 1 sa 45 dk / 2 sa 30 dk · 30 Aralık Çarşamba için çalışma bütçesi · "Dönme hareketi: ders notlarını çalış" görevini tamamla · FIZ 101 · Dönme hareketi · "Ödev 4: listeler" görevini tamamla · BIL 110 · Döngüler ve listeler · 1 sa 30 dk yer var · 31 Aralık Perşembe için çalışma bütçesi · 2 sa 30 dk yer var · 1 Ocak Cuma için çalışma bütçesi · 2 Ocak Cumartesi için çalışma bütçesi · 3 Ocak Pazar için çalışma bütçesi
+
+### telefon | gidisat | Gidişat · Rondelet | /progress
+İçeriğe geç
+
+Plan
+
+D
+Hafta
+Okul takvimi
+Haftalık özet
+Gidişat
+Çalışma süreleri
+Projeler
+Gidişat
+
+Her ders için: kaç konunun döngüsü bitti, sıradaki sınava ne kadar kaldı ve son üç haftanın hızıyla yetişip yetişmediğin. Yeterli veri yoksa uydurulmaz.
+
+Deftere dön
+Fizik I · FIZ 101
+
+0/7 konu hazır · 5 yarım
+
+isabet %81
+Veri az
+Derse git ›
+%0
+Final · 8 Oca · 0/7 hazır
+Sınav modu ›
+
+Final 11 gün sonra: 7 konu kaldı, haftada 4,5 konu gerekiyor. Hız için yeterli geçmiş yok.
+
+Kalkülüs I · MAT 101
+
+1/3 konu hazır · 1 yarım
+
+isabet %80
+Veri az
+Derse git ›
+%33
+Final · 5 Oca · 1/3 hazır
+Sınav modu ›
+
+Final 8 gün sonra: 2 konu kaldı, haftada 1,8 konu gerekiyor. Hız için yeterli geçmiş yok.
+
+Olasılık ve İstatistik · IST 201
+
+0/2 konu hazır · 1 yarım
+
+isabet %80
+Veri az
+Derse git ›
+%0
+Final · 13 Oca · 0/2 hazır
+Sınav modu ›
+
+Final 16 gün sonra: 2 konu kaldı, haftada 0,9 konu gerekiyor. Hız için yeterli geçmiş yok.
+
+Programlamaya Giriş · BIL 110
+
+0/2 konu hazır · 2 yarım
+
+isabet %80
+Veri az
+Derse git ›
+%0
+Final · 11 Oca · 0/2 hazır
+Sınav modu ›
+
+Final 14 gün sonra: 2 konu kaldı, haftada 1 konu gerekiyor. Hız için yeterli geçmiş yok.
+
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Plan sekmeleri · 0/7 konu hazır · 5 yarım · 1/3 konu hazır · 1 yarım · 0/2 konu hazır · 1 yarım · 0/2 konu hazır · 2 yarım
+
+### telefon | ayarlar | Ayarlar · Rondelet | /settings
+İçeriğe geç
+
+Ayarlar
+
+D
+Ayarlar
+Hesap ve veriler
+E-posta, şifre, verini indirme, çıkış
+Dersler ve dönem
+Dersler, izlence, dönem haftası, ders saatleri
+Planlama
+Çalışma düzeni, günlük kapasite, kendiliğinden plan
+Görünüm ve bildirimler
+Açık ya da koyu, kullandığın bölümler, takvim
+Gelişmiş
+Yapay zekâ anahtarı ve modeli, bağlantılar
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Ayar grupları · Hesap ve veriler
+
+### telefon | ayarlar-hesap | Ayarlar · Rondelet | /settings
+İçeriğe geç
+
+Ayarlar
+
+D
+Ayarlar
+Bütün ayarlar
+Hesap ve veriler
+Hesap
+
+Telefondaki uygulamayla aynı hesap; veriler ikisinde de aynı.
+
+E-posta
+deniz@ornek.test
+Görünen ad
+Deniz
+Katılma tarihi
+9 Ekim 2026
+Şifre
+Şifreyi değiştir
+İlk kurulum
+Dört soruyu yeniden aç
+Oturum
+
+Ortak bir bilgisayardaysan işin bitince çıkış yap.
+
+Çıkış yap
+
+Rondelet açık kaynaktır ve GNU AGPL-3.0 lisansıyla dağıtılır. Kaynak kodu
+
+Yayındaki sürüm: 0.1.0 · 7d9a96c · 28 Aralık 2026 19:30
+
+Verilerin ve hesabın
+
+Rondelet'te tutulan bütün kayıtlarını indirebilir ya da hesabını tamamen silebilirsin.
+
+Verilerimi indir
+
+Tek bir JSON dosyası iner. Yüklediğin dosyaları Dosyalar sayfasından ayrıca indirebilirsin.
+
+Hesabımı sil
+
+Verilerinin nasıl işlendiğini Aydınlatma Metni'nde okuyabilirsin.
+
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Ayar grupları · Hesap ve veriler
+
+### telefon | ayarlar-gelismis | Ayarlar · Rondelet | /settings
+İçeriğe geç
+
+Ayarlar
+
+D
+Ayarlar
+Bütün ayarlar
+Gelişmiş
+Yapay zekâ anahtarı
+
+Rondelet'in kendi yapay zekâ özellikleri (asistan, değerlendirme, izlence okuma) senin OpenRouter anahtarınla çalışır ve ücreti senin hesabından düşer. Anahtar sunucuda şifreli saklanır; uygulamaya bir daha inmez, bu yüzden kutucuk her zaman boş açılır.
+
+Henüz anahtar girmedin. Rondelet'in kendi içindeki yapay zekâ özellikleri (asistan, günlük değerlendirme, izlence okuma) için buraya anahtarını gir.
+
+OpenRouter anahtarı
+Anahtarı kaydet
+Anahtarı nasıl alırım?
+openrouter.ai
+’de bir hesap aç.
+API anahtarları sayfasında
+ “Create”e bas ve anahtara bir ad ver (ör. “Rondelet”). İstersen “Credit limit” ile bu anahtarın harcayabileceği en yüksek tutarı da belirle.
+sk-or- ile başlayan anahtarı hemen kopyala ve aşağıdaki alana yapıştır. OpenRouter tam anahtarı yalnızca bir kez gösterir.
+Ücretli modeller için Credits sayfasından
+ hesabına bakiye yükle. Ücreti senin hesabından düşer; Rondelet ücret almaz.
+
+Model listesinde ücretsiz yazan modeller bakiyesiz de çalışır, ama daha zayıftır ve OpenRouter bunları bakiye yüklemeyen hesaplarda günde 50 istekle sınırlar.
+
+Anahtar girmezsem ne olur?
+
+Anahtar sunucuda şifreli saklanır, ekranda bir daha gösterilmez ve kimseyle paylaşılmaz. Bir yerde göründüğünü düşünürsen OpenRouter’da sil ve buraya yenisini gir.
+
+Bakiye yetmezse çağrılar “bakiye yetmedi” hatasıyla döner.
+
+Yapay zekâ modeli
+
+Değerlendirme, izlence okuma, haftalık plan ve asistan bu modelle ve bu düşünme seviyesiyle çalışır. Anahtar sunucuda kalır; burada yalnızca model ve seviye seçilir.
+
+Şu an kullanılan
+
+gpt-5-mini
+
+Proje varsayılanı
+
+Düşünme seviyesi: Orta · modelin varsayılanı
+
+En az
+Düşük
+Orta
+Yüksek
+
+Dengeli: çoğu soru için iyi bir hız–özen dengesi.
+
+Model değişince seviye korunur; yeni model o seviyeyi almıyorsa en yakını kullanılır. Asistanda her sohbetin kendi seviyesi olabilir.
+
+Model ara (3 uygun model)
+GPT-5 mini
+gpt-5-mini
+GPT-5
+gpt-5
+GPT-4.1 mini
+gpt-4.1-mini
+Seçili modeli dene
+
+Sınavları otomatik PDF olarak kaydet
+
+Kapalı: sınavlar yalnızca tuvaldeki “Eklere kaydet” ile kaydedilir.
+
+Sınav ve materyal tercihleri
+
+Mini sınav, çalışma kâğıdı ve deneme sınavı yazım talimatlarına otomatik eklenen varsayılan tercihlerin.
+
+Alt şık yok (a/b/c bölme)
+Sorular a/b/c alt parçalarına ayrılmaz; her soru tek bütün hâlinde yazılır.
+Varsayılan soru sayısı (3–24)
+Azami süre (dk, isteğe bağlı)
+Varsayılan belge dili
+İngilizce
+Türkçe
+Tercihleri kaydet
+
+BOOX PDF sayfa boyutu
+
+BOOX düzeninde üretilen deneme ve çalışma kâğıtlarında (her soru ayrı sayfada, altında çözüm alanı) kullanılacak sayfa boyutu.
+
+A4
+A5
+Letter
+Dış yapay zekâ bağlantıları (MCP)
+
+Claude, ChatGPT, Gemini CLI, Claude Code ya da Cursor Rondelet'e bağlanır ve asistanın yapabildiği her şeyi yapar (üyeliğin dışarıdan bağlantıya izin veriyorsa; ChatGPT’de her üyelik vermez); MAS tarafında da Projeler, Günüm, rutinler, aylık hedefler, sayaç ve Gmail radarı dahil elle yapabildiğin her şeyi. Yaptıkları açık Rondelet sekmesinde canlı görünür; her ekrandaki 🔌 düğmesi soruyu onlara devreder.
+
+Sunucu adresi
+
+http://127.0.0.1:54321/functions/v1/mcp-server
+
+Anahtar kopyalamak yok: yapay zekâ bağlanırken Rondelet hesabınla giriş yapıp izin verirsin.
+
+Nasıl bağlanır?
+
+Claude (claude.ai ve masaüstü)
+ChatGPT
+Claude Code
+Gemini CLI
+Cursor
+Diğerleri (Codex, VS Code, MCP Inspector…)
+
+Bağlı yapay zekâlar
+
+Claude
+
+claude-ai · son görülme 2 dk önce
+
+Değişiklik yapabilir
+Notlar eşitlemesi
+
+Bilgisayarındaki Notlar klasörünü (memory/**, _Genel/** ve üretilen PDF'ler) Rondelet ile iki yönlü eşitler. Jeton yalnızca bu uçta çalışır; başka hiçbir uçta geçerli değildir.
+
+Henüz eşitlenmedi
+Cihaz etiketi
+Jeton oluştur
+
+Etkin eşitleme jetonları
+
+Henüz eşitleme jetonu yok. Yeni bir jeton oluşturup aşağıdaki kurulum komutunu bilgisayarında çalıştır.
+
+Kurulum komutu
+
+python3 automation/tekrar-sync/tekrar_sync.py --setup --server-url http://127.0.0.1:54321/functions/v1/agent-sync
+python3 automation/tekrar-sync/tekrar_sync.py --once --verbose
+
+Depo klasöründe çalıştır; ilk komut jetonu görünmeden sorar ve 600 izniyle kaydeder. Ayrıntılı systemd kurulumu: automation/tekrar-sync/README.md
+
+MCP bağlantıları
+
+Asistanın çağırabileceği dış araçlar (Model Context Protocol). Sohbette 🔌 anahtarı açıkken kullanılır.
+
+Ekle
+
+Henüz bağlantı yok. En çok 10 sunucu eklenebilir; adresler https olmalı.
+
+Focus Timer cihaz bağlantısı
+
+Focus Timer'da ders, konu ya da görev seçip çalıştığında süre buraya gelir; ders ve konu ekranlarında, haftalık özette görünür. Timer'ı en fazla 5 cihazda kullanabilirsin. Bağlantı yalnızca ders, konu ve görev adlarını okuyup çalışma süresi yazabilir.
+
+Bağlı cihaz yok.
+
+Başka bir cihaz için kod al
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Ayar grupları · Gelişmiş · sk-or-v1-… · Şifreyi göster · Düşünme seviyesi · gemini, gpt, claude… · 10 · örn. 50 · 210 × 297 mm · varsayılan · 148 × 210 mm · kompakt tablet · 216 × 279 mm · Adresi kopyala · Yeniden adlandır · Kapalıyken plana, görevlere, hata defterine, notlara ve MAS'a (projeler, Günüm) dokunamaz; yalnızca okur ve önerir. · Değişiklik yapabilir · Bağlantıyı kes · örn. Linux dizüstü · Kurulum komutunu kopyala
+
+### telefon | dis-asistan | Dış Asistan · Rondelet | /dis-asistan
+İçeriğe geç
+
+Asistan
+
+D
+Sohbet
+Dış Asistan
+Dış Asistan
+
+Bağladığın yapay zekâların (Claude, ChatGPT…) Rondelet'te ne yaptığı ve senden onay bekleyenler.
+
+8
+
+Bugünkü işlem
+
+4
+
+Bugünkü değişiklik
+
+0
+
+Bugünkü hata
+
+0
+
+Seni bekleyen
+
+Günlük (8 yeni)
+Bekleyenler
+Günlükte ara
+Bugün
+Dün
+Son 7 gün
+Son 30 gün
+Tümü
+Süz
+Claude ile konuşma
+7 yeni
+7 işlem
+· Bugün · 19:29–19:30 · 7 işlem
+İzle
+Sohbeti aç
+Claude ile konuşma
+1 yeni
+1 işlem
+· Bugün · 19:30 · 1 işlem
+İzle
+Sohbeti aç
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Asistan sekmeleri · Dış Asistan ayarları · Bölüm · Günlükte ara… · Zaman aralığı · Günlük işlemleri · Claude ile konuşma · Bekleyen onaylar
+
+### telefon | calisma-sureleri | Çalışma süreleri · Rondelet | /study-time
+İçeriğe geç
+
+Plan
+
+D
+Hafta
+Okul takvimi
+Haftalık özet
+Gidişat
+Çalışma süreleri
+Projeler
+Çalışma süreleri
+
+Rondelet kronometresi, Focus Timer ve elle girilen tüm sürelerin özeti.
+
+Asistana sor
+Claude ile
+
+Bugün
+
+1 sa 5 dk
+
+Bu hafta
+
+1 sa 5 dk
+
+Bu ay
+
+14 sa 15 dk
+
+Haftalık günlük ort.
+
+1 sa 5 dk
+
+Pzt’den bugüne 1 gün
+
+Aylık günlük ort.
+
+31 dk
+
+Ay başından 28 gün
+
+Seri
+
+1 gün
+
+En uzun seri: 1 gün
+
+Oturum
+
+15
+
+Ort. 57 dk
+
+Günlük hedef
+
+Bugün 1 sa 5 dk çalıştın. Günlük bir süre hedefi koyarak gün içi ilerlemeni takip edebilirsin.
+
+Hedef koy
+7 gün
+30 gün
+90 gün
+Tümü
+
+29 Kas – 28 Ara · 14 sa 15 dk
+
+Günlük grafik
+
+Toplam 14 sa 15 dk · günlük ortalama 29 dk · en yüksek 22 Ara (13 sa 10 dk)
+
+0
+7 sa
+14 sa
+29 Kas
+5 Ara
+11 Ara
+17 Ara
+23 Ara
+28 Ara
+Rondelet kronometresi
+Focus Timer
+Elle girilen
+Günlük ort. (29 dk)
+Düzen
+
+Haftanın günlerine göre ortalama ve günün saatlerine göre dağılım.
+
+HAFTANIN GÜNLERİ (GÜNLÜK ORT.)
+Pzt
+13 dk
+Sal
+3 sa 18 dk
+Çar
+0 dk
+Per
+0 dk
+Cum
+0 dk
+Cmt
+0 dk
+Paz
+0 dk
+GÜNÜN SAATLERİ
+Sabah 05–12
+1 sa 5 dk · %8
+
+Günlük ort. 2 dk · 2 oturum
+
+Öğle 12–17
+0 dk · %0
+Akşam 17–22
+13 sa 10 dk · %92
+
+Günlük ort. 26 dk · 13 oturum
+
+Gece 22–05
+0 dk · %0
+Derslere göre
+
+Ders ve konulara göre harcanan toplam süre.
+
+FIZ 101
+7 sa 50 dk%55· 7 oturum
+Vektörler
+2 sa · 2
+Doğrusal hareket
+1 sa 50 dk · 1
+Newton yasaları
+1 sa 20 dk · 1
+İş ve enerji
+1 sa 10 dk · 1
++2 konu daha göster
+MAT 101
+3 sa 35 dk%25· 4 oturum
+Türev uygulamaları
+2 sa 5 dk · 2
+Limit ve süreklilik
+1 sa · 1
+İntegral teknikleri
+30 dk · 1
+BIL 110
+1 sa 35 dk%11· 2 oturum
+Fonksiyonlar
+50 dk · 1
+Döngüler ve listeler
+45 dk · 1
+IST 201
+1 sa 15 dk%9· 2 oturum
+Sayma yöntemleri
+55 dk · 1
+Koşullu olasılık
+20 dk · 1
+Kaynaklar
+
+Sürelerin hangi saatlerden geldiği.
+
+Rondelet kronometresi
+1 sa 5 dk%8· 2
+Focus Timer
+0 dk%0· 0
+Elle girilen
+13 sa 10 dk%92· 13
+Günler
+
+2 aktif gün, en yeniden eskiye.
+
+Pzt 28 Ara(bugün)
+1 sa 5 dk· 2 oturum
+Rondelet kronometresi: 1 sa 5 dk
+Sal 22 Ara
+13 sa 10 dk· 13 oturum
+Elle girilen: 13 sa 10 dk
+Oturumlar
+
+Toplam 15 oturum, en yeniden eskiye.
+
+CSV indir
+Tümü
+15
+Rondelet kronometresi
+2
+Focus Timer
+0
+Elle girilen
+13
+Tüm dersler
+FIZ 101
+MAT 101
+BIL 110
+IST 201
+28 Ara · 11:00–11:40
+Rondelet kronometresi
+
+MAT 101›Türev uygulamaları›Türev uygulamaları: konu tekrarı
+
+40 dk
+28 Ara · 10:00–10:25
+Rondelet kronometresi
+
+FIZ 101›Vektörler›Vektörler: 5 soruluk tekrar
+
+25 dk
+22 Ara · 19:09–19:29
+Elle girilen
+
+IST 201›Koşullu olasılık
+
+20 dk
+22 Ara · 19:04–19:29
+Elle girilen
+
+FIZ 101›Momentum ve çarpışmalar
+
+25 dk
+22 Ara · 18:59–19:29
+Elle girilen
+
+MAT 101›İntegral teknikleri
+
+30 dk
+22 Ara · 18:44–19:29
+Elle girilen
+
+BIL 110›Döngüler ve listeler
+
+45 dk
+22 Ara · 18:39–19:29
+Elle girilen
+
+BIL 110›Fonksiyonlar
+
+50 dk
+22 Ara · 18:34–19:29
+Elle girilen
+
+IST 201›Sayma yöntemleri
+
+55 dk
+22 Ara · 18:29–19:29
+Elle girilen
+
+MAT 101›Limit ve süreklilik
+
+1 sa
+22 Ara · 18:24–19:29
+Elle girilen
+
+FIZ 101›Sürtünme ve eğik düzlem
+
+1 sa 5 dk
+22 Ara · 18:19–19:29
+Elle girilen
+
+FIZ 101›İş ve enerji
+
+1 sa 10 dk
+22 Ara · 18:09–19:29
+Elle girilen
+
+FIZ 101›Newton yasaları
+
+1 sa 20 dk
+22 Ara · 18:04–19:29
+Elle girilen
+
+MAT 101›Türev uygulamaları
+
+1 sa 25 dk
+22 Ara · 17:54–19:29
+Elle girilen
+
+FIZ 101›Vektörler
+
+1 sa 35 dk
+22 Ara · 17:39–19:29
+Elle girilen
+
+FIZ 101›Doğrusal hareket
+
+1 sa 50 dk
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Plan sekmeleri · Bu soruyu Claude ile aç; yaptığı Rondelet'te canlı izlenir · Zaman aralığı · Son 30 günlük çalışma grafiği: toplam 14 sa 15 dk, günlük ortalama 29 dk, en yüksek gün 22 Aralık Salı (13 sa 10 dk). · FIZ 101: 7 sa 50 dk (%55) · MAT 101: 3 sa 35 dk (%25) · BIL 110: 1 sa 35 dk (%11) · IST 201: 1 sa 15 dk (%9) · Rondelet kronometresi: 1 sa 5 dk (%8) · Focus Timer: 0 dk (%0) · Elle girilen: 13 sa 10 dk (%92) · Ders filtresi
+
+### telefon | gizlilik | Aydınlatma Metni · Rondelet | /gizlilik
+Rondelet
+Kişisel Verilerin İşlenmesine İlişkin Aydınlatma Metni
+
+Son güncelleme: 14 Aralık 2026
+
+Veri sorumlusu
+
+Rondelet, öğrencilerin ders çalışmasını planlamaları için geliştirilen açık kaynak ve ücretsiz bir uygulamadır. 6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") kapsamında veri sorumlusu [Veri sorumlusunun adı soyadı]'dır. Bize [iletişim e-posta adresi] adresinden ulaşabilirsin.
+
+Hangi verilerini işliyoruz
+Hesap bilgilerin: e-posta adresin ve şifrenin geri çevrilemeyen özeti.
+Profil ve ayarların: görünen adın, saat dilimin, günlük çalışma kapasiten ve uygulama tercihlerin.
+Çalışma içeriklerin: derslerin, konuların, sınavların, görevlerin, notların, kartların, değerlendirmelerin ve asistanla sohbetlerin.
+Yüklediğin dosyalar: izlenceler, ders notları, fotoğraflar ve benzerleri.
+Bağladığın hizmetlerin anahtarları: kendi yapay zekâ anahtarın, okul sistemi, Google Takvim ve Gmail bağlantıların. Bunlar şifreli kasada saklanır ve uygulamaya geri gönderilmez.
+Dış yapay zekâ günlükleri: bağladığın Claude, ChatGPT gibi bir yapay zekânın Rondelet içinde yaptığı işlemlerin kaydı.
+Teknik kayıtlar: hata kayıtları ve kötüye kullanımı önlemek için istek sayıları.
+Neden ve hangi hukuki sebeple
+
+Verilerini yalnızca Rondelet hizmetini sana sunmak için işleriz: planını hazırlamak, notlarını ve kartlarını saklamak, istediğinde yapay zekâ özelliklerini çalıştırmak. Hukuki sebep, kullandığın hizmetin sunulmasıdır (KVKK md. 5/2-c).
+
+Hataları gidermek ve hizmeti kötüye kullanıma karşı korumak için tutulan teknik kayıtların hukuki sebebi meşru menfaattir (KVKK md. 5/2-f).
+
+Verilerini satmayız, reklam için kullanmayız ve başka bir amaçla paylaşmayız.
+
+Kimlere aktarılıyor
+Barındırma: veriler Supabase altyapısında ([Supabase sunucu bölgesi]) saklanır.
+Yapay zekâ sağlayıcısı: Rondelet'in yapay zekâ özelliklerini kullandığında, o işin gerektirdiği içerik kendi anahtarınla seçtiğin sağlayıcıya (ör. OpenRouter ve onun aracılık ettiği model sağlayıcısı) gönderilir.
+Dış yapay zekâ: Claude, ChatGPT gibi bir yapay zekâyı sen bağlarsan, o yapay zekâ senin izin verdiğin araçlarla verilerini okuyabilir ve değiştirebilir.
+Google Takvim, Gmail ve okul sistemi: yalnızca sen bağlarsan ve yalnızca bağlantının gerektirdiği kadar.
+Bu hizmetlerin sunucuları yurt dışında olabilir. Bağlantıları sen başlatırsın ve istediğin zaman Ayarlar’dan kaldırabilirsin.
+Ne kadar süre saklıyoruz
+
+Verilerin hesabın açık kaldığı sürece saklanır. Bazı kayıtları (ör. dış yapay zekâ günlüğü) Ayarlar’da seçtiğin süre sonunda kendiliğimizden sileriz.
+
+Hesabını sildiğinde kayıtların, dosyaların ve kayıtlı anahtarların hemen silinir. Barındırma sağlayıcısının yedeklerinde kalan kopyalar, yedeklerin kendi saklama süresi dolunca silinir.
+
+Hakların
+
+KVKK md. 11 uyarınca şunları isteyebilirsin:
+
+Verilerinin işlenip işlenmediğini öğrenmek ve işlendiyse bilgi istemek.
+İşlenme amacını ve amacına uygun kullanılıp kullanılmadığını öğrenmek.
+Yurt içinde veya yurt dışında aktarıldığı kişileri bilmek.
+Eksik ya da yanlış işlenmişse düzeltilmesini, silinmesini veya yok edilmesini istemek.
+Bu düzeltme ve silmelerin aktarıldığı kişilere bildirilmesini istemek.
+Yalnızca otomatik sistemlerle analiz edilmesi sonucu aleyhine bir sonuç çıkmasına itiraz etmek.
+Kanuna aykırı işleme nedeniyle zarara uğradıysan zararının giderilmesini istemek.
+Haklarını nasıl kullanırsın
+
+Ayarlar → Hesap ve veriler → Verilerin ve hesabın bölümünden bütün kayıtlarını tek dosya olarak indirebilir ya da hesabını kalıcı olarak silebilirsin.
+
+Diğer istekler için [iletişim e-posta adresi] adresine yaz. Başvurunu en geç 30 gün içinde yanıtlarız.
+[etiketler] Rondelet
+
+### telefon-koyu | giris | Giriş yap · Rondelet | /sign-in
+Rondelet
+Giriş yap
+
+Telefondaki hesabınla aynı e-posta ve şifre.
+
+E-posta
+Şifre
+Şifremi unuttum
+Giriş yap
+
+Hesabın yok mu? Oluştur
+
+Verilerinin nasıl işlendiğini Aydınlatma Metni'nde okuyabilirsin.
+[etiketler] Açık temaya geç · ad.soyad@universite.edu.tr · Şifreyi göster
+
+### telefon-koyu | bugun | Bugün · Rondelet | /
+İçeriğe geç
+
+Bugün
+
+D
+28 Aralık Pazartesi
+Görev ekle
+
+2/6 görev tamam · 2 sa 45 dk kaldı
+
+Sıradaki iş
+
+Sürtünme ve eğik düzlem: 10 soru
+
+FIZ 101 · Sürtünme ve eğik düzlem
+
+Yaklaşık 50 dk
+
+Başla
+Görevi aç
+Sonraki işler
+İntegral teknikleri: ders notlarını çalış
+MAT 101 · İntegral teknikleri
+45 dk
+Fonksiyonlar: 6 soru
+BIL 110 · Fonksiyonlar
+30 dk
+Koşullu olasılık: 8 soru
+IST 201 · Koşullu olasılık
+40 dk
+Bitenler (2)
+En yakın sınav ya da teslim
+Ödev 4: listeler
+Teslim · BIL 110 · Çar 30 Ara
+2 gün
+Sonraki 4 tarih
+Bugün çalıştığın süre
+
+1 sa 5 dk
+
+Günü kapat
+
+Ne yaptığını, nerede takıldığını birkaç cümleyle yaz; yarının planı ona göre düzelir.
+
+Günü kapat
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · 6 görevden 2 tanesi tamam · Sıradaki iş · "İntegral teknikleri: ders notlarını çalış" görevini tamamla · "Fonksiyonlar: 6 soru" görevini tamamla · "Koşullu olasılık: 8 soru" görevini tamamla · Bitenler · Yaklaşanlar ve günün sonu · Çalışma süresi · Günü kapat
+
+### telefon-koyu | hafta | Hafta · Rondelet | /week
+İçeriğe geç
+
+Plan
+
+D
+Hafta
+Okul takvimi
+Haftalık özet
+Gidişat
+Çalışma süreleri
+Projeler
+Bu hafta
+
+28 Aralık Pazartesi – 3 Ocak Pazar
+
+Bu haftayı planla
+Haftayı düzenle
+Görev ekle
+Asistanla planla
+Claude ile
+Haftalık özet
+Tümü
+Çalışma
+4
+Soru
+4
+Ödev
+1
+
+2/9 tamam · 6 sa 15 dk iş
+
+28 Aralık Pazartesi
+bugün
+2/6 tamam
+3 sa 50 dk / 1 sa 30 dk · +2 sa 20 dk
+Sürtünme ve eğik düzlem: 10 soru
+Acil
+
+FIZ 101 · Sürtünme ve eğik düzlem · Soru · 50 dk
+
+İntegral teknikleri: ders notlarını çalış
+
+MAT 101 · İntegral teknikleri · Öğrenme · 45 dk
+
+Fonksiyonlar: 6 soru
+
+BIL 110 · Fonksiyonlar · Soru · 30 dk
+
+Koşullu olasılık: 8 soru
+
+IST 201 · Koşullu olasılık · Soru · 40 dk
+
+Vektörler: 5 soruluk tekrar
+
+FIZ 101 · Vektörler · Soru · 25 dk
+
+Türev uygulamaları: konu tekrarı
+
+MAT 101 · Türev uygulamaları · Çalışma · 40 dk
+
+29 Aralık Salı
+0/1 tamam
+40 dk / 2 sa 30 dk
+Momentum ve çarpışmalar: yarım kalan konuyu bitir
+
+FIZ 101 · Momentum ve çarpışmalar · Öğrenme · 40 dk
+
+30 Aralık Çarşamba
+0/2 tamam
+1 sa 45 dk / 2 sa 30 dk
+Dönme hareketi: ders notlarını çalış
+
+FIZ 101 · Dönme hareketi · Öğrenme · 45 dk
+
+Ödev 4: listeler
+
+BIL 110 · Döngüler ve listeler · Ödev · 1 sa
+
+31 Aralık Perşembe
+boş
+1 sa 30 dk yer var
+1 Ocak Cuma
+boş
+2 sa 30 dk yer var
+2 Ocak Cumartesi
+boş
+2 sa 30 dk yer var
+3 Ocak Pazar
+boş
+2 sa 30 dk yer var
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Plan sekmeleri · Önceki hafta · Sonraki hafta · Bu soruyu Claude ile aç; yaptığı Rondelet'te canlı izlenir · Görünüm · Etikete göre filtrele · Haftanın ilerlemesi · 3 sa 50 dk / 1 sa 30 dk · +2 sa 20 dk · 28 Aralık Pazartesi için çalışma bütçesi · "Sürtünme ve eğik düzlem: 10 soru" görevini tamamla · FIZ 101 · Sürtünme ve eğik düzlem · "İntegral teknikleri: ders notlarını çalış" görevini tamamla · MAT 101 · İntegral teknikleri · "Fonksiyonlar: 6 soru" görevini tamamla · BIL 110 · Fonksiyonlar · "Koşullu olasılık: 8 soru" görevini tamamla · IST 201 · Koşullu olasılık · "Vektörler: 5 soruluk tekrar" görevini geri al · FIZ 101 · Vektörler · "Türev uygulamaları: konu tekrarı" görevini geri al · MAT 101 · Türev uygulamaları · 40 dk / 2 sa 30 dk · 29 Aralık Salı için çalışma bütçesi · "Momentum ve çarpışmalar: yarım kalan konuyu bitir" görevini tamamla · FIZ 101 · Momentum ve çarpışmalar · 1 sa 45 dk / 2 sa 30 dk · 30 Aralık Çarşamba için çalışma bütçesi · "Dönme hareketi: ders notlarını çalış" görevini tamamla · FIZ 101 · Dönme hareketi · "Ödev 4: listeler" görevini tamamla · BIL 110 · Döngüler ve listeler · 1 sa 30 dk yer var · 31 Aralık Perşembe için çalışma bütçesi · 2 sa 30 dk yer var · 1 Ocak Cuma için çalışma bütçesi · 2 Ocak Cumartesi için çalışma bütçesi · 3 Ocak Pazar için çalışma bütçesi
+
+### telefon-koyu | gidisat | Gidişat · Rondelet | /progress
+İçeriğe geç
+
+Plan
+
+D
+Hafta
+Okul takvimi
+Haftalık özet
+Gidişat
+Çalışma süreleri
+Projeler
+Gidişat
+
+Her ders için: kaç konunun döngüsü bitti, sıradaki sınava ne kadar kaldı ve son üç haftanın hızıyla yetişip yetişmediğin. Yeterli veri yoksa uydurulmaz.
+
+Deftere dön
+Fizik I · FIZ 101
+
+0/7 konu hazır · 5 yarım
+
+isabet %81
+Veri az
+Derse git ›
+%0
+Final · 8 Oca · 0/7 hazır
+Sınav modu ›
+
+Final 11 gün sonra: 7 konu kaldı, haftada 4,5 konu gerekiyor. Hız için yeterli geçmiş yok.
+
+Kalkülüs I · MAT 101
+
+1/3 konu hazır · 1 yarım
+
+isabet %80
+Veri az
+Derse git ›
+%33
+Final · 5 Oca · 1/3 hazır
+Sınav modu ›
+
+Final 8 gün sonra: 2 konu kaldı, haftada 1,8 konu gerekiyor. Hız için yeterli geçmiş yok.
+
+Olasılık ve İstatistik · IST 201
+
+0/2 konu hazır · 1 yarım
+
+isabet %80
+Veri az
+Derse git ›
+%0
+Final · 13 Oca · 0/2 hazır
+Sınav modu ›
+
+Final 16 gün sonra: 2 konu kaldı, haftada 0,9 konu gerekiyor. Hız için yeterli geçmiş yok.
+
+Programlamaya Giriş · BIL 110
+
+0/2 konu hazır · 2 yarım
+
+isabet %80
+Veri az
+Derse git ›
+%0
+Final · 11 Oca · 0/2 hazır
+Sınav modu ›
+
+Final 14 gün sonra: 2 konu kaldı, haftada 1 konu gerekiyor. Hız için yeterli geçmiş yok.
+
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Plan sekmeleri · 0/7 konu hazır · 5 yarım · 1/3 konu hazır · 1 yarım · 0/2 konu hazır · 1 yarım · 0/2 konu hazır · 2 yarım
+
+### telefon-koyu | ayarlar | Ayarlar · Rondelet | /settings
+İçeriğe geç
+
+Ayarlar
+
+D
+Ayarlar
+Hesap ve veriler
+E-posta, şifre, verini indirme, çıkış
+Dersler ve dönem
+Dersler, izlence, dönem haftası, ders saatleri
+Planlama
+Çalışma düzeni, günlük kapasite, kendiliğinden plan
+Görünüm ve bildirimler
+Açık ya da koyu, kullandığın bölümler, takvim
+Gelişmiş
+Yapay zekâ anahtarı ve modeli, bağlantılar
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Ayar grupları · Hesap ve veriler
+
+### telefon-koyu | ayarlar-hesap | Ayarlar · Rondelet | /settings
+İçeriğe geç
+
+Ayarlar
+
+D
+Ayarlar
+Bütün ayarlar
+Hesap ve veriler
+Hesap
+
+Telefondaki uygulamayla aynı hesap; veriler ikisinde de aynı.
+
+E-posta
+deniz@ornek.test
+Görünen ad
+Deniz
+Katılma tarihi
+9 Ekim 2026
+Şifre
+Şifreyi değiştir
+İlk kurulum
+Dört soruyu yeniden aç
+Oturum
+
+Ortak bir bilgisayardaysan işin bitince çıkış yap.
+
+Çıkış yap
+
+Rondelet açık kaynaktır ve GNU AGPL-3.0 lisansıyla dağıtılır. Kaynak kodu
+
+Yayındaki sürüm: 0.1.0 · 7d9a96c · 28 Aralık 2026 19:30
+
+Verilerin ve hesabın
+
+Rondelet'te tutulan bütün kayıtlarını indirebilir ya da hesabını tamamen silebilirsin.
+
+Verilerimi indir
+
+Tek bir JSON dosyası iner. Yüklediğin dosyaları Dosyalar sayfasından ayrıca indirebilirsin.
+
+Hesabımı sil
+
+Verilerinin nasıl işlendiğini Aydınlatma Metni'nde okuyabilirsin.
+
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Ayar grupları · Hesap ve veriler
+
+### telefon-koyu | ayarlar-gelismis | Ayarlar · Rondelet | /settings
+İçeriğe geç
+
+Ayarlar
+
+D
+Ayarlar
+Bütün ayarlar
+Gelişmiş
+Yapay zekâ anahtarı
+
+Rondelet'in kendi yapay zekâ özellikleri (asistan, değerlendirme, izlence okuma) senin OpenRouter anahtarınla çalışır ve ücreti senin hesabından düşer. Anahtar sunucuda şifreli saklanır; uygulamaya bir daha inmez, bu yüzden kutucuk her zaman boş açılır.
+
+Henüz anahtar girmedin. Rondelet'in kendi içindeki yapay zekâ özellikleri (asistan, günlük değerlendirme, izlence okuma) için buraya anahtarını gir.
+
+OpenRouter anahtarı
+Anahtarı kaydet
+Anahtarı nasıl alırım?
+openrouter.ai
+’de bir hesap aç.
+API anahtarları sayfasında
+ “Create”e bas ve anahtara bir ad ver (ör. “Rondelet”). İstersen “Credit limit” ile bu anahtarın harcayabileceği en yüksek tutarı da belirle.
+sk-or- ile başlayan anahtarı hemen kopyala ve aşağıdaki alana yapıştır. OpenRouter tam anahtarı yalnızca bir kez gösterir.
+Ücretli modeller için Credits sayfasından
+ hesabına bakiye yükle. Ücreti senin hesabından düşer; Rondelet ücret almaz.
+
+Model listesinde ücretsiz yazan modeller bakiyesiz de çalışır, ama daha zayıftır ve OpenRouter bunları bakiye yüklemeyen hesaplarda günde 50 istekle sınırlar.
+
+Anahtar girmezsem ne olur?
+
+Anahtar sunucuda şifreli saklanır, ekranda bir daha gösterilmez ve kimseyle paylaşılmaz. Bir yerde göründüğünü düşünürsen OpenRouter’da sil ve buraya yenisini gir.
+
+Bakiye yetmezse çağrılar “bakiye yetmedi” hatasıyla döner.
+
+Yapay zekâ modeli
+
+Değerlendirme, izlence okuma, haftalık plan ve asistan bu modelle ve bu düşünme seviyesiyle çalışır. Anahtar sunucuda kalır; burada yalnızca model ve seviye seçilir.
+
+Şu an kullanılan
+
+gpt-5-mini
+
+Proje varsayılanı
+
+Düşünme seviyesi: Orta · modelin varsayılanı
+
+En az
+Düşük
+Orta
+Yüksek
+
+Dengeli: çoğu soru için iyi bir hız–özen dengesi.
+
+Model değişince seviye korunur; yeni model o seviyeyi almıyorsa en yakını kullanılır. Asistanda her sohbetin kendi seviyesi olabilir.
+
+Model ara (3 uygun model)
+GPT-5 mini
+gpt-5-mini
+GPT-5
+gpt-5
+GPT-4.1 mini
+gpt-4.1-mini
+Seçili modeli dene
+
+Sınavları otomatik PDF olarak kaydet
+
+Kapalı: sınavlar yalnızca tuvaldeki “Eklere kaydet” ile kaydedilir.
+
+Sınav ve materyal tercihleri
+
+Mini sınav, çalışma kâğıdı ve deneme sınavı yazım talimatlarına otomatik eklenen varsayılan tercihlerin.
+
+Alt şık yok (a/b/c bölme)
+Sorular a/b/c alt parçalarına ayrılmaz; her soru tek bütün hâlinde yazılır.
+Varsayılan soru sayısı (3–24)
+Azami süre (dk, isteğe bağlı)
+Varsayılan belge dili
+İngilizce
+Türkçe
+Tercihleri kaydet
+
+BOOX PDF sayfa boyutu
+
+BOOX düzeninde üretilen deneme ve çalışma kâğıtlarında (her soru ayrı sayfada, altında çözüm alanı) kullanılacak sayfa boyutu.
+
+A4
+A5
+Letter
+Dış yapay zekâ bağlantıları (MCP)
+
+Claude, ChatGPT, Gemini CLI, Claude Code ya da Cursor Rondelet'e bağlanır ve asistanın yapabildiği her şeyi yapar (üyeliğin dışarıdan bağlantıya izin veriyorsa; ChatGPT’de her üyelik vermez); MAS tarafında da Projeler, Günüm, rutinler, aylık hedefler, sayaç ve Gmail radarı dahil elle yapabildiğin her şeyi. Yaptıkları açık Rondelet sekmesinde canlı görünür; her ekrandaki 🔌 düğmesi soruyu onlara devreder.
+
+Sunucu adresi
+
+http://127.0.0.1:54321/functions/v1/mcp-server
+
+Anahtar kopyalamak yok: yapay zekâ bağlanırken Rondelet hesabınla giriş yapıp izin verirsin.
+
+Nasıl bağlanır?
+
+Claude (claude.ai ve masaüstü)
+ChatGPT
+Claude Code
+Gemini CLI
+Cursor
+Diğerleri (Codex, VS Code, MCP Inspector…)
+
+Bağlı yapay zekâlar
+
+Claude
+
+claude-ai · son görülme 2 dk önce
+
+Değişiklik yapabilir
+Notlar eşitlemesi
+
+Bilgisayarındaki Notlar klasörünü (memory/**, _Genel/** ve üretilen PDF'ler) Rondelet ile iki yönlü eşitler. Jeton yalnızca bu uçta çalışır; başka hiçbir uçta geçerli değildir.
+
+Henüz eşitlenmedi
+Cihaz etiketi
+Jeton oluştur
+
+Etkin eşitleme jetonları
+
+Henüz eşitleme jetonu yok. Yeni bir jeton oluşturup aşağıdaki kurulum komutunu bilgisayarında çalıştır.
+
+Kurulum komutu
+
+python3 automation/tekrar-sync/tekrar_sync.py --setup --server-url http://127.0.0.1:54321/functions/v1/agent-sync
+python3 automation/tekrar-sync/tekrar_sync.py --once --verbose
+
+Depo klasöründe çalıştır; ilk komut jetonu görünmeden sorar ve 600 izniyle kaydeder. Ayrıntılı systemd kurulumu: automation/tekrar-sync/README.md
+
+MCP bağlantıları
+
+Asistanın çağırabileceği dış araçlar (Model Context Protocol). Sohbette 🔌 anahtarı açıkken kullanılır.
+
+Ekle
+
+Henüz bağlantı yok. En çok 10 sunucu eklenebilir; adresler https olmalı.
+
+Focus Timer cihaz bağlantısı
+
+Focus Timer'da ders, konu ya da görev seçip çalıştığında süre buraya gelir; ders ve konu ekranlarında, haftalık özette görünür. Timer'ı en fazla 5 cihazda kullanabilirsin. Bağlantı yalnızca ders, konu ve görev adlarını okuyup çalışma süresi yazabilir.
+
+Bağlı cihaz yok.
+
+Başka bir cihaz için kod al
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Ayar grupları · Gelişmiş · sk-or-v1-… · Şifreyi göster · Düşünme seviyesi · gemini, gpt, claude… · 10 · örn. 50 · 210 × 297 mm · varsayılan · 148 × 210 mm · kompakt tablet · 216 × 279 mm · Adresi kopyala · Yeniden adlandır · Kapalıyken plana, görevlere, hata defterine, notlara ve MAS'a (projeler, Günüm) dokunamaz; yalnızca okur ve önerir. · Değişiklik yapabilir · Bağlantıyı kes · örn. Linux dizüstü · Kurulum komutunu kopyala
+
+### telefon-koyu | dis-asistan | Dış Asistan · Rondelet | /dis-asistan
+İçeriğe geç
+
+Asistan
+
+D
+Sohbet
+Dış Asistan
+Dış Asistan
+
+Bağladığın yapay zekâların (Claude, ChatGPT…) Rondelet'te ne yaptığı ve senden onay bekleyenler.
+
+8
+
+Bugünkü işlem
+
+4
+
+Bugünkü değişiklik
+
+0
+
+Bugünkü hata
+
+0
+
+Seni bekleyen
+
+Günlük (8 yeni)
+Bekleyenler
+Günlükte ara
+Bugün
+Dün
+Son 7 gün
+Son 30 gün
+Tümü
+Süz
+Claude ile konuşma
+7 yeni
+7 işlem
+· Bugün · 19:29–19:30 · 7 işlem
+İzle
+Sohbeti aç
+Claude ile konuşma
+1 yeni
+1 işlem
+· Bugün · 19:30 · 1 işlem
+İzle
+Sohbeti aç
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Asistan sekmeleri · Dış Asistan ayarları · Bölüm · Günlükte ara… · Zaman aralığı · Günlük işlemleri · Claude ile konuşma · Bekleyen onaylar
+
+### telefon-koyu | calisma-sureleri | Çalışma süreleri · Rondelet | /study-time
+İçeriğe geç
+
+Plan
+
+D
+Hafta
+Okul takvimi
+Haftalık özet
+Gidişat
+Çalışma süreleri
+Projeler
+Çalışma süreleri
+
+Rondelet kronometresi, Focus Timer ve elle girilen tüm sürelerin özeti.
+
+Asistana sor
+Claude ile
+
+Bugün
+
+1 sa 5 dk
+
+Bu hafta
+
+1 sa 5 dk
+
+Bu ay
+
+14 sa 15 dk
+
+Haftalık günlük ort.
+
+1 sa 5 dk
+
+Pzt’den bugüne 1 gün
+
+Aylık günlük ort.
+
+31 dk
+
+Ay başından 28 gün
+
+Seri
+
+1 gün
+
+En uzun seri: 1 gün
+
+Oturum
+
+15
+
+Ort. 57 dk
+
+Günlük hedef
+
+Bugün 1 sa 5 dk çalıştın. Günlük bir süre hedefi koyarak gün içi ilerlemeni takip edebilirsin.
+
+Hedef koy
+7 gün
+30 gün
+90 gün
+Tümü
+
+29 Kas – 28 Ara · 14 sa 15 dk
+
+Günlük grafik
+
+Toplam 14 sa 15 dk · günlük ortalama 29 dk · en yüksek 22 Ara (13 sa 10 dk)
+
+0
+7 sa
+14 sa
+29 Kas
+5 Ara
+11 Ara
+17 Ara
+23 Ara
+28 Ara
+Rondelet kronometresi
+Focus Timer
+Elle girilen
+Günlük ort. (29 dk)
+Düzen
+
+Haftanın günlerine göre ortalama ve günün saatlerine göre dağılım.
+
+HAFTANIN GÜNLERİ (GÜNLÜK ORT.)
+Pzt
+13 dk
+Sal
+3 sa 18 dk
+Çar
+0 dk
+Per
+0 dk
+Cum
+0 dk
+Cmt
+0 dk
+Paz
+0 dk
+GÜNÜN SAATLERİ
+Sabah 05–12
+1 sa 5 dk · %8
+
+Günlük ort. 2 dk · 2 oturum
+
+Öğle 12–17
+0 dk · %0
+Akşam 17–22
+13 sa 10 dk · %92
+
+Günlük ort. 26 dk · 13 oturum
+
+Gece 22–05
+0 dk · %0
+Derslere göre
+
+Ders ve konulara göre harcanan toplam süre.
+
+FIZ 101
+7 sa 50 dk%55· 7 oturum
+Vektörler
+2 sa · 2
+Doğrusal hareket
+1 sa 50 dk · 1
+Newton yasaları
+1 sa 20 dk · 1
+İş ve enerji
+1 sa 10 dk · 1
++2 konu daha göster
+MAT 101
+3 sa 35 dk%25· 4 oturum
+Türev uygulamaları
+2 sa 5 dk · 2
+Limit ve süreklilik
+1 sa · 1
+İntegral teknikleri
+30 dk · 1
+BIL 110
+1 sa 35 dk%11· 2 oturum
+Fonksiyonlar
+50 dk · 1
+Döngüler ve listeler
+45 dk · 1
+IST 201
+1 sa 15 dk%9· 2 oturum
+Sayma yöntemleri
+55 dk · 1
+Koşullu olasılık
+20 dk · 1
+Kaynaklar
+
+Sürelerin hangi saatlerden geldiği.
+
+Rondelet kronometresi
+1 sa 5 dk%8· 2
+Focus Timer
+0 dk%0· 0
+Elle girilen
+13 sa 10 dk%92· 13
+Günler
+
+2 aktif gün, en yeniden eskiye.
+
+Pzt 28 Ara(bugün)
+1 sa 5 dk· 2 oturum
+Rondelet kronometresi: 1 sa 5 dk
+Sal 22 Ara
+13 sa 10 dk· 13 oturum
+Elle girilen: 13 sa 10 dk
+Oturumlar
+
+Toplam 15 oturum, en yeniden eskiye.
+
+CSV indir
+Tümü
+15
+Rondelet kronometresi
+2
+Focus Timer
+0
+Elle girilen
+13
+Tüm dersler
+FIZ 101
+MAT 101
+BIL 110
+IST 201
+28 Ara · 11:00–11:40
+Rondelet kronometresi
+
+MAT 101›Türev uygulamaları›Türev uygulamaları: konu tekrarı
+
+40 dk
+28 Ara · 10:00–10:25
+Rondelet kronometresi
+
+FIZ 101›Vektörler›Vektörler: 5 soruluk tekrar
+
+25 dk
+22 Ara · 19:09–19:29
+Elle girilen
+
+IST 201›Koşullu olasılık
+
+20 dk
+22 Ara · 19:04–19:29
+Elle girilen
+
+FIZ 101›Momentum ve çarpışmalar
+
+25 dk
+22 Ara · 18:59–19:29
+Elle girilen
+
+MAT 101›İntegral teknikleri
+
+30 dk
+22 Ara · 18:44–19:29
+Elle girilen
+
+BIL 110›Döngüler ve listeler
+
+45 dk
+22 Ara · 18:39–19:29
+Elle girilen
+
+BIL 110›Fonksiyonlar
+
+50 dk
+22 Ara · 18:34–19:29
+Elle girilen
+
+IST 201›Sayma yöntemleri
+
+55 dk
+22 Ara · 18:29–19:29
+Elle girilen
+
+MAT 101›Limit ve süreklilik
+
+1 sa
+22 Ara · 18:24–19:29
+Elle girilen
+
+FIZ 101›Sürtünme ve eğik düzlem
+
+1 sa 5 dk
+22 Ara · 18:19–19:29
+Elle girilen
+
+FIZ 101›İş ve enerji
+
+1 sa 10 dk
+22 Ara · 18:09–19:29
+Elle girilen
+
+FIZ 101›Newton yasaları
+
+1 sa 20 dk
+22 Ara · 18:04–19:29
+Elle girilen
+
+MAT 101›Türev uygulamaları
+
+1 sa 25 dk
+22 Ara · 17:54–19:29
+Elle girilen
+
+FIZ 101›Vektörler
+
+1 sa 35 dk
+22 Ara · 17:39–19:29
+Elle girilen
+
+FIZ 101›Doğrusal hareket
+
+1 sa 50 dk
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+[etiketler] Rondelet ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Plan sekmeleri · Bu soruyu Claude ile aç; yaptığı Rondelet'te canlı izlenir · Zaman aralığı · Son 30 günlük çalışma grafiği: toplam 14 sa 15 dk, günlük ortalama 29 dk, en yüksek gün 22 Aralık Salı (13 sa 10 dk). · FIZ 101: 7 sa 50 dk (%55) · MAT 101: 3 sa 35 dk (%25) · BIL 110: 1 sa 35 dk (%11) · IST 201: 1 sa 15 dk (%9) · Rondelet kronometresi: 1 sa 5 dk (%8) · Focus Timer: 0 dk (%0) · Elle girilen: 13 sa 10 dk (%92) · Ders filtresi
+
+### telefon-koyu | gizlilik | Aydınlatma Metni · Rondelet | /gizlilik
+Rondelet
+Kişisel Verilerin İşlenmesine İlişkin Aydınlatma Metni
+
+Son güncelleme: 14 Aralık 2026
+
+Veri sorumlusu
+
+Rondelet, öğrencilerin ders çalışmasını planlamaları için geliştirilen açık kaynak ve ücretsiz bir uygulamadır. 6698 sayılı Kişisel Verilerin Korunması Kanunu ("KVKK") kapsamında veri sorumlusu [Veri sorumlusunun adı soyadı]'dır. Bize [iletişim e-posta adresi] adresinden ulaşabilirsin.
+
+Hangi verilerini işliyoruz
+Hesap bilgilerin: e-posta adresin ve şifrenin geri çevrilemeyen özeti.
+Profil ve ayarların: görünen adın, saat dilimin, günlük çalışma kapasiten ve uygulama tercihlerin.
+Çalışma içeriklerin: derslerin, konuların, sınavların, görevlerin, notların, kartların, değerlendirmelerin ve asistanla sohbetlerin.
+Yüklediğin dosyalar: izlenceler, ders notları, fotoğraflar ve benzerleri.
+Bağladığın hizmetlerin anahtarları: kendi yapay zekâ anahtarın, okul sistemi, Google Takvim ve Gmail bağlantıların. Bunlar şifreli kasada saklanır ve uygulamaya geri gönderilmez.
+Dış yapay zekâ günlükleri: bağladığın Claude, ChatGPT gibi bir yapay zekânın Rondelet içinde yaptığı işlemlerin kaydı.
+Teknik kayıtlar: hata kayıtları ve kötüye kullanımı önlemek için istek sayıları.
+Neden ve hangi hukuki sebeple
+
+Verilerini yalnızca Rondelet hizmetini sana sunmak için işleriz: planını hazırlamak, notlarını ve kartlarını saklamak, istediğinde yapay zekâ özelliklerini çalıştırmak. Hukuki sebep, kullandığın hizmetin sunulmasıdır (KVKK md. 5/2-c).
+
+Hataları gidermek ve hizmeti kötüye kullanıma karşı korumak için tutulan teknik kayıtların hukuki sebebi meşru menfaattir (KVKK md. 5/2-f).
+
+Verilerini satmayız, reklam için kullanmayız ve başka bir amaçla paylaşmayız.
+
+Kimlere aktarılıyor
+Barındırma: veriler Supabase altyapısında ([Supabase sunucu bölgesi]) saklanır.
+Yapay zekâ sağlayıcısı: Rondelet'in yapay zekâ özelliklerini kullandığında, o işin gerektirdiği içerik kendi anahtarınla seçtiğin sağlayıcıya (ör. OpenRouter ve onun aracılık ettiği model sağlayıcısı) gönderilir.
+Dış yapay zekâ: Claude, ChatGPT gibi bir yapay zekâyı sen bağlarsan, o yapay zekâ senin izin verdiğin araçlarla verilerini okuyabilir ve değiştirebilir.
+Google Takvim, Gmail ve okul sistemi: yalnızca sen bağlarsan ve yalnızca bağlantının gerektirdiği kadar.
+Bu hizmetlerin sunucuları yurt dışında olabilir. Bağlantıları sen başlatırsın ve istediğin zaman Ayarlar’dan kaldırabilirsin.
+Ne kadar süre saklıyoruz
+
+Verilerin hesabın açık kaldığı sürece saklanır. Bazı kayıtları (ör. dış yapay zekâ günlüğü) Ayarlar’da seçtiğin süre sonunda kendiliğimizden sileriz.
+
+Hesabını sildiğinde kayıtların, dosyaların ve kayıtlı anahtarların hemen silinir. Barındırma sağlayıcısının yedeklerinde kalan kopyalar, yedeklerin kendi saklama süresi dolunca silinir.
+
+Hakların
+
+KVKK md. 11 uyarınca şunları isteyebilirsin:
+
+Verilerinin işlenip işlenmediğini öğrenmek ve işlendiyse bilgi istemek.
+İşlenme amacını ve amacına uygun kullanılıp kullanılmadığını öğrenmek.
+Yurt içinde veya yurt dışında aktarıldığı kişileri bilmek.
+Eksik ya da yanlış işlenmişse düzeltilmesini, silinmesini veya yok edilmesini istemek.
+Bu düzeltme ve silmelerin aktarıldığı kişilere bildirilmesini istemek.
+Yalnızca otomatik sistemlerle analiz edilmesi sonucu aleyhine bir sonuç çıkmasına itiraz etmek.
+Kanuna aykırı işleme nedeniyle zarara uğradıysan zararının giderilmesini istemek.
+Haklarını nasıl kullanırsın
+
+Ayarlar → Hesap ve veriler → Verilerin ve hesabın bölümünden bütün kayıtlarını tek dosya olarak indirebilir ya da hesabını kalıcı olarak silebilirsin.
+
+Diğer istekler için [iletişim e-posta adresi] adresine yaz. Başvurunu en geç 30 gün içinde yanıtlarız.
+[etiketler] Rondelet
