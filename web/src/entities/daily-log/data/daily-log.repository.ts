@@ -1,4 +1,4 @@
-import { DailyCheckinResponseSchema, type DailyCheckinResponse } from '@contracts/daily-checkin.contract';
+import { type CheckinPreview, CheckinPreviewSchema, type DailyCheckinResponse, DailyCheckinResponseSchema } from '@contracts/daily-checkin.contract';
 import { BaseRepository } from '@shared/api/repository';
 import type { NewDailyLog } from '../domain/daily-log';
 
@@ -6,12 +6,41 @@ export type CheckinOutcome =
   | { state: 'succeeded'; result: DailyCheckinResponse }
   /** Written by the phone, not yet picked up by the server. */
   | { state: 'pending' }
+  /** Read, and waiting for the student's yes: nothing applied yet. */
+  | { state: 'awaiting-approval'; preview: CheckinPreview }
   /** Claimed by the server, which is working on it. */
   | { state: 'processing' }
   | { state: 'failed'; message: string | null }
   | { state: 'missing' };
 
+/** A list waiting for approval, with the report it was read from. */
+export interface WaitingCheckin {
+  preview: CheckinPreview;
+  report: string;
+}
+
+/** As the server's: past this a list is too old to approve (daily-checkin/repository.ts). */
+const PREVIEW_LIFE_MS = 2 * 24 * 60 * 60_000;
+
 export class DailyLogRepository extends BaseRepository {
+  /**
+   * The report with files that waits for the student's approval: a given one,
+   * else the newest. Null when there is none — and when the database is from
+   * before this step, where a report is applied as it is read.
+   */
+  async waitingForApproval(dailyLogId: string | null = null): Promise<WaitingCheckin | null> {
+    let query = this.db
+      .from('checkin_previews')
+      .select('preview, log:daily_logs!checkin_previews_log_fk(raw_text)')
+      .gte('created_at', new Date(Date.now() - PREVIEW_LIFE_MS).toISOString())
+      .order('created_at', { ascending: false })
+      .limit(1);
+    if (dailyLogId) query = query.eq('daily_log_id', dailyLogId);
+    const { data } = await query.maybeSingle();
+    const preview = CheckinPreviewSchema.safeParse(data?.preview);
+    return data && preview.success ? { preview: preview.data, report: data.log.raw_text } : null;
+  }
+
   /** The most recent day the student reported on, or null if they never have. */
   async lastCheckinDate(): Promise<string | null> {
     const row = await this.execute(
@@ -46,7 +75,10 @@ export class DailyLogRepository extends BaseRepository {
         .maybeSingle(),
     );
     if (!log) return { state: 'missing' };
-    if (log.status === 'pending') return { state: 'pending' };
+    if (log.status === 'pending') {
+      const waiting = await this.waitingForApproval(dailyLogId);
+      return waiting ? { state: 'awaiting-approval', preview: waiting.preview } : { state: 'pending' };
+    }
     if (log.status === 'processing') return { state: 'processing' };
     if (log.status === 'failed') return { state: 'failed', message: log.error_message };
 

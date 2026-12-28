@@ -1385,6 +1385,48 @@ export type Database = {
           },
         ]
       }
+      checkin_previews: {
+        Row: {
+          created_at: string
+          daily_log_id: string
+          extraction: Json
+          llm_model: string
+          preview: Json
+          user_id: string
+        }
+        Insert: {
+          created_at?: string
+          daily_log_id: string
+          extraction: Json
+          llm_model: string
+          preview: Json
+          user_id: string
+        }
+        Update: {
+          created_at?: string
+          daily_log_id?: string
+          extraction?: Json
+          llm_model?: string
+          preview?: Json
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "checkin_previews_log_fk"
+            columns: ["daily_log_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "daily_logs"
+            referencedColumns: ["id", "user_id"]
+          },
+          {
+            foreignKeyName: "checkin_previews_user_id_fkey"
+            columns: ["user_id"]
+            isOneToOne: false
+            referencedRelation: "profiles"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       class_session_exceptions: {
         Row: {
           cancelled: boolean

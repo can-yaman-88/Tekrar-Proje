@@ -24,6 +24,14 @@ export type CustomWorkKind = z.infer<typeof CustomWorkKindSchema>;
 // ---------------------------------------------------------------------------
 export const DailyCheckinRequestSchema = z.object({
   dailyLogId: z.uuid(),
+  /**
+   * The app can show the changes and ask first: a report with files then comes
+   * back as a CheckinPreview and nothing is applied. An app that does not say
+   * so (the phone's older versions) gets every report applied at once.
+   */
+  review: z.boolean().default(false),
+  /** The student approved this report's CheckinPreview: its `version`, so a yes covers only the list they saw. */
+  approve: z.uuid().optional(),
 });
 export type DailyCheckinRequest = z.infer<typeof DailyCheckinRequestSchema>;
 
@@ -125,6 +133,27 @@ export const DailyCheckinResponseSchema = z.object({
   unmatchedMentions: z.array(z.string()),
 });
 export type DailyCheckinResponse = z.infer<typeof DailyCheckinResponseSchema>;
+
+/** A report with files, read but not applied: what will change once the student says yes. */
+export const CheckinPreviewSchema = z.object({
+  awaitingApproval: z.literal(true),
+  dailyLogId: z.uuid(),
+  version: z.uuid(),
+  summary: z.string(),
+  /** Every change, none left out: this list is what the approval covers. */
+  changes: z.array(CheckinChangeSchema),
+  answers: z.array(CheckinAnswerSchema).default([]),
+  /** Warnings about attachments that could not be read. */
+  attachmentNotes: z.array(z.string()).default([]),
+  unmatchedMentions: z.array(z.string()).default([]),
+  /** The plan moved on after the first list, so the approval of that one applied nothing: this is the new list. */
+  renewed: z.boolean().default(false),
+});
+export type CheckinPreview = z.infer<typeof CheckinPreviewSchema>;
+
+/** What daily-checkin answers an app that sent `review`: the list to approve, or the report applied. */
+export const DailyCheckinAnswerSchema = z.union([CheckinPreviewSchema, DailyCheckinResponseSchema]);
+export type DailyCheckinAnswer = z.infer<typeof DailyCheckinAnswerSchema>;
 
 // ---------------------------------------------------------------------------
 // LLM structured output. Kept provider-friendly: every field required,

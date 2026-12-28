@@ -1,4 +1,4 @@
-import type { DailyCheckinResponse } from '@contracts/daily-checkin.contract';
+import type { DailyCheckinAnswer } from '@contracts/daily-checkin.contract';
 import { extensionFor } from '@entities/attachment';
 import { checkinFileRepository, dailyLogRepository } from '@entities/daily-log';
 import { isAppError } from '@shared/lib/errors';
@@ -18,14 +18,15 @@ export interface CheckinSubmission {
  * Retry-safe submission:
  *  1. insert a `pending` daily_log (reused if an earlier attempt made it),
  *  2. upload the files not uploaded yet, one after another (F1, F2…),
- *  3. ask the Edge Function to process the log.
+ *  3. ask the Edge Function to process the log. With files it answers with a
+ *     list to approve (useCheckinApproval) and the draft is kept until then.
  * A failure at any step leaves the log in place, so trying again continues
  * where it stopped instead of writing the day twice.
  */
 export function useSubmitCheckin() {
   const queryClient = useQueryClient();
 
-  return useMutation<DailyCheckinResponse, Error, CheckinSubmission>({
+  return useMutation<DailyCheckinAnswer, Error, CheckinSubmission>({
     mutationKey: ['daily-checkin', 'submit'],
     // The page shows its own progress and result: run and report, never wait in a queue.
     networkMode: 'always',
@@ -67,7 +68,8 @@ export function useSubmitCheckin() {
         throw error;
       }
     },
-    onSuccess: async () => {
+    onSuccess: async (answer) => {
+      if ('awaitingApproval' in answer) return;
       useCheckinDraftStore.getState().reset();
       // A check-in touches nearly everything: tasks, reviews, the mistake
       // book, exams, notes, timed work, files and its own history.

@@ -34,6 +34,11 @@ describe('decideRecovery', () => {
     expect(decideRecovery({ state: 'processing' })).toEqual({ action: 'wait' });
   });
 
+  it('rapor okunmuş, onay bekliyorsa hata değil liste gösterilir', () => {
+    const preview = { awaitingApproval: true, dailyLogId: 'log', version: 'v', summary: 'özet', changes: [], answers: [], attachmentNotes: [], unmatchedMentions: [], renewed: false } as const;
+    expect(decideRecovery({ state: 'awaiting-approval', preview: { ...preview, changes: [], answers: [], attachmentNotes: [], unmatchedMentions: [] } })).toEqual({ action: 'use-result' });
+  });
+
   it('sunucu işi almadıysa beklenmez, gerçek hata gösterilir', () => {
     expect(decideRecovery({ state: 'pending' })).toEqual({ action: 'report-error' });
   });

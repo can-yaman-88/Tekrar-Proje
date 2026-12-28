@@ -1,4 +1,4 @@
-import type { DailyCheckinResponse } from '@contracts/daily-checkin.contract';
+import type { DailyCheckinAnswer } from '@contracts/daily-checkin.contract';
 import { dailyLogRepository } from '@entities/daily-log';
 import { decideRecovery } from '../domain/recovery';
 
@@ -14,16 +14,16 @@ const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
 /**
  * Turns "we do not know what happened" into an answer: the result when the
- * check-in went through despite the error (or a closed tab), null when there
- * is genuinely nothing on the server.
+ * check-in went through despite the error (or a closed tab), its list when it
+ * waits for approval, null when there is genuinely nothing on the server.
  */
-export async function recoverOutcome(dailyLogId: string): Promise<DailyCheckinResponse | null> {
+export async function recoverOutcome(dailyLogId: string): Promise<DailyCheckinAnswer | null> {
   const giveUpAt = Date.now() + RECOVERY_WINDOW_MS;
   for (;;) {
     const outcome = await dailyLogRepository.fetchOutcome(dailyLogId).catch(() => null);
     if (outcome === null) return null;
     const step = decideRecovery(outcome);
-    if (step.action === 'use-result') return outcome.state === 'succeeded' ? outcome.result : null;
+    if (step.action === 'use-result') return outcome.state === 'succeeded' ? outcome.result : outcome.state === 'awaiting-approval' ? outcome.preview : null;
     if (step.action === 'report-error' || Date.now() + RECOVERY_DELAY_MS > giveUpAt) return null;
     await wait(RECOVERY_DELAY_MS);
   }

@@ -1,6 +1,12 @@
 import { z } from 'zod';
 import { type DebriefCause, DebriefCauseSchema, DEBRIEF_CAUSE_LABEL } from '../_shared/contracts/session-coach.contract.ts';
-import type { DailyCheckinResponse } from '../_shared/contracts/daily-checkin.contract.ts';
+import {
+  type CheckinExtraction,
+  CheckinExtractionSchema,
+  type CheckinPreview,
+  CheckinPreviewSchema,
+  type DailyCheckinResponse,
+} from '../_shared/contracts/daily-checkin.contract.ts';
 import type { IsoDate, StudyStep } from '../_shared/contracts/enums.contract.ts';
 import type { Json } from '../_shared/database.types.ts';
 import {
@@ -105,6 +111,8 @@ const RECENT_FAILURE_DAYS = 30;
 const TASK_COLUMNS =
   'id, topic_id, title, type, status, due_date, target_count, completed_count, estimated_minutes, instructions, source, parent_task_id, origin_exam_id, is_priority, pinned, is_extra, score_passed';
 const MAX_ATTACHMENTS = 5;
+/** How long a list waits for the student's yes: "yarın" in it means a day near the report. */
+const PREVIEW_LIFE_MS = 2 * 24 * 60 * 60_000;
 const ATTACHMENT_BUCKET = 'checkin-attachments';
 /** Where a check-in file is kept for its task or topic: the bucket the app's own attachments live in. */
 const KEPT_BUCKET = 'attachments';
@@ -913,6 +921,20 @@ export class CheckinRepository {
    * and stops, instead of taking back the report before it as well.
    */
   async undoPreviousReport(currentLogId: string): Promise<UndoneReport | null> {
+    const previous = await this.findPreviousReport(currentLogId);
+    if (!previous) return null;
+    if (!previous.reverted) {
+      const { error: revertError } = await this.user.rpc('revert_daily_checkin', { p_daily_log_id: previous.id });
+      if (revertError) {
+        console.error(JSON.stringify({ event: 'checkin_undo_previous_failed', message: revertError.message }));
+        return null;
+      }
+    }
+    return { id: previous.id, logDate: previous.logDate };
+  }
+
+  /** The report "az önceki raporu geri al" means, looked up and left alone. */
+  async findPreviousReport(currentLogId: string): Promise<(UndoneReport & { reverted: boolean }) | null> {
     const since = new Date(Date.now() - UNDO_WINDOW_MS).toISOString();
     const { data: current, error: currentError } = await this.user
       .from('daily_logs')
@@ -932,16 +954,61 @@ export class CheckinRepository {
       .limit(1)
       .maybeSingle();
     if (error) throw dbError('find previous check-in', error);
-    if (!data) return null;
+    return data ? { id: data.id, logDate: data.log_date, reverted: data.reverted_at !== null } : null;
+  }
 
-    if (data.reverted_at === null) {
-      const { error: revertError } = await this.user.rpc('revert_daily_checkin', { p_daily_log_id: data.id });
-      if (revertError) {
-        console.error(JSON.stringify({ event: 'checkin_undo_previous_failed', message: revertError.message }));
-        return null;
-      }
-    }
-    return { id: data.id, logDate: data.log_date };
+  /**
+   * The list this report waits on, with what the model read: null when there
+   * is none, when it is too old to be about the days it names, or when a newer
+   * version of Tekrar reads it differently.
+   */
+  async waitingPreview(dailyLogId: string): Promise<{ reading: { model: string; extraction: CheckinExtraction }; preview: CheckinPreview } | null> {
+    const { data, error } = await this.service
+      .from('checkin_previews')
+      .select('llm_model, extraction, preview')
+      .eq('daily_log_id', dailyLogId)
+      .eq('user_id', this.userId)
+      .gte('created_at', new Date(Date.now() - PREVIEW_LIFE_MS).toISOString())
+      .maybeSingle();
+    if (error) throw dbError('load preview', error);
+    if (!data) return null;
+    const extraction = CheckinExtractionSchema.safeParse(data.extraction);
+    const preview = CheckinPreviewSchema.safeParse(data.preview);
+    if (!extraction.success || !preview.success) return null;
+    return { reading: { model: data.llm_model, extraction: extraction.data }, preview: preview.data };
+  }
+
+  /** Nothing applied: the list is kept for the student's answer and the report goes back to waiting. */
+  async holdForApproval(dailyLogId: string, reading: { model: string; extraction: CheckinExtraction }, preview: CheckinPreview): Promise<void> {
+    const { error } = await this.service.from('checkin_previews').upsert({
+      daily_log_id: dailyLogId,
+      user_id: this.userId,
+      llm_model: reading.model.slice(0, 200) || 'bilinmiyor',
+      extraction: reading.extraction satisfies Json,
+      preview: preview satisfies Json,
+      created_at: new Date().toISOString(),
+    });
+    if (error) throw dbError('keep preview', error);
+    const { error: statusError } = await this.service
+      .from('daily_logs')
+      .update({ status: 'pending' })
+      .eq('id', dailyLogId)
+      .eq('user_id', this.userId)
+      .eq('status', 'processing');
+    if (statusError) throw dbError('release', statusError);
+    // Lists nobody answered are not kept past their life.
+    const { error: pruneError } = await this.service
+      .from('checkin_previews')
+      .delete()
+      .eq('user_id', this.userId)
+      .lt('created_at', new Date(Date.now() - PREVIEW_LIFE_MS).toISOString());
+    if (pruneError) console.warn(JSON.stringify({ event: 'checkin_preview_prune_failed', message: pruneError.message }));
+  }
+
+  /** The report is applied: its list has done its work. */
+  async clearPreview(dailyLogId: string): Promise<void> {
+    const { error } = await this.service.from('checkin_previews').delete().eq('daily_log_id', dailyLogId).eq('user_id', this.userId);
+    if (error) console.warn(JSON.stringify({ event: 'checkin_preview_clear_failed', message: error.message }));
   }
 
   /**

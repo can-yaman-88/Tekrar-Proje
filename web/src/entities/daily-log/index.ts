@@ -1,6 +1,6 @@
 export { checkinFileRepository, CHECKIN_FILE_BUCKET, MAX_CHECKIN_FILE_BYTES } from './data/checkin-file.repository';
 export { checkinHistoryRepository } from './data/checkin-history.repository';
-export { dailyLogRepository, type CheckinOutcome } from './data/daily-log.repository';
+export { dailyLogRepository, type CheckinOutcome, type WaitingCheckin } from './data/daily-log.repository';
 export {
   isRevertable,
   type CheckinAttachment,

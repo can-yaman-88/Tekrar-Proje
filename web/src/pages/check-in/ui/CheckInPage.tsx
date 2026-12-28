@@ -1,5 +1,5 @@
 import { DayDebriefsCard } from '@entities/session-coach';
-import { CheckInForm, CheckInResult, useCheckinForm } from '@features/daily-check-in';
+import { CheckInApproval, CheckInForm, CheckInResult, useCheckinForm } from '@features/daily-check-in';
 import { paths } from '@shared/config';
 import { Card, Page } from '@shared/ui';
 import { useNavigate } from 'react-router';
@@ -16,6 +16,21 @@ export function CheckInPage() {
           onDone={() => void navigate(paths.home)}
           onWriteAnother={form.reset}
           onOpenHistory={() => void navigate(paths.history)}
+        />
+      </Page>
+    );
+  }
+
+  if (form.preview) {
+    return (
+      <Page title="Planı değiştirmeden önce" description="Yazdıklarından ve dosyandan bunları anladım. Onaylamadan planına hiçbir şey yazılmaz." width="wide">
+        <CheckInApproval
+          preview={form.preview}
+          onApprove={form.approve}
+          onDiscard={form.discard}
+          isApproving={form.isApproving}
+          isDiscarding={form.isDiscarding}
+          error={form.approvalError}
         />
       </Page>
     );

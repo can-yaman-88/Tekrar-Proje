@@ -44,6 +44,7 @@ export function describePlan({
   courses,
   exams,
   files = [],
+  full = false,
 }: {
   plan: CheckinPlan;
   logDate: IsoDate;
@@ -53,7 +54,14 @@ export function describePlan({
   exams: readonly CandidateExam[];
   /** The report's files, so a kept one is named as the student named it. */
   files?: readonly CandidateAttachment[];
+  /**
+   * For a list the student approves before anything is applied: nothing is
+   * counted together or left out, and what the result screen shows in places
+   * of its own (mistakes, review days, a note's text) gets its line here.
+   */
+  full?: boolean;
 }): CheckinChange[] {
+  const maxItemised = full ? Number.POSITIVE_INFINITY : MAX_ITEMISED;
   const changes: CheckinChange[] = [];
   const add = (kind: CheckinChangeKind, text: string): void => {
     changes.push({ kind, text });
@@ -162,7 +170,7 @@ export function describePlan({
     if (!plan.newTasks.some((task) => task.id === parentId)) add('edited', `${quoted(parentId)} ${count} adıma bölündü.`);
   }
 
-  if (plan.taskRemovals.length > MAX_ITEMISED) {
+  if (plan.taskRemovals.length > maxItemised) {
     add('removed', `${plan.taskRemovals.length} görev kaldırıldı.`);
   } else {
     for (const removal of plan.taskRemovals) add('removed', `${quoted(removal.task_id)} kaldırıldı.`);
@@ -232,7 +240,7 @@ export function describePlan({
     const parent = parentOf.get(move.task_id);
     return parent === null || parent === undefined || !movedIds.has(parent);
   });
-  if (moves.length > MAX_ITEMISED) {
+  if (moves.length > maxItemised) {
     const perDay = new Map<IsoDate, number>();
     for (const move of moves) perDay.set(move.due_date, (perDay.get(move.due_date) ?? 0) + 1);
     const spread = [...perDay]
@@ -248,7 +256,9 @@ export function describePlan({
   for (const edit of plan.taskEdits) {
     const entries = Object.entries(edit.fields).filter(([field]) => field !== 'pinned');
     if (entries.length === 0) continue;
-    const parts = entries.map(([field, value]) => FIELD_LABEL[field]?.(value) ?? field);
+    const parts = entries.map(([field, value]) =>
+      full && field === 'instructions' && value ? `yönergesi “${String(value)}”` : (FIELD_LABEL[field]?.(value) ?? field),
+    );
     add('edited', `${quoted(edit.task_id)} güncellendi: ${parts.join(', ')}.`);
   }
   for (const group of plan.taskGroups) {
@@ -263,7 +273,7 @@ export function describePlan({
   for (const containerId of plan.taskUngroups) {
     add('edited', `${quoted(containerId)} grubu dağıtıldı; adımları ayrı görev oldu.`);
   }
-  for (const note of plan.taskNotes) add('edited', `${quoted(note.task_id)} için not eklendi.`);
+  for (const note of plan.taskNotes) add('edited', `${quoted(note.task_id)} için not eklendi${full ? `: “${note.body}”` : '.'}`);
   for (const log of plan.timeLogs) add('progress', `${quoted(log.task_id)}: ${log.minutes} dk kaydedildi.`);
 
   const examTitle = new Map(exams.map((exam) => [exam.id, exam.title]));
@@ -341,9 +351,15 @@ export function describePlan({
     add('added', `"${fileName.get(fileId) ?? 'Ek'}" ${places.join(' ve ')} eklendi.`);
   }
 
+  if (full) {
+    const topic = (id: string): string => topicTitle.get(id) ?? 'konu';
+    for (const mistake of plan.topicMistakes) add('struggle', `Hata defterine (${topic(mistake.topic_id)}): “${mistake.body}”`);
+    for (const review of plan.topicReviews) add('calendar', `${topic(review.topic_id)}: sıradaki tekrar ${day(review.next_review_on)}.`);
+  }
+
   for (const note of plan.notes) add('warning', note);
 
-  if (changes.length <= MAX_LINES) return changes;
+  if (full || changes.length <= MAX_LINES) return changes;
   return [
     ...changes.slice(0, MAX_LINES - 1),
     { kind: 'warning', text: `…ve ${changes.length - (MAX_LINES - 1)} değişiklik daha (Geçmiş → Değerlendirmeler).` },

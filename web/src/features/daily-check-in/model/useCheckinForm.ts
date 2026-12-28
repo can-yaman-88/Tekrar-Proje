@@ -1,4 +1,4 @@
-import type { DailyCheckinResponse } from '@contracts/daily-checkin.contract';
+import type { DailyCheckinAnswer } from '@contracts/daily-checkin.contract';
 import { zodResolver } from '@hookform/resolvers/zod';
 import { dailyLogRepository } from '@entities/daily-log';
 import { todayLocal } from '@shared/lib/date';
@@ -10,34 +10,54 @@ import { CHECKIN_MAX_LENGTH, CheckinFormSchema, type CheckinFormValues } from '.
 import { reportDateFor } from '../domain/report-date';
 import { useCheckinDraftStore } from './checkin-draft.store';
 import { recoverOutcome } from './recoverOutcome';
+import { useCheckinApproval } from './useCheckinApproval';
 import { useCheckinFiles } from './useCheckinFiles';
 import { useSubmitCheckin } from './useSubmitCheckin';
 
 /**
  * A report sent from a tab that was then closed or reloaded may well have
- * gone through. Coming back, its answer is looked up instead of asking for
- * the day again.
+ * gone through, or been read and left waiting for a yes. Coming back, its
+ * answer is looked up instead of asking for the day again; a list waiting from
+ * another device is found too, unless something is being written here.
  */
 function useResumedResult() {
   const queryClient = useQueryClient();
-  const [resumed, setResumed] = useState<DailyCheckinResponse | null>(null);
+  const [resumed, setResumed] = useState<DailyCheckinAnswer | null>(null);
+  /** The text of a report sent from another device, to go back to if its list is turned down. */
+  const [report, setReport] = useState<string | null>(null);
   const [isResuming, setResuming] = useState(() => useCheckinDraftStore.getState().pending !== null);
 
   useEffect(() => {
-    const pending = useCheckinDraftStore.getState().pending;
-    if (!pending) return;
+    const { pending, draft } = useCheckinDraftStore.getState();
     let cancelled = false;
+    if (!pending) {
+      if (!draft.trim()) {
+        void dailyLogRepository
+          .waitingForApproval()
+          .then((waiting) => {
+            if (cancelled || !waiting || useCheckinDraftStore.getState().draft.trim()) return;
+            setReport(waiting.report);
+            setResumed(waiting.preview);
+          })
+          .catch(() => undefined);
+      }
+      return () => {
+        cancelled = true;
+      };
+    }
     void dailyLogRepository
       .fetchOutcome(pending.id)
       .then(async (outcome) => {
         if (outcome.state === 'succeeded') return outcome.result;
+        if (outcome.state === 'awaiting-approval') return outcome.preview;
         if (outcome.state === 'processing') return recoverOutcome(pending.id);
         return null;
       })
       .then(async (result) => {
         if (cancelled || !result) return;
-        useCheckinDraftStore.getState().reset();
         setResumed(result);
+        if ('awaitingApproval' in result) return;
+        useCheckinDraftStore.getState().reset();
         await queryClient.invalidateQueries();
       })
       .catch(() => undefined)
@@ -49,7 +69,7 @@ function useResumedResult() {
     };
   }, [queryClient]);
 
-  return { resumed, isResuming, clear: () => setResumed(null) };
+  return { resumed, report, isResuming, clear: () => setResumed(null) };
 }
 
 export function useCheckinForm() {
@@ -58,6 +78,8 @@ export function useCheckinForm() {
   const submit = useSubmitCheckin();
   const files = useCheckinFiles();
   const resume = useResumedResult();
+  const approval = useCheckinApproval();
+  const { approve, discard } = approval;
 
   const form = useForm<CheckinFormValues>({
     resolver: zodResolver(CheckinFormSchema),
@@ -83,7 +105,9 @@ export function useCheckinForm() {
   const setReport = (value: string) =>
     form.setValue('report', value.slice(0, CHECKIN_MAX_LENGTH), { shouldDirty: true, shouldValidate: false });
 
-  const submitted = submit.data ?? null;
+  /** The latest word on the report: an approval's, else just sent, else found again after a reload. */
+  const answer = approval.answer ?? submit.data ?? resume.resumed;
+  const preview = answer && 'awaitingApproval' in answer ? answer : null;
   const onSubmit = form.handleSubmit(({ report: text }) => submit.mutate({ report: text, files: files.files }));
 
   return {
@@ -116,9 +140,33 @@ export function useCheckinForm() {
     isSubmitting: submit.isPending,
     isResuming: resume.isResuming,
     submitError: submit.error ? describeError(submit.error) : null,
-    /** The answer on screen: just sent, or found again after a reload. */
-    result: submitted ?? resume.resumed,
+    /** The report applied. */
+    result: answer && !('awaitingApproval' in answer) ? answer : null,
+    /** Read from files and waiting for the student's yes: nothing applied yet. */
+    preview,
+    approve: () => {
+      if (preview) approve.mutate({ dailyLogId: preview.dailyLogId, version: preview.version });
+    },
+    isApproving: approve.isPending,
+    /** Not like this: back to the text as it was written, and the report is gone from the server. */
+    discard: () => {
+      if (!preview) return;
+      discard.mutate(
+        { dailyLogId: preview.dailyLogId },
+        {
+          onSuccess: () => {
+            if (resume.report && !form.getValues('report').trim()) setReport(resume.report);
+            approval.reset();
+            submit.reset();
+            resume.clear();
+          },
+        },
+      );
+    },
+    isDiscarding: discard.isPending,
+    approvalError: approve.error ? describeError(approve.error) : discard.error ? describeError(discard.error) : null,
     reset: () => {
+      approval.reset();
       submit.reset();
       resume.clear();
       files.clear();

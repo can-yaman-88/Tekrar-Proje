@@ -34,11 +34,14 @@ import {
   type ExtraTaskEditRequest,
   type MixedSetRequest,
   commandHorizonDays,
+  planChangesAnything,
   planCheckinEffects,
   type RichExamChangeRequest,
 } from '../../daily-checkin/planner.ts';
 import { type CheckinContext, CheckinRepository, loopStepsByTopic } from '../../daily-checkin/repository.ts';
 import { toCandidateTask } from '../snapshot.ts';
+
+export { planChangesAnything };
 
 /** One task's result, in the check-in reader's own shape. */
 export type TaskOutcome = CheckinExtraction['taskOutcomes'][number];
@@ -815,35 +818,3 @@ export async function applyRun(
   }
 }
 
-/** Whether the planner found anything to do with the operations. */
-export function planChangesAnything(plan: CheckinPlan): boolean {
-  return (
-    plan.newTasks.length +
-      plan.taskRemovals.length +
-      plan.taskMoves.length +
-      plan.taskUpdates.length +
-      plan.taskEdits.length +
-      plan.taskGroups.length +
-      plan.taskUngroups.length +
-      plan.taskNotes.length +
-      plan.timeLogs.length +
-      plan.topicReviews.length +
-      plan.topicFlags.length +
-      plan.topicMistakes.length +
-      plan.examChanges.length +
-      plan.examScopes.length +
-      plan.examResults.length +
-      plan.mistakeResolutions.length +
-      plan.extraWork.length +
-      plan.priorities.length +
-      (plan.pins?.length ?? 0) +
-      plan.blockWeekdays.length +
-      plan.reopenWeekdays.length +
-      plan.examLinks.length +
-      plan.attachmentFilings.length >
-      0 ||
-    plan.capacityWaiver !== null ||
-    plan.dateBudgetChanges.length > 0 ||
-    plan.unwaivedDates.length > 0
-  );
-}

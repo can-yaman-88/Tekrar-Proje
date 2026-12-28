@@ -10,7 +10,7 @@ import type { CheckinOutcome } from '@entities/daily-log';
  * error over work that actually went through.
  */
 export type RecoveryStep =
-  /** The check-in went through; show its result. */
+  /** The check-in went through, or waits for the student's yes; show what the server has. */
   | { action: 'use-result' }
   /** The server is still working on it; wait and look again. */
   | { action: 'wait' }
@@ -20,6 +20,7 @@ export type RecoveryStep =
 export function decideRecovery(outcome: CheckinOutcome): RecoveryStep {
   switch (outcome.state) {
     case 'succeeded':
+    case 'awaiting-approval':
       return { action: 'use-result' };
     case 'processing':
       // The server claimed it, so the work is under way whatever the phone

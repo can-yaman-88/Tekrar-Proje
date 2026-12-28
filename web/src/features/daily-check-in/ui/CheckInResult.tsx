@@ -1,40 +1,12 @@
-import type { CheckinChangeKind, DailyCheckinResponse } from '@contracts/daily-checkin.contract';
-import { cn } from '@shared/lib/cn';
+import type { DailyCheckinResponse } from '@contracts/daily-checkin.contract';
 import { formatRelativeDay, formatShortDate, todayLocal } from '@shared/lib/date';
 import { Button, Card, CardHeader } from '@shared/ui';
-import {
-  ArrowRightCircle,
-  BellRing,
-  CalendarDays,
-  CalendarPlus,
-  CircleAlert,
-  CircleCheck,
-  CircleMinus,
-  CirclePlus,
-  FileCheck2,
-  MessageCircleQuestion,
-  Pencil,
-  RefreshCcw,
-  TrendingUp,
-  TriangleAlert,
-  type LucideIcon,
-} from 'lucide-react';
+import { BellRing, CalendarPlus, RefreshCcw } from 'lucide-react';
 import { useMemo, useState } from 'react';
 import { buildReminderCalendar, reminderInstant } from '../domain/calendar';
 import { splitChanges } from '../domain/result';
+import { ChangeList, CheckInNotes } from './CheckInCards';
 import { CheckInStruggles } from './CheckInStruggles';
-
-const KIND_ICON: Record<CheckinChangeKind, { icon: LucideIcon; tone: string }> = {
-  done: { icon: CircleCheck, tone: 'text-success' },
-  progress: { icon: TrendingUp, tone: 'text-primary' },
-  struggle: { icon: CircleAlert, tone: 'text-warning' },
-  added: { icon: CirclePlus, tone: 'text-primary' },
-  removed: { icon: CircleMinus, tone: 'text-danger' },
-  moved: { icon: ArrowRightCircle, tone: 'text-primary' },
-  edited: { icon: Pencil, tone: 'text-fg-muted' },
-  calendar: { icon: CalendarDays, tone: 'text-primary' },
-  warning: { icon: TriangleAlert, tone: 'text-warning' },
-};
 
 function downloadCalendar(result: DailyCheckinResponse, reminders: DailyCheckinResponse['reminders']) {
   const ics = buildReminderCalendar(
@@ -95,84 +67,22 @@ export function CheckInResult({ result, onDone, onWriteAnother, onOpenHistory }:
           </div>
         </Card>
 
-        {lines.done.length > 0 ? (
-          <Card>
-            <CardHeader
-              title="Ne anladım"
-              description="Yanlış anladıysam Geçmiş → Değerlendirmeler’den geri alabilirsin."
-            />
-            <ul className="space-y-2 border-t border-border px-4 py-4">
-              {lines.done.map((change, index) => {
-                const { icon: Icon, tone } = KIND_ICON[change.kind];
-                return (
-                  <li key={`${index}-${change.text}`} className="flex items-start gap-3 text-sm text-fg">
-                    <Icon className={cn('mt-0.5 size-4 shrink-0', tone)} aria-hidden />
-                    <span>{change.text}</span>
-                  </li>
-                );
-              })}
-            </ul>
-          </Card>
-        ) : null}
+        <ChangeList
+          title="Ne anladım"
+          description="Yanlış anladıysam Geçmiş → Değerlendirmeler’den geri alabilirsin."
+          changes={lines.done}
+        />
 
         <CheckInStruggles struggles={result.struggles ?? []} />
 
-        {lines.warnings.length > 0 ? (
-          <Card className="border-warning/40">
-            <CardHeader icon={TriangleAlert} title="İstediğin gibi yapamadıklarım" />
-            <ul className="space-y-2 border-t border-border px-4 py-4">
-              {lines.warnings.map((change, index) => (
-                <li key={`${index}-${change.text}`} className="text-sm text-fg-muted">
-                  • {change.text}
-                </li>
-              ))}
-            </ul>
-          </Card>
-        ) : null}
-
-        {result.answers.map((answer) => (
-          <Card key={answer.question}>
-            <CardHeader icon={MessageCircleQuestion} title={answer.question} />
-            <ul className="space-y-1 border-t border-border px-4 py-4">
-              {answer.lines.map((line, index) => (
-                <li key={`${index}-${line}`} className={cn('text-sm', index === 0 ? 'text-fg' : 'text-fg-muted')}>
-                  {line}
-                </li>
-              ))}
-            </ul>
-          </Card>
-        ))}
-
-        {lines.files.length > 0 || result.attachmentNotes.length > 0 ? (
-          <Card>
-            <CardHeader icon={FileCheck2} title="Dosyalar" description="Raporla gönderdiğin dosyalar ait oldukları yere kopyalandı." />
-            <ul className="space-y-2 border-t border-border px-4 py-4">
-              {lines.files.map((change, index) => (
-                <li key={`${index}-${change.text}`} className="text-sm text-fg">
-                  {change.text}
-                </li>
-              ))}
-              {result.attachmentNotes.map((note) => (
-                <li key={note} className="text-sm text-warning">
-                  • {note}
-                </li>
-              ))}
-            </ul>
-          </Card>
-        ) : null}
-
-        {result.unmatchedMentions.length > 0 ? (
-          <Card>
-            <CardHeader title="Bunları bir göreve bağlayamadım" />
-            <ul className="space-y-1 border-t border-border px-4 py-4">
-              {result.unmatchedMentions.map((mention) => (
-                <li key={mention} className="text-sm text-fg-muted">
-                  • {mention}
-                </li>
-              ))}
-            </ul>
-          </Card>
-        ) : null}
+        <CheckInNotes
+          warnings={lines.warnings}
+          answers={result.answers}
+          files={lines.files}
+          attachmentNotes={result.attachmentNotes}
+          unmatchedMentions={result.unmatchedMentions}
+          filesDescription="Raporla gönderdiğin dosyalar ait oldukları yere kopyalandı."
+        />
       </div>
 
       <aside className="space-y-3">
