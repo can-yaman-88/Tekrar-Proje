@@ -17,7 +17,9 @@ else
   cd "$PROJE"
   supabase stop > /dev/null
   git checkout -q --detach "$KOD"
-  echo 'TEKRAR_WEB_URL=http://127.0.0.1:3000' > supabase/functions/.env
+  printf '%s\n' TEKRAR_WEB_URL=http://127.0.0.1:3000 \
+    LLM_PROVIDER=openai LLM_BASE_URL=http://172.17.0.1:56699/v1 OPENAI_API_KEY=yerel-deneme 'LLM_PROJECT_KEY_USERS=*' > supabase/functions/.env
+  (VARSAYILAN="$EKRAN/degerlendirme.json" node "$EKRAN/sahte-model.mjs" > "$RUNNER_TEMP/model.log" 2>&1 &)
   supabase start > /dev/null
   supabase migration up --local
   eval "$(supabase status -o env)"
@@ -28,7 +30,7 @@ export POSTA_URL="${MAILPIT_URL:-${INBUCKET_URL:-http://127.0.0.1:54324}}"
 
 # Yeni sürümde bağlantı, site daha eskiyken denenir: yayın sırası böyle.
 cd "$EKRAN"
-[[ $AD == yeni ]] && node baglanti.mjs yeni
+if [[ $AD == yeni ]]; then node baglanti.mjs yeni; AD=arada node cek.mjs; fi
 
 cd "$PROJE/web"
 printf 'VITE_SUPABASE_URL=%s\nVITE_SUPABASE_ANON_KEY=%s\n' "$API_URL" "$ANON_KEY" > .env.local
@@ -39,5 +41,6 @@ pkill -f 'vite preview' || true
 curl -sf --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:3000 > /dev/null
 
 cd "$EKRAN"
-[[ $AD == eski ]] && node baglanti.mjs eski
+if [[ $AD == eski ]]; then node baglanti.mjs eski; fi
 node cek.mjs
+if [[ $AD == yeni ]]; then node baglanti.mjs izin; cp "$RUNNER_TEMP/model.log" "$OUT/model.txt"; fi

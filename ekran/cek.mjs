@@ -61,7 +61,56 @@ async function open(name, { width, height, dark = false, phone = false }) {
 const topic = id("select id from public.topics where title = 'Newton yasaları'");
 const WEEK = [['/week', 'hafta'], ['/progress', 'gidisat', true], ['/settings#kapasite', 'ayarlar-kapasite']];
 
-if (!YENI) {
+const dialogs = async (w) => {
+  const step = async (label, run) => {
+    w.at(label);
+    try { await run(); await w.settle(); await w.read(label); await w.shot(label); } catch (error) { problems.push(`${label} AÇILMADI: ${String(error).split('\n')[0]}`); await w.shot(`${label}-hata`).catch(() => {}); }
+  };
+  const { page } = w;
+  await page.goto(BASE); await w.settle();
+  await step('hesap-menusu', () => page.getByRole('button', { name: 'Hesap menüsü' }).click());
+  await step('ters-giden', () => page.getByRole('menuitem', { name: 'Bir şey mi ters gitti?' }).click());
+  await page.goto(`${BASE}/week`); await w.settle();
+  await step('claude-ile', () => page.getByRole('button', { name: 'Claude ile', exact: true }).first().click());
+};
+/** Dosyalı değerlendirme: önce liste, vazgeçince hiçbir şey değişmez, onaylayınca uygulanır. */
+const checkIn = async (w) => {
+  const { page } = w;
+  const state = () => sql("select md5(string_agg(t.id::text || t.status::text || coalesce(t.correct_count::text, '') || coalesce(t.due_date::text, ''), ',' order by t.id)) from public.tasks t");
+  const send = async () => {
+    await page.locator('#checkin-report').fill('Sürtünme sorularını bitirdim, 10 soruda 8 doğru. Çözümlerim ekte.');
+    if (await page.locator('input[type=file]').count()) await page.locator('input[type=file]').first().setInputFiles(`${OUT}/yeni-genis-giris.png`);
+    await w.settle();
+    await page.locator('form button[type=submit]').click();
+    await page.getByText('Planı değiştirmeden önce').first().waitFor({ timeout: 60_000 });
+    await w.settle();
+  };
+  w.at('degerlendirme-onay');
+  try {
+    await page.goto(`${BASE}/check-in`); await w.settle();
+    const before = state();
+    await send(); await w.read('degerlendirme-onay'); await w.shot('degerlendirme-onay');
+    if (state() !== before) problems.push('degerlendirme ONAYDAN ÖNCE DEĞİŞTİ');
+    await page.getByRole('button', { name: 'Vazgeç, yazıya dön' }).click();
+    await page.getByText('Bugün nasıl geçti?').first().waitFor({ timeout: 30_000 }); await w.settle();
+    if (state() !== before) problems.push('degerlendirme VAZGEÇİNCE DEĞİŞTİ');
+    text(`[değerlendirme] vazgeçince görevler aynı: ${state() === before}`);
+    await page.goto(`${BASE}/check-in`); await w.settle();
+    await send();
+    await page.locator('main button').filter({ hasText: /Onayla|Uygula/ }).first().click();
+    await page.getByText('Plan güncellendi').first().waitFor({ timeout: 60_000 });
+    await w.settle(); await w.read('degerlendirme-sonuc'); await w.shot('degerlendirme-sonuc');
+    text(`[değerlendirme] onaylayınca görevler değişti: ${state() !== before}`);
+  } catch (error) { problems.push(`degerlendirme: ${String(error).split('\n')[0]}`); await w.shot('degerlendirme-hata').catch(() => {}); await w.read('degerlendirme-hata').catch(() => {}); }
+};
+
+if (AD === 'arada') {
+  // Yayının ortası: veritabanı ve fonksiyonlar yeni, site eski.
+  const g = await open('genis', { width: 1280, height: 900 });
+  await g.signIn(); await g.read('bugun'); await g.shot('bugun');
+  for (const [path, label] of [['/week', 'hafta'], ['/progress', 'gidisat'], ['/assistant', 'asistan'], ['/dis-asistan', 'dis-asistan'], ['/notes', 'notlar'], ['/files', 'dosyalar'], ['/settings?grup=gorunum', 'ayarlar-gorunum'], ['/settings?grup=gelismis', 'ayarlar-gelismis']]) await g.visit(path, label, { image: label === 'dis-asistan' });
+  await g.context.close();
+} else if (!YENI) {
   const g = await open('genis', { width: 1280, height: 900 });
   await g.signIn(); await g.read('bugun'); await g.shot('bugun');
   for (const [path, label, full] of WEEK) await g.visit(path, label, { image: true, full });
@@ -133,7 +182,17 @@ if (!YENI) {
     await g.settle(); await g.read(`kurulum-${guide}`);
     if (guide.startsWith('Claude')) await g.shot('kurulum-claude');
   }
+  await dialogs(g);
+  await g.page.goto(BASE); await g.settle();
+  await g.page.getByRole('button', { name: 'Menüyü daralt' }).click(); await g.settle(); await g.shot('dar-menu');
+  await g.page.getByRole('button', { name: /^Menüyü/ }).click().catch(() => {});
+  await checkIn(g);
   await g.context.close();
+  const u = await open('genis', { width: 1280, height: 900 });
+  await u.page.goto(`${BASE}/sign-in`); await u.page.getByText('Oluştur').click(); await u.settle(); await u.read('kayit'); await u.shot('kayit');
+  // Konsolu gerçekten dinliyor muyuz: bilerek bir hata.
+  u.at('KONTROL'); await u.page.evaluate(() => console.error('bilerek yazılan hata')); await u.page.waitForTimeout(200);
+  await u.context.close();
 
   const k = await open('genis-koyu', { width: 1280, height: 900, dark: true });
   await k.visit('/sign-in', 'giris', { image: true });
@@ -147,6 +206,7 @@ if (!YENI) {
     await t.visit('/sign-in', 'giris', { image: true });
     await t.signIn(); await t.read('bugun'); await t.shot('bugun');
     for (const [path, label, full] of [...WEEK.slice(0, 2), ['/settings', 'ayarlar'], ['/settings?grup=hesap', 'ayarlar-hesap', true], ['/settings?grup=gelismis', 'ayarlar-gelismis', true], ['/dis-asistan', 'dis-asistan'], ['/study-time', 'calisma-sureleri'], ['/gizlilik', 'gizlilik']]) await t.visit(path, label, { image: true, full });
+    await dialogs(t);
     await t.context.close();
   }
 

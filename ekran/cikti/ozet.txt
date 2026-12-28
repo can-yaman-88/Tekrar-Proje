@@ -1,2 +1,0 @@
-eski: 96f85d2 Git deposu olmayan sunucu klasörü için kodu getirme, doğru veritabanı denetimi
-yeni: 7d9a96c Gidişat arşivlenmiş dersleri saymaz

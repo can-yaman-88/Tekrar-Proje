@@ -83,6 +83,11 @@ if (process.argv[2] === 'eski') {
   s.threads = (await rest('assistant_threads?select=id&outside_client=not.is.null')).length;
   say(`  yapay zekânın kaydı: ${s.threads}`);
   writeFileSync(STATE, JSON.stringify(s));
+} else if (process.argv[2] === 'izin') {
+  say('== Bu sürümün sitesinde yeni bir bağlantı');
+  const s = await connect('ChatGPT', 'izin-yeni');
+  const init = await initialize(s.access);
+  check(init.status === 200 && !(await tool({ ...s, session: init.session }, 'get_state')).isError, 'yeni bağlanan okuyabiliyor');
 } else {
   if (!existsSync(STATE)) throw new Error('eski sürümde bağlantı kurulamadı');
   const s = JSON.parse(readFileSync(STATE, 'utf8'));
