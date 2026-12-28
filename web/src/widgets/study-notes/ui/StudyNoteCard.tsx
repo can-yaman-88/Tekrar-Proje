@@ -1,4 +1,5 @@
 import { NOTE_KIND_LABEL, noteTemplate, studyDay, useNotes } from '@entities/note';
+import { useModuleOpen } from '@entities/profile';
 import type { Task } from '@entities/task';
 import { useNoteActions } from '@features/file-library';
 import { NoteReader, useLinkWorld } from '@features/note-links';
@@ -20,7 +21,7 @@ const EMPTY: Record<StudyKind, string> = {
  * concept note or Feynman sheet as it reads, ready to write — or, when there
  * is none yet, made from its template on the task.
  */
-export function StudyNoteCard({ task }: { task: Task }) {
+function OpenStudyNoteCard({ task }: { task: Task }) {
   const kinds = studyKindsOf(task);
   const notes = useNotes();
   const world = useLinkWorld();
@@ -101,4 +102,9 @@ export function StudyNoteCard({ task }: { task: Task }) {
       </div>
     </Card>
   );
+}
+
+/** With Notlar turned off in Ayarlar there is no such list: its notes open on a page of Notlar. */
+export function StudyNoteCard(props: { task: Task }) {
+  return useModuleOpen('notes') ? <OpenStudyNoteCard {...props} /> : null;
 }

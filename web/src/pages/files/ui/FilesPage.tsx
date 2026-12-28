@@ -72,7 +72,7 @@ function Toolbar({ vm }: { vm: FilesPageModel }) {
     { value: 'all', label: 'Tümü' },
     ...(['pdf', 'image', 'link'] as const).map((type) => ({ value: type, label: FILE_TYPE_LABEL[type] })),
     // Notes are a kind of their own: picked here, the list shows notes and no files.
-    { value: 'note', label: 'Not' },
+    ...(vm.notes.open ? [{ value: 'note' as const, label: 'Not' }] : []),
   ];
   return (
     <div className="space-y-3">
@@ -228,7 +228,7 @@ export function FilesPage() {
   const pageActions = (
     <>
       <StorageMeter used={vm.space.used} quota={vm.space.quota} />
-      {vm.inProject ? null : (
+      {vm.inProject || !vm.notes.open ? null : (
         <Button variant="secondary" icon={StickyNote} loading={vm.notes.actions.creating} onClick={vm.notes.writeNew}>
           Yeni not
         </Button>

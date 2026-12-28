@@ -90,23 +90,36 @@ export interface WeekSummary {
   headline: string;
 }
 
+/** Kinds of work that are no step of the loop: the same word in every style. */
+const OTHER_TYPES = { learning: 'Öğrenme', problem_set: 'Soru seti', mock_exam: 'Karışık set', spaced_review: 'Tekrar' } as const;
+
 /** The kinds of work by the names the student's own study style gives them. */
-function labelsOf(style: StudyStyle): { groups: Record<TaskGroup, string>; types: Partial<Record<TaskType, string>> } {
+function labelsOf(style: StudyStyle): { groups: Record<TaskGroup, string>; types: Record<TaskType, string> } {
   if (style === 'feynman') {
     return {
       groups: { concepts: 'Konsept', quiz: 'Sınav', feynman: 'Feynman', homework: 'Ödev' },
-      types: { concept_note: 'Konsept sayfası', quiz: '10 soruluk sınav', feynman: 'Feynman', advanced_problems: 'Zor sorular' },
+      types: {
+        ...OTHER_TYPES,
+        concept_note: 'Konsept sayfası',
+        concept_review: 'Konsept sayfası',
+        quiz: '10 soruluk sınav',
+        feynman: 'Feynman',
+        derivation: 'Feynman',
+        advanced_problems: 'Zor sorular',
+      },
     };
   }
   const { steps } = STUDY_STYLE[style];
   return {
     groups: { concepts: steps.concept_note.tag, quiz: steps.quiz.tag, feynman: steps.feynman.tag, homework: 'Ödev' },
     types: {
+      ...OTHER_TYPES,
       concept_note: steps.concept_note.tag,
+      concept_review: steps.concept_note.tag,
       quiz: steps.quiz.tag,
       feynman: steps.feynman.tag,
+      derivation: steps.feynman.tag,
       advanced_problems: 'Zor sorular',
-      spaced_review: 'Tekrar',
     },
   };
 }
@@ -180,18 +193,19 @@ export function buildWeekSummary({
 
   // Estimate versus stopwatch, per kind of work — the planner's budgets rest on
   // these numbers, so it is worth seeing where they are wrong.
-  const byType = new Map<TaskType, { actual: number; estimated: number; samples: number }>();
+  const byLabel = new Map<string, { actual: number; estimated: number; samples: number }>();
   for (const session of weekSessions) {
-    const current = byType.get(session.taskType) ?? { actual: 0, estimated: 0, samples: 0 };
+    const label = labels.types[session.taskType];
+    const current = byLabel.get(label) ?? { actual: 0, estimated: 0, samples: 0 };
     current.actual += session.minutes;
     current.estimated += session.estimatedMinutes ?? 0;
     current.samples += 1;
-    byType.set(session.taskType, current);
+    byLabel.set(label, current);
   }
-  const calibration: CalibrationRow[] = [...byType.entries()]
+  const calibration: CalibrationRow[] = [...byLabel.entries()]
     .filter(([, value]) => value.samples >= MIN_CALIBRATION_SAMPLES && value.estimated > 0)
-    .map(([type, value]) => ({
-      label: labels.types[type] ?? type,
+    .map(([label, value]) => ({
+      label,
       estimated: Math.round(value.estimated / value.samples),
       actual: Math.round(value.actual / value.samples),
       samples: value.samples,

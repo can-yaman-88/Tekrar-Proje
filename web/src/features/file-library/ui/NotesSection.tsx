@@ -1,5 +1,6 @@
 import { useLibraryPlaces } from '@entities/attachment';
 import { useNotes } from '@entities/note';
+import { useModuleOpen } from '@entities/profile';
 import { filesPath } from '@shared/config';
 import { useToday } from '@shared/lib/date';
 import { Button, buttonStyles, Card, CardHeader, Skeleton } from '@shared/ui';
@@ -24,7 +25,7 @@ export interface NotesSectionProps {
  * assistant, their own writing, a quiz's notes — in a list of their own, apart
  * from the topic's files. "Yeni not" writes one here and opens it.
  */
-export function NotesSection({ topicId, taskId = null, taskTitle = null, courseId, title = 'Notlar' }: NotesSectionProps) {
+function OpenNotesSection({ topicId, taskId = null, taskTitle = null, courseId, title = 'Notlar' }: NotesSectionProps) {
   const today = useToday();
   const notes = useNotes();
   const places = useLibraryPlaces(today);
@@ -76,4 +77,9 @@ export function NotesSection({ topicId, taskId = null, taskTitle = null, courseI
       <RenameNoteDialog actions={actions} />
     </Card>
   );
+}
+
+/** With Notlar turned off in Ayarlar there is no such list: its notes open on a page of Notlar. */
+export function NotesSection(props: NotesSectionProps) {
+  return useModuleOpen('notes') ? <OpenNotesSection {...props} /> : null;
 }

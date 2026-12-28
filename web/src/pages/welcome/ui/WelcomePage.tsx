@@ -70,7 +70,7 @@ export function WelcomePage() {
                     <h2 className="text-lg font-semibold text-fg">Bir konuyu nasıl çalışırsın?</h2>
                     <p className="text-sm text-fg-muted">Plan, her konu için görevleri buna göre çıkarır. Sonra Ayarlar › Planlama’dan değiştirebilirsin.</p>
                   </header>
-                  <StudyStylePicker value={vm.style.value} onPick={vm.style.onPick} disabled={vm.style.isSaving} />
+                  <StudyStylePicker value={vm.style.value} onPick={vm.style.onPick} disabled={vm.isLeaving || vm.style.isSaving} />
                 </section>
               ) : null}
 

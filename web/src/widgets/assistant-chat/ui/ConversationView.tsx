@@ -1,5 +1,6 @@
 import { type AssistantMessage, branchOf, childrenOf, type Mentionables, mentionFor, newestLeafFrom, useMessageFiles } from '@entities/assistant';
 import { answerAsNote, noteTitleFrom, useNotes } from '@entities/note';
+import { useModuleOpen } from '@entities/profile';
 import { useChatActions } from '@features/assistant-cards';
 import { type NoteDraft, SaveNoteDialog, useNoteActions } from '@features/file-library';
 import { Brain } from 'lucide-react';
@@ -70,6 +71,7 @@ export function ConversationView({ threadId, messages, leafId, pending, mentiona
   const chat = useChatActions();
   const notes = useNotes();
   const noteActions = useNoteActions();
+  const notesOpen = useModuleOpen('notes');
   const [noteDraft, setNoteDraft] = useState<NoteDraft | null>(null);
   /** Answers kept as notes, and the note each became. */
   const quizTitles = useMemo(
@@ -143,7 +145,7 @@ export function ConversationView({ threadId, messages, leafId, pending, mentiona
             onRegenerate={() => {
               if (question) onRegenerate(question);
             }}
-            onKeep={() => setNoteDraft(noteDraftOf(message, question, mentionables, chat.linkedTask))}
+            onKeep={notesOpen ? () => setNoteDraft(noteDraftOf(message, question, mentionables, chat.linkedTask)) : undefined}
             keptNoteId={keptAs.get(message.id) ?? null}
           />
         );

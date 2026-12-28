@@ -75,6 +75,32 @@ describe('Ayarlar › Çalışma düzeni', () => {
     expect(button('Bu düzene geç')).toBeTruthy();
   });
 
+  it('kaydedilirken onay kutusu yerinde durur', async () => {
+    let done = () => {};
+    vi.mocked(profileRepository.setStudyStyle).mockImplementation(
+      (style) => new Promise((resolve) => (done = () => ((studyStyle = style), resolve({ kept: 0, started: 0 })))),
+    );
+    await open();
+    await press(radio('simple'));
+    await press(button('Bu düzene geç'));
+    expect(button('Bu düzene geç')?.disabled).toBe(true);
+    expect(radio('simple').checked).toBe(true);
+
+    await act(async () => done());
+    await settle();
+    expect(button('Bu düzene geç')).toBeUndefined();
+    expect(radio('simple').checked).toBe(true);
+  });
+
+  it('ayar okunamazsa söyler, yeniden okununca seçenekler gelir', async () => {
+    vi.mocked(profileRepository.get).mockRejectedValueOnce(new Error('yok'));
+    await open();
+    expect(host.querySelector('input[type=radio]')).toBeNull();
+    expect(host.textContent).toContain('Çalışma düzenin okunamadı');
+    await press(button('Tekrar dene'));
+    expect(radio('feynman').checked).toBe(true);
+  });
+
   it('ayarı henüz bilmeyen veritabanında seçenek çıkmaz', async () => {
     studyStyle = undefined;
     await open();

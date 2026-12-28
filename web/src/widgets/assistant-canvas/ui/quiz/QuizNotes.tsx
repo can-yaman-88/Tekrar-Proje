@@ -2,6 +2,7 @@ import type { QuizArtifact } from '@contracts/assistant.contract';
 import { QUIZ_NOTE_MAX, type QuizNote, quizNotesAsMarkdown, useSaveQuizNote } from '@entities/note';
 import { type NoteDraft, SaveNoteDialog, useNoteActions } from '@features/file-library';
 import { OutsideAiButton } from '@entities/outside-ai';
+import { useModuleOpen } from '@entities/profile';
 import { assistantAskPath } from '@shared/config';
 import { cn } from '@shared/lib/cn';
 import { describeError } from '@shared/lib/errors';
@@ -206,6 +207,7 @@ export function QuizNotesPanel({
 }) {
   const navigate = useNavigate();
   const noteActions = useNoteActions();
+  const notesOpen = useModuleOpen('notes');
   const [draft, setDraft] = useState<NoteDraft | null>(null);
   const [listOpen, setListOpen] = useState(!compact);
   const order = new Map(artifact.questions.map((question, index) => [question.id, index]));
@@ -265,9 +267,11 @@ export function QuizNotesPanel({
           size="sm"
           variant="ghost"
         />
-        <Button size="sm" variant="ghost" icon={StickyNote} onClick={() => setDraft(quizNoteDraft(messageId, artifact, sorted))}>
-          Notlara kaydet
-        </Button>
+        {notesOpen ? (
+          <Button size="sm" variant="ghost" icon={StickyNote} onClick={() => setDraft(quizNoteDraft(messageId, artifact, sorted))}>
+            Notlara kaydet
+          </Button>
+        ) : null}
       </div>
       <SaveNoteDialog draft={draft} actions={noteActions} onClose={() => setDraft(null)} />
     </div>

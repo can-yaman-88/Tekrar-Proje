@@ -1,3 +1,5 @@
+import type { StudyStep } from '@contracts/enums.contract';
+import { effectiveLoopSteps, loopStepsOf } from '@domain/study-loop';
 import { isStudyStyle } from '@domain/study-style';
 import { BaseRepository } from '@shared/api/repository';
 import { fromPostgrestError } from '@shared/lib/errors';
@@ -43,6 +45,8 @@ export interface RadarTopic extends Topic {
 /** One topic with what its screen needs to say which course it belongs to. */
 export interface TopicDetail extends RadarTopic {
   courseName: string;
+  /** The study steps that are done: on every task of the topic, and those kept from a finished task that was removed. */
+  completedSteps: readonly StudyStep[];
 }
 
 /** Pre-concept briefing + exact 3 pre-questions + optional student answers (4.1). */
@@ -152,18 +156,25 @@ export class TopicRepository extends BaseRepository {
       'topics.getDetail',
       this.db
         .from('topics')
-        .select(`${TOPIC_SELECT}, course:courses!topics_course_fk(name, code)`)
+        .select(`${TOPIC_SELECT}, loop_preserved_steps, course:courses!topics_course_fk(name, code)`)
         .eq('id', topicId)
         .single(),
     );
     const tasks = await this.execute(
       'topics.detailRollups',
-      this.db.from('tasks').select('topic_id, status, completed_count').eq('topic_id', topicId),
+      this.db
+        .from('tasks')
+        .select('topic_id, status, completed_count, type, source, parent_task_id, is_extra')
+        .eq('topic_id', topicId),
     );
+    const done = tasks
+      .filter((task) => task.status === 'completed')
+      .flatMap((task) => loopStepsOf({ type: task.type, source: task.source, parentTaskId: task.parent_task_id, isExtra: task.is_extra }));
     return {
       ...toTopic(row, rollupTasks(tasks).get(row.id)),
       courseLabel: row.course.code ?? row.course.name,
       courseName: row.course.name,
+      completedSteps: [...effectiveLoopSteps(done, row.loop_preserved_steps)],
     };
   }
 

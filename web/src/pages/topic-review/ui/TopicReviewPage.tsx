@@ -174,7 +174,7 @@ export function TopicReviewPage() {
         <div className="min-w-0 space-y-3">
           <TopicBriefingCard topicId={topicId} />
           {vm.cycle.inStudyCycle ? <ReviewStatusCard vm={vm} /> : null}
-          <ReviewHistoryCard vm={vm} />
+          {vm.review.open ? <ReviewHistoryCard vm={vm} /> : null}
           {vm.mistakes.open ? <MistakesCard topicId={topicId} vm={vm} /> : null}
           <TasksCard vm={vm} />
         </div>

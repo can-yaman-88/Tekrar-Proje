@@ -13,6 +13,7 @@ export function NotesBlock({ vm }: { vm: FilesPageModel }) {
   const { notes } = vm;
   const shown = notes.limit === null ? notes.shown : notes.shown.slice(0, notes.limit);
   const searching = vm.query.trim().length > 0 || vm.filter.courseId !== 'all' || vm.filter.starred;
+  if (!notes.open) return null;
   if (!notes.only) {
     // Beside the files a section only when it has notes; before the first note, the overview says where they come from.
     if (notes.all.length === 0) return vm.overview && !notes.loading ? <NotesHint onWrite={notes.writeNew} /> : null;

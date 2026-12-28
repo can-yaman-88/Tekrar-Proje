@@ -97,6 +97,8 @@ export function useReviewRadarPage() {
     () => (query.data ?? []).map((topic) => (reviewsOpen ? topic : { ...topic, nextReviewOn: null })),
     [query.data, reviewsOpen],
   );
+  // A review day is set only by finishing the topic: shown or not, it was studied.
+  const scheduled = useMemo(() => new Set((query.data ?? []).flatMap((topic) => (topic.nextReviewOn === null ? [] : [topic.id]))), [query.data]);
 
   const sections = useMemo<RadarSection[]>(() => {
     const latest = latestReviewByTopic(recent.data ?? []);
@@ -114,7 +116,7 @@ export function useReviewRadarPage() {
       .filter((t) => isWeak(t) && !dueIds.has(t.id))
       .sort((a, b) => a.easeFactor - b.easeFactor || byCourseAndSyllabus(a, b));
     const untouched = topics
-      .filter((t) => t.nextReviewOn === null && t.lastReviewedAt === null && !isWeak(t))
+      .filter((t) => !scheduled.has(t.id) && t.lastReviewedAt === null && !isWeak(t))
       .sort(byCourseAndSyllabus);
 
     return [
@@ -143,7 +145,7 @@ export function useReviewRadarPage() {
         data: untouched.map((topic) => toRowModel(topic, today, latest.get(topic.id), cardDigest.get(topic.id))),
       },
     ];
-  }, [recent.data, topics, today, cardDigest]);
+  }, [recent.data, topics, scheduled, today, cardDigest]);
 
   const { refetch: refetchRadar } = query;
   const { refetch: refetchRecent } = recent;

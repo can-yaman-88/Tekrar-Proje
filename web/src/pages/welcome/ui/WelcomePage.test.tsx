@@ -218,6 +218,49 @@ describe('ilk kurulum', () => {
     expect(where()).toBe('/week?planla=1');
   });
 
+  it('kaydederken düğmeler bekler: iki kez basmak iki kez yazmaz', async () => {
+    account.courses.push({ id: 'c1', name: 'Statik', code: null, colorHex: null, archivedAt: null, topicCount: 0, nextExam: null, generalStudy: true, termStartDate: null });
+    let done = () => {};
+    vi.mocked(profileRepository.setCapacityOverrides).mockImplementation(
+      (overrides) => new Promise((resolve) => (done = () => ((account.overrides = overrides), resolve()))),
+    );
+    // The style's own answer waits too: between the two saves nothing may be pressed either.
+    let styleDone = () => {};
+    vi.mocked(profileRepository.setStudyStyle).mockImplementation(
+      (style) => new Promise((resolve) => (styleDone = () => ((account.studyStyle = style), resolve({ kept: 0, started: 0 })))),
+    );
+    await open('/hos-geldin?adim=4');
+    await press(button('Günde 1 saat'));
+    await press(host.querySelector<HTMLInputElement>('input[type=radio][value=simple]') ?? undefined);
+    const waiting = () => [button('İlk haftamı göster'), button('Sonra yaparım'), button('Geri')].map((item) => item?.disabled);
+
+    await press(button('İlk haftamı göster'));
+    expect(waiting()).toEqual([true, true, true]);
+    await act(async () => done());
+    expect(waiting()).toEqual([true, true, true]);
+    await settle();
+    expect(waiting()).toEqual([true, true, true]);
+    expect(where()).toBe('/hos-geldin?adim=4');
+    await act(async () => styleDone());
+    await settle();
+
+    expect(profileRepository.setCapacityOverrides).toHaveBeenCalledTimes(1);
+    expect(profileRepository.setStudyStyle).toHaveBeenCalledTimes(1);
+    expect(setupGuideRepository.save).toHaveBeenCalledTimes(1);
+    expect(where()).toBe('/week?planla=1');
+  });
+
+  it('kaydedilemezse öğrenci sorusunda kalır ve yeniden deneyebilir', async () => {
+    account.courses.push({ id: 'c1', name: 'Statik', code: null, colorHex: null, archivedAt: null, topicCount: 0, nextExam: null, generalStudy: true, termStartDate: null });
+    vi.mocked(profileRepository.setStudyStyle).mockRejectedValueOnce(new Error('yok'));
+    await open('/hos-geldin?adim=4');
+    await press(host.querySelector<HTMLInputElement>('input[type=radio][value=simple]') ?? undefined);
+    await press(button('İlk haftamı göster'));
+    expect([where(), account.welcomedAt]).toEqual(['/hos-geldin?adim=4', null]);
+    await press(button('İlk haftamı göster'));
+    expect([where(), account.studyStyle]).toEqual(['/week?planla=1', 'simple']);
+  });
+
   it('dersler başlamadıysa başlayacağı gün sorulur', async () => {
     account.courses.push({ id: 'c1', name: 'Statik', code: null, colorHex: null, archivedAt: null, topicCount: 0, nextExam: null, generalStudy: false, termStartDate: null });
     await open('/hos-geldin?adim=2');

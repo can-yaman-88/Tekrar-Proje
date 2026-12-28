@@ -1,4 +1,4 @@
-import { isLoopFinished, loopStepsOf } from '@domain/study-loop';
+import { isLoopFinished } from '@domain/study-loop';
 import type { StudyStyle } from '@domain/study-style';
 import { useModuleOpen, useStudyStyle } from '@entities/profile';
 import { totalMinutes, useTopicStudyTime } from '@entities/study-time';
@@ -172,15 +172,8 @@ export function useTopicReviewPage(topicId: string) {
   }, [events, tasks, today, topic]);
 
   const openReviewTask = tasks.find((task) => isOpen(task) && task.source === 'spaced_repetition' && task.dueDate <= today);
-  const loopFinished = useMemo(
-    () =>
-      isLoopFinished(
-        tasks.filter((task) => task.status === 'completed').flatMap((task) => loopStepsOf(task)),
-        studyStyle,
-        topic?.loopStyle ?? null,
-      ),
-    [studyStyle, tasks, topic?.loopStyle],
-  );
+  // Read with the topic, not from the task list: that one holds the newest forty.
+  const loopFinished = topic !== null && isLoopFinished(topic.completedSteps, studyStyle, topic.loopStyle);
 
   const { refetch: refetchTopic } = topicQuery;
   const { refetch: refetchReviews } = reviewsQuery;

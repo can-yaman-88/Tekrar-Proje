@@ -1,3 +1,4 @@
+import { TaskTypeSchema } from '@contracts/enums.contract';
 import { describe, expect, it } from 'vitest';
 import { buildWeekSummary, type SummarySession, type SummaryTask, type SummaryTopic } from './weekly-summary';
 
@@ -94,6 +95,25 @@ describe('buildWeekSummary', () => {
     expect(two.calibration).toEqual([
       { label: '10 soruluk sınav', estimated: 30, actual: 40, samples: 2 },
     ]);
+  });
+
+  it('her işi öğrencinin okuyacağı adla yazar, aynı adı iki kez yazmaz', () => {
+    const labelsIn = (studyStyle: 'feynman' | 'standard', types: readonly SummarySession['taskType'][]) =>
+      buildWeekSummary({
+        weekStart: WEEK_START,
+        tasks: [],
+        sessions: types.flatMap((taskType) => [session({ taskId: taskType, taskType }), session({ taskId: `${taskType}-2`, taskType })]),
+        checkinDates: [],
+        topics: [],
+        studyStyle,
+      }).calibration.map((row) => row.label);
+
+    expect(labelsIn('feynman', ['spaced_review', 'quiz'])).toEqual(['Tekrar', '10 soruluk sınav']);
+    for (const style of ['feynman', 'standard'] as const) {
+      const labels = labelsIn(style, TaskTypeSchema.options);
+      expect(new Set(labels).size).toBe(labels.length);
+      for (const label of labels) expect(label).not.toMatch(/_|^[a-z]/);
+    }
   });
 
   it('takılınan ve gelecek hafta tekrarı gelen konuları ayırır', () => {

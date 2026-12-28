@@ -44,6 +44,7 @@ const PRE_Q_VERDICT: Record<'correct' | 'partial' | 'wrong' | 'missing', { label
 function Review({ artifact, topicTitle, messageId }: { artifact: FeynmanReviewArtifact; topicTitle: string; messageId: string | null }) {
   const addMistake = useAddMistake();
   const bookOpen = useModuleOpen('notebook');
+  const notesOpen = useModuleOpen('notes');
   const noteActions = useNoteActions();
   const photos = useAttachmentsByIds(artifact.attachmentIds);
   const [noteDraft, setNoteDraft] = useState<NoteDraft | null>(null);
@@ -265,7 +266,7 @@ function Review({ artifact, topicTitle, messageId }: { artifact: FeynmanReviewAr
           </Button>
         </section>
       ) : null}
-      {messageId ? (
+      {messageId && notesOpen ? (
         <Button size="sm" variant="secondary" icon={NotebookPen} onClick={() => setNoteDraft(feynmanNoteDraft(messageId, artifact, topicTitle))}>
           Nota aktar (Feynman kağıdı)
         </Button>

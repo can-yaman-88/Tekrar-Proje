@@ -31,6 +31,7 @@ import {
   useLibraryPlaces,
 } from '@entities/attachment';
 import { noteSnippet, useNotes, type Note } from '@entities/note';
+import { useModuleOpen } from '@entities/profile';
 import { destinationFor, useLibraryActions, useNoteActions } from '@features/file-library';
 import { useToday } from '@shared/lib/date';
 import { describeError } from '@shared/lib/errors';
@@ -101,9 +102,14 @@ export function useFilesPage() {
   const space = useAttachmentSpace();
   useIndexer(library.data);
   const notesQuery = useNotes();
+  /** Off in Ayarlar: the library lists files only. */
+  const notesOpen = useModuleOpen('notes');
   const noteActions = useNoteActions();
 
-  const folder = useMemo(() => parseFolder(params.get('in')), [params]);
+  const folder = useMemo(() => {
+    const asked = parseFolder(params.get('in'));
+    return asked.kind === 'notes' && !notesOpen ? parseFolder(null) : asked;
+  }, [notesOpen, params]);
   // Typed here, written to the address a moment later: the address is for the
   // back button and a shared link, not for every keystroke (it would drop letters).
   const [query, setQueryState] = useState(() => params.get('q') ?? '');
@@ -113,7 +119,7 @@ export function useFilesPage() {
   const categoryParam = params.get('cat');
   const courseParam = params.get('course');
   const starredParam = params.get('starred') === '1';
-  const onlyNotes = typeParam === 'note';
+  const onlyNotes = notesOpen && typeParam === 'note';
   const filter: LibraryFilter = useMemo(
     () => ({
       type: FILE_TYPES.includes(typeParam as FileType) ? (typeParam as FileType) : 'all',
@@ -191,7 +197,7 @@ export function useFilesPage() {
   const thumbnails = useFileThumbnails(shown);
 
   // Notes: where the folder is, by the course and star filters and the search; never under a file type or a category.
-  const allNotes = useMemo(() => notesQuery.data ?? [], [notesQuery.data]);
+  const allNotes = useMemo(() => (notesOpen ? (notesQuery.data ?? []) : []), [notesOpen, notesQuery.data]);
   const notesHere = useMemo(() => notesInFolder(allNotes, folder, knownPlaces), [allNotes, folder, knownPlaces]);
   const notesShown = useMemo(
     () => (filter.type === 'all' && filter.category === 'all' ? sortNotes(filterNotes(notesHere, filter, deferredQuery), sort) : []),
@@ -262,6 +268,7 @@ export function useFilesPage() {
     scopedCount: scoped.length,
 
     notes: {
+      open: notesOpen,
       all: allNotes,
       loading: notesQuery.isPending,
       shown: notesShown,

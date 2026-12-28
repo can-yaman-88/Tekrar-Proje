@@ -1,6 +1,6 @@
 import { describeError } from '@shared/lib/errors';
 import { showToast } from '@shared/lib/toast';
-import { Button, Card, CardBody, CardHeader, Skeleton } from '@shared/ui';
+import { Button, Card, CardBody, CardHeader, ErrorState, Skeleton } from '@shared/ui';
 import { Route } from 'lucide-react';
 import type { StudyStyleController } from '../model/useStudyStyleChoice';
 import { StudyStylePicker } from './StudyStylePicker';
@@ -26,6 +26,8 @@ export function StudyStyleCard({ choice }: { choice: StudyStyleController }) {
         <CardBody className="space-y-4 border-t border-border pt-4">
           {choice.isLoading ? (
             <Skeleton className="h-56 w-full rounded-xl" />
+          ) : choice.error ? (
+            <ErrorState title="Çalışma düzenin okunamadı" message={choice.error.message} action={{ label: 'Tekrar dene', onClick: choice.retry }} />
           ) : (
             <StudyStylePicker value={choice.value} onPick={choice.onPick} disabled={choice.isSaving} />
           )}

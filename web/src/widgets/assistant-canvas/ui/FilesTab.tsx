@@ -1,5 +1,6 @@
 import { type MaterialArtifact, type ResearchReportArtifact, STUDY_MATERIAL_LABELS } from '@contracts/assistant.contract';
 import type { Mentionables } from '@entities/assistant';
+import { useModuleOpen } from '@entities/profile';
 import { CitationBadge, useChatActions } from '@features/assistant-cards';
 import { AttachmentSection } from '@features/attachments';
 import { type NoteDraft, NotesSection, SaveNoteDialog, useNoteActions } from '@features/file-library';
@@ -23,6 +24,7 @@ export function FilesTab({
 }) {
   const actions = useChatActions();
   const noteActions = useNoteActions();
+  const notesOpen = useModuleOpen('notes');
   const [noteDraft, setNoteDraft] = useState<NoteDraft | null>(null);
   const [topicForAttachments, setTopicForAttachments] = useState<string | null>(null);
   const topicName = (topicId: string) => mentionables?.topics.find((topic) => topic.id === topicId)?.title ?? null;
@@ -56,9 +58,11 @@ export function FilesTab({
               <Button size="sm" icon={Maximize2} onClick={() => actions.openDocument(messageId)}>
                 Tam sayfa
               </Button>
-              <Button size="sm" variant="secondary" icon={NotebookPen} onClick={() => setNoteDraft(documentNoteDraft(messageId, artifact, topicName))}>
-                Nota aktar
-              </Button>
+              {notesOpen ? (
+                <Button size="sm" variant="secondary" icon={NotebookPen} onClick={() => setNoteDraft(documentNoteDraft(messageId, artifact, topicName))}>
+                  Nota aktar
+                </Button>
+              ) : null}
               <Button size="sm" variant="secondary" icon={Download} onClick={() => downloadMarkdown(artifact)}>
                 Markdown indir
               </Button>

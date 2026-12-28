@@ -1,4 +1,5 @@
 import { notesLinkingRow, useNoteLinks, useNotes } from '@entities/note';
+import { useModuleOpen } from '@entities/profile';
 import { notePath } from '@shared/config';
 import { Card, CardHeader } from '@shared/ui';
 import { Link2, StickyNote } from 'lucide-react';
@@ -17,7 +18,7 @@ const SHOWN = 8;
  * task) with [[…]] — wherever the note itself sits — and the line it stands
  * on. Nothing when no note links here.
  */
-export function MentioningNotes({ kind, id }: MentioningNotesProps) {
+function OpenMentioningNotes({ kind, id }: MentioningNotesProps) {
   const notes = useNotes();
   const links = useNoteLinks();
   const rows = useMemo(
@@ -54,4 +55,9 @@ export function MentioningNotes({ kind, id }: MentioningNotesProps) {
       {rows.length > SHOWN ? <p className="px-4 pb-4 text-xs text-fg-muted">ve {rows.length - SHOWN} not daha</p> : null}
     </Card>
   );
+}
+
+/** With Notlar turned off in Ayarlar there is no such list: its notes open on a page of Notlar. */
+export function MentioningNotes(props: MentioningNotesProps) {
+  return useModuleOpen('notes') ? <OpenMentioningNotes {...props} /> : null;
 }

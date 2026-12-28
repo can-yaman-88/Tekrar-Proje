@@ -34,8 +34,17 @@ export function useWelcomePage() {
   const step = courses.isSuccess && active.length === 0 ? 0 : inRange;
   const goTo = (next: number) => setParams({ [WELCOME_STEP_PARAM]: String(next + 1) });
 
-  const leave = async (to: string) => {
+  /** The buttons wait from the press until the next screen: a second press in between would write or leave twice. */
+  const leave = async (to: string, saveFirst?: () => Promise<void>) => {
+    if (isLeaving) return;
     setIsLeaving(true);
+    try {
+      await saveFirst?.();
+    } catch (cause) {
+      showToast(describeError(cause).message, 'danger');
+      setIsLeaving(false);
+      return;
+    }
     try {
       await guide.markWelcomed();
       await navigate(to, { replace: true });
@@ -45,12 +54,14 @@ export function useWelcomePage() {
     }
   };
   const isLast = step === WELCOME_STEPS.length - 1;
+  // The last question is about the student's own settings: asked only once they are read.
+  const unread = isLast ? style.error : null;
 
   return {
     today,
     isLoading: guide.isLoading || courses.isPending,
-    error: courses.isError ? describeError(courses.error) : null,
-    retry: () => void courses.refetch(),
+    error: courses.isError ? describeError(courses.error) : unread,
+    retry: () => (courses.isError ? void courses.refetch() : style.retry()),
     /** Opened again from Ayarlar, on an account already under way. */
     isReturning: guide.state !== null && !guide.welcome,
     courses: active,
@@ -67,16 +78,12 @@ export function useWelcomePage() {
         goTo(step + 1);
         return;
       }
-      try {
+      await leave(weekPlanPath(), async () => {
         await time.save();
         // The first plan is made in the style picked here. On an account already
         // under way, what the change did to its topics is said too.
         await style.save({ quiet: guide.welcome });
-      } catch (cause) {
-        showToast(describeError(cause).message, 'danger');
-        return;
-      }
-      await leave(weekPlanPath());
+      });
     },
     onSkip: () => void leave(paths.home),
   };

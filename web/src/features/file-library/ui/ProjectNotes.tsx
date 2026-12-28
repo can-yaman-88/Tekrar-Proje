@@ -1,5 +1,6 @@
 import { useLibraryPlaces } from '@entities/attachment';
 import { noteProjectsReady, useNotes } from '@entities/note';
+import { useModuleOpen } from '@entities/profile';
 import { notesPath } from '@shared/config';
 import { useToday } from '@shared/lib/date';
 import { Button, Skeleton } from '@shared/ui';
@@ -23,7 +24,7 @@ export interface ProjectNotesProps {
  * there, as a topic's page lists its notes. "Yeni not" starts one here from a
  * template; a note written elsewhere comes here with "Başka yere taşı".
  */
-export function ProjectNotes({ projectId, pageId = null }: ProjectNotesProps) {
+function OpenProjectNotes({ projectId, pageId = null }: ProjectNotesProps) {
   const today = useToday();
   const notes = useNotes();
   const places = useLibraryPlaces(today);
@@ -75,4 +76,9 @@ export function ProjectNotes({ projectId, pageId = null }: ProjectNotesProps) {
       <RenameNoteDialog actions={actions} />
     </section>
   );
+}
+
+/** With Notlar turned off in Ayarlar there is no such list: its notes open on a page of Notlar. */
+export function ProjectNotes(props: ProjectNotesProps) {
+  return useModuleOpen('notes') ? <OpenProjectNotes {...props} /> : null;
 }

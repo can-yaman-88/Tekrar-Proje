@@ -3,6 +3,7 @@ import type { IsoDate } from '@contracts/enums.contract';
 import { LibraryPickerDialog } from '@entities/attachment';
 import { NotePickerDialog } from './NotePickerDialog';
 import { REF_VISUAL, sizeLabel } from '@entities/assistant';
+import { useModuleOpen } from '@entities/profile';
 import { cn } from '@shared/lib/cn';
 import { Spinner } from '@shared/ui';
 import { ArrowUp, Brain, CircleHelp, FileText, FolderOpen, ImageIcon, Paperclip, ScanText, Square, StickyNote, Type, X } from 'lucide-react';
@@ -46,6 +47,7 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
   { draftKey, today, capabilities, onCapabilitiesChange, sendState, onSendStateChange, onSend, busy, onStop, disabled = false, placeholder },
   ref,
 ) {
+  const notesOpen = useModuleOpen('notes');
   const composer = useComposer({ draftKey, today, capabilities, onCapabilitiesChange, sendState, onSendStateChange, onSend, disabled: disabled || busy });
   const { textareaRef } = composer;
 
@@ -217,15 +219,17 @@ export const Composer = forwardRef<ComposerHandle, ComposerProps>(function Compo
           >
             <FolderOpen className="size-[18px]" aria-hidden />
           </button>
-          <button
-            type="button"
-            onClick={composer.openNotes}
-            aria-label="Notlarımdan ekle"
-            title="Notlarımdan ekle — kaydettiğin cevaplar ve kendi notların"
-            className="-ml-2 inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
-          >
-            <StickyNote className="size-[18px]" aria-hidden />
-          </button>
+          {notesOpen ? (
+            <button
+              type="button"
+              onClick={composer.openNotes}
+              aria-label="Notlarımdan ekle"
+              title="Notlarımdan ekle — kaydettiğin cevaplar ve kendi notların"
+              className="-ml-2 inline-flex size-8 shrink-0 items-center justify-center rounded-lg text-fg-muted transition-colors hover:bg-surface-hover hover:text-fg"
+            >
+              <StickyNote className="size-[18px]" aria-hidden />
+            </button>
+          ) : null}
           <div className="min-w-0 flex-1 self-center">
             <CapabilityBar value={capabilities} onChange={onCapabilitiesChange} sendState={sendState} onSendStateChange={onSendStateChange} />
           </div>
