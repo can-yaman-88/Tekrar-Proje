@@ -29,6 +29,8 @@ const reasonLabel = (reason: ShapeReason, style: StudyStyle): string => {
       return original ? 'Feynman’dan önceye düşmesin' : 'konu çalışmasından önceye düşmesin';
     case 'advanced_after_quiz':
       return original ? 'sınavdan sonraya' : '10 sorudan sonraya';
+    case 'advanced_after_study':
+      return 'konu çalışmasından sonraya';
     case 'day_cap':
       return 'gün sınırına uysun diye';
     case 'capacity':

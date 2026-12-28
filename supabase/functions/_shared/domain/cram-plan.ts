@@ -299,9 +299,18 @@ export function buildCramPlan({
   if (dropped > 0) {
     notes.push(`${dropped} adım kalan günlere sığmadı; en zayıf konulara öncelik verildi.`);
   }
-  const unreviewed = readiness.filter((topic) => topic.isReview && topic.steps.length === 0).length;
-  if (unreviewed > 0) {
-    notes.push(`Aralıklı tekrar kapalı: ${unreviewed} bitmiş konuya kısa tekrar konmadı, onlar yalnızca karışık setlerde.`);
+  const unreviewed = readiness.filter((topic) => topic.isReview && topic.steps.length === 0);
+  if (unreviewed.length > 0) {
+    const mixed = new Set(mixedSets.flatMap((set) => set.parts.map((part) => part.topicId)));
+    const inSets = unreviewed.filter((topic) => mixed.has(topic.id)).length;
+    notes.push(
+      `Aralıklı tekrar kapalı: ${unreviewed.length} bitmiş konuya kısa tekrar konmadı` +
+        (inSets === 0
+          ? '.'
+          : inSets === unreviewed.length
+            ? ', onlar yalnızca karışık setlerde.'
+            : `; ${inSets} tanesi karışık setlerde var.`),
+    );
   }
   if (readiness.length === 0) {
     notes.push('Bu sınava bağlı konu yok. Ders sayfasından konuları sınava bağlayabilirsin.');

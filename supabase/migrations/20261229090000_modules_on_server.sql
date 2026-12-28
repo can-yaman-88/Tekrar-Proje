@@ -7,6 +7,7 @@
 --   spaced_review  no review task (create_due_review_tasks, and through it
 --                  ensure_review_tasks) and no review reminder
 --   notebook       a check-in and a session note write nothing into the book
+--   notes          the search leaves notes out
 --
 -- The planners and the outside AI's tools ask the same question in
 -- supabase/functions/_shared/domain/modules.ts.
@@ -398,3 +399,119 @@ begin
   return jsonb_build_object('debrief_id', p_id, 'mistake_id', v_mistake, 'book', v_book, 'open_count', v_open);
 end;
 $$;
+
+-- ---------------------------------------------------------------------------
+-- 6. Search: a note opens on a page of Notlar, so with Notlar turned off the
+--    search (Ctrl+K and an outside AI's) does not find notes either.
+--    Base: 20261205000200_exams_topics_courses_loop.sql.
+-- ---------------------------------------------------------------------------
+create or replace function public.search_everything(p_query text)
+  returns table(kind text, id uuid, title text, detail text, snippet text, in_title boolean, changed timestamp with time zone)
+  language plpgsql stable
+  set search_path to ''
+as $_$
+declare
+  v_words text[];
+  -- The student's own row (RLS); module_open is the server's.
+  v_notes boolean := not exists (
+    select 1 from public.profiles p where p.id = (select auth.uid()) and 'notes' = any (p.hidden_modules)
+  );
+begin
+  v_words := array(
+    select w from regexp_split_to_table(public.fold_tr(btrim(coalesce(p_query, ''))), '[[:space:]]+') w
+     where char_length(w) > 0
+     limit 8
+  );
+  if cardinality(v_words) = 0 then
+    return;
+  end if;
+
+  return query
+  with found as (
+    -- Notes: the title, the text, the tags.
+    select 'note'::text as kind, n.id, n.title,
+           case
+             when n.kind = 'daily' then 'günlük not'
+             when mp.id is not null then mp.title || coalesce(' › ' || pp.title, '')
+             else coalesce(c.name, 'Genel') || coalesce(' › ' || nullif(case when coalesce(t.is_general, false) then '' else t.title end, ''), '')
+           end as detail,
+           n.body as body, public.fold_tr(n.body) as body_folded,
+           (select bool_and(strpos(public.fold_tr(n.title || ' ' || array_to_string(n.tags, ' ')), w) > 0) from unnest(v_words) w) as in_title,
+           n.updated_at as changed
+      from public.notes n
+      left join public.courses c on c.id = n.course_id
+      left join public.topics t on t.id = n.topic_id
+      left join public.mas_projects mp on mp.id = n.mas_project_id
+      left join public.mas_project_pages pp on pp.id = n.mas_page_id
+     where v_notes and n.archived_at is null
+       and (select bool_and(strpos(public.fold_tr(n.title || ' ' || array_to_string(n.tags, ' ') || ' ' || n.body), w) > 0) from unnest(v_words) w)
+    union all
+    -- Tasks: open or recent work.
+    select 'task', k.id, k.title,
+           case when t.is_general
+                then coalesce(c.name, '') || ' · ' || to_char(k.due_date, 'DD.MM.YYYY')
+                else coalesce(c.name, '') || ' › ' || coalesce(t.title, '') || ' · ' || to_char(k.due_date, 'DD.MM.YYYY')
+           end,
+           coalesce(k.instructions, ''), public.fold_tr(coalesce(k.instructions, '')),
+           (select bool_and(strpos(public.fold_tr(k.title), w) > 0) from unnest(v_words) w),
+           k.updated_at
+      from public.tasks k
+      join public.topics t on t.id = k.topic_id
+      join public.courses c on c.id = t.course_id
+     where k.parent_task_id is null
+       and c.archived_at is null
+       and (k.status in ('pending', 'in_progress') or k.due_date >= current_date - 60)
+       and (select bool_and(strpos(public.fold_tr(k.title || ' ' || coalesce(k.instructions, '') || ' ' || case when t.is_general then '' else t.title end || ' ' || c.name), w) > 0) from unnest(v_words) w)
+    union all
+    select 'topic', t.id, t.title, c.name || coalesce(' · ' || t.week_number || '. hafta', ''), '', '', true, t.updated_at
+      from public.topics t
+      join public.courses c on c.id = t.course_id
+     where c.archived_at is null
+       and not t.is_general
+       and (select bool_and(strpos(public.fold_tr(t.title || ' ' || c.name), w) > 0) from unnest(v_words) w)
+    union all
+    select 'course', c.id, c.name, coalesce(c.code, 'ders'), '', '', true, c.updated_at
+      from public.courses c
+     where c.archived_at is null
+       and (select bool_and(strpos(public.fold_tr(c.name || ' ' || coalesce(c.code, '')), w) > 0) from unnest(v_words) w)
+    union all
+    select 'exam', e.id, e.title, c.name || ' · ' || to_char(e.exam_date, 'DD.MM.YYYY'), '', '', true, e.updated_at
+      from public.exams e
+      join public.courses c on c.id = e.course_id
+     where c.archived_at is null
+       and (select bool_and(strpos(public.fold_tr(e.title || ' ' || c.name), w) > 0) from unnest(v_words) w)
+    union all
+    select 'file', a.id, a.title,
+           case
+             when mp.id is not null then mp.title || coalesce(' › ' || pp.title, '')
+             else coalesce(c.name, 'Genel') || coalesce(' › ' || nullif(case when coalesce(t.is_general, false) then '' else t.title end, ''), '')
+           end,
+           coalesce(f.snippet, ''), '', f.in_title, a.updated_at
+      from public.search_files(p_query) f
+      join public.attachments a on a.id = f.attachment_id
+      left join public.courses c on c.id = a.course_id
+      left join public.topics t on t.id = a.topic_id
+      left join public.mas_projects mp on mp.id = a.mas_project_id
+      left join public.mas_project_pages pp on pp.id = a.mas_page_id
+  ),
+  shaped as (
+    select f.*,
+           (select min(nullif(strpos(f.body_folded, w), 0)) from unnest(v_words) w) as first_at
+      from found f
+  )
+  select s.kind, s.id, s.title, s.detail,
+         case
+           when s.kind = 'file' then nullif(s.body, '')
+           when s.first_at is null then null
+           else btrim(regexp_replace(
+             regexp_replace(substr(s.body, greatest(1, s.first_at - 60), 180), '[[:space:]]+', ' ', 'g'),
+             case when s.first_at > 61 then '^[^ ]* ' else '^$' end, ''))
+         end,
+         s.in_title, s.changed
+    from shaped s
+   order by s.in_title desc,
+            case s.kind when 'note' then 0 when 'topic' then 1 when 'task' then 2 when 'course' then 3 when 'exam' then 4 else 5 end,
+            s.changed desc nulls last
+   limit 40;
+end;
+$_$;

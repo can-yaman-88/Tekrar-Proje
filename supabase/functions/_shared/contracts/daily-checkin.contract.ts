@@ -371,7 +371,7 @@ export const CheckinExtractionSchema = z.object({
           .enum(['concept_note', 'feynman', 'quiz', 'advanced_problems', 'review'])
           .describe(
             'The loop step to add: concept_note (konsept sayfası), feynman (boş kâğıda anlatım), quiz ' +
-              '(10 soruluk sınav), advanced_problems (zor sorular), review (döngüsü bitmiş konunun 5 soruluk tekrarı).',
+              '(10 soruluk sınav), advanced_problems (zor sorular), review (döngüsü bitmiş konunun kısa tekrarı).',
           ),
         dueInDays: z.number().int().describe('The day, from CALENDAR: 0 = the report day, 1 = the next day.'),
         reason: z

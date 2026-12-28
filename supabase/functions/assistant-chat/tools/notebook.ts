@@ -16,6 +16,7 @@ import type { IsoDate } from '../../_shared/contracts/enums.contract.ts';
 import { DirectiveParseSchema, type PlanDirectives } from '../../_shared/contracts/weekly-plan.contract.ts';
 import { addDays } from '../../_shared/domain/dates.ts';
 import { isModuleOpen, moduleClosedText } from '../../_shared/domain/modules.ts';
+import type { StudyStyle } from '../../_shared/domain/study-style.ts';
 import type { Env } from '../../_shared/env.ts';
 import { HttpError } from '../../_shared/errors.ts';
 import { assertPromptSize } from '../../_shared/llm/guards.ts';
@@ -258,6 +259,8 @@ export async function interpretStandingRule(
   text: string,
   refs: DirectiveRefs,
   today: IsoDate,
+  /** What the steps are called when the rule is read back. */
+  studyStyle: StudyStyle,
 ): Promise<StandingRule> {
   const weekStart = weekStartOf(today);
   // Inside an answer, what the answer has left; from the drawer, what the app waits.
@@ -287,7 +290,7 @@ export async function interpretStandingRule(
     examFocusIds: [],
   });
   const warnings = [...new Set([...data.unmatched, ...everyWeek.warnings, ...thisWeek.warnings])].slice(0, 6);
-  return { directives, lines: describeDirectives(directives, refs), warnings };
+  return { directives, lines: describeDirectives(directives, refs, studyStyle), warnings };
 }
 
 /** Saves a standing rule the planner will follow; refuses past the limit, like apply_weekly_plan_run. */
@@ -343,7 +346,7 @@ export async function manageDirectives(
       const text = tidy(rule.request, 500);
       if (text.length < 3) continue;
       try {
-        const reading = await interpretStandingRule(ctx, text, refs, ctx.today);
+        const reading = await interpretStandingRule(ctx, text, refs, ctx.today, ctx.snapshot.context.studyStyle);
         if (isEmptyDirectives(reading.directives)) {
           items.push({ kind: 'directive', id: null, label: text, action: 'added', note: 'plana çevrilemedi' });
           lines.push(`Kalıcı kural kaydedilmedi; plana uygulanabilecek bir ayar çıkmadı: ${text}`, ...reading.warnings);

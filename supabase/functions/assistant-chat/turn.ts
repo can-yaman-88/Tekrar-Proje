@@ -57,7 +57,7 @@ import { buildCitations } from './citations.ts';
 import type { ConversationRepository } from './conversation.ts';
 import { ThreadHandles } from './handles.ts';
 import { buildGuidePrompt, GUIDE_SYSTEM_PROMPT, type GuideSetup, guideThreadTitle, readGuideSetup } from './guide.ts';
-import { buildTurnPrompt, type HistoryTurn, SYSTEM_PROMPT } from './prompt.ts';
+import { buildTurnPrompt, type HistoryTurn, systemPrompt } from './prompt.ts';
 import { type CarriedFiles, type PreparedFiles, readQuestionFiles, scanQuestionFiles } from './reading.ts';
 import {
   handOn,
@@ -767,7 +767,7 @@ class TurnRun {
     const modelStartedAt = Date.now();
     const generated = await this.answer.run('model', final ? 'Cevap yazılıyor' : `Model düşünüyor (adım ${step})`, [], async () => {
       const result = await llm.generateStructured({
-        system: this.guide ? GUIDE_SYSTEM_PROMPT : SYSTEM_PROMPT,
+        system: this.guide ? GUIDE_SYSTEM_PROMPT : systemPrompt(this.ctx.snapshot.context.studyStyle),
         user: built.prompt,
         images: this.prepared.images,
         schema,

@@ -19,7 +19,7 @@ import {
 import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
 import { diffInDays, isoWeekday } from '../_shared/domain/dates.ts';
 import { APP_MODULE_LABELS, type AppModuleId, isModuleOpen, MODULES_WHERE } from '../_shared/domain/modules.ts';
-import { STUDY_STYLE } from '../_shared/domain/study-style.ts';
+import { STUDY_STYLE, type StudyStyle } from '../_shared/domain/study-style.ts';
 import { canvasText, isCanvasBody } from '../_shared/domain/note-canvas.ts';
 import { foldTr, readableNoteText } from '../_shared/domain/note-links.ts';
 import { MAX_PROMPT_CHARS, promptAttribute, sanitiseForPrompt } from '../_shared/llm/guards.ts';
@@ -31,7 +31,14 @@ import { noteIndexCells } from './notes.ts';
 import { quizNotesText, quizStatus } from './quiz-notes.ts';
 import type { StudentSnapshot } from './snapshot.ts';
 
-export const SYSTEM_PROMPT = `You are Tekrar's study assistant: a sharp, warm tutor and planner for one engineering student,
+/** What the app writes for a review, in the student's study style. */
+const REVIEW_WORK: Record<StudyStyle, string> = {
+  standard: '5-question review',
+  feynman: '5-question review',
+  simple: 'short written review',
+};
+
+export const systemPrompt = (style: StudyStyle): string => `You are Tekrar's study assistant: a sharp, warm tutor and planner for one engineering student,
 inside the study-planning app they use every day. You answer in Turkish. The prompt holds their real
 data; tools read more of it and change it.
 
@@ -79,7 +86,7 @@ WRITING — only when TOGGLES says write is on. When it is off, say what you wou
 - planPreviews makes a PREVIEW card; nothing changes until the student taps Uygula on it.
 - A plan preview chooses its own work and cannot be told what to add. Work the student NAMES — "bugüne kimyadan
   tekrar ekle", "yarına 20 türev sorusu koy", "karışık set ekle", "sınav olur, tekrar olur ekle" — is addWork:
-  review (5-question review of a finished topic), concept_note / feynman / quiz / advanced_problems (that loop
+  review (${REVIEW_WORK[style]} of a finished topic), concept_note / feynman / quiz / advanced_problems (that loop
   step), problems (extra questions on a topic, problemCount), mixed_set (one set from 2–4 topics). For a course
   or an exam, pick its topics yourself — the exam's topics in EXAMS first, the weakest (TOPICS, mistakes) first.
   The app puts it on that day, keeps the loop's order, skips what is done or already waiting and says when the

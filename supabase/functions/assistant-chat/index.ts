@@ -56,6 +56,7 @@ import { describeCanvas, type HistoryTurn } from './prompt.ts';
 import { loadStarters } from './starters.ts';
 import { refreshMcpServer } from './tools/mcp.ts';
 import { interpretStandingRule, loadDirectiveRefs, saveStandingRule } from './tools/notebook.ts';
+import { readPreferences } from '../_shared/preferences.ts';
 import { carriedFiles } from './reading.ts';
 import { noteRequestArrival, RELAY_FROM_HEADER, type RelayLink, relayLinkOf, RelayStore, WORKER_ID } from './relay.ts';
 import { continueTurn, failureMessage, readSavedTurn, runTurn, type TurnDeps, type TurnInput } from './turn.ts';
@@ -415,8 +416,8 @@ async function addDirective(
   const { data: today, error } = await deps.service.rpc('user_today', { p_user_id: deps.userId });
   if (error || typeof today !== 'string') throw new HttpError('internal', 'Database error during read today.', { cause: error });
   const settings = await readUserLlmSettings(deps.service, deps.userId);
-  const refs = await loadDirectiveRefs(deps.user, today);
-  const reading = await interpretStandingRule({ env: deps.env, settings }, text, refs, today);
+  const [refs, { studyStyle }] = await Promise.all([loadDirectiveRefs(deps.user, today), readPreferences(deps.user, deps.userId)]);
+  const reading = await interpretStandingRule({ env: deps.env, settings }, text, refs, today, studyStyle);
   if (isEmptyDirectives(reading.directives)) {
     throw new HttpError(
       'bad_request',

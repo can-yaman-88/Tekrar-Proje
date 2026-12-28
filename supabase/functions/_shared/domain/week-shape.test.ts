@@ -259,3 +259,51 @@ Deno.test('konuyu çalışmadan önceye düşmüş 10 soru, başka düzende de �
   // In one sitting there is no order to keep.
   assertEquals(planWeekShape({ today: MONDAY, days: week(), tasks, studyStyle: 'simple' }).moves, []);
 });
+
+Deno.test('soru adımı olmayan düzende zor sorular konu çalışmasından önceye düşmez', () => {
+  const at = (concept: string, advanced: string) =>
+    planWeekShape({
+      today: MONDAY,
+      days: week(),
+      tasks: [
+        task({ id: 'concept', dueDate: concept, step: 'concept_note' }),
+        task({ id: 'advanced', dueDate: advanced, step: 'advanced_problems' }),
+      ],
+      studyStyle: 'simple',
+    }).moves;
+  assertEquals(at('2026-10-07', '2026-10-05'), [
+    { taskId: 'advanced', unitId: 'advanced', from: '2026-10-05', to: '2026-10-07', reason: 'advanced_after_study' },
+  ]);
+  // The same day is fine: nothing to fix.
+  assertEquals(at('2026-10-07', '2026-10-07'), []);
+});
+
+Deno.test('anlatım da istenmiş konuda 10 soru, hem çalışmadan hem anlatımdan sonra durur', () => {
+  const plan = planWeekShape({
+    today: MONDAY,
+    days: week(),
+    tasks: [
+      task({ id: 'feynman', dueDate: '2026-10-05', step: 'feynman' }),
+      task({ id: 'quiz', dueDate: '2026-10-06', step: 'quiz' }),
+      task({ id: 'concept', dueDate: '2026-10-08', step: 'concept_note' }),
+    ],
+    studyStyle: 'standard',
+  });
+  assertEquals(plan.moves, [
+    { taskId: 'quiz', unitId: 'quiz', from: '2026-10-06', to: '2026-10-08', reason: 'quiz_after_feynman' },
+  ]);
+});
+
+Deno.test('dolan günden kalkan 10 soru, konu çalışmasının önüne konmaz', () => {
+  const plan = planWeekShape({
+    today: MONDAY,
+    days: [day('2026-10-05', 30), day('2026-10-06', 60), day('2026-10-07', 30), day('2026-10-08', 120)],
+    tasks: [
+      task({ id: 'other', dueDate: '2026-10-05', topicId: 'top-2' }),
+      task({ id: 'advanced', dueDate: '2026-10-05', step: 'advanced_problems' }),
+      task({ id: 'concept', dueDate: '2026-10-07', step: 'concept_note', isMovable: false }),
+    ],
+    studyStyle: 'simple',
+  });
+  assertEquals(plan.moves.map((move) => [move.taskId, move.to]), [['advanced', '2026-10-08']]);
+});

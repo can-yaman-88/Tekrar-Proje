@@ -2,7 +2,9 @@
 //
 // A tool whose part the student turned off reads nothing and writes nothing:
 // it answers that the part is closed and where it is opened again (index.ts,
-// callTool). Tools that are not named here belong to the core of the app
+// callTool). With Dış Asistan itself turned off every tool answers so: the
+// connection stays, and works again the moment the part is on. Tools that are
+// not named here belong to the core of the app
 // (plan, tasks, courses, exams, files, quizzes) and always work; inside them a
 // closed part simply gets no work, as in the app itself.
 import { type AppModuleId, isModuleOpen, moduleClosedText } from '../_shared/domain/modules.ts';
@@ -55,14 +57,33 @@ export const TOOL_MODULES: Readonly<Record<string, AppModuleId>> = {
   mas_manage_radar: 'gmail_radar',
 };
 
-/** Parts a tool writes for only when it is asked for one thing among others. */
+/** What waits for the student belongs to a part too: draft cards, mistake proposals, school updates. */
+export const PENDING_KIND_MODULE: Readonly<Record<string, AppModuleId | undefined>> = {
+  cards: 'cards',
+  mistakes: 'notebook',
+  school: 'radar',
+};
+
+/** Parts a tool touches only when it is asked for one thing among others. */
 const ARGUMENT_MODULES: Readonly<Record<string, (args: Record<string, unknown>) => readonly AppModuleId[]>> = {
   // "Görev yap" turns a mail into a MAS task.
   mas_manage_radar: (args) => (Array.isArray(args.convert) && args.convert.length > 0 ? ['mas'] : []),
+  // Without a kind the list leaves the closed parts out by itself.
+  list_pending_cards: (args) => {
+    const part = PENDING_KIND_MODULE[args.kind as string];
+    return part === undefined ? [] : [part];
+  },
 };
 
 /** The kind "that part is closed" answer for a call, or null when its parts are on. */
 export function closedModuleError(toolName: string, hidden: readonly string[], args: unknown = {}): McpToolError | null {
+  if (!isModuleOpen(hidden, 'outside_assistant')) {
+    return new McpToolError(
+      'MODULE_CLOSED',
+      `${moduleClosedText('outside_assistant')} Bağlantın duruyor ama öğrenci bu bölümü açana kadar Tekrar'da hiçbir şey okuyamaz ve yazamazsın: bunu ona söyle.`,
+      { details: { module: 'outside_assistant' } },
+    );
+  }
   const own = Object.hasOwn(TOOL_MODULES, toolName) ? TOOL_MODULES[toolName] : undefined;
   const asked = Object.hasOwn(ARGUMENT_MODULES, toolName)
     ? ARGUMENT_MODULES[toolName]!((args ?? {}) as Record<string, unknown>)

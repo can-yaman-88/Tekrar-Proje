@@ -379,7 +379,7 @@ Deno.test('7.3 SnapshotRepository.load({ sections }) skips DB queries for unsele
   assertEquals(built.prompt.includes('STANDING RULES'), false);
   assertEquals(built.prompt.includes('MEMORY —'), false);
   assertEquals(built.prompt.includes('CALENDAR'), false);
-  // How the student studies and what they closed stand above every answer (review P2.7).
+  // How the student studies and what they closed stand above every answer.
   assert(built.prompt.includes('STUDY STYLE (chosen by the student, "Çalış ve soru çöz")'), built.prompt);
   assert(/CLOSED PARTS.*Aralıklı tekrar, Kartlar/.test(built.prompt), built.prompt);
   assertEquals(built.counts.S, 1);

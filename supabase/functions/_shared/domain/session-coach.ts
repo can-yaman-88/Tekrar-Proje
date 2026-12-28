@@ -101,8 +101,17 @@ const STUDY_WORK: Partial<Record<StudyStyle, string>> = {
   simple: 'studying the topic in one sitting, then writing down what they remember without looking',
 };
 
-export const coachStepWork = (step: CoachStep, style: StudyStyle = ORIGINAL_STYLE): string =>
-  (step === 'concepts' ? STUDY_WORK[style] : undefined) ?? COACH_STEP_WORK[step];
+/** A review without questions: what came back, on paper. */
+const WRITTEN_REVIEW = {
+  work: 'a spaced review: writing down from memory what they remember of the topic, then checking it against their notes; no questions',
+  question: 'bir tanımın ya da bağlantının geri gelmemesi miydi, yoksa hatırladığını cümleye dökmek mi',
+};
+const writesReviews = (step: CoachStep, style: StudyStyle): boolean => step === 'review' && STUDY_STYLE[style].review.questions === null;
+
+export function coachStepWork(step: CoachStep, style: StudyStyle = ORIGINAL_STYLE): string {
+  if (writesReviews(step, style)) return WRITTEN_REVIEW.work;
+  return (step === 'concepts' ? STUDY_WORK[style] : undefined) ?? COACH_STEP_WORK[step];
+}
 
 const HOMEWORK_SOURCES: readonly TaskSource[] = ['homework', 'ai_attachment'];
 
@@ -161,14 +170,15 @@ const QUESTION_BODY: Record<CoachStep, string> = {
  * The question asked when no model answers: one sentence, the step's usual
  * suspects as a choice, and the student names it. Never a diagnosis.
  */
-export function templateQuestion(step: CoachStep, trigger: DebriefTrigger): string {
+export function templateQuestion(step: CoachStep, trigger: DebriefTrigger, style: StudyStyle = ORIGINAL_STYLE): string {
   const lead =
     trigger === 'unfinished'
       ? 'Bıraktığın yerde seni durduran şey'
       : trigger === 'both'
         ? 'Hem süreyi aştın hem iş yarım kaldı; seni en çok yavaşlatan şey'
         : 'Seni yavaşlatan şey';
-  return `${lead} ${QUESTION_BODY[step]}? Sıcağı sıcağına bir cümleyle not düş:`;
+  const body = writesReviews(step, style) ? WRITTEN_REVIEW.question : QUESTION_BODY[step];
+  return `${lead} ${body}? Sıcağı sıcağına bir cümleyle not düş:`;
 }
 
 /** "Tahmin 30 dk, gerçek 52 dk." — the debrief's first line; the estimate is left out when there is none. */

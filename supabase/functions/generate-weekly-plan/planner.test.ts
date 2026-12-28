@@ -814,3 +814,12 @@ Deno.test('plan yazan modele yalnızca öğrencinin kendi adımları anlatılır
     assertEquals(prompt.includes('Never mention a konsept sayfası'), true);
   }
 });
+
+Deno.test('hocanın materyali yalnız gerçekten planlandığında söylenir', () => {
+  const notes = (studyStyle: 'standard' | 'feynman' | 'simple') =>
+    planWeek({ weekStart: MONDAY, topics: [topic('a', { hasTeacherMaterial: true })], exams: [], studyStyle }).notes.join(' ');
+  assertEquals(notes('feynman').includes('otomasyon sınavı yerine o materyal'), true);
+  assertEquals(notes('standard').includes('10 soru yerine o materyal'), true);
+  // One sitting, no questions: no material is planned, so none is named.
+  assertEquals(notes('simple').includes('materyal'), false);
+});

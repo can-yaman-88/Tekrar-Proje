@@ -610,7 +610,7 @@ export function loopCell(
       if (done.has(step)) return `${style.steps[step].short} ✓`;
       const waiting = waitingOn(step);
       // An explanation from before a change of style has done the study's job:
-      // called missing, it would be asked for again (review P3.5).
+      // called missing, it would be asked for again.
       if (!waiting && isStepDone(studyStyle, step, done)) return `${style.steps[step].short} ✓`;
       if (!waiting && skipped.has(step)) return `${style.steps[step].short} atlandı`;
       return waiting ? `${style.steps[step].short} bekliyor (${dayRef(waiting, logDate)})` : `${style.steps[step].short} yok`;

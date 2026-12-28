@@ -2006,15 +2006,15 @@ export function planCheckinEffects({
       }
 
       // Finished only in the style the student has left: nothing is missing in
-      // front of harder work, and the new style's steps are not asked for (P3.4).
+      // front of harder work, and the new style's steps are not asked for.
       const finishedInOldStyle = finished && !isLoopFinished(loop.done, studyStyle);
       /** Everything this request adds to the loop, in the order it is studied. */
       const chain: StudyStep[] = [];
       /** What came of an asked step that is not added, and whether the student is told. */
       const notAdded = new Map<StudyStep, { outcome: PlanItemOutcome; told: boolean }>();
-      // Every asked step has a turn of its own, earlier ones first (review
-      // P3.1): only the furthest used to, and in the styles where a step does
-      // not wait for the others, those were lost without a word.
+      // Every asked step has a turn of its own, earlier ones first: only the
+      // furthest used to, and in the styles where a step does not wait for the
+      // others, those were lost without a word.
       for (const step of finished ? asked.filter((s) => s === 'advanced_problems') : asked) {
         const label = style.steps[step].label;
         if (isStepDone(studyStyle, step, done)) {
@@ -3878,6 +3878,8 @@ export function planCheckinEffects({
           return studyStyle === 'feynman'
             ? 'öğrenme sırası: ileri sorular sınav sonrasına alındı'
             : 'öğrenme sırası: zor sorular 10 sorunun sonrasına alındı';
+        case 'advanced_after_study':
+          return 'öğrenme sırası: zor sorular konu çalışmasının sonrasına alındı';
       }
     };
 

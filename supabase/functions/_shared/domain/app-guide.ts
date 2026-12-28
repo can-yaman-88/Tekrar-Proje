@@ -9,7 +9,7 @@
 // Paths are the web app's own (web/src/shared/config/routes.ts); `#…` opens
 // Ayarlar on that card (SETTINGS_SECTIONS there). Rehber writes them as
 // Markdown links, which the app opens in place.
-import { isModuleOpen } from './modules.ts';
+import { APP_MODULE_LABELS, isAppModuleId, isModuleOpen } from './modules.ts';
 import { STUDY_STYLE, STUDY_STYLES } from './study-style.ts';
 
 /** Ayarlar's cards a link can open (/settings#…), as the Settings page names them. */
@@ -424,14 +424,22 @@ export function guidePageFor(pathname: string): GuidePage | null {
 export function guideText(hidden: readonly string[]): string {
   const pages = GUIDE_PAGES.filter((page) => guidePageShown(page, hidden));
   const off = GUIDE_PAGES.filter((page) => !guidePageShown(page, hidden));
-  return [
-    'BÖLÜMLER',
-    off.length === 0
-      ? 'Bütün bölümler açık.'
-      : `Bu öğrencide kapalı duran sayfalar: ${off.map((page) => page.title).join(', ')}. Açmak için Ayarlar › Görünüm ve bildirimler › Kullandığın bölümler (${settings('modules')}).`,
+  // Parts without a page of their own: a button, a connection, the review tasks.
+  const paged = new Set(GUIDE_PAGES.map((page) => page.module));
+  const offParts = hidden.filter(isAppModuleId).filter((module) => module !== 'spaced_review' && !paged.has(module));
+  const where = `Ayarlar › Görünüm ve bildirimler › Kullandığın bölümler (${settings('modules')})`;
+  const closed = [
+    ...(off.length === 0 ? [] : [`Bu öğrencide kapalı duran sayfalar: ${off.map((page) => page.title).join(', ')}. Açmak için ${where}.`]),
+    ...(offParts.length === 0
+      ? []
+      : [`Bu öğrencide kapalı duran parçalar: ${offParts.map((module) => APP_MODULE_LABELS[module]).join(', ')}. Açmak için ${where}.`]),
     ...(isModuleOpen(hidden, 'spaced_review')
       ? []
-      : [`Aralıklı tekrar kapalı: bu öğrenciye tekrar görevi ve tekrar hatırlatması çıkmaz. Aynı yerden açılır (${settings('modules')}).`]),
+      : [`Aralıklı tekrar kapalı: bu öğrenciye tekrar görevi ve tekrar hatırlatması çıkmaz. Açmak için ${where}.`]),
+  ];
+  return [
+    'BÖLÜMLER',
+    ...(closed.length === 0 ? ['Bütün bölümler açık.'] : closed),
     '',
     'SAYFALAR',
     ...pages.flatMap((page) => [

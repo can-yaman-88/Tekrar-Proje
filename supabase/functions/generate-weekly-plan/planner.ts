@@ -707,6 +707,7 @@ export function planWeek({
   let skippedForCapacity = 0;
   let skippedForShare = 0;
   let usedFallbackDay = false;
+  let usedTeacherMaterial = false;
   /** New topics that a full week could only have put on the eve of their exam. */
   const heldFromEve = new Set<string>();
 
@@ -821,6 +822,7 @@ export function planWeek({
       for (const step of steps) {
         const effort = effortOf(step, plan.isReview, studyStyle);
         const useTeacherMaterial = step === 'quiz' && plan.topic.hasTeacherMaterial && !plan.isReview;
+        usedTeacherMaterial ||= useTeacherMaterial;
         slots.push({
           topicId: plan.topic.id,
           courseId: plan.topic.courseId,
@@ -995,7 +997,7 @@ export function planWeek({
       notes.push(`İstediğin ${d.minTopics} konunun ${topicsPlaced} tanesi sığdı ya da planlanmaya hazırdı.`);
     }
   }
-  if (planned.some((p) => !p.isReview && p.topic.hasTeacherMaterial)) {
+  if (usedTeacherMaterial) {
     notes.push(
       studyStyle === 'feynman'
         ? 'Hocanın yüklediği materyal olan konularda otomasyon sınavı yerine o materyal planlandı.'

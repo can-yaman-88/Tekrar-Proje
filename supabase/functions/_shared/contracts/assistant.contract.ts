@@ -359,7 +359,7 @@ export const AddWorkSchema = z
       kind: z
         .enum(['review', 'concept_note', 'feynman', 'quiz', 'advanced_problems', 'problems', 'mixed_set'])
         .describe(
-          'review: the five-question review of a topic whose loop is finished. concept_note, feynman, quiz (10 ' +
+          'review: the short review of a topic whose loop is finished. concept_note, feynman, quiz (10 ' +
             "questions), advanced_problems: that step of the topic's loop. problems: extra questions on one " +
             "topic, the student's own practice. mixed_set: one set that mixes two to four topics.",
         ),

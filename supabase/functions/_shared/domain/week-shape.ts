@@ -19,7 +19,8 @@
 //      after it. (It used to be forced to a later day; the student works the
 //      quiz right after the page just as often, and a rule that pushed every
 //      quiz a day on only crowded the week.)
-//   3. Advanced problems come after the quiz.
+//   3. Advanced problems come after the quiz — and, in the other styles, never
+//      before the study sitting.
 //   4. A day holds what it can hold: its minutes, and at most as many cards as
 //      the student asked for.
 //   5. A deadline is never crossed. Homework may be pulled earlier; it may not
@@ -76,6 +77,8 @@ export type ShapeReason =
   | 'pair'
   | 'quiz_after_feynman'
   | 'advanced_after_quiz'
+  /** In a style without the questions the harder set waits for the study sitting. */
+  | 'advanced_after_study'
   | 'day_cap'
   | 'capacity';
 
@@ -248,9 +251,28 @@ export function planWeekShape({
   }
   const carrierOf = (topicUnits: readonly Unit[], step: StudyStep): Unit | undefined =>
     topicUnits.find((unit) => unit.steps.has(step));
-  /** The step a quiz follows: the last one before it in the style, or an explanation the topic has anyway. */
-  const quizAnchor = (topicUnits: readonly Unit[]): StudyStep =>
-    carrierOf(topicUnits, 'feynman') ? 'feynman' : (style.before.quiz.at(-1) ?? 'feynman');
+  /**
+   * What a step may not come before: the original loop's own two rules, or the
+   * steps before it in the student's style and an explanation the topic has
+   * anyway. The harder set leaves a day after the questions; the rest may
+   * share the day.
+   */
+  const waitsOf = (step: StudyStep): readonly { step: StudyStep; sameDay: boolean }[] => {
+    if (step === 'quiz') {
+      const before: readonly StudyStep[] = pairs ? ['feynman'] : [...style.before.quiz, 'feynman'];
+      return before.map((earlier) => ({ step: earlier, sameDay: true }));
+    }
+    if (step !== 'advanced_problems') return [];
+    const studies = pairs ? [] : style.before.advanced_problems.filter((earlier) => earlier !== 'quiz');
+    return [{ step: 'quiz', sameDay: false }, ...studies.map((earlier) => ({ step: earlier, sameDay: true }))];
+  };
+  /** The first day (by index) this card may take, given where the cards it waits for are. */
+  const earliestIndex = (topicUnits: readonly Unit[], unit: Unit, step: StudyStep): number =>
+    waitsOf(step).reduce((earliest, wait) => {
+      const anchor = carrierOf(topicUnits, wait.step);
+      const index = anchor === undefined || anchor === unit ? undefined : dayIndex.get(anchor.date);
+      return index === undefined ? earliest : Math.max(earliest, index + (wait.sameDay ? 0 : 1));
+    }, 0);
 
   const pairings: ShapePairing[] = [];
   const topics = [...byTopic.keys()].sort();
@@ -288,28 +310,22 @@ export function planWeekShape({
     }
   }
 
-  /**
-   * Keeps a step's card from coming before another step's card — on the same
-   * day or later when `sameDay` allows it, strictly later when it does not.
-   */
+  /** Keeps a step's card from coming before the cards it waits for. */
   const enforceOrder = (
     topicUnits: readonly Unit[],
-    afterStep: StudyStep,
     step: StudyStep,
-    reason: ShapeReason,
-    note: string,
-    sameDay: boolean,
+    why: (waitedFor: StudyStep) => { reason: ShapeReason; note: string },
   ): void => {
-    const anchor = carrierOf(topicUnits, afterStep);
     const target = carrierOf(topicUnits, step);
-    if (!anchor || !target || anchor === target) return;
-    if (target.date > anchor.date || (sameDay && target.date === anchor.date)) return; // in order: nothing to fix
-    if (!target.isMovable) {
-      notes.push(note);
-      return;
-    }
-    const anchorIndex = dayIndex.get(anchor.date);
-    const home = firstFitting(target, anchorIndex === undefined ? 0 : anchorIndex + (sameDay ? 0 : 1));
+    if (!target) return;
+    const broken = waitsOf(step).find((wait) => {
+      const anchor = carrierOf(topicUnits, wait.step);
+      if (!anchor || anchor === target) return false;
+      return target.date < anchor.date || (!wait.sameDay && target.date === anchor.date);
+    });
+    if (!broken) return; // in order: nothing to fix
+    const { reason, note } = why(broken.step);
+    const home = target.isMovable ? firstFitting(target, earliestIndex(topicUnits, target, step)) : undefined;
     if (home) moveUnit(target, home.date, reason);
     else notes.push(note);
   };
@@ -317,26 +333,21 @@ export function planWeekShape({
   // --- Rules 2 and 3: the quiz not before the page, harder problems after the quiz.
   for (const topicId of topics) {
     const topicUnits = byTopic.get(topicId) ?? [];
-    enforceOrder(
-      topicUnits,
-      quizAnchor(topicUnits),
-      'quiz',
-      'quiz_after_feynman',
-      pairs
+    enforceOrder(topicUnits, 'quiz', () => ({
+      reason: 'quiz_after_feynman',
+      note: pairs
         ? 'Sınavı Feynman gününe ya da sonrasına alacak yer kalmadı.'
         : 'Soruları konu çalışmasından sonraya alacak yer kalmadı.',
-      true,
-    );
-    enforceOrder(
-      topicUnits,
-      'quiz',
-      'advanced_problems',
-      'advanced_after_quiz',
-      pairs
-        ? 'İleri seviye soruları sınavdan sonraya alacak boş gün kalmadı.'
-        : 'Zor soruları 10 sorudan sonraya alacak boş gün kalmadı.',
-      false,
-    );
+    }));
+    enforceOrder(topicUnits, 'advanced_problems', (waitedFor) =>
+      waitedFor === 'quiz'
+        ? {
+            reason: 'advanced_after_quiz',
+            note: pairs
+              ? 'İleri seviye soruları sınavdan sonraya alacak boş gün kalmadı.'
+              : 'Zor soruları 10 sorudan sonraya alacak boş gün kalmadı.',
+          }
+        : { reason: 'advanced_after_study', note: 'Zor soruları konu çalışmasından sonraya alacak yer kalmadı.' });
   }
 
   // --- Rules 4: a day holds what it can hold.
@@ -381,15 +392,12 @@ export function planWeekShape({
       // Its own order constraints still hold: a quiz cannot slide before its
       // Feynman page just because Monday is crowded.
       const topicUnits = byTopic.get(leaving.topicId) ?? [];
-      const anchorStep: StudyStep | null = leaving.steps.has('advanced_problems')
-        ? 'quiz'
+      const lastStep: StudyStep | null = leaving.steps.has('advanced_problems')
+        ? 'advanced_problems'
         : leaving.steps.has('quiz')
-          ? quizAnchor(topicUnits)
+          ? 'quiz'
           : null;
-      const anchor = anchorStep === null ? undefined : carrierOf(topicUnits, anchorStep);
-      const anchorIndex = anchor === undefined ? -1 : (dayIndex.get(anchor.date) ?? -1);
-      // A quiz may share its Feynman page's day; harder problems wait a day.
-      const earliest = leaving.steps.has('advanced_problems') ? anchorIndex + 1 : anchorIndex;
+      const earliest = lastStep === null ? 0 : earliestIndex(topicUnits, leaving, lastStep);
       const home = firstFitting(leaving, Math.max(index + 1, earliest));
       if (!home) {
         if (overCards && !capNoted) {

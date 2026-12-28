@@ -6,7 +6,7 @@
 -- turning a part on again goes on from where it was, and that nothing the
 -- student has is deleted or changed by it.
 begin;
-select plan(25);
+select plan(28);
 
 create extension if not exists pgtap with schema extensions;
 
@@ -158,6 +158,18 @@ select is(
   (select count(*)::int from public.session_debriefs where user_id = 'aaaaaaaa-6000-4000-8000-000000000001'),
   1, 'the note itself is kept'
 );
+
+-- ---------------------------------------------------------------------------
+-- Notlar off: the search finds everything else, and notes again once it is on
+-- ---------------------------------------------------------------------------
+insert into public.notes (user_id, title, body) values ('aaaaaaaa-6000-4000-8000-000000000001', 'Moment özeti', 'Kapalı bölüm denemesi');
+set local role authenticated;
+set local request.jwt.claims = '{"sub":"aaaaaaaa-6000-4000-8000-000000000001","role":"authenticated"}';
+select is((select count(*)::int from public.search_everything('moment ozeti')), 1, 'with Notlar on the search finds the note');
+update public.profiles set hidden_modules = array_append(hidden_modules, 'notes') where id = 'aaaaaaaa-6000-4000-8000-000000000001';
+select is((select count(*)::int from public.search_everything('moment ozeti')), 0, 'with Notlar off it does not');
+select isnt((select count(*)::int from public.search_everything('statik')), 0, 'and still finds the rest');
+reset role;
 
 -- ---------------------------------------------------------------------------
 -- On again: everything goes on from where it was

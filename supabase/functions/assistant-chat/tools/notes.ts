@@ -2,6 +2,7 @@
 // The prompt lists them by title only (NOTES); their text comes here, links
 // as words and a long note cut at its headings (notes.ts).
 import type { AssistantStep } from '../../_shared/contracts/assistant.contract.ts';
+import { isModuleOpen, moduleClosedText } from '../../_shared/domain/modules.ts';
 import { promptAttribute, sanitiseForPrompt } from '../../_shared/llm/guards.ts';
 import { noteForPrompt } from '../notes.ts';
 import { resultBlock } from '../prompt.ts';
@@ -16,6 +17,7 @@ export async function readNotes(ctx: ToolContext, reads: AssistantStep['noteRead
     .slice(0, MAX_READS)
     .map((read) => ({ handle: read.noteId, id: ctx.handles.idOf(read.noteId, 'N'), heading: read.heading?.trim() || null }));
   if (wanted.length === 0) return [];
+  if (!isModuleOpen(ctx.snapshot.context.hiddenModules, 'notes')) return [resultBlock('read_note', [moduleClosedText('notes')])];
   const unknown = wanted.filter((read) => read.id === null);
   const ids = [...new Set(wanted.flatMap((read) => (read.id ? [read.id] : [])))];
   const blocks: string[] = [];

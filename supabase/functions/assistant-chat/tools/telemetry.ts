@@ -20,7 +20,7 @@ import { localDateIn, LOOKBACK_WEEKS, parseCapacityOverrides, resolveCapacity } 
 import { DAY_CAPACITY_SELECT, type DayCapacityRow, dateBudgets, toDayCapacityChanges } from '../../_shared/domain/day-budgets.ts';
 import { readSideLoad } from '../../_shared/mas-load.ts';
 import { addDays, diffInDays } from '../../_shared/domain/dates.ts';
-import { isModuleOpen } from '../../_shared/domain/modules.ts';
+import { type AppModuleId, isModuleOpen, moduleClosedText } from '../../_shared/domain/modules.ts';
 import { aggregatePatternAccuracy, type PatternOutcomeSample, type PatternStatSource } from '../../_shared/domain/patterns.ts';
 import { stepsDoneBy } from '../../_shared/domain/study-loop.ts';
 import { STUDY_STYLE, type StudyStyle } from '../../_shared/domain/study-style.ts';
@@ -314,7 +314,7 @@ export async function loadStudyRecord(ctx: Pick<ToolContext, 'user' | 'userId' |
         topicIds: topicsByExam.get(row.id) ?? [],
       })),
     openMistakes: mistakes.data.map((row) => ({ id: row.id, topicId: row.topic_id, body: row.body })),
-    studyStyle: preferencesOf(profile.data).studyStyle,
+    ...preferencesOf(profile.data),
   };
   studyTimeRecords.set(record, taggedSessions);
   return record;
@@ -392,7 +392,14 @@ export async function runTelemetry(ctx: ToolContext, requests: readonly Telemetr
   return blocks;
 }
 
+/** The views that show one part of the app and nothing else. */
+const VIEW_MODULE: Partial<Record<TelemetryView, AppModuleId>> = { cards: 'cards', focus: 'study_time' };
+
 async function runView(ctx: ToolContext, record: StudyRecord, request: TelemetryRequest, days: number): Promise<ViewResult> {
+  const part = VIEW_MODULE[request.view];
+  if (part !== undefined && !isModuleOpen(record.hiddenModules ?? [], part)) {
+    return { card: null, lines: [moduleClosedText(part)], refs: [], detail: 'bölüm kapalı' };
+  }
   const courseId = ctx.handles.idOf(request.courseId, 'D');
   const examId = ctx.handles.idOf(request.examId, 'S');
   const topicId = ctx.handles.idOf(request.topicId, 'K');
@@ -665,6 +672,7 @@ function overviewView(ctx: ToolContext, record: StudyRecord): ViewResult {
   const progress = courseProgress(record);
   const week = capacityDays(record, record.today, addDays(record.today, 6));
   const late = workload(record, addDays(record.today, -1)).items;
+  const isOpen = (module: AppModuleId) => isModuleOpen(record.hiddenModules ?? [], module);
   const dueReviews = record.topics.filter((topic) => topic.nextReviewOn !== null && topic.nextReviewOn <= record.today);
   const paces = record.exams
     .filter((exam) => exam.examDate >= record.today && diffInDays(record.today, exam.examDate) <= 30)
@@ -683,7 +691,9 @@ function overviewView(ctx: ToolContext, record: StudyRecord): ViewResult {
       );
     }),
     `Bu hafta: ${minutesLabel(week.reduce((s, d) => s + d.plannedMinutes, 0))} iş planlı, kapasite ${minutesLabel(week.reduce((s, d) => s + d.capacityMinutes, 0))}.`,
-    `Geciken açık iş: ${late.length} (${minutesLabel(late.reduce((s, i) => s + i.minutes, 0))}). Tekrarı gelmiş konu: ${dueReviews.length}. Açık hata kaydı: ${record.openMistakes.length}.`,
+    `Geciken açık iş: ${late.length} (${minutesLabel(late.reduce((s, i) => s + i.minutes, 0))}).` +
+      (isOpen('spaced_review') ? ` Tekrarı gelmiş konu: ${dueReviews.length}.` : '') +
+      (isOpen('notebook') ? ` Açık hata kaydı: ${record.openMistakes.length}.` : ''),
   ];
   return {
     card: {

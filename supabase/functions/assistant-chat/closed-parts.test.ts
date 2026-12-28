@@ -66,7 +66,7 @@ function press(card: AssistantCard, op: 'apply' | 'dismiss', hidden: string[]) {
   return { db, saved, result: () => cardAction(deps, { messageId: ID, cardId: 'c1', op, today: TODAY }) };
 }
 
-Deno.test('P4.1: a proposal from before a part was closed can no longer be applied, only let go', async () => {
+Deno.test('a proposal from before a part was closed can no longer be applied, only let go', async () => {
   for (const [card, module, table] of [[draftsCard, 'cards', 'cards'], [mistakesCard, 'notebook', 'topic_mistakes']] as const) {
     const closed = press(card, 'apply', [module]);
     const error = await assertRejects(closed.result, ModuleClosedError);
@@ -82,7 +82,7 @@ Deno.test('P4.1: a proposal from before a part was closed can no longer be appli
   }
 });
 
-Deno.test('P4.4: quiz mistakes, quiz cards and "Karta çevir" write nothing for a closed part', async () => {
+Deno.test('quiz mistakes, quiz cards and "Karta çevir" write nothing for a closed part', async () => {
   const notebook = client(['notebook']);
   await assertRejects(() => addQuizMistakes({ service: notebook.client, user: notebook.client, userId: USER }, ID), ModuleClosedError);
   const cards = client(['cards']);
@@ -99,7 +99,7 @@ Deno.test('the outside AI is told the part is closed, not that its call was wron
   assertEquals([error.code, error.retryable, error.details], ['MODULE_CLOSED', false, { module: 'cards' }]);
 });
 
-Deno.test('P4.3: results are recorded without their minutes while Çalışma süreleri is off', async () => {
+Deno.test('results are recorded without their minutes while Çalışma süreleri is off', async () => {
   const items = [{ taskId: ID, minutes: 40, day: TODAY }];
   const tasks = [{ id: ID, title: 'Türev soruları' }];
   const closed = client(['study_time']);

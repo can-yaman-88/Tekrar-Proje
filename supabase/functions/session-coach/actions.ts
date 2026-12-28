@@ -85,7 +85,7 @@ export interface QuestionInput {
 /** Yarış Mühendisi: one question that leaves the diagnosis to the student, and the chips to answer with. */
 export async function question(base: CoachBase, input: QuestionInput, deps: CoachDeps): Promise<DebriefQuestionResponse> {
   const step = stepOf(base.task);
-  const template: DebriefQuestionResponse = { question: templateQuestion(step, input.trigger), chips: chipsFor(step), source: 'template' };
+  const template: DebriefQuestionResponse = { question: templateQuestion(step, input.trigger, base.studyStyle), chips: chipsFor(step), source: 'template' };
   if (!(await deps.allow())) return template;
   try {
     const result = await deps.llm().generateStructured({

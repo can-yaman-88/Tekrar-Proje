@@ -153,7 +153,7 @@ select is((select loop_style from public.topics where id = 'a7000004-7000-4000-8
 reset role;
 
 -- ---------------------------------------------------------------------------
--- İnceleme P1.1, P1.2: trying a style leaves no mark, whatever the topic
+-- Trying a style leaves no mark, whatever the topic
 --   (account 5, on the original loop; every topic studied and quizzed, no page:
 --   unfinished here, finished in standard and simple)
 --   Konu 1  in the cycle, never reviewed
@@ -210,7 +210,7 @@ select is((select count(*)::integer from public.topics where user_id = '55555555
   'and all nine stay finished');
 
 -- ---------------------------------------------------------------------------
--- P1.5: the mark keeps a topic finished, it never finishes one
+-- The mark keeps a topic finished, it never finishes one
 -- ---------------------------------------------------------------------------
 set local role authenticated;
 select public.set_task_status('b7000005-7000-4000-8000-000000000013', 'pending');
@@ -238,7 +238,7 @@ set constraints all immediate;
 set constraints all deferred;
 select is((select loop_style from public.topics where id = 'a7000005-7000-4000-8000-000000000003'), 'standard', 'and its undo finishes it again');
 
--- P1.4: the mark is the app's to write.
+-- The mark is the app's to write.
 select throws_ok($$update public.topics set loop_style = 'simple' where id = 'a7000005-7000-4000-8000-000000000001'$$,
   '42501', null, 'the student''s own session cannot write the mark');
 select throws_ok($$update public.topics set loop_credited_at = now() where id = 'a7000005-7000-4000-8000-000000000001'$$,

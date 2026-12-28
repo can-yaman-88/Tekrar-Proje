@@ -16,7 +16,9 @@ import type { Json } from '../_shared/database.types.ts';
 import { proposalAgeHours } from '../_shared/domain/card-rebase.ts';
 import { normaliseHandoffCode } from '../_shared/domain/outside-ai.ts';
 import { runInBackground } from '../_shared/http.ts';
+import { isModuleOpen } from '../_shared/domain/modules.ts';
 import { McpToolError } from './errors.ts';
+import { PENDING_KIND_MODULE } from './modules.ts';
 import {
   codeOf,
   createDbCodeResolver,
@@ -246,9 +248,14 @@ const listPendingCards = tool({
   plan: () => ({ ...basePlan(null, 'Bekleyen kartları listeledi'), light: true }),
   async run(scope, args) {
     const { service, userId } = scope.deps;
-    const needMessages = !args.kind || args.kind === 'plan' || args.kind === 'changes' || args.kind === 'cards' || args.kind === 'mistakes';
-    const needSchool = !args.kind || args.kind === 'school';
-    const needDraftCards = !args.kind || args.kind === 'cards';
+    // A closed part's proposals are not brought up (asked for by kind: MODULE_CLOSED, modules.ts).
+    const listed = PENDING_CARD_KINDS.filter((kind) => {
+      const part = PENDING_KIND_MODULE[kind];
+      return (!args.kind || args.kind === kind) && (part === undefined || isModuleOpen(scope.deps.preferences.hiddenModules, part));
+    });
+    const needMessages = listed.some((kind) => kind !== 'school');
+    const needSchool = listed.includes('school');
+    const needDraftCards = listed.includes('cards');
 
     const [msgRes, schoolRes, draftRes] = await Promise.all([
       needMessages
@@ -386,7 +393,8 @@ const listPendingCards = tool({
       });
     }
 
-    const items = filterPendingCards(candidates, {
+    const open: ReadonlySet<PendingCardKind> = new Set(listed);
+    const items = filterPendingCards(candidates.filter((item) => open.has(item.kind)), {
       kind: args.kind,
       olderThanHours: args.olderThanHours,
     });

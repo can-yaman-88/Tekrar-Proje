@@ -101,6 +101,12 @@ Deno.test({
   sanitizeResources: false,
   async fn() {
     await withTestUser(async (f) => {
+      // A new account has Dış Asistan off too: until it is opened nothing answers.
+      const outside = await f.mcp.callTool('get_state', { sections: ['courses'] });
+      assertEquals([outside.isError, (outside.structured.error as { details?: unknown }).details], [true, { module: 'outside_assistant' }]);
+      const connected = await f.user.from('profiles').update({ hidden_modules: ['exam_analysis'] }).eq('id', f.userId);
+      assertEquals(connected.error, null);
+
       const closed = await f.mcp.callTool('list_past_questions');
       assertEquals(closed.isError, true);
       const error = closed.structured.error as { code?: unknown; message?: unknown };

@@ -25,10 +25,25 @@ Deno.test('the same tool works with its part on, and the core tools always', () 
   }
 });
 
-Deno.test('P4.5: a mail becomes a MAS task only while both parts are on; the rest of the radar needs its own', () => {
+Deno.test('a mail becomes a MAS task only while both parts are on; the rest of the radar needs its own', () => {
   const convert = { convert: [{ alert: 'ME1a2b3c4d' }] };
   assertEquals(closedModuleError('mas_manage_radar', ['mas'], convert)?.details, { module: 'mas' });
   assertEquals(closedModuleError('mas_manage_radar', ['mas'], { dismiss: ['ME1a2b3c4d'] }), null);
   assertEquals(closedModuleError('mas_manage_radar', ['gmail_radar'], convert)?.details, { module: 'gmail_radar' });
   assertEquals(closedModuleError('mas_manage_radar', [], convert), null);
+});
+
+Deno.test('waiting proposals asked for by kind answer that their part is closed; the whole list still opens', () => {
+  assertEquals(closedModuleError('list_pending_cards', ['cards'], { kind: 'cards' })?.details, { module: 'cards' });
+  assertEquals(closedModuleError('list_pending_cards', ['notebook'], { kind: 'mistakes' })?.details, { module: 'notebook' });
+  assertEquals(closedModuleError('list_pending_cards', ['radar'], { kind: 'school' })?.details, { module: 'radar' });
+  assertEquals(closedModuleError('list_pending_cards', ['cards', 'notebook', 'radar'], { kind: 'plan' }), null);
+  assertEquals(closedModuleError('list_pending_cards', ['cards', 'notebook', 'radar'], {}), null);
+});
+
+Deno.test('with Dış Asistan turned off every tool answers that it is closed', () => {
+  for (const name of names) {
+    assertEquals(closedModuleError(name, ['outside_assistant'])?.details, { module: 'outside_assistant' }, name);
+  }
+  assert(closedModuleError('get_state', ['outside_assistant'])?.message.includes('“Dış Asistan” bölümü kapalı'));
 });

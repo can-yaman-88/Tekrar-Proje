@@ -28,3 +28,11 @@ Deno.test('Aralıklı tekrar turned off is told in words: it has no page of its 
   assert(guideText(['spaced_review']).includes('Aralıklı tekrar kapalı'));
   assert(!guideText([]).includes('Aralıklı tekrar kapalı'));
 });
+
+Deno.test('a closed part without a page is named too, and never beside "Bütün bölümler açık"', () => {
+  const text = guideText(['note_graph', 'gmail_radar', 'focus_timer']);
+  assert(text.includes('kapalı duran parçalar: Bilgi grafiği ve beyaz tahta, Gmail radarı, Focus Timer bağlantısı.'));
+  for (const module of ['note_graph', 'gmail_radar', 'focus_timer', 'spaced_review', 'cards']) {
+    assert(!guideText([module]).includes('Bütün bölümler açık.'), module);
+  }
+});

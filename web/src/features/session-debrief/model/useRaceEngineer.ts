@@ -56,8 +56,8 @@ export function useRaceEngineer(pending: PendingDebrief) {
   const [frozen, setFrozen] = useState<DebriefQuestionResponse | null>(null);
 
   const template: DebriefQuestionResponse = useMemo(
-    () => ({ question: templateQuestion(pending.step, pending.trigger), chips: chipsFor(pending.step), source: 'template' }),
-    [pending.step, pending.trigger],
+    () => ({ question: templateQuestion(pending.step, pending.trigger, studyStyle), chips: chipsFor(pending.step), source: 'template' }),
+    [pending.step, pending.trigger, studyStyle],
   );
   const asked = useDebriefQuestion(
     phase === 'ask'

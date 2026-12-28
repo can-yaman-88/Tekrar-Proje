@@ -13,6 +13,7 @@ import type { IsoDate, StudyStep, TaskStatus, TaskType } from '../../_shared/con
 import { ASSUMED_TASK_MINUTES, type CapacityProfile, localDateIn } from '../../_shared/domain/capacity.ts';
 import { plannedMinutesByDay } from '../../_shared/domain/day-work.ts';
 import { addDays, diffInDays, isoWeekday } from '../../_shared/domain/dates.ts';
+import { type AppModuleId, isModuleOpen } from '../../_shared/domain/modules.ts';
 import { buildCourseProgress, type CourseProgress, type ProgressTopic } from '../../_shared/domain/progress.ts';
 import { WEAK_ACCURACY } from '../../_shared/domain/spaced-repetition.ts';
 import { effectiveLoopSteps, isLoopFinished, loopFinishedOn, loopStepsOf } from '../../_shared/domain/study-loop.ts';
@@ -90,6 +91,8 @@ export interface StudyRecord {
   dateBudgets?: Readonly<Record<IsoDate, number>>;
   /** How the student studies a topic (profiles.study_style): when a loop counts as finished. */
   studyStyle?: StudyStyle;
+  /** The parts the student turned off: the views leave out what belongs to them. */
+  hiddenModules?: readonly AppModuleId[];
 }
 
 /** "6 konu sayılmadı (6 tanesinin haftası yok, döngü dışında)." — or null when every topic counts. */
@@ -374,20 +377,22 @@ export interface WeakSpot {
  */
 export function weakSpots(record: StudyRecord, filter: { courseId: string | null; topicId: string | null }): WeakSpot[] {
   const topics = progressTopics(record);
+  const bookOpen = isModuleOpen(record.hiddenModules ?? [], 'notebook');
+  const reviewsOpen = isModuleOpen(record.hiddenModules ?? [], 'spaced_review');
   const spots: WeakSpot[] = [];
   for (const topic of record.topics) {
     if (filter.courseId !== null && topic.courseId !== filter.courseId) continue;
     if (filter.topicId !== null && topic.id !== filter.topicId) continue;
     const progress = topics.get(topic.id);
     const finished = isLoopFinished(progress?.completedSteps ?? [], record.studyStyle, topic.loopStyle);
-    const mistakes = record.openMistakes.filter((mistake) => mistake.topicId === topic.id);
+    const mistakes = bookOpen ? record.openMistakes.filter((mistake) => mistake.topicId === topic.id) : [];
     const accuracy = progress?.lastAccuracy ?? null;
     const reasons: WeakSpotReason[] = [];
     if (mistakes.length > 0) reasons.push('open_mistakes');
     if (accuracy !== null && accuracy < WEAK_ACCURACY) reasons.push('low_accuracy');
     if (topic.easeFactor < WEAK_EASE) reasons.push('ease_drop');
     let overdueDays: number | null = null;
-    if (finished && topic.nextReviewOn !== null) {
+    if (reviewsOpen && finished && topic.nextReviewOn !== null) {
       const until = diffInDays(record.today, topic.nextReviewOn);
       if (until < 0) {
         reasons.push('review_overdue');

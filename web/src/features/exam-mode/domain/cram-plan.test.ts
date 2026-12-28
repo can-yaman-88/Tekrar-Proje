@@ -76,7 +76,11 @@ describe('buildCramPlan', () => {
     const closed = buildCramPlan({ ...input, reviewsOpen: false });
     expect(closed.days.flatMap((day) => day.items)).toEqual([]);
     expect(closed.mixedSets.length).toBeGreaterThan(0);
-    expect(closed.notes.join(' ')).toContain('Aralıklı tekrar kapalı');
+    expect(closed.notes.join(' ')).toContain('Aralıklı tekrar kapalı: 2 bitmiş konuya kısa tekrar konmadı, onlar yalnızca karışık setlerde.');
+    // The day before the exam has no mixed set: the note does not claim one.
+    const eve = buildCramPlan({ ...input, today: '2026-09-29', reviewsOpen: false });
+    expect(eve.mixedSets).toEqual([]);
+    expect(eve.notes).toContain('Aralıklı tekrar kapalı: 2 bitmiş konuya kısa tekrar konmadı.');
   });
 
   it('yarım kalan döngüyü sırasıyla tamamlatır', () => {

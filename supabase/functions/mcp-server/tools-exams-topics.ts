@@ -18,6 +18,7 @@ import {
 import { ExamKindSchema, type IsoDate } from '../_shared/contracts/enums.contract.ts';
 import type { Json } from '../_shared/database.types.ts';
 import { foldTr } from '../_shared/domain/note-links.ts';
+import { ORIGINAL_STYLE, STUDY_STYLE, type StudyStyle } from '../_shared/domain/study-style.ts';
 import {
   checkDailyNotePlan,
   composeDailyNoteWithTemplate,
@@ -892,6 +893,9 @@ const LOOP_STEP_TR: Record<LoopStepName, string> = {
   quiz: 'sınav',
   advanced_problems: 'zor sorular',
 };
+/** A step by the name the student's own study style gives it. */
+const loopStepName = (step: LoopStepName, style: StudyStyle): string =>
+  style === ORIGINAL_STYLE ? LOOP_STEP_TR[step] : STUDY_STYLE[style].steps[step].label;
 
 /**
  * manage_topics resetLoop: take steps off topics.loop_preserved_steps and
@@ -937,7 +941,7 @@ async function resetTopicLoops(
       continue;
     }
     items.push({ topic_id: topicId, steps: held });
-    const named = held.map((step) => LOOP_STEP_TR[step]).join(', ');
+    const named = held.map((step) => loopStepName(step, deps.preferences.studyStyle)).join(', ');
     lines.push({ kind: 'edited', text: `${topic.title}: ${named} yeniden açık (yapılmış/atlandı sayılmıyor)` });
     results.push({ index: i, input, status: 'applied', handle: ctx.handles.of('K', topicId) });
   }

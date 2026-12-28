@@ -28,7 +28,7 @@ import {
   shortTime,
 } from '../_shared/domain/schedule.ts';
 import { readSideLoad } from '../_shared/mas-load.ts';
-import { preferencesOf } from '../_shared/preferences.ts';
+import { preferencesOf, readPreferences } from '../_shared/preferences.ts';
 import { DAY_CAPACITY_SELECT, type DayCapacityRow, dateBudgets, toDayCapacityChanges } from '../_shared/domain/day-budgets.ts';
 import { readDirectives } from './directives.ts';
 import type { ClassLoad, CourseClassDays, PlanCommitment, PlanExam, PlanGeneralCourse, PlanSlot, PlanTopic } from './planner.ts';
@@ -665,10 +665,31 @@ export class WeeklyPlanRepository {
   }
 
   /**
+   * A preview keeps its tasks: one from before Aralıklı tekrar was turned off
+   * may still hold reviews, and applying it would put them on the board.
+   */
+  private async refuseClosedReviews(runId: string): Promise<void> {
+    const { hiddenModules } = await readPreferences(this.service, this.userId);
+    if (isModuleOpen(hiddenModules, 'spaced_review')) return;
+    const { data, error } = await this.service
+      .from('weekly_plan_runs')
+      .select('plan')
+      .eq('id', runId)
+      .eq('user_id', this.userId)
+      .maybeSingle();
+    if (error) throw dbError('load plan run', error);
+    const planned = Array.isArray(data?.plan) ? (data.plan as { type?: unknown }[]) : [];
+    if (planned.some((task) => task.type === 'spaced_review')) {
+      throw new HttpError('conflict', 'Önizlemeden sonra “Aralıklı tekrar”ı kapattın; bu planda tekrar görevleri var. Planı yeniden önizle.');
+    }
+  }
+
+  /**
    * Writes a previewed run. A preview made against a week that has changed
    * since — a task ticked, another plan applied — is refused, never forced.
    */
   async applyRun(runId: string): Promise<{ deleted: number; inserted: number }> {
+    await this.refuseClosedReviews(runId);
     const { data, error } = await this.service.rpc('apply_weekly_plan_run', {
       p_user_id: this.userId,
       p_run_id: runId,

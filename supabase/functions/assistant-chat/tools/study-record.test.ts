@@ -151,6 +151,23 @@ Deno.test('zayıf konular: açık hata, düşük isabet, düşen kolaylık, geci
   assertEquals(spots[1]?.reasons, ['open_mistakes']);
 });
 
+Deno.test('zayıf konular kapalı bölümden söz etmez: Defter kapalıysa hata kaydı, Aralıklı tekrar kapalıysa geciken tekrar yok', () => {
+  const rows = {
+    tasks: [
+      task({ type: 'quiz', status: 'completed', completedAt: '2026-10-13T10:00:00Z', completedCount: 10, correctCount: 9 }),
+      task({ type: 'feynman', status: 'completed', completedAt: '2026-10-12T10:00:00Z' }),
+    ],
+    topics: [{ id: TOPIC_A, courseId: COURSE, title: 'Carnot Çevrimi', weekNumber: 3, position: 1, easeFactor: 2.5, repetitions: 2, nextReviewOn: '2026-10-10' }],
+    openMistakes: [{ id: 'f0000000-0000-4000-8000-000000000001', topicId: TOPIC_A, body: 'Verimi ters hesapladım' }],
+  };
+  const reasons = (hiddenModules: StudyRecord['hiddenModules']) =>
+    weakSpots(record({ ...rows, hiddenModules }), { courseId: null, topicId: null }).map((spot) => [spot.reasons, spot.mistakes.length]);
+  assertEquals(reasons([]), [[['open_mistakes', 'review_overdue'], 1]]);
+  assertEquals(reasons(['notebook']), [[['review_overdue'], 0]]);
+  assertEquals(reasons(['spaced_review']), [[['open_mistakes'], 1]]);
+  assertEquals(reasons(['notebook', 'spaced_review']), []);
+});
+
 Deno.test('bitmiş bir konunun maliyeti ve sınava kadar günlük boş süre', () => {
   const concept = task({ type: 'concept_note', status: 'completed', completedAt: '2026-10-05T10:00:00Z', estimatedMinutes: 25 });
   const feynman = task({ type: 'feynman', status: 'completed', completedAt: '2026-10-05T11:00:00Z', estimatedMinutes: 25 });

@@ -28,6 +28,7 @@ import { getEnv } from '../_shared/env.ts';
 import { HttpError } from '../_shared/errors.ts';
 import { ATTACHMENT_QUOTA_BYTES, ATTACHMENT_QUOTA_LABEL } from '../_shared/files/quota.ts';
 import { createHandler, jsonResponse, readJson } from '../_shared/http.ts';
+import { requireModule } from '../_shared/preferences.ts';
 import { enforceRateLimit } from '../_shared/rate-limit.ts';
 import { createServiceClient, type TypedClient } from '../_shared/supabase.ts';
 import {
@@ -379,6 +380,9 @@ async function finish(service: TypedClient, worker: Worker, body: Body<'finish'>
 }
 
 async function submit(service: TypedClient, worker: Worker, body: Body<'submit'>): Promise<AutomationSubmitResponse> {
+  // Turned off in Ayarlar: the watched folder opens no new job. The file stays
+  // where it is and is taken once the part is on; jobs already queued finish.
+  await requireModule(service, worker.userId, 'note_automation');
   const { data: used, error: usageError } = await service.rpc('automation_bytes_used', { p_user: worker.userId });
   if (usageError) throw usageError;
   if ((typeof used === 'number' ? used : 0) + body.bytes > AUTOMATION_SPACE_BYTES) {

@@ -3,6 +3,7 @@ import {
   bookDecision,
   chipsFor,
   coachStepOf,
+  coachStepWork,
   countOverruns,
   debriefTrigger,
   hasCoachHistory,
@@ -77,6 +78,17 @@ Deno.test('templateQuestion: one question, the step\'s own suspects, no diagnosi
   assertEquals(quiz.endsWith('bir cümleyle not düş:'), true);
   assertEquals(templateQuestion('feynman', 'unfinished').startsWith('Bıraktığın yerde seni durduran şey'), true);
   assertEquals(templateQuestion('homework', 'both').includes('Hem süreyi aştın'), true);
+});
+
+Deno.test('a review is told as what the study style asks: questions, or writing from memory', () => {
+  for (const style of ['standard', 'feynman'] as const) {
+    assertEquals(coachStepWork('review', style), 'a spaced review: a few questions to see what came back');
+    assertEquals(templateQuestion('review', 'overrun', style), templateQuestion('review', 'overrun'));
+  }
+  assertEquals(coachStepWork('review', 'simple').includes('writing down from memory'), true);
+  assertEquals(templateQuestion('review', 'overrun', 'simple').includes('soru'), false);
+  // The other steps keep their question.
+  assertEquals(templateQuestion('quiz', 'overrun', 'simple'), templateQuestion('quiz', 'overrun'));
 });
 
 Deno.test('stopHeadline: the estimate only when there is one', () => {
