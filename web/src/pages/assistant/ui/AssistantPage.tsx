@@ -1,3 +1,4 @@
+import { APP } from '@domain/app-name';
 import { NEW_THREAD_DRAFT } from '@entities/assistant';
 import { seenLabel, useOutsideHandoffs } from '@entities/outside-ai';
 import { ChatActionsContext } from '@features/assistant-cards';
@@ -179,7 +180,7 @@ export function AssistantPage() {
                   <Plug className="size-3.5 shrink-0" aria-hidden />
                   <span className="min-w-0 flex-1">
                     Bu sohbeti <span className="font-semibold">{vm.thread.outsideClient}</span> MCP ile yürütüyor; kartlardaki düğmeler burada da
-                    çalışır. Buraya yazarsan Tekrar'ın kendi asistanı cevaplar.
+                    çalışır. Buraya yazarsan {APP.of} kendi asistanı cevaplar.
                   </span>
                   {vm.threadId ? (
                     <Link to={outsideConversationPath(vm.threadId)} className="shrink-0 font-medium hover:underline">
@@ -210,7 +211,7 @@ export function AssistantPage() {
                 onStop={vm.onStop}
               />
               <p className="text-center text-xs text-fg-muted">
-                Asistan tarih saymaz, puan hesaplamaz, görev yazmaz: hepsini Tekrar'ın planlayıcıları yapar. Her değişiklik geri alınabilir.
+                Asistan tarih saymaz, puan hesaplamaz, görev yazmaz: hepsini {APP.of} planlayıcıları yapar. Her değişiklik geri alınabilir.
               </p>
             </div>
           </div>

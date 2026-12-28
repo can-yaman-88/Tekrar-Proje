@@ -1,3 +1,4 @@
+import { APP } from '@domain/app-name';
 import {
   clientsOf,
   LOG_RANGE_LABEL,
@@ -283,7 +284,7 @@ export function OutsideAssistantPage() {
     <EmptyState
       icon={Plug}
       title="Henüz bir şey yok"
-      message="Claude ya da ChatGPT gibi bir yapay zekâyı Tekrar’a bağladığında, yaptığı her işlem burada adım adım görünür."
+      message={`Claude ya da ChatGPT gibi bir yapay zekâyı ${APP.to} bağladığında, yaptığı her işlem burada adım adım görünür.`}
     />
   ) : vm.visible.length === 0 ? (
     <EmptyState
@@ -341,7 +342,7 @@ export function OutsideAssistantPage() {
     <Page
       title="Dış Asistan"
       width="wide"
-      description="Bağladığın yapay zekâların (Claude, ChatGPT…) Tekrar’da ne yaptığı ve senden onay bekleyenler."
+      description={`Bağladığın yapay zekâların (Claude, ChatGPT…) ${APP.at} ne yaptığı ve senden onay bekleyenler.`}
       actions={
         <span className="flex items-center gap-1">
           <IconButton icon={Settings2} label="Dış Asistan ayarları" onClick={() => setSettingsOpen(true)} />

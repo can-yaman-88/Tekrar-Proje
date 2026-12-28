@@ -20,6 +20,7 @@ import {
 } from '../_shared/contracts/assistant.contract.ts';
 import { ExamPointTableEntrySchema } from '../_shared/contracts/daily-checkin.contract.ts';
 import type { Json } from '../_shared/database.types.ts';
+import { APP_NAME } from '../_shared/domain/app-name.ts';
 import {
   type AttemptCalcItem,
   computeAttemptTotals,
@@ -71,7 +72,7 @@ const StoredStructuredDocSchema = z.object({
 const readDocument = tool({
   name: 'read_document',
   description:
-    'Read a study document created in Tekrar by permanent handle: either a live canvas document/quiz (Z…) or a saved library ' +
+    `Read a study document created in ${APP_NAME} by permanent handle: either a live canvas document/quiz (Z…) or a saved library ` +
     'attachment (E…). Returns title, kind, topics (K…), Markdown body, and — when structured questions were saved — the full ' +
     '`questions[]` array (id, topic K…, optional pattern O…, points, prompt, answer, rubric[]) plus `pointTotal`. ' +
     'Use this to inspect questions and rubric before grading a student\'s attempt with record_attempt.',
@@ -317,7 +318,7 @@ const AttemptItemInputSchema = z.object({
 const recordAttempt = tool({
   name: 'record_attempt',
   description:
-    'Record a structured mock-exam, worksheet or past-exam attempt (permanent handle A<8hex>) and let Tekrar compute all ' +
+    `Record a structured mock-exam, worksheet or past-exam attempt (permanent handle A<8hex>) and let ${APP_NAME} compute all ` +
     'totals (got, max, inScopeMax, byTag, byTopic, byPattern). `out_of_scope` items are deducted from `inScopeMax`; `blank` ' +
     'items earn 0 and are NOT counted as errors or suggested for the mistake book. When `source.exam` (S…) is given, its ' +
     'pointTable supplies default `maxPoints`; when `task` (T…) is given, the score is also recorded on that task via the 1.1 ' +
@@ -903,7 +904,7 @@ const listMistakes = tool({
 const scanFile = tool({
   name: 'scan_file',
   description:
-    'Run OCR / handwriting transcription on an image or PDF in the student\'s library (E…) using Tekrar\'s existing ' +
+    `Run OCR / handwriting transcription on an image or PDF in the student's library (E…) using ${APP_NAME}'s existing ` +
     'file-text pipeline. Images and short PDFs (≤ 6 pages) are transcribed immediately (status: "done"); longer PDFs ' +
     '(> 6 pages) are queued in the background (status: "queued"). Cached transcripts return immediately without re-scanning.',
   input: z.object({

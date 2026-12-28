@@ -16,6 +16,7 @@ Bu belge, `Tekrar MCP · Yeni yetkinlikler teknik şartnamesi` (4 Aralık 2026) 
 | **Bölüm kapalı** (`MODULE_CLOSED`, 29 Aralık 2026) | **Bitti** | Öğrencinin Ayarlar'da kapattığı bölümün araçları (`mcp-server/modules.ts`) hiçbir şey okumadan ve yazmadan “bu bölüm kapalı, şuradan açılır” cevabını verir; `retryable: false`. Dış Asistan bölümü kapalıysa bütün araçlar böyle cevap verir; bağlantı durur, bölüm açılınca yeniden çalışır. |
 | **Çalışma düzeni** (29 Aralık 2026) | **Bitti** | `get_state` öğrencinin düzenini söyler (özgün döngü dışındaysa `STUDY STYLE` satırı); `change_tasks` ve `preview_plan` adımları, adları ve ilk tekrarı o düzene göre kurar. Araçların parametreleri değişmedi. |
 | **Tek kayıt** (28 Aralık 2026) | **Bitti** | Bir yapay zekânın bütün sohbetleri Tekrar'da tek kayda yazılır; her sohbet yeni bir kayıt açmaz (yalnız okuyan sohbetler de açıyordu). Kayıt 200 mesajda, arşivlenince ya da silinince yenilenir; devredilen soru kendi sohbetinde kalır. Araçların parametreleri ve cevapları değişmedi; cevaptaki “adım adım” bağlantısı artık `&oturum=` ile o sohbeti gösterir. |
+| **Ad: Rondelet** (28 Aralık 2026) | **Bitti** | Rehber, araç açıklamaları ve başlıkları uygulamaya Rondelet der. Sunucunun adı (`tekrar`), adresi, `tekrar://` kaynakları, araç adları ve parametreleri, “Tekrar devri” kodu değişmedi: kurulmuş bağlantılar olduğu gibi çalışır. Google Takvim'de yeni açılan takvimin adı “Rondelet”tir; var olan “Tekrar” takvimi adını korur. |
 | **K4** Geri alınabilirlik | **Bitti** | Görev/plan/sınav/konu/ders yazmaları tek değişiklik seti ve kart referansı döner (`press_card_button undo`). MAS tarafı ayrı `mas_undo_batches` + `revert_mas_change_set` ile cam duvarı koruyarak geri alınır. |
 | **K5** `apply \| propose \| dry_run` | **Bitti** | Plan ve görev değiştiren araçların tümünde `dry_run` yazmaz ve kart üretmez; `apply` ile aynı `TaskDiff[]` listesini döner. |
 | **K6** Yapılandırılmış hata biçimi | **Bitti** | `mcp-server/errors.ts`: `{ ok: false, error: { code, message, details?, retryable } }`; sessiz başarısızlık yok (`EMPTY_PLAN` + nedenler). |
@@ -179,7 +180,7 @@ R1–R18 senaryolarının tamamı Faz 1a–3b entegrasyon testlerinde (`mcp-serv
 3. **APIs & Services → OAuth consent screen → Data Access / Scopes** ekranında şu kapsamı ekle:
    - `https://www.googleapis.com/auth/calendar.app.created`
 4. **Authorized redirect URIs** listesine **yeni adres eklemeye gerek yoktur**; Gmail radarı için kayıtlı olan `https://<web-alan-adin>/mas` adresi kullanılır (`ModuleGate`, `state` `gcal:` ile başladığında yönlendirmeyi otomatik olarak `/settings#google-takvim` sayfasına aktarır).
-5. Tekrar web uygulamasında **Ayarlar → Google Takvim** kartına gelip **Google Takvim'i bağla** düğmesine bas, izin ver ve dilersen **Sabit ders programını da eşitle** anahtarını aç.
+5. Rondelet web uygulamasında **Ayarlar → Google Takvim** kartına gelip **Google Takvim'i bağla** düğmesine bas, izin ver ve dilersen **Sabit ders programını da eşitle** anahtarını aç.
 
 ---
 
@@ -209,6 +210,6 @@ Dağıtım tamamlandıktan sonra Claude (veya bir MCP istemcisi) ile canlı hesa
   - Görev sonuçları için `record_task_results` (`mode: "propose"` / `"apply"`), sınav düzeltmeleri için `manage_exams`, taslak kart onayları için `manage_cards({ approve })`, ders programı ve gün penceresi için `manage_schedule`, çalışma süresi düzeltmesi için `edit_study_session` kullan.
   - Günlük notu yalnız bugüne değil yarın ve haftanın ilerleyen günlerine de `daily_note` (`action: "set_section"`) ile yaz; `planCheck` uyarılarını kontrol et.
   - Sabah özetini her gün yeni `post_message` atmak yerine `set_board` ile sabitlenmiş Claude Panosu'na yaz; öğrencinin onay/karar bekleyen sorularını `ask_student` ile bırak.
-  - Google Takvim'e Claude tarafından ayrıca etkinlik ekleme adımını **kaldır** — sınav, ödev ve (açıksa) ders programı Tekrar'ın `google-calendar-sync` eşitlemesiyle en geç 5 dakika içinde `"Tekrar"` takvimine işlenir (`calendar_sync({ action: "status" })` ile sağlık kontrolü yeterli).
+  - Google Takvim'e Claude tarafından ayrıca etkinlik ekleme adımını **kaldır** — sınav, ödev ve (açıksa) ders programı Rondelet'in `google-calendar-sync` eşitlemesiyle en geç 5 dakika içinde `"Tekrar"` takvimine işlenir (`calendar_sync({ action: "status" })` ile sağlık kontrolü yeterli).
   - Bilgisayar kapalıyken de `memory/**` dosyalarını `agent_files_read` / `agent_files_write` / `agent_files_edit` ile oku ve güncelle; yeni PDF/belgeleri `render_document` veya `export_pattern_sheet` / `compile_exam_pack` ile doğrudan kütüphaneye bırak (`tekrar-sync` 10 dk içinde yerele indirir).
 - **Eski kısıt notlarını temizle:** `memory/02_Tekrar_Uygulamasi.md` içindeki "sınav tarihi değiştirilemiyor", "günlük not yalnız bugüne", "handle'lar konuşmadan konuşmaya değişiyor", "taslak kart onaylanamıyor", "çalışma kaydı düzeltilemiyor" ve "MAS değişiklikleri geri alınamıyor" notlarını kaldır.

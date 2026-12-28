@@ -28,7 +28,7 @@ export function paperHtml(scenario) {
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta name="robots" content="noindex">
-<title>Tekrar deneme kâğıdı</title>
+<title>Rondelet deneme kâğıdı</title>
 <style>
 :root { color-scheme: light dark; --zemin: #F3F7F5; --kart: #FFFFFF; --cizgi: #D3DDD9; --yazi: #12211E; --ikincil: #50615C; --vurgu: #0B6B61; --ustu: #FFFFFF; }
 @media (prefers-color-scheme: dark) { :root { --zemin: #0D1513; --kart: #14201D; --cizgi: #2E413B; --yazi: #E8F1EE; --ikincil: #9DB0AA; --vurgu: #5FD0BF; --ustu: #0D1513; } }
@@ -51,7 +51,7 @@ ol { margin: 0; padding-left: 20px; } li { margin: 4px 0; }
 <section>
 <h2>Senden istenen</h2>
 <ol>
-<li>Tekrar’a gir ve bu haftanın planını kur.</li>
+<li>Rondelet'e gir ve bu haftanın planını kur.</li>
 <li>Bugünkü ilk işi başlat, sonra bitir.</li>
 <li>${escape(scenario.teslim.ders)} dersine bir ödev ekle: ${escape(scenario.teslim.ad)}, teslimi ${day(scenario.teslim.gunSonra)}.</li>
 <li>Yarınki bir işi başka bir güne al.</li>

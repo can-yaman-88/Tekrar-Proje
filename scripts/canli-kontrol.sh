@@ -46,7 +46,7 @@ if secrets="$(supa secrets list 2>/dev/null)"; then
   # once functions with the allowed-sites list (_shared/cors.ts) are live, so it is looked at before that.
   site_fix="npx supabase secrets set TEKRAR_WEB_URL=$SITE"
   hash_of() { printf '%s' "$1" | sha256sum | cut -d ' ' -f 1; }
-  if ! grep -q 'TEKRAR_WEB_URL' <<< "$secrets"; then bad "Tekrar'ın adresi sunucuya yazılmamış (TEKRAR_WEB_URL): her site bağlanabilir" "$site_fix"
+  if ! grep -q 'TEKRAR_WEB_URL' <<< "$secrets"; then bad "Rondelet'in adresi sunucuya yazılmamış (TEKRAR_WEB_URL): her site bağlanabilir" "$site_fix"
   elif grep -qiE "$(hash_of "$SITE")|$(hash_of "$SITE/")" <<< "$secrets"; then ok "Sunucuya yazılı adres bu site (TEKRAR_WEB_URL)"
   else bad "Sunucuya yazılı adres bu site değil (TEKRAR_WEB_URL): yayından önce düzelt, yoksa site sunucuya bağlanamaz" "$site_fix"; fi
 fi

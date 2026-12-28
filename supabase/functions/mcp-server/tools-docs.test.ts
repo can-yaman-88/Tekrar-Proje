@@ -23,7 +23,7 @@ Carnot çevriminin verimi $\eta = 1 - \frac{T_C}{T_H}$ formülüyle hesaplanır.
   const { markdown } = latexSubsetToMarkdown(latex);
   const bytes = await renderPdf({
     title: 'Termodinamik — Carnot Çevrimi Özeti',
-    subtitle: 'Tekrar · Konu özeti · Carnot Çevrimi',
+    subtitle: 'Rondelet · Konu özeti · Carnot Çevrimi',
     markdown,
     language: 'tr',
   });

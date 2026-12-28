@@ -12,6 +12,7 @@
 // server's protected-resource metadata (RFC 9728), which names the sign-in
 // server; that is all a client needs to start the sign-in by itself.
 import { AGENT_SYNC_TOKEN_RE } from '../_shared/domain/agent-files.ts';
+import { AI_CONNECTION_NAME, APP_NAME } from '../_shared/domain/app-name.ts';
 import type { Env } from '../_shared/env.ts';
 import { createUserClient, type TypedClient } from '../_shared/supabase.ts';
 import { jsonBody } from './protocol.ts';
@@ -45,7 +46,7 @@ export function protectedResourceMetadata(env: Pick<Env, 'SUPABASE_URL' | 'MCP_S
     authorization_servers: [authServerUrl(env)],
     bearer_methods_supported: ['header'],
     scopes_supported: ['openid', 'email', 'profile'],
-    resource_name: 'Tekrar',
+    resource_name: AI_CONNECTION_NAME,
     resource_documentation: 'https://modelcontextprotocol.io',
   };
 }
@@ -59,8 +60,8 @@ export function unauthorized(env: Pick<Env, 'SUPABASE_URL' | 'MCP_SERVER_URL'>, 
     {
       error: invalid ? 'invalid_token' : 'unauthorized',
       error_description: invalid
-        ? 'Tekrar oturumu geçersiz ya da süresi doldu; yeniden bağlan.'
-        : 'Tekrar hesabınla giriş yapman gerekiyor.',
+        ? `${APP_NAME} oturumu geçersiz ya da süresi doldu; yeniden bağlan.`
+        : `${APP_NAME} hesabınla giriş yapman gerekiyor.`,
     },
     401,
     { 'WWW-Authenticate': challenge },

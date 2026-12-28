@@ -6,6 +6,7 @@
 import type { AssistantCard, CanvasArtifact } from '../_shared/contracts/assistant.contract.ts';
 import { STUDY_MATERIAL_LABELS } from '../_shared/contracts/assistant.contract.ts';
 import { describeCanvas, describeCard } from '../assistant-chat/prompt.ts';
+import { APP } from '../_shared/domain/app-name.ts';
 
 /** How many rows of a long list are spelled out; the rest is counted. */
 const MAX_ROWS = 40;
@@ -15,7 +16,7 @@ const cell = (value: string | number | null | undefined): string =>
 
 function capped<T>(rows: readonly T[], render: (row: T) => string): string[] {
   const shown = rows.slice(0, MAX_ROWS).map(render);
-  return rows.length > MAX_ROWS ? [...shown, `… ve ${rows.length - MAX_ROWS} satır daha (hepsi Tekrar'daki kartta)`] : shown;
+  return rows.length > MAX_ROWS ? [...shown, `… ve ${rows.length - MAX_ROWS} satır daha (hepsi ${APP.within} kartta)`] : shown;
 }
 
 /** "<answer id>:<card id>": what press_card_button takes. */

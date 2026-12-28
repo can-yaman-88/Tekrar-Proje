@@ -1,3 +1,4 @@
+import { APP_NAME } from '@domain/app-name';
 import { useSignOut } from '@features/auth';
 import { APP_BUILT_AT, APP_COMMIT, APP_VERSION, SOURCE_CODE_URL } from '@shared/config';
 import { buildLabel } from '../model/build-label';
@@ -20,7 +21,7 @@ export function SessionCard() {
         className="flex-wrap pb-4"
       />
       <p className="px-4 pb-4 text-xs text-fg-muted">
-        Tekrar açık kaynaktır ve GNU AGPL-3.0 lisansıyla dağıtılır.{' '}
+        {APP_NAME} açık kaynaktır ve GNU AGPL-3.0 lisansıyla dağıtılır.{' '}
         <a href={SOURCE_CODE_URL} target="_blank" rel="noreferrer" className="text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
           Kaynak kodu
         </a>

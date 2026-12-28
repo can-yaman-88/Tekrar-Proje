@@ -7,6 +7,7 @@
 // not named here belong to the core of the app
 // (plan, tasks, courses, exams, files, quizzes) and always work; inside them a
 // closed part simply gets no work, as in the app itself.
+import { APP } from '../_shared/domain/app-name.ts';
 import { type AppModuleId, isModuleOpen, moduleClosedText } from '../_shared/domain/modules.ts';
 import { McpToolError } from './errors.ts';
 
@@ -80,7 +81,7 @@ export function closedModuleError(toolName: string, hidden: readonly string[], a
   if (!isModuleOpen(hidden, 'outside_assistant')) {
     return new McpToolError(
       'MODULE_CLOSED',
-      `${moduleClosedText('outside_assistant')} Bağlantın duruyor ama öğrenci bu bölümü açana kadar Tekrar'da hiçbir şey okuyamaz ve yazamazsın: bunu ona söyle.`,
+      `${moduleClosedText('outside_assistant')} Bağlantın duruyor ama öğrenci bu bölümü açana kadar ${APP.at} hiçbir şey okuyamaz ve yazamazsın: bunu ona söyle.`,
       { details: { module: 'outside_assistant' } },
     );
   }

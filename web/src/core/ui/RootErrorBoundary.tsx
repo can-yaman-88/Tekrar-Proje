@@ -1,3 +1,4 @@
+import { APP_NAME } from '@domain/app-name';
 import { reportError } from '@shared/api/telemetry';
 import { ErrorState } from '@shared/ui';
 import { Component, type ErrorInfo, type ReactNode } from 'react';
@@ -28,7 +29,7 @@ export class RootErrorBoundary extends Component<{ children: ReactNode }, State>
     return (
       <div className="grid min-h-dvh place-items-center bg-background">
         <ErrorState
-          title="Tekrar açılamadı"
+          title={`${APP_NAME} açılamadı`}
           message="Beklenmeyen bir hata oldu ve bize bildirildi. Sayfayı yenilemek çoğu zaman düzeltir."
           action={{ label: 'Sayfayı yenile', onClick: () => window.location.reload() }}
         />

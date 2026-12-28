@@ -1,6 +1,6 @@
 # Okul sunumu paketi
 
-Tekrar'ı Özyeğin Üniversitesi'ne tanıtmak için gerekenler. Sırayla:
+Rondelet'i Özyeğin Üniversitesi'ne tanıtmak için gerekenler. Sırayla:
 
 | Dosya | Ne işe yarar |
 |---|---|
@@ -10,5 +10,5 @@ Tekrar'ı Özyeğin Üniversitesi'ne tanıtmak için gerekenler. Sırayla:
 | [ornek-izlence.pdf](ornek-izlence.pdf) | Demoda yüklenecek hayali bir ders izlencesi (ME 250 Fluid Mechanics). Gerçek bir dersin izlencesi değildir. Değiştirmek istersen [ornek-izlence.py](ornek-izlence.py)'yi düzenleyip yeniden üret. |
 | [../../supabase/scripts/okul-demo.sql](../../supabase/scripts/okul-demo.sql) | Üç hayali öğrenciyi ve verilerini kuran betik. |
 
-Demoda gerçek bir öğrencinin verisi kullanılmaz. Senin kendi Tekrar hesabın da demoya karışmaz,
+Demoda gerçek bir öğrencinin verisi kullanılmaz. Senin kendi Rondelet hesabın da demoya karışmaz,
 çünkü demo ayrı bir projede çalışır.

@@ -34,5 +34,5 @@ describe('mapLimited', () => {
 });
 
 it('dosya adı günü taşır', () => {
-  expect(exportFileName('2026-12-14')).toBe('tekrar-verilerim-2026-12-14.json');
+  expect(exportFileName('2026-12-14')).toBe('rondelet-verilerim-2026-12-14.json');
 });

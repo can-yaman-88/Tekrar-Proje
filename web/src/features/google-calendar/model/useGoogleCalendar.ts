@@ -96,10 +96,10 @@ export function useGoogleCalendar() {
     exchangeCode(
       { code, state, redirectUri: googleCalendarRedirectUri() },
       {
-        onSuccess: ({ sync }) =>
+        onSuccess: ({ status, sync }) =>
           showToast(
             sync.synced
-              ? `Google Takvim ("Tekrar") bağlandı ve eşitlendi (+${sync.created} etkinlik).`
+              ? `Google Takvim ("${status.calendarName}") bağlandı ve eşitlendi (+${sync.created} etkinlik).`
               : 'Google Takvim bağlandı.',
             'success',
           ),

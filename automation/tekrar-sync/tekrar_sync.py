@@ -1,10 +1,10 @@
 #!/usr/bin/env python3
-"""Tekrar <-> local Notes bidirectional sync client (Python 3 stdlib only).
+"""Rondelet <-> local Notes bidirectional sync client (Python 3 stdlib only).
 
 Syncs:
-  - Bidirectional: `memory/**/*.md` and `_Genel/**/*.md` between Tekrar's
+  - Bidirectional: `memory/**/*.md` and `_Genel/**/*.md` between Rondelet's
     `agent_files` and the local Notes root (default `~/İndirilenler/Notlar`).
-  - One-way (Tekrar -> local): library PDFs into `<root>/<DERS>/Notlar/` or
+  - One-way (Rondelet -> local): library PDFs into `<root>/<DERS>/Notlar/` or
     `<root>/<DERS>/Sınavlar/` (for exam/past_exam/answer_key roles).
 
 Safety invariants:
@@ -13,7 +13,7 @@ Safety invariants:
   - Never writes outside the configured Notes root (`Path.resolve()` containment).
   - On two-sided conflict, writes the server version to the original path and
     saves the local version to `<stem> (çakışma YYYY-MM-DD HHMM).md` both
-    locally and on Tekrar.
+    locally and on Rondelet.
   - Exits cleanly (code 0, silent) when offline or unreachable.
 """
 
@@ -178,7 +178,7 @@ def setup(args: argparse.Namespace) -> int:
 
     try:
         if sys.stdin.isatty():
-            token = getpass.getpass("Tekrar'daki eşitleme jetonunu yapıştır (görünmez): ")
+            token = getpass.getpass("Rondelet'teki eşitleme jetonunu yapıştır (görünmez): ")
         else:
             token = sys.stdin.readline()
         saved = save_token(Path(args.token_file), token)
@@ -585,14 +585,14 @@ def sync_once(
             continue
 
         if local_path is not None and remote is None:
-            # Local only → push to Tekrar (only .md files are in local_files).
+            # Local only → push to Rondelet (only .md files are in local_files).
             content = local_path.read_text(encoding="utf-8")
             raw_bytes = content.encode("utf-8")
             if len(raw_bytes) > MAX_AGENT_FILE_BYTES:
                 summary.skipped_files += 1
                 continue
             local_sha = sha256_bytes(raw_bytes)
-            # If the file was synced earlier and unchanged locally, it was archived on Tekrar:
+            # If the file was synced earlier and unchanged locally, it was archived on Rondelet:
             # keep the local copy untouched without deleting it or falsely re-uploading it.
             if base_sha is not None and base_sha == local_sha:
                 summary.skipped_files += 1
@@ -659,7 +659,7 @@ def sync_once(
             continue
 
         if local_changed and not remote_changed:
-            # Only local changed → push to Tekrar with ifVersion=remote_version.
+            # Only local changed → push to Rondelet with ifVersion=remote_version.
             if len(local_bytes) > MAX_AGENT_FILE_BYTES:
                 summary.skipped_files += 1
                 continue
@@ -693,7 +693,7 @@ def sync_once(
             continue
 
         # Both sides changed (or diverged without prior state): server wins at `rel`,
-        # local version is saved as `<stem> (çakışma YYYY-MM-DD HHMM).md` locally AND on Tekrar.
+        # local version is saved as `<stem> (çakışma YYYY-MM-DD HHMM).md` locally AND on Rondelet.
         try:
             fetched = client.get_file(rel) if not dry_run else {
                 "content": "",
@@ -720,7 +720,7 @@ def sync_once(
             summary=summary,
         )
 
-    # One-way Tekrar → local library PDFs
+    # One-way Rondelet → local library PDFs
     try:
         pdf_list = client.list_library_pdfs()
     except OfflineError:
@@ -796,7 +796,7 @@ def _handle_conflict(
     atomic_write_text(target, server_content)
     file_state[rel] = {"version": server_version, "sha256": server_sha}
 
-    # 2. Local version is preserved in `<stem> (çakışma YYYY-MM-DD HHMM).md` locally AND on Tekrar.
+    # 2. Local version is preserved in `<stem> (çakışma YYYY-MM-DD HHMM).md` locally AND on Rondelet.
     conflict_target = safe_local_path(config.root, conflict_rel)
     atomic_write_text(conflict_target, local_content)
     if len(local_content.encode("utf-8")) <= MAX_AGENT_FILE_BYTES:
@@ -805,13 +805,13 @@ def _handle_conflict(
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(description="Tekrar <-> yerel Notlar iki yönlü eşitleyici")
+    parser = argparse.ArgumentParser(description="Rondelet <-> yerel Notlar iki yönlü eşitleyici")
     parser.add_argument("--once", action="store_true", help="Tek eşitleme turu çalıştırıp çık (varsayılan).")
     parser.add_argument(
         "--seed",
         metavar="DIR",
         default=None,
-        help="Belirtilen yerel klasörü (örn. memory) Tekrar'a yükle.",
+        help="Belirtilen yerel klasörü (örn. memory) Rondelet'e yükle.",
     )
     parser.add_argument("--dry-run", action="store_true", help="Hiçbir dosya yazmadan yapılacakları göster.")
     parser.add_argument("--config", default=DEFAULT_CONFIG_PATH, help="config.json yolu.")

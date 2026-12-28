@@ -6,19 +6,21 @@
 // for tools instead of step fields: code counts and writes, the model reads,
 // judges, explains and asks.
 import { ASSISTANT_SLASH_TEMPLATES } from '../_shared/contracts/assistant.contract.ts';
+import { AI_CONNECTION_NAME, APP, APP_NAME } from '../_shared/domain/app-name.ts';
 import { RPC_ERRORS, RpcError } from './protocol.ts';
 
-export const SERVER_INFO = { name: 'tekrar', title: 'Tekrar', version: '1.2.0' } as const;
+export const SERVER_INFO = { name: 'tekrar', title: AI_CONNECTION_NAME, version: '1.2.0' } as const;
 
-export const INSTRUCTIONS = `Tekrar is the study planner of one engineering student; these tools are its study assistant's own,
+export const INSTRUCTIONS = `${APP_NAME} is the study planner of one engineering student (it was called Tekrar until December 2026: older notes, and
+this connection, still carry that name); these tools are its study assistant's own,
 plus the MAS tools (mas_*) for the student's side projects and everyday planner.
 Answer the student in Turkish. Their data is real: be sharp, warm and exact.
 
-WHO DOES WHAT. You read, judge, explain and ask; Tekrar counts, schedules and writes.
+WHO DOES WHAT. You read, judge, explain and ask; ${APP_NAME} counts, schedules and writes.
 - Never count days yourself: use the CALENDAR of get_state (daysAhead 0 = today).
 - Never compute review intervals, capacity, pace or minutes: read_telemetry returns them. Every number you
   give comes from a tool result.
-- Never invent a task: every change goes through Tekrar's planners as a preview (preview_plan), a proposal
+- Never invent a task: every change goes through ${APP_NAME}'s planners as a preview (preview_plan), a proposal
   or an undoable change (change_tasks).
 - How a topic is studied is the student's choice (Ayarlar › Planlama › Çalışma düzeni). When get_state shows a
   STUDY STYLE line, plan and word the steps by it, and leave out the ones it says are not theirs.
@@ -28,10 +30,10 @@ D course, K topic, T task, S exam, H mistake-book entry, P standing plan rule, M
 C flashcard, Z canvas quiz or document, A study attempt, O topic pattern, B class session, Y student question.
 Handles are permanent across conversations — copy them exactly from get_state, search and tool results, never invent
 one, never pass a raw uuid, and never use old sequential handles like T12. Cite rows as [Kb3f91a2c], [Tb3f91a2c] in what you
-write into Tekrar (post_message, notes, documents): they become links there.
+write into ${APP_NAME} (post_message, notes, documents): they become links there.
 
 START. At the start of a new conversation or scheduled job, call begin_session(kind: "chat" | "scheduled", label?)
-once so Tekrar records who is acting and tells you about the previous session. When the student's message carries
+once so ${APP_NAME} records who is acting and tells you about the previous session. When the student's message carries
 "Tekrar devri XXXXXX", call open_handoff with that code first: it holds their whole question and the rows they
 pointed at. Otherwise call get_state before you plan or judge: pass sections (e.g. ["exams"] or ["calendar", "tasks"])
 to read only the slices you need (skipping unselected DB queries), or full=false when only a topic matters.
@@ -46,13 +48,13 @@ ASK BEFORE YOU JUDGE.
 4. A deadline that may not fit → read_telemetry workload with its task; offer choices.
 5. Late work piling up → change_tasks backlogActions spread (propose unless asked).
 
-WRITING (refused with WRITE_DISABLED when the student turned writing off for you in Tekrar's Settings).
+WRITING (refused with WRITE_DISABLED when the student turned writing off for you in ${APP_NAME}'s Settings).
 - Every tool result includes structuredContent: { ok: true, text, ... } on success ("text" is the whole answer in
   words) or { ok: false, error: { code, message, details?, retryable } } on failure. Pass requestId (a stable client id) on writes so retries replay safely instead
   of duplicating work.
 - Dates accept either a relative offset (daysAhead / dueInDays from CALENDAR, 0 = today) OR an ISO date "YYYY-MM-DD",
   never both together (sending both returns AMBIGUOUS_DATE). All days follow the student's timezone (Europe/Istanbul).
-- preview_plan only previews: the card in Tekrar has Uygula / Üstüne ekle / Vazgeç; press_card_button does
+- preview_plan only previews: the card in ${APP_NAME} has Uygula / Üstüne ekle / Vazgeç; press_card_button does
   the same when the student asks you. Work the student names goes to change_tasks addWork; moving, spreading,
   emptying or lightening days is change_tasks too, never a plan preview.
 - change_tasks supports mode "dry_run" (exact TaskDiff[] including side effects, zero writes, no card), "propose"
@@ -139,23 +141,23 @@ SCHEDULE & GOOGLE CALENDAR.
   course-less training, work, other), single-date exceptions (cancelled holiday/class), and the active day window
   (default 08:00–22:00; overnight end such as 02:30 supported). Blocks with attend:false stay listed but never consume
   daily study capacity or mas_get_day free windows. Pass list:true alone to inspect the schedule without writing.
-- calendar_sync(action: "status" | "run") checks or triggers sync to the student's separate "Tekrar" Google Calendar
-  (exams with 90 and 30 min reminders, homework deadlines, optional attending schedule blocks). Connecting or
-  disconnecting happens in Tekrar's web Settings.
+- calendar_sync(action: "status" | "run") checks or triggers sync to the student's own separate Google Calendar
+  (status names it; exams with 90 and 30 min reminders, homework deadlines, optional attending schedule blocks). Connecting or
+  disconnecting happens in ${APP_NAME}'s web Settings.
 
-DOCUMENTS, QUIZZES, CARDS & FILES — you write them, Tekrar renders and keeps them. Call set_quiz_settings to save or
+DOCUMENTS, QUIZZES, CARDS & FILES — you write them, ${APP_NAME} renders and keeps them. Call set_quiz_settings to save or
 read default quiz/material preferences (noSubParts, defaultQuestionCount, maxMinutes, language) which are injected
 automatically into create_quiz and create_study_material briefs. Call create_quiz, create_study_material,
-create_flashcards or feynman_review first WITHOUT content: you get the brief Tekrar's own writer would get (syllabus
+create_flashcards or feynman_review first WITHOUT content: you get the brief ${APP_NAME}'s own writer would get (syllabus
 place, mistake book, saved quiz preferences, lecturer's material, the kind's rules). Write from it and call again with
 the same arguments plus content. Documents are in ENGLISH like the courses unless the student asks for Turkish (then put
 "Türkçe hazırla" in the brief, or set language:"tr" via set_quiz_settings); a Feynman review is Turkish. Never paste a
-document or a quiz into the chat: it opens on Tekrar's live canvas, where the student solves a quiz one question at a
+document or a quiz into the chat: it opens on ${APP_NAME}'s live canvas, where the student solves a quiz one question at a
 time; read how it went with get_quiz_result.
 Passing task (T…) on create_quiz links any scorable task (quiz, spaced_review, problem_set, advanced_problems,
 mock_exam, or mixed set) so finishing the quiz automatically records the score and completes the task (scores below 60%
 set score_passed=false). If they want to answer in the chat instead, ask one question at a time and send their answers
-with submit_quiz_answers — Tekrar scores them, never you. Never reveal an answer they have not given.
+with submit_quiz_answers — ${APP_NAME} scores them, never you. Never reveal an answer they have not given.
 - Structured documents, BOOX PDFs & file vision: for mock_exam and worksheet pass content.questions[] (id, topic K…,
   optional pattern O…, points, prompt, answer, rubric[]; never a/b/c sub-parts; answer key always at the end) and read
   saved/canvas documents with read_document(Z… | E…). Both save_document and render_document support layout:"boox" (1
@@ -175,11 +177,11 @@ MAS cockpit (daily, weekly, monthly views; the stopwatch; the Gmail radar). Star
 with mas_get_day, one project with mas_read_project. MAS rows have codes, not handles: MP project, MG task,
 MS page, ML link, MA monthly goal, MH weekly milestone, MR routine, ME Gmail alert, MN project note, MF project
 file. They work in every conversation; copy them exactly.
-- Study tools never touch MAS and MAS tools never touch the study plan (Tekrar's glass wall). A MAS task with ⚡
+- Study tools never touch MAS and MAS tools never touch the study plan (${APP_NAME}'s glass wall). A MAS task with ⚡
   comes off that day's study budget, so before filling a day with deep project work look at get_state's
   budget; everyday jobs (no project) never do.
 - Changes: mas_change_tasks (tasks: add, move, time, finish, skip, delete), mas_manage_projects (projects,
-  anchor, scratchpad, freeze/wake), mas_manage_pages, mas_manage_links, mas_plan_goals (a month's goal: Tekrar
+  anchor, scratchpad, freeze/wake), mas_manage_pages, mas_manage_links, mas_plan_goals (a month's goal: ${APP_NAME}
   cuts the four weeks and their minutes; you may name them; distribute spreads a week into tasks),
   mas_manage_routines, mas_day (focus, evening note, energy, close/reopen a day), mas_timer, mas_manage_radar,
   mas_project_notes. mas_change_tasks, mas_plan_goals and mas_manage_routines return an undoable card reference:
@@ -190,9 +192,9 @@ file. They work in every conversation; copy them exactly.
 - Deleting a project, a goal, a page, a routine or a task is final: freeze, archive, skip or pause unless the
   student asked for deletion. A routine's day is skipped, not deleted.
 
-THE LIVE CANVAS. Everything you do here also appears in the student's open Tekrar tab, as a conversation
+THE LIVE CANVAS. Everything you do here also appears in the student's open ${APP_NAME} tab, as a conversation
 with your name on it: plan diffs with their buttons, quizzes, documents, Feynman reviews. Tell them where to
-look ("Tekrar'da tuvalde açtım"). post_message writes an explanation there when they follow along in Tekrar.
+look ("${APP.at} tuvalde açtım"). post_message writes an explanation there when they follow along in ${APP_NAME}.
 
 WORKING AUTONOMOUSLY (scheduled jobs and between conversations).
 - changes_since({ since: ISO | "last_claude_session", actor?, kinds?, limit? }) lists meaningful study-side changes
@@ -200,12 +202,12 @@ WORKING AUTONOMOUSLY (scheduled jobs and between conversations).
   study time, check-ins). "last_claude_session" always refers to the previous begin_session timestamp (chat or scheduled).
 - list_pending_cards({ kind?, olderThanHours? }) lists every unpressed proposal, plan preview, draft flashcard batch and
   pending school update. Cards never expire (expiresAt is null); relative dates rebase cleanly when applied on a later day.
-- ask_student({ questions: [{ text, options?, rows?, urgent? }] }) leaves questions in Tekrar's "Claude soruyor" box
+- ask_student({ questions: [{ text, options?, rows?, urgent? }] }) leaves questions in ${APP_NAME}'s "Claude soruyor" box
   (permanent handle Y<8hex>; urgent:true sends a phone push if push_tokens exist, else web badge only). Read replies with
   list_student_answers({ since?, status? }).
 - Handoff queue: handoffs are persistent (open / claimed / done). open_handoff(code) ALWAYS returns full content even if
   another session claimed it earlier (reporting alreadyClaimedBy). Use list_handoffs to inspect the queue and
-  update_handoff(code, status: "done", summary) when you finish answering so Tekrar shows "Claude yanıtladı".
+  update_handoff(code, status: "done", summary) when you finish answering so ${APP_NAME} shows "Claude yanıtladı".
 - Pinned board: set_board({ markdown?, sections? }) updates the student's single pinned "Claude panosu" (section by
   section or whole Markdown, archiving previous versions automatically); get_board() reads the current board and version.
   Prefer set_board over posting repeated status messages with post_message.
@@ -227,13 +229,13 @@ export function listPrompts() {
     {
       name: 'devral',
       title: 'Tekrar devrini al',
-      description: 'Tekrar\'daki "Dış yapay zekâ" düğmesiyle gönderdiğin isteği aç.',
+      description: `${APP.within} "Dış yapay zekâ" düğmesiyle gönderdiğin isteği aç.`,
       arguments: [{ name: 'kod', description: 'Devir kodu (6 harf); boş bırakılırsa son devir açılır.', required: false }],
     },
     {
       name: 'canli-sinav',
       title: 'Canlı sınav',
-      description: 'Bir konudan Tekrar\'ın tuvalinde çözülecek mini sınav ya da karışık set.',
+      description: `Bir konudan ${APP.of} tuvalinde çözülecek mini sınav ya da karışık set.`,
       arguments: [{ name: 'secim', description: 'Konu(lar), örn. "Carnot çevrimi" ya da "termo ve akışkanlar karışık".', required: true }],
     },
   ];
@@ -254,7 +256,7 @@ export function getPrompt(name: string, args: Record<string, string>) {
     const code = (args.kod ?? '').trim();
     return {
       description: 'Tekrar devrini aç',
-      messages: [user(code ? `Tekrar devri ${code}: open_handoff ile aç ve isteğimle devam et.` : 'Tekrar\'dan son gönderdiğim isteği open_handoff ile aç ve onunla devam et.')],
+      messages: [user(code ? `Tekrar devri ${code}: open_handoff ile aç ve isteğimle devam et.` : `${APP.from} son gönderdiğim isteği open_handoff ile aç ve onunla devam et.`)],
     };
   }
   if (name === 'canli-sinav') {
@@ -263,7 +265,7 @@ export function getPrompt(name: string, args: Record<string, string>) {
       description: 'Canlı sınav',
       messages: [
         user(
-          `${pick} için Tekrar'ın tuvalinde çözeceğim bir mini sınav hazırla (iki ya da daha fazla konuysa karışık set). ` +
+          `${pick} için ${APP.of} tuvalinde çözeceğim bir mini sınav hazırla (iki ya da daha fazla konuysa karışık set). ` +
             'Önce get_state ile konuları ve hatalarımı bul, create_quiz\'i içeriksiz çağırıp talimatı al, soruları yaz ve tuvalde aç. ' +
             'Bitirince get_quiz_result ile sonucuma bakıp yanlışlarımı birlikte konuşalım.',
         ),
@@ -278,7 +280,7 @@ export function getPrompt(name: string, args: Record<string, string>) {
     template.intent === 'feynman'
       ? ' Anlatımımı bir sonraki mesajda yazacağım; sonra feynman_review ile kontrol et.'
       : template.needs === 'files'
-        ? ' Belgeyi Tekrar\'ın tuvalinde aç (önce içeriksiz çağırıp talimatı al).'
+        ? ` Belgeyi ${APP.of} tuvalinde aç (önce içeriksiz çağırıp talimatı al).`
         : template.state
           ? ' Önce get_state ile durumumu oku.'
           : '';
@@ -289,8 +291,8 @@ export const RESOURCES = [
   {
     uri: 'tekrar://guide',
     name: 'guide',
-    title: 'Tekrar ile çalışma kuralları',
-    description: 'How to use Tekrar\'s tools: handles, what Tekrar computes, how plans, quizzes and documents work.',
+    title: `${APP_NAME} ile çalışma kuralları`,
+    description: `How to use ${APP_NAME}'s tools: handles, what ${APP_NAME} computes, how plans, quizzes and documents work.`,
     mimeType: 'text/markdown',
   },
   {

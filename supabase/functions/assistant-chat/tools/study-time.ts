@@ -2,6 +2,7 @@
 // view ("Çalışma süreleri"): every minute from Tekrar's task stopwatch, the
 // Focus Timer app, and manual Tekrar entries, without the model doing any math.
 import type { IsoDate } from '../../_shared/contracts/enums.contract.ts';
+import { APP, APP_NAME } from '../../_shared/domain/app-name.ts';
 import { localDateIn } from '../../_shared/domain/capacity.ts';
 import { addDays, isoWeekday } from '../../_shared/domain/dates.ts';
 import { minutesLabel } from './context.ts';
@@ -366,9 +367,9 @@ export function formatStudyTime(
     `Son ${summary.windowDays} gün${options?.courseFilterLabel ? ` (${options.courseFilterLabel})` : ''}: ` +
       `toplam ${minutesLabel(summary.windowMinutes)} (${summary.windowSessions} oturum), günlük ort. ${minutesLabel(summary.windowDailyAverage)} · ` +
       `${summary.days.length} aktif gün, ${summary.zeroDays} gün çalışma yok`,
-    `Kaynaklar: Tekrar kronometresi ${minutesLabel(summary.bySource.stopwatch.minutes)} (${summary.bySource.stopwatch.sessions}) · ` +
+    `Kaynaklar: ${APP_NAME} kronometresi ${minutesLabel(summary.bySource.stopwatch.minutes)} (${summary.bySource.stopwatch.sessions}) · ` +
       `Focus Timer ${minutesLabel(summary.bySource.timer.minutes)} (${summary.bySource.timer.sessions}) · ` +
-      `Tekrar'a girilen ${minutesLabel(summary.bySource.entry.minutes)} (${summary.bySource.entry.sessions})`,
+      `${APP.to} girilen ${minutesLabel(summary.bySource.entry.minutes)} (${summary.bySource.entry.sessions})`,
     `Örüntü: seri mevcut ${summary.currentStreak} gün${streakNote}, en uzun ${summary.longestStreak} gün · ` +
       `en iyi gün ${bestText} · oturum ort. ${minutesLabel(summary.averageSessionMinutes)}, en uzun ${minutesLabel(summary.longestSessionMinutes)}`,
     `Haftanın günleri ort.: ${summary.weekdayAverages.map((row) => `${WEEKDAY_SHORT[row.weekday - 1]} ${minutesLabel(row.averageMinutes)}`).join(' · ')}`,

@@ -282,7 +282,7 @@ Deno.test('5.2 createGoogleCalendarClient handles create, patch, 404 recreate an
 
   const payload = {
     summary: 'ME 202 · Vize 1',
-    description: 'Tür: Vize · Kaynak: Tekrar',
+    description: 'Tür: Vize · Kaynak: Rondelet',
     start: { date: '2026-12-12' },
     end: { date: '2026-12-13' },
     reminders: {

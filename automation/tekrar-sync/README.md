@@ -1,17 +1,17 @@
 # tekrar-sync — Yerel Notlar Eşitleyici
 
-Bilgisayarındaki `Notlar` klasörü (`~/İndirilenler/Notlar`) ile Tekrar arasında iki yönlü çalışan, yalnızca Python 3 standart kütüphanesini kullanan hafif eşitleme istemcisidir.
+Bilgisayarındaki `Notlar` klasörü (`~/İndirilenler/Notlar`) ile Rondelet arasında iki yönlü çalışan, yalnızca Python 3 standart kütüphanesini kullanan hafif eşitleme istemcisidir.
 
 ## Neler eşitlenir?
 
 | Yön | Kapsam | Yerel konum |
 | --- | --- | --- |
-| Tekrar ⇄ Yerel | `memory/**/*.md` ve `_Genel/**/*.md` | `<Notlar kökü>/memory/...`, `<Notlar kökü>/_Genel/...` |
-| Tekrar → Yerel | Kütüphanedeki üretilen ve öğrenciye ait PDF'ler | `<Notlar kökü>/<DERS>/Notlar/` (sınav/cevap anahtarı rolleri `<Notlar kökü>/<DERS>/Sınavlar/`) |
+| Rondelet ⇄ Yerel | `memory/**/*.md` ve `_Genel/**/*.md` | `<Notlar kökü>/memory/...`, `<Notlar kökü>/_Genel/...` |
+| Rondelet → Yerel | Kütüphanedeki üretilen ve öğrenciye ait PDF'ler | `<Notlar kökü>/<DERS>/Notlar/` (sınav/cevap anahtarı rolleri `<Notlar kökü>/<DERS>/Sınavlar/`) |
 
 ### Güvenlik ve çakışma kuralları
-- **Hiçbir tarafta silme yapılmaz.** Yerelde ya da Tekrar'da silinen dosya diğer taraftan silinmez.
-- **İki taraflı çakışma:** Aynı dosya son eşitlemeden beri hem yerelde hem Tekrar'da değiştiyse, sunucudaki sürüm asıl yola yazılır; yerel sürümün `dosya (çakışma YYYY-AA-GG SSdd).md` kopyası hem yerelde tutulur hem Tekrar'a yüklenir.
+- **Hiçbir tarafta silme yapılmaz.** Yerelde ya da Rondelet'te silinen dosya diğer taraftan silinmez.
+- **İki taraflı çakışma:** Aynı dosya son eşitlemeden beri hem yerelde hem Rondelet'te değiştiyse, sunucudaki sürüm asıl yola yazılır; yerel sürümün `dosya (çakışma YYYY-AA-GG SSdd).md` kopyası hem yerelde tutulur hem Rondelet'e yüklenir.
 - **Sıkı izin kontrolü:** Jeton dosyası (`~/.config/tekrar-sync/token`) `600` iznine sahip değilse istemci çalışmaz.
 - **Kök klasör koruması:** Notlar kökü dışına hiçbir dosya yazılmaz; üst klasör (`..`) ve kök dışına çıkan sembolik bağlar reddedilir.
 - **Çevrimdışı çalışma:** Ağ erişilemiyorsa hata vermeden sessizce çıkar (`0`).
@@ -19,7 +19,7 @@ Bilgisayarındaki `Notlar` klasörü (`~/İndirilenler/Notlar`) ile Tekrar aras�
 ## Kurulum
 
 ### 1. Jeton oluştur
-Tekrar web uygulamasında **Ayarlar → Notlar eşitlemesi** kartından yeni bir jeton oluştur. Jeton yalnızca bir kez gösterilir; gizli tut ve hiçbir depoya ekleme.
+Rondelet web uygulamasında **Ayarlar → Notlar eşitlemesi** kartından yeni bir jeton oluştur. Jeton yalnızca bir kez gösterilir; gizli tut ve hiçbir depoya ekleme.
 
 Depo klasöründe şunu çalıştır (bash, zsh ve fish'te aynı). Jetonu sorar, ekranda göstermez ve
 `~/.config/tekrar-sync/token` dosyasına baştan `600` izniyle yazar; jeton komut geçmişine girmez.
@@ -46,7 +46,7 @@ python3 automation/tekrar-sync/tekrar_sync.py --setup --server-url https://<PROJ
 ```
 
 - `root`: Yerel Notlar kök klasörü (varsayılan `~/İndirilenler/Notlar`).
-- `server_url`: Tekrar'daki `agent-sync` Edge Function adresi (Ayarlar kartındaki kurulum komutunda hazır gelir).
+- `server_url`: Rondelet'teki `agent-sync` Edge Function adresi (Ayarlar kartındaki kurulum komutunda hazır gelir).
 - `course_dirs`: İsteğe bağlı ders kodu / adı → yerel klasör adı eşlemesi.
 
 ### 3. İlk deneme ve başlangıç aktarımı
@@ -56,7 +56,7 @@ python3 automation/tekrar-sync/tekrar_sync.py --setup --server-url https://<PROJ
 python3 automation/tekrar-sync/tekrar_sync.py --once --dry-run
 ```
 
-Mevcut yerel `memory/` notlarını ilk kez Tekrar'a göndermek için:
+Mevcut yerel `memory/` notlarını ilk kez Rondelet'e göndermek için:
 
 ```bash
 python3 automation/tekrar-sync/tekrar_sync.py --seed memory --verbose

@@ -1,3 +1,4 @@
+import { APP } from '@domain/app-name';
 import { Button, Callout, Dialog, TextArea } from '@shared/ui';
 import { FEEDBACK_MAX } from '../model/feedback';
 import { useFeedback } from '../model/useFeedback';
@@ -18,7 +19,7 @@ export function FeedbackDialog({ open, onClose, pathname }: FeedbackDialogProps)
       open={open}
       onClose={onClose}
       title="Bir şey mi ters gitti?"
-      description="Ne olduğunu kısaca yaz. Notun, bulunduğun sayfanın adıyla birlikte Tekrar’ı çalıştıran kişiye gider."
+      description={`Ne olduğunu kısaca yaz. Notun, bulunduğun sayfanın adıyla birlikte ${APP.it} çalıştıran kişiye gider.`}
       size="sm"
       footer={
         <>

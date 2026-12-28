@@ -1,4 +1,5 @@
 import type { LmsProbeResponse } from '@contracts/lms.contract';
+import { APP_NAME } from '@domain/app-name';
 import { Button, Callout, PasswordField, SegmentedControl, TextArea, TextField } from '@shared/ui';
 import { CheckCircle2, ExternalLink, Globe, KeyRound, LogIn, Search, ShieldCheck, XCircle } from 'lucide-react';
 import { useState } from 'react';
@@ -44,7 +45,7 @@ export function LmsConnectPanel({ initialSite = null, onConnected }: LmsConnectP
             Siteyi tanı
           </Button>
         </div>
-        <p className="text-xs text-fg-muted">Moodle'a girdiğin sayfanın adresini yapıştırman da yeter; ana adresi Tekrar bulur.</p>
+        <p className="text-xs text-fg-muted">Moodle'a girdiğin sayfanın adresini yapıştırman da yeter; ana adresi {APP_NAME} bulur.</p>
       </form>
 
       {vm.found ? <SiteCard found={vm.found} /> : null}

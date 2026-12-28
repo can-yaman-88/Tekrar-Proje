@@ -1,3 +1,4 @@
+import { APP } from '@domain/app-name';
 import { confirmAction } from '@shared/lib/confirm';
 import { Button, Card, CardHeader, Skeleton } from '@shared/ui';
 import { KeyRound } from 'lucide-react';
@@ -10,7 +11,7 @@ export function LlmApiKeyCard({ apiKey }: { apiKey: LlmApiKeyController }) {
       <CardHeader
         icon={KeyRound}
         title="Yapay zekâ anahtarı"
-        description="Tekrar'ın kendi yapay zekâ özellikleri (asistan, değerlendirme, izlence okuma) senin OpenRouter anahtarınla çalışır ve ücreti senin hesabından düşer. Anahtar sunucuda şifreli saklanır; uygulamaya bir daha inmez, bu yüzden kutucuk her zaman boş açılır."
+        description={`${APP.of} kendi yapay zekâ özellikleri (asistan, değerlendirme, izlence okuma) senin OpenRouter anahtarınla çalışır ve ücreti senin hesabından düşer. Anahtar sunucuda şifreli saklanır; uygulamaya bir daha inmez, bu yüzden kutucuk her zaman boş açılır.`}
       />
       <div className="space-y-3 px-4 pb-4">
         {apiKey.isLoading ? (
@@ -26,7 +27,7 @@ export function LlmApiKeyCard({ apiKey }: { apiKey: LlmApiKeyController }) {
                 void confirmAction({
                   title: 'Anahtar silinsin mi?',
                   message:
-                    'Anahtarın olmadan Tekrar’ın kendi yapay zekâ özellikleri çalışmaz. Dışarıdan bağladığın bir yapay zekâ varsa çalışmaya devam eder.',
+                    `Anahtarın olmadan ${APP.of} kendi yapay zekâ özellikleri çalışmaz. Dışarıdan bağladığın bir yapay zekâ varsa çalışmaya devam eder.`,
                   confirmLabel: 'Sil',
                   tone: 'danger',
                 }).then((confirmed) => {
@@ -39,7 +40,7 @@ export function LlmApiKeyCard({ apiKey }: { apiKey: LlmApiKeyController }) {
           </div>
         ) : (
           <p className="text-sm text-fg-muted">
-            Henüz anahtar girmedin. Tekrar’ın kendi içindeki yapay zekâ özellikleri (asistan, günlük değerlendirme, izlence
+            Henüz anahtar girmedin. {APP.of} kendi içindeki yapay zekâ özellikleri (asistan, günlük değerlendirme, izlence
             okuma) için buraya anahtarını gir.
           </p>
         )}

@@ -42,6 +42,7 @@ import {
 } from '../_shared/contracts/assistant.contract.ts';
 import { CustomWorkKindSchema } from '../_shared/contracts/daily-checkin.contract.ts';
 import { FlashcardDraftSchema } from '../_shared/contracts/cards.contract.ts';
+import { APP, APP_NAME } from '../_shared/domain/app-name.ts';
 import { findSimilarMistakes, roundPoints } from '../_shared/domain/attempts.ts';
 import { diffInDays } from '../_shared/domain/dates.ts';
 import { normaliseHandoffCode } from '../_shared/domain/outside-ai.ts';
@@ -125,8 +126,8 @@ function briefOf(scope: CallScope, toolName: string): CallOutcome | null {
   return {
     text: [
       `# Yazım talimatı (${toolName})`,
-      'Henüz hiçbir şey yazılmadı. Bu belgeyi sen yazacaksın: aşağıdaki talimat Tekrar\'ın kendi yazarına verilecek olanın aynısı — öğrencinin izlencedeki yeri, hata defteri, hocanın materyali ve türün kuralları.',
-      `Yazdıktan sonra ${toolName} aracını AYNI argümanlarla, \`content\` alanını da doldurarak yeniden çağır (biçimi bu aracın girdi şemasında). Belgeyi sohbete yazma; Tekrar tuvalde açar.`,
+      `Henüz hiçbir şey yazılmadı. Bu belgeyi sen yazacaksın: aşağıdaki talimat ${APP.of} kendi yazarına verilecek olanın aynısı — öğrencinin izlencedeki yeri, hata defteri, hocanın materyali ve türün kuralları.`,
+      `Yazdıktan sonra ${toolName} aracını AYNI argümanlarla, \`content\` alanını da doldurarak yeniden çağır (biçimi bu aracın girdi şemasında). Belgeyi sohbete yazma; ${APP_NAME} tuvalde açar.`,
       '',
       '## Kurallar',
       brief.system,
@@ -148,7 +149,7 @@ const beginSession = tool({
   name: 'begin_session',
   description:
     'Identify this MCP session at the start of a conversation or scheduled job (kind: chat or scheduled, optional label) and ' +
-    'retrieve metadata about the previous session. Call this once right after connecting so Tekrar attributes writes properly ' +
+    `retrieve metadata about the previous session. Call this once right after connecting so ${APP_NAME} attributes writes properly ` +
     'and tracks continuity across sessions. Do NOT call repeatedly inside the same session.',
   input: z.object({
     kind: z.enum(['chat', 'scheduled']).describe('chat: interactive conversation with the student; scheduled: automated job.'),
@@ -185,7 +186,7 @@ const beginSession = tool({
 const getState = tool({
   name: 'get_state',
   description:
-    "Read the student's study state in Tekrar: courses (D), exams and what they cover (S), the -10…+14 day CALENDAR " +
+    `Read the student's study state in ${APP_NAME}: courses (D), exams and what they cover (S), the -10…+14 day CALENDAR ` +
     '(daysAhead), each day\'s budget and free minutes, tasks near today (T), topics with their review loop (K), open ' +
     'mistakes (H), standing plan rules (P), notes by title (N), memory (M) and the library files (E). Every row ' +
     'is named by a permanent handle (e.g. Tb3f91a2c) that stays the same across conversations: copy them into the other ' +
@@ -257,10 +258,10 @@ const SEARCH_PREFIX: Record<string, 'N' | 'T' | 'K' | 'D' | 'S' | 'E'> = {
 const search = tool({
   name: 'search',
   description:
-    "Search everything the student keeps in Tekrar — notes and their text, tasks, topics, courses, exams, library files and the " +
+    `Search everything the student keeps in ${APP_NAME} — notes and their text, tasks, topics, courses, exams, library files and the ` +
     'text inside them — Turkish letters and case aside, titles first. Returns handles to use with the other tools.',
   input: z.object({ query: z.string().min(2).max(200).describe('Words to look for.') }),
-  annotations: { title: 'Tekrar\'da ara', readOnlyHint: true, idempotentHint: true, openWorldHint: false },
+  annotations: { title: `${APP.at} ara`, readOnlyHint: true, idempotentHint: true, openWorldHint: false },
   writes: false,
   plan: (args) => basePlan(null, `"${args.query}" arandı`, args.query),
   async run(scope, args) {
@@ -495,7 +496,7 @@ const readFile = tool({
         pages: unavailablePages,
         message:
           `Sayfa ${unavailablePages.join(', ')} vektörel PDF; web önizlemesi henüz üretilmemiş ` +
-          "(Tekrar'da dosya sayfası açılınca ilk 30 sayfa otomatik oluşur). Şimdilik metin katmanı dönüldü.",
+          `(${APP.at} dosya sayfası açılınca ilk 30 sayfa otomatik oluşur). Şimdilik metin katmanı dönüldü.`,
       });
     }
 
@@ -561,7 +562,7 @@ const telemetryItem = step.telemetry.element;
 const readTelemetry = tool({
   name: 'read_telemetry',
   description:
-    "Measured facts about the student, computed by Tekrar (never estimate them yourself): ask before you judge progress, " +
+    `Measured facts about the student, computed by ${APP_NAME} (never estimate them yourself): ask before you judge progress, ` +
     'capacity, pace, weak spots or workload. The result also appears as a card on the live canvas.',
   input: z.object({
     view: telemetryItem.shape.view,
@@ -594,7 +595,7 @@ const NEEDS_LINE = {
 const openHandoff = tool({
   name: 'open_handoff',
   description:
-    'Open a question the student handed over from a Tekrar screen ("Dış yapay zekâyla çalış"). Handoffs are persistent ' +
+    `Open a question the student handed over from a ${APP_NAME} screen ("Dış yapay zekâyla çalış"). Handoffs are persistent ` +
     'and never expire: given a six-letter code ("Tekrar devri K7M2QX: …"), it ALWAYS returns the full question and rows, ' +
     'including `alreadyClaimedBy` if another session opened it first. Without a code, it opens the newest unclaimed handoff. ' +
     'Call it first when the student\'s message names a Tekrar devri, and call update_handoff(status:"done", summary) when finished.',
@@ -603,13 +604,13 @@ const openHandoff = tool({
   writes: false,
   async plan(args, deps) {
     const code = args.code ? normaliseHandoffCode(args.code) : null;
-    if (args.code && !code) throw new HttpError('bad_request', `"${args.code}" bir Tekrar devir kodu değil (6 harf, ör. K7M2QX).`);
+    if (args.code && !code) throw new HttpError('bad_request', `"${args.code}" bir devir kodu değil (6 harf, ör. K7M2QX).`);
     const claimLabel = deps.session.actorLabel || deps.connection.name;
     const found = await deps.store.openHandoff(code, deps.session.id, deps.connection.id, claimLabel);
     if (!found) {
       throw new HttpError(
         'not_found',
-        code ? `${code} kodlu bir devir bulunamadı.` : 'Açık (alınmamış) bir devir yok. Öğrenci Tekrar\'daki "Dış yapay zekâ" düğmesinden başlatabilir.',
+        code ? `${code} kodlu bir devir bulunamadı.` : `Açık (alınmamış) bir devir yok. Öğrenci ${APP.within} "Dış yapay zekâ" düğmesinden başlatabilir.`,
       );
     }
     const plan: CallPlan = {
@@ -672,7 +673,7 @@ const openHandoff = tool({
         question,
         '',
         ...(found.needs ? [NEEDS_LINE[found.needs], ''] : []),
-        'Öğrenci bu isteği Tekrar\'dan gönderdi; açık Tekrar sekmesi bu sohbeti canlı gösteriyor' +
+        `Öğrenci bu isteği ${APP.from} gönderdi; açık ${APP_NAME} sekmesi bu sohbeti canlı gösteriyor` +
           (link ? ` (${link})` : '') +
           '. Planı, görevleri ya da sınavları gerekiyorsa önce get_state çağır. İşin bitince update_handoff(status:"done", summary) ile kapat.',
         '',
@@ -702,7 +703,7 @@ const PLAN_KIND_LABEL = { week: 'Haftalık plan', day: 'Gün planı', exam_sprin
 const previewPlan = tool({
   name: 'preview_plan',
   description:
-    'A PREVIEW of a study plan made by Tekrar\'s own planner — nothing is written. It comes back as a diff (+ added, → ' +
+    `A PREVIEW of a study plan made by ${APP_NAME}'s own planner — nothing is written. It comes back as a diff (+ added, → ` +
     'moved, − removed) and as a card on the live canvas; the student taps Uygula there, or asks you and you call ' +
     'press_card_button with "apply" (add_on_top keeps what is planned and adds; undo takes an applied plan back). Within 7 ' +
     'days of an exam use kind exam_sprint for it. A plan chooses its own work: work the student names goes to change_tasks ' +
@@ -932,7 +933,7 @@ function requireResolvedOffset(
 const changeTasks = tool({
   name: 'change_tasks',
   description:
-    "Change the student's schedule through Tekrar's deterministic check-in planner: move (taskReschedules / stepMoves), remove " +
+    `Change the student's schedule through ${APP_NAME}'s deterministic check-in planner: move (taskReschedules / stepMoves), remove ` +
     '(taskRemovals — keepLoop defaults to true: a done step stays done, an undone step becomes "skipped", which is NOT done; optional suppressUntil suppresses due reviews), edit fields or topic link ' +
     '(taskEdits: title, estimateMinutes, note, topic K…|"none"), add non-loop custom work (customWork: homework/lab_report/reading/project/other), ' +
     'clear days (dayClearances), lighten crowded days once (dayLoads), set a lasting budget for dates (dayBudgets; minutes null removes it), waive capacity or take a waiver back (capacityWaivers, remove: true), hold a course with balanced spread ' +
@@ -1493,7 +1494,7 @@ const updateMistakeBook = tool({
     '`evidence[]` to recurring mistakes (automatically increments `occurrences`, reopens resolved entries with `reopenedCount++`), ' +
     'resolve entries (H…), or write "Doğrusu" (`corrections`). Warns with `similar: [H…]` when a new entry overlaps an existing ' +
     'open or closed mistake on the same topic. Defaults to `mode: "apply"`; pass `mode: "propose"` to emit a checkbox approval ' +
-    'card in Tekrar without writing yet (the student checks which items to apply).',
+    `card in ${APP_NAME} without writing yet (the student checks which items to apply).`,
   input: z.object({
     mode: z
       .enum(['apply', 'propose'])
@@ -1991,7 +1992,7 @@ const updateMemories = tool({
   name: 'update_memories',
   description:
     'Lasting facts about how this student studies — said by them or plain from the conversation (never a schedule, never a ' +
-    'mistake, never what memory already holds) — shared with Tekrar\'s own assistant; forget memories (M…) on request.',
+    `mistake, never what memory already holds) — shared with ${APP_NAME}'s own assistant; forget memories (M…) on request.`,
   input: z.object({ save: step.memoriesToSave.optional(), forget: step.forgetMemoryIds.optional() }),
   annotations: { title: 'Asistan hafızası', readOnlyHint: false, destructiveHint: true, openWorldHint: false },
   // Memories reach every later answer's prompt: a write like any other (security report R-05).
@@ -2121,8 +2122,8 @@ const MATERIAL_LABEL = { worksheet: 'Çalışma kâğıdı', formula_sheet: 'For
 const createStudyMaterial = tool({
   name: 'create_study_material',
   description:
-    'A printable study document opened on Tekrar\'s canvas: worksheet (summary, formulas, worked problems), formula_sheet, ' +
-    'summary or mock_exam. Call it first WITHOUT content: you get the brief Tekrar\'s writer would get (including no a/b/c ' +
+    `A printable study document opened on ${APP_NAME}'s canvas: worksheet (summary, formulas, worked problems), formula_sheet, ` +
+    `summary or mock_exam. Call it first WITHOUT content: you get the brief ${APP_NAME}'s writer would get (including no a/b/c ` +
     'sub-parts and end-only answer-key rules). Write the document from it and call again with the same arguments and content. ' +
     'For mock_exam and worksheet, pass structured `content.questions[]` (id, topic K…, optional pattern O…, points, prompt, ' +
     'answer, optional rubric[]) so read_document and record_attempt can grade against it and save_document can render BOOX ' +
@@ -2183,10 +2184,10 @@ const createStudyMaterial = tool({
 const createQuiz = tool({
   name: 'create_quiz',
   description:
-    'A quiz the student solves on Tekrar\'s live canvas, one question at a time, with its animations: quiz (one topic or ' +
-    'more) or mixed_set (2–4 topics, interleaved A B C A B A by Tekrar). Tied to a quiz task or a mixed set (task), the ' +
+    `A quiz the student solves on ${APP_NAME}'s live canvas, one question at a time, with its animations: quiz (one topic or ` +
+    `more) or mixed_set (2–4 topics, interleaved A B C A B A by ${APP_NAME}). Tied to a quiz task or a mixed set (task), the ` +
     'score is recorded there, through the same rules as the task screen. Call it first WITHOUT content to get the brief, ' +
-    'write the questions, call again with content. Then tell the student it is open in Tekrar; read the outcome with ' +
+    `write the questions, call again with content. Then tell the student it is open in ${APP_NAME}; read the outcome with ` +
     'get_quiz_result. If they would rather answer here, ask the questions one by one and send their answers with ' +
     'submit_quiz_answers. Never give away an answer they have not given.',
   input: z.object({
@@ -2263,7 +2264,7 @@ const getQuizResult = tool({
     if (!quiz.result) {
       const answeredNote = (notes ?? []).length > 0 ? `\n\nÖğrencinin şimdiye kadarki notları:\n${noted}` : '';
       return {
-        text: `"${quiz.title}" henüz bitirilmedi (${quiz.questions.length} soru). Öğrenci Tekrar'da çözüyor.${answeredNote}`,
+        text: `"${quiz.title}" henüz bitirilmedi (${quiz.questions.length} soru). Öğrenci ${APP.at} çözüyor.${answeredNote}`,
         structured: { quiz: args.quiz, finished: false, total: quiz.questions.length },
       };
     }
@@ -2334,7 +2335,7 @@ const getQuizResult = tool({
 const submitQuizAnswers = tool({
   name: 'submit_quiz_answers',
   description:
-    'The student answered a canvas quiz here in the chat instead: send their answers and Tekrar scores them itself (never ' +
+    `The student answered a canvas quiz here in the chat instead: send their answers and ${APP_NAME} scores them itself (never ` +
     'score it yourself) and records the score on the quiz task or mixed set, exactly as the canvas would. choice is the ' +
     '0-based index of the option they picked; an open question gets selfCorrect — the student\'s own "doğru yaptım / ' +
     'yanlış yaptım" after seeing the answer.',
@@ -2415,7 +2416,7 @@ const quizToMistakeBook = tool({
 const createFlashcards = tool({
   name: 'create_flashcards',
   description:
-    'Flashcards for Kartlar (spaced repetition), written as DRAFTS the student approves (on the card in Tekrar, or ' +
+    `Flashcards for Kartlar (spaced repetition), written as DRAFTS the student approves (on the card in ${APP_NAME}, or ` +
     'press_card_button apply when they ask). From the topics\' material and mistakes, from library files (files), or ' +
     'rewriting cards they keep forgetting (rewriteCards). Call it first WITHOUT content for the brief, then with content. ' +
     'Never write the cards into the chat.',
@@ -2512,7 +2513,7 @@ const feynmanReview = tool({
 const publishResearchReport = tool({
   name: 'publish_research_report',
   description:
-    'Put a research report you wrote — from your own web search — on Tekrar\'s canvas, with its sources, so the student ' +
+    `Put a research report you wrote — from your own web search — on ${APP_NAME}'s canvas, with its sources, so the student ` +
     'keeps it beside their topic. Cite sources inline as [W1], [W2] in the order of `sources`, and the student\'s rows by handle.',
   input: z.object({
     question: z.string().min(3).max(1000).describe('What the report answers, one Turkish sentence.'),
@@ -2670,17 +2671,17 @@ const createNote = tool({
 const postMessage = tool({
   name: 'post_message',
   description:
-    'Show something on the student\'s open Tekrar tab, in this conversation\'s live canvas: an explanation, a summary, the ' +
+    `Show something on the student's open ${APP_NAME} tab, in this conversation's live canvas: an explanation, a summary, the ` +
     'next steps — Markdown, formulas in LaTeX, rows cited by permanent handle ([Kb3f91a2c], [T3c4d5e6f]) become links ' +
-    'there. Use it when the student is following along in Tekrar or asks for it there; it does not replace your reply here.',
+    `there. Use it when the student is following along in ${APP_NAME} or asks for it there; it does not replace your reply here.`,
   input: z.object({
     markdown: z.string().min(1).max(40_000),
-    title: z.string().max(100).optional().describe('A short line for the message in Tekrar.'),
+    title: z.string().max(100).optional().describe(`A short line for the message in ${APP_NAME}.`),
   }),
-  annotations: { title: 'Tekrar\'a yaz', readOnlyHint: false, destructiveHint: false, openWorldHint: false },
+  annotations: { title: `${APP.to} yaz`, readOnlyHint: false, destructiveHint: false, openWorldHint: false },
   writes: false,
-  plan: (args) => basePlan(args.title?.trim() || 'Not', args.title?.trim() || 'Tekrar\'a yazdı', args.markdown.slice(0, 500)),
-  run: (_scope, args) => Promise.resolve({ text: 'Tekrar\'daki canlı sohbete yazıldı.', summary: args.markdown }),
+  plan: (args) => basePlan(args.title?.trim() || 'Not', args.title?.trim() || `${APP.to} yazdı`, args.markdown.slice(0, 500)),
+  run: (_scope, args) => Promise.resolve({ text: `${APP.within} canlı sohbete yazıldı.`, summary: args.markdown }),
 });
 
 export const TOOLS: readonly ToolDef[] = [

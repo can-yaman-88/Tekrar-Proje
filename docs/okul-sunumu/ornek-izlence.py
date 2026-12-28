@@ -45,7 +45,7 @@ def main() -> None:
     body = styles["BodyText"]
     story = [
         Paragraph("ME 250 Fluid Mechanics - Fall 2026", styles["Title"]),
-        Paragraph("Sample syllabus for a Tekrar demo. The course, the instructor and the dates are fictional.",
+        Paragraph("Sample syllabus for a Rondelet demo. The course, the instructor and the dates are fictional.",
                   styles["Italic"]),
         Spacer(1, 0.4 * cm),
         Paragraph("<b>Instructor:</b> Dr. Demo Instructor &nbsp; <b>Credits:</b> 3 &nbsp; "
@@ -77,7 +77,7 @@ def main() -> None:
         Paragraph("The midterm covers weeks 1-8. The final exam is comprehensive and covers weeks 1-14.", body),
     ]
     SimpleDocTemplate(str(OUT), pagesize=A4, title="ME 250 Fluid Mechanics - sample syllabus",
-                      author="Tekrar demo", leftMargin=2 * cm, rightMargin=2 * cm).build(story)
+                      author="Rondelet demo", leftMargin=2 * cm, rightMargin=2 * cm).build(story)
 
 
 if __name__ == "__main__":

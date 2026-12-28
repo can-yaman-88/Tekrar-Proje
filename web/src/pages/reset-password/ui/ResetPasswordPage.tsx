@@ -1,3 +1,4 @@
+import { APP } from '@domain/app-name';
 import { NewPasswordForm, useNewPassword } from '@features/auth';
 import { selectUserEmail, useSessionStore } from '@entities/session';
 import { paths } from '@shared/config';
@@ -32,7 +33,7 @@ export function ResetPasswordPage() {
                   <p className="text-sm text-fg-muted">Bundan sonra bu şifreyle giriş yapacaksın; telefondaki uygulamada da aynı.</p>
                 </div>
                 <Link to={paths.home} className={buttonStyles({ size: 'lg', fullWidth: true })}>
-                  Tekrar'a geç
+                  {APP.to} geç
                 </Link>
               </div>
             ) : (

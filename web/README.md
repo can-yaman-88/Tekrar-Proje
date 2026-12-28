@@ -1,6 +1,6 @@
-# Tekrar web
+# Rondelet web
 
-Tekrar'ın web uygulaması (`tekrar-web`). Sunucu tarafıyla (`../supabase`) aynı Zod sözleşmelerini,
+Rondelet'in web uygulaması (`tekrar-web`). Sunucu tarafıyla (`../supabase`) aynı Zod sözleşmelerini,
 alan kurallarını ve veritabanı tiplerini paylaşır; tipler tek yerde üretilir, web ayrıca kopya tutmaz.
 
 React 19 · TypeScript (strict) · Vite · Tailwind CSS 4 · TanStack Query · React Router · Supabase JS ·

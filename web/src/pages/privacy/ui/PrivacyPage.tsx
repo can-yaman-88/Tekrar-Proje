@@ -1,3 +1,4 @@
+import { APP_NAME } from '@domain/app-name';
 import { paths } from '@shared/config';
 import { useDocumentTitle } from '@shared/lib/router';
 import { Logo } from '@shared/ui';
@@ -9,7 +10,7 @@ export function PrivacyPage() {
   useDocumentTitle('Aydınlatma Metni');
   return (
     <main className="mx-auto min-h-dvh max-w-2xl px-4 py-10 sm:py-14">
-      <Link to={paths.home} aria-label="Tekrar">
+      <Link to={paths.home} aria-label={APP_NAME}>
         <Logo />
       </Link>
       <h1 className="mt-8 text-2xl font-semibold tracking-tight text-fg">Kişisel Verilerin İşlenmesine İlişkin Aydınlatma Metni</h1>

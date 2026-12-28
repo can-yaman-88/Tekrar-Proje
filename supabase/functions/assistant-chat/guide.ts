@@ -9,6 +9,7 @@
 import type { AssistantIntent } from '../_shared/contracts/assistant.contract.ts';
 import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
 import { guideText } from '../_shared/domain/app-guide.ts';
+import { APP_NAME } from '../_shared/domain/app-name.ts';
 import { isoWeekday } from '../_shared/domain/dates.ts';
 import {
   NO_SETUP_FACTS,
@@ -23,8 +24,8 @@ import { weekdayName } from '../daily-checkin/format.ts';
 import type { MessageRow } from './conversation.ts';
 import type { HistoryTurn } from './prompt.ts';
 
-export const GUIDE_SYSTEM_PROMPT = `You are Rehber, the in-app guide of Tekrar, a study-planning web app that students
-use every day. You answer in Turkish. The student asks how to use the app: where something is, what a
+export const GUIDE_SYSTEM_PROMPT = `You are Rehber, the in-app guide of ${APP_NAME}, a study-planning web app that students
+use every day (it was called Tekrar until December 2026; a student may still say so). You answer in Turkish. The student asks how to use the app: where something is, what a
 page or a button does, what to do first, why something behaves as it does.
 
 YOUR ONLY SOURCE is APP GUIDE and STUDENT SETUP below. Name pages, cards and buttons exactly as the guide

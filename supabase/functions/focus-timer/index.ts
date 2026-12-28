@@ -19,6 +19,7 @@ import {
   type FocusTimerSyncResponse,
   type TimerDevice,
 } from '../_shared/contracts/focus-timer.contract.ts';
+import { APP_NAME } from '../_shared/domain/app-name.ts';
 import { getEnv } from '../_shared/env.ts';
 import { HttpError } from '../_shared/errors.ts';
 import { createHandler, jsonResponse, readJson } from '../_shared/http.ts';
@@ -30,8 +31,8 @@ import { addDaysUtc, buildTaskList, sumByTask, TASK_WINDOW } from './subjects.ts
 import { hashToken, sortUpserts, type TaskPlace } from './sync.ts';
 
 const TOKEN_PATTERN = /^[0-9a-f]{64}$/;
-const UNLINKED_MESSAGE = 'Bu bağlantı artık geçerli değil. Tekrar → Ayarlar → Focus Timer’dan yeniden bağla.';
-const WRONG_CODE_MESSAGE = 'Kod yanlış ya da süresi dolmuş. Tekrar → Ayarlar → Focus Timer’dan yeni bir kod al.';
+const UNLINKED_MESSAGE = `Bu bağlantı artık geçerli değil. ${APP_NAME} → Ayarlar → Focus Timer’dan yeniden bağla.`;
+const WRONG_CODE_MESSAGE = `Kod yanlış ya da süresi dolmuş. ${APP_NAME} → Ayarlar → Focus Timer’dan yeni bir kod al.`;
 
 interface Link {
   id: string;
@@ -112,7 +113,7 @@ async function claim(
     case 'full':
       throw new HttpError(
         'conflict',
-        'Bu hesaba en fazla 5 cihaz bağlanabilir. Tekrar → Ayarlar → Focus Timer’dan birini kaldır.',
+        `Bu hesaba en fazla 5 cihaz bağlanabilir. ${APP_NAME} → Ayarlar → Focus Timer’dan birini kaldır.`,
       );
     default:
       throw new HttpError('unauthorized', WRONG_CODE_MESSAGE);

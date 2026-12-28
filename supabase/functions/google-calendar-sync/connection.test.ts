@@ -79,7 +79,7 @@ function database(seed: { link?: Row; exams?: Row[]; courses?: Row[]; events?: R
     }
     if (name === 'set_gcal_credentials') {
       vault.refresh = String(args.p_refresh_token);
-      Object.assign(link(), { calendar_id: args.p_calendar_id, connected_at: '2026-12-28T10:00:00Z', oauth_code_verifier: null });
+      Object.assign(link(), { calendar_id: args.p_calendar_id, calendar_name: args.p_calendar_name, connected_at: '2026-12-28T10:00:00Z', oauth_code_verifier: null });
     } else if (name === 'clear_gcal_credentials') {
       vault.refresh = null;
       if (tables.google_calendar_links![0]) Object.assign(link(), { connected_at: null });
@@ -140,6 +140,9 @@ Deno.test('dönüş: kod PKCE anahtarıyla değiştirilir ve aynı istek ikinci 
   assertEquals(new URLSearchParams(g.sent[0]!.body).get('code_verifier'), verifier);
   assertEquals(db.vault.refresh, 'rt-1234567890');
   assertEquals(db.link().calendar_id, 'cal-new');
+  // The column's default is the app's first name; a calendar made now carries today's.
+  assertEquals(JSON.parse(g.sent.find((one) => one.call === 'POST /calendar/v3/calendars')!.body).summary, 'Rondelet');
+  assertEquals(db.link().calendar_name, 'Rondelet');
 
   await assertRejects(() => finishConnection(deps, { code: 'kod-1', state, ...BACK }), HttpError, 'eşleşmedi');
   assertEquals(g.sent.filter((one) => one.call === 'POST /token').length, 1, 'the second try never reaches Google');
@@ -180,6 +183,7 @@ Deno.test('yeniden bağlanma aynı "Tekrar" takvimine döner, ikincisini açmaz'
   const { state } = await startConnection(deps, BACK);
   await finishConnection(deps, { code: 'kod-1', state, ...BACK });
   assertEquals(db.link().calendar_id, 'cal-old');
+  assertEquals(db.link().calendar_name, 'Tekrar', 'a calendar that exists keeps the name it was made with');
   assert(!g.sent.some((one) => one.call === 'POST /calendar/v3/calendars'));
 });
 

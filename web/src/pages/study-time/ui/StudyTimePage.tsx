@@ -1,3 +1,4 @@
+import { APP, APP_NAME } from '@domain/app-name';
 import { OutsideAiButton } from '@entities/outside-ai';
 import { assistantAskPath } from '@shared/config';
 import { formatMinutes, formatShortDate } from '@shared/lib/date';
@@ -45,7 +46,7 @@ export function StudyTimePage() {
     return (
       <Page
         title="Çalışma süreleri"
-        description="Tekrar kronometresi, Focus Timer ve elle girilen tüm sürelerin özeti."
+        description={`${APP_NAME} kronometresi, Focus Timer ve elle girilen tüm sürelerin özeti.`}
         actions={headerActions}
         width="wide"
       >
@@ -96,7 +97,7 @@ export function StudyTimePage() {
   return (
     <Page
       title="Çalışma süreleri"
-      description="Tekrar kronometresi, Focus Timer ve elle girilen tüm sürelerin özeti."
+      description={`${APP_NAME} kronometresi, Focus Timer ve elle girilen tüm sürelerin özeti.`}
       actions={headerActions}
       width="wide"
     >
@@ -105,7 +106,7 @@ export function StudyTimePage() {
           <EmptyState
             icon={Timer}
             title="Henüz çalışma süresi yok"
-            message="Tekrar’daki görev kronometresini kullandığında veya Focus Timer’dan oturum eşitlediğinde tüm çalışma istatistiklerin burada görünür."
+            message={`${APP.within} görev kronometresini kullandığında veya Focus Timer’dan oturum eşitlediğinde tüm çalışma istatistiklerin burada görünür.`}
           />
         </Card>
       ) : (

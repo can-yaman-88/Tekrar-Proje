@@ -1,7 +1,7 @@
 # Not otomasyonu
 
 El yazısı notları temize çeken (`main.py`) ve notlardan cevap anahtarlı sınav hazırlayan (`examiner_5.py`)
-otomasyon, Tekrar web sitesine `sync.py` ile bağlıdır. Eskiden ilk yükleme Drive'a yapılıyordu; artık sitedeki
+otomasyon, Rondelet web sitesine `sync.py` ile bağlıdır. Eskiden ilk yükleme Drive'a yapılıyordu; artık sitedeki
 **Not otomasyonu** sayfasına yapılıyor.
 
 ```

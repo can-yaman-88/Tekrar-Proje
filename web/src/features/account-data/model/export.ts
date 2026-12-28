@@ -1,6 +1,8 @@
+import { APP_NAME, APP_SLUG } from '@domain/app-name';
+
 /** A student's data, as the file they download. */
 export interface DataExport {
-  app: 'Tekrar';
+  app: string;
   exportedAt: string;
   email: string | null;
   note: string;
@@ -8,7 +10,7 @@ export interface DataExport {
 }
 
 export const EXPORT_NOTE =
-  'Tekrar hesabındaki bütün kayıtların. Yüklediğin dosyaların kendisi burada yok; onları Dosyalar sayfasından indirebilirsin.';
+  `${APP_NAME} hesabındaki bütün kayıtların. Yüklediğin dosyaların kendisi burada yok; onları Dosyalar sayfasından indirebilirsin.`;
 
 /** Runs `work` over `items`, at most `limit` at a time, keeping their order. */
 export async function mapLimited<T, R>(items: readonly T[], limit: number, work: (item: T) => Promise<R>): Promise<R[]> {
@@ -28,7 +30,7 @@ export async function mapLimited<T, R>(items: readonly T[], limit: number, work:
 export function buildExport(email: string | null, exportedAt: Date, tables: readonly (readonly [string, unknown[]])[]): DataExport {
   const filled: Record<string, unknown[]> = {};
   for (const [name, rows] of tables) if (rows.length > 0) filled[name] = rows;
-  return { app: 'Tekrar', exportedAt: exportedAt.toISOString(), email, note: EXPORT_NOTE, tables: filled };
+  return { app: APP_NAME, exportedAt: exportedAt.toISOString(), email, note: EXPORT_NOTE, tables: filled };
 }
 
-export const exportFileName = (day: string): string => `tekrar-verilerim-${day}.json`;
+export const exportFileName = (day: string): string => `${APP_SLUG}-verilerim-${day}.json`;

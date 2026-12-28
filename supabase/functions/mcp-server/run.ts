@@ -22,6 +22,7 @@ import {
   type StateSection,
 } from '../_shared/contracts/assistant.contract.ts';
 import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
+import { APP } from '../_shared/domain/app-name.ts';
 import type { Env } from '../_shared/env.ts';
 import { HttpError } from '../_shared/errors.ts';
 import type { StudentPreferences } from '../_shared/preferences.ts';
@@ -380,7 +381,7 @@ export async function runCall(
             ...(answer.canvas ? [renderCanvas(answer.canvas)] : []),
           ];
           const link = answerId ? liveUrl(env, threadId, deps.session.id) : null;
-          const text = [outcome.text.trim(), ...shown, ...(link ? [`Tekrar'da adım adım: ${link}`] : [])]
+          const text = [outcome.text.trim(), ...shown, ...(link ? [`${APP.at} adım adım: ${link}`] : [])]
             .filter(Boolean)
             .join('\n\n');
 

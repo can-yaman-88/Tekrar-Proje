@@ -1,3 +1,4 @@
+import { APP, APP_NAME } from '@domain/app-name';
 import { paths } from '@shared/config';
 import { cn } from '@shared/lib/cn';
 import { ChevronDown, ExternalLink } from 'lucide-react';
@@ -49,7 +50,7 @@ export function LlmKeyHelp({ hasKey, className }: { hasKey: boolean; className?:
           </li>
           <li>
             <Outside href={OPENROUTER_KEYS_URL}>API anahtarları sayfasında</Outside> “Create”e bas ve anahtara bir ad ver
-            (ör. “Tekrar”). İstersen “Credit limit” ile bu anahtarın harcayabileceği en yüksek tutarı da belirle.
+            (ör. “{APP_NAME}”). İstersen “Credit limit” ile bu anahtarın harcayabileceği en yüksek tutarı da belirle.
           </li>
           <li>
             <span className="font-mono text-fg">sk-or-</span> ile başlayan anahtarı hemen kopyala ve aşağıdaki alana
@@ -57,7 +58,7 @@ export function LlmKeyHelp({ hasKey, className }: { hasKey: boolean; className?:
           </li>
           <li>
             Ücretli modeller için <Outside href={OPENROUTER_CREDITS_URL}>Credits sayfasından</Outside> hesabına bakiye
-            yükle. Ücreti senin hesabından düşer; Tekrar ücret almaz.
+            yükle. Ücreti senin hesabından düşer; {APP_NAME} ücret almaz.
           </li>
         </ol>
         <p>
@@ -73,7 +74,7 @@ export function LlmKeyHelp({ hasKey, className }: { hasKey: boolean; className?:
           </li>
           <li>Yapay zekâ isteyenler çalışmaz: izlence okuma, günlük değerlendirme ve asistan.</li>
           <li>
-            Üyeliğin dışarıdan bağlantıya izin veriyorsa kendi Claude’unu Tekrar’a bağlayabilirsin (ücretsiz Claude tek
+            Üyeliğin dışarıdan bağlantıya izin veriyorsa kendi Claude’unu {APP.to} bağlayabilirsin (ücretsiz Claude tek
             bağlantıya izin verir). ChatGPT’de bu her üyelikte yok, olanlarda da sınırlı. Yaptıkları{' '}
             <Link to={paths.outsideAssistant} className="font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
               Dış Asistan

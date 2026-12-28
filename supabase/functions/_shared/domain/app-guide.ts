@@ -9,6 +9,7 @@
 // Paths are the web app's own (web/src/shared/config/routes.ts); `#…` opens
 // Ayarlar on that card (SETTINGS_SECTIONS there). Rehber writes them as
 // Markdown links, which the app opens in place.
+import { APP, APP_NAME } from './app-name.ts';
 import { APP_MODULE_LABELS, isAppModuleId, isModuleOpen } from './modules.ts';
 import { STUDY_STYLE, STUDY_STYLES } from './study-style.ts';
 
@@ -105,7 +106,7 @@ export const GUIDE_PAGES: readonly GuidePage[] = [
     path: '/dis-asistan',
     menu: 'Asistan › Dış Asistan',
     module: 'outside_assistant',
-    summary: 'Bağladığın yapay zekâların (Claude, ChatGPT…) Tekrar’da ne yaptığı ve senden onay bekleyenler.',
+    summary: `Bağladığın yapay zekâların (Claude, ChatGPT…) ${APP.at} ne yaptığı ve senden onay bekleyenler.`,
     howTo: [
       'Her satır bir dış yapay zekâ işidir; açınca adım adım ne yapıldığını görürsün.',
       'Günlük konuşmalara göre gruplanır; bir konuşmanın başlığına basınca içindeki işler açılır.',
@@ -235,7 +236,7 @@ export const GUIDE_PAGES: readonly GuidePage[] = [
     path: '/study-time',
     menu: 'Plan › Çalışma süreleri',
     module: 'study_time',
-    summary: 'Tekrar kronometresi, Focus Timer ve elle girilen bütün sürelerin özeti.',
+    summary: `${APP_NAME} kronometresi, Focus Timer ve elle girilen bütün sürelerin özeti.`,
     howTo: ['Bir aralık seçince ders ders ve gün gün ne kadar çalıştığını görürsün.'],
   },
   {

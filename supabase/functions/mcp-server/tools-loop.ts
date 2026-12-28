@@ -4,6 +4,7 @@
 //   - 4.1 get_topic_briefing  — read topic briefing + student's optional pre-question answers
 //   - 4.4 compile_exam_pack   — two-pass TOC + page-numbered open-book exam PDF (standard | print)
 import { z } from 'zod';
+import { APP_NAME } from '../_shared/domain/app-name.ts';
 import { foldTr } from '../_shared/domain/note-links.ts';
 import {
   compileExamPackTopic,
@@ -515,7 +516,7 @@ const compileExamPack = tool({
     const courseLabel = course.code ? `${course.code} · ${course.name}` : course.name;
     const packTitle = `${courseLabel} — ${exam.title} · Sınav Paketi`;
     const packSubtitle = [
-      'Tekrar',
+      APP_NAME,
       args.layout === 'print' ? 'Açık kitap sınav paketi (baskı)' : 'Açık kitap sınav paketi',
       exam.exam_date,
       documentDate(new Date(), 'tr'),

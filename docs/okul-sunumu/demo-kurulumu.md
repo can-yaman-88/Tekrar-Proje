@@ -1,6 +1,6 @@
 # Demo kurulumu
 
-Sunumu kendi Tekrar hesabınla değil, ayrı bir demo projesiyle yap. Böylece ekranda senin notların,
+Sunumu kendi Rondelet hesabınla değil, ayrı bir demo projesiyle yap. Böylece ekranda senin notların,
 derslerin ya da e-postaların görünmez. Bir demoda yanlış bir düğmeye basılırsa da gerçek verin
 etkilenmez.
 

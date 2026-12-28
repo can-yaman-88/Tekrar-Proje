@@ -109,7 +109,7 @@ function startMockGoogleServer(port = 56698): MockGoogleServer {
       if (req.method === 'POST' && path === '/calendar/v3/calendars') {
         const body = (await req.json()) as { summary?: string; timeZone?: string };
         const id = `mock_cal_${++calSeq}`;
-        const record = { id, summary: body.summary ?? 'Tekrar', timeZone: body.timeZone };
+        const record = { id, summary: body.summary ?? '', timeZone: body.timeZone };
         state.calendars.set(id, record);
         return json(record);
       }
@@ -244,7 +244,7 @@ Deno.test({
 // 5.2 Google Calendar sync via local mock Google server
 // ---------------------------------------------------------------------------
 Deno.test({
-  name: 'Faz 4 · 5.2 Google Calendar sync: separate Tekrar calendar, 90/30 reminders, move exam -> single PATCH (no duplicate), delete -> DELETE',
+  name: 'Faz 4 · 5.2 Google Calendar sync: separate calendar, 90/30 reminders, move exam -> single PATCH (no duplicate), delete -> DELETE',
   ignore: !IT_ENABLED,
   async fn() {
     const mock = startMockGoogleServer(56698);
@@ -291,7 +291,8 @@ Deno.test({
         assertEquals(statusBefore.isError, false, statusBefore.text);
         const stBefore = statusBefore.structured.status as { connected: boolean; dirtyAt: string | null; calendarName: string };
         assertEquals(stBefore.connected, true);
-        assertEquals(stBefore.calendarName, 'Tekrar');
+        // The link has no calendar yet: the one about to be made carries the app's name, not the column's default.
+        assertEquals(stBefore.calendarName, 'Rondelet');
         assert(stBefore.dirtyAt !== null, 'homework insert must mark google_calendar_links.dirty_at');
 
         // 1. Create exam via manage_exams and sync to mock Google server
@@ -319,9 +320,9 @@ Deno.test({
         assertEquals(firstRun.isError, false, firstRun.text);
         assertEquals((firstRun.structured.result as { synced: boolean }).synced, true);
 
-        // Verify separate "Tekrar" calendar + 2 events (exam + homework), zero duplicates
-        assertEquals(mock.calendars.size, 1, 'must create exactly one Tekrar calendar');
-        assertEquals([...mock.calendars.values()][0]?.summary, 'Tekrar');
+        // Verify the separate calendar + 2 events (exam + homework), zero duplicates
+        assertEquals(mock.calendars.size, 1, 'must create exactly one calendar');
+        assertEquals([...mock.calendars.values()][0]?.summary, 'Rondelet');
         assertEquals(mock.events.size, 2, 'must have exactly 1 exam + 1 homework event');
         assertEquals(mock.postEventCount, 2);
 
@@ -397,7 +398,7 @@ Deno.test({
         assertEquals(fnRes.status, 200);
         const fnBody = (await fnRes.json()) as { connected: boolean; calendarName: string; syncedCount: number };
         assertEquals(fnBody.connected, true);
-        assertEquals(fnBody.calendarName, 'Tekrar');
+        assertEquals(fnBody.calendarName, 'Rondelet');
         assertEquals(fnBody.syncedCount, 1);
       });
     } finally {

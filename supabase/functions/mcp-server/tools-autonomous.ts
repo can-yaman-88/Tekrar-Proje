@@ -13,6 +13,7 @@ import {
 } from '../_shared/change-events.ts';
 import { AssistantCardSchema, parseEach } from '../_shared/contracts/assistant.contract.ts';
 import type { Json } from '../_shared/database.types.ts';
+import { APP, APP_NAME } from '../_shared/domain/app-name.ts';
 import { proposalAgeHours } from '../_shared/domain/card-rebase.ts';
 import { normaliseHandoffCode } from '../_shared/domain/outside-ai.ts';
 import { runInBackground } from '../_shared/http.ts';
@@ -523,7 +524,7 @@ function normalizeQuestionRowCodes(rawRows: readonly string[] | undefined): stri
 const askStudent = tool({
   name: 'ask_student',
   description:
-    'Leave one or more async questions for the student in Tekrar\'s "Claude soruyor" box on the Today screen (permanent ' +
+    `Leave one or more async questions for the student in ${APP_NAME}'s "Claude soruyor" box on the Today screen (permanent ` +
     'handle Y<8hex>). Supports optional quick-reply choices (`options`), related row handles (`rows`), and `urgent: true` ' +
     '(sends an Expo push notification if the student has registered a phone push token, otherwise shows a badge only). ' +
     'Use this during scheduled jobs or when waiting on a student decision; read replies later with list_student_answers.',
@@ -617,7 +618,7 @@ const askStudent = tool({
     );
     return {
       text: [
-        `${ids.length} soru Tekrar'daki "Claude soruyor" kutusuna bırakıldı.${pushNotified ? ' Acil telefon bildirimi gönderildi.' : ''}`,
+        `${ids.length} soru ${APP.within} "Claude soruyor" kutusuna bırakıldı.${pushNotified ? ' Acil telefon bildirimi gönderildi.' : ''}`,
         ...lines,
       ].join('\n'),
       structured: {
@@ -639,7 +640,7 @@ const askStudent = tool({
 const listStudentAnswers = tool({
   name: 'list_student_answers',
   description:
-    'Read questions left via ask_student and the student\'s answers from Tekrar. Filter by status ("answered" | "open" | ' +
+    `Read questions left via ask_student and the student's answers from ${APP_NAME}. Filter by status ("answered" | "open" | ` +
     '"all", default "all") and optional `since` ISO timestamp or "last_claude_session". Returns permanent Y<8hex> ids, ' +
     'question text, options, answer and answeredAt.',
   input: z.object({
@@ -754,7 +755,7 @@ function formatHandoffSummary(row: HandoffRow) {
 const listHandoffs = tool({
   name: 'list_handoffs',
   description:
-    'List the student\'s persistent Tekrar handoff queue (questions sent via "Dış yapay zekâyla çalış"). Optionally filter ' +
+    `List the student's persistent ${APP_NAME} handoff queue (questions sent via "Dış yapay zekâyla çalış"). Optionally filter ` +
     'by status: "open" (unclaimed), "claimed" (opened by a session), "done" (completed with summary), or "all" (default). ' +
     'Handoffs never expire; call open_handoff(code) to read full context and update_handoff to mark done.',
   input: z.object({
@@ -791,7 +792,7 @@ const listHandoffs = tool({
 const updateHandoff = tool({
   name: 'update_handoff',
   description:
-    'Update a Tekrar handoff\'s queue status to "claimed" or "done" (with an optional Turkish summary shown in Tekrar as ' +
+    `Update a ${APP_NAME} handoff's queue status to "claimed" or "done" (with an optional Turkish summary shown in ${APP_NAME} as ` +
     '"Claude yanıtladı"). Call with status "done" and a concise summary once you finish answering a student\'s handoff.',
   input: z.object({
     code: z.string().trim().min(4).max(12).describe('The 6-letter handoff code (e.g. K7M2QX).'),
@@ -802,7 +803,7 @@ const updateHandoff = tool({
       .min(1)
       .max(2000)
       .optional()
-      .describe('Short Turkish summary of your answer, shown in Tekrar when status is "done".'),
+      .describe(`Short Turkish summary of your answer, shown in ${APP_NAME} when status is "done".`),
     requestId: requestIdField(),
   }),
   annotations: { title: 'Devri güncelle', readOnlyHint: false, destructiveHint: false, idempotentHint: true, openWorldHint: false },
@@ -909,7 +910,7 @@ export function mergeBoardUpdate(
 const setBoard = tool({
   name: 'set_board',
   description:
-    'Create or update the student\'s single pinned "Claude panosu" (shown on Tekrar\'s Dış Asistan screen and linked from ' +
+    `Create or update the student's single pinned "Claude panosu" (shown on ${APP_NAME}'s Dış Asistan screen and linked from ` +
     'Today). Supports full `markdown` and/or section-by-section updates via `sections` (e.g. id "today", "exams", ' +
     '"waiting_on_you"): untouched sections are preserved and every write automatically archives the previous version. ' +
     'Prefer this over posting repeated status messages with post_message.',

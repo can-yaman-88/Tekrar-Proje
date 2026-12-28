@@ -1,3 +1,4 @@
+import { APP } from '@domain/app-name';
 import { paths } from '@shared/config';
 import { Button, Callout, Card, CardHeader, TextField } from '@shared/ui';
 import { Download, ShieldUser, Trash2 } from 'lucide-react';
@@ -11,7 +12,7 @@ export function AccountDataCard({ account }: { account: AccountDataController })
       <CardHeader
         icon={ShieldUser}
         title="Verilerin ve hesabın"
-        description="Tekrar'da tutulan bütün kayıtlarını indirebilir ya da hesabını tamamen silebilirsin."
+        description={`${APP.at} tutulan bütün kayıtlarını indirebilir ya da hesabını tamamen silebilirsin.`}
       />
       <div className="space-y-4 px-4 pb-4">
         <div className="flex flex-wrap items-center gap-3">

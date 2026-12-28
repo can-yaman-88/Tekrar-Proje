@@ -1,6 +1,6 @@
-# Tekrar'a katkı
+# Rondelet'e katkı
 
-Tekrar, öğrenciler için öğrencilerin geliştirdiği açık kaynak ve ücretsiz bir çalışma planlayıcısı. Bir hatayı düzeltmek,
+Rondelet, öğrenciler için öğrencilerin geliştirdiği açık kaynak ve ücretsiz bir çalışma planlayıcısı. Bir hatayı düzeltmek,
 bir metni iyileştirmek ya da yeni bir özellik eklemek istersen buradasın. Yazılımcı olman şart değil: hata bildirmek ve
 fikir önermek de katkıdır.
 
@@ -44,10 +44,10 @@ başkasının verisine bağlanma; yerel veritabanı ve `supabase/scripts/demo-da
 
 ## Lisans ve katkılarının hakları
 
-Tekrar **GNU Affero Genel Kamu Lisansı v3 (AGPL-3.0)** ile lisanslıdır ([LICENSE](LICENSE)). Bir PR gönderdiğinde katkın da
+Rondelet **GNU Affero Genel Kamu Lisansı v3 (AGPL-3.0)** ile lisanslıdır ([LICENSE](LICENSE)). Bir PR gönderdiğinde katkın da
 aynı lisansla yayımlanır; telif hakkı sende kalır. Ayrıca bir sözleşme imzalaman gerekmiyor.
 
-AGPL'nin anlamı kısaca: Tekrar'ı alıp değiştirebilir ve yayınlayabilirsin. Değiştirdiğin bir kopyayı internette başkalarına
+AGPL'nin anlamı kısaca: Rondelet'i alıp değiştirebilir ve yayınlayabilirsin. Değiştirdiğin bir kopyayı internette başkalarına
 kullandırırsan, kendi değişikliklerinin kaynak kodunu da aynı lisansla onlara açman gerekir. Böylece kim geliştirirse
 geliştirsin, iyileştirmeler herkese geri döner.
 

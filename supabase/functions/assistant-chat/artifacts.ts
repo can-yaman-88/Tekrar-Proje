@@ -40,6 +40,7 @@ import {
 } from '../_shared/contracts/assistant.contract.ts';
 import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
 import type { Json } from '../_shared/database.types.ts';
+import { APP_NAME } from '../_shared/domain/app-name.ts';
 import { isModuleOpen } from '../_shared/domain/modules.ts';
 import { HttpError } from '../_shared/errors.ts';
 import { requireModule } from '../_shared/preferences.ts';
@@ -339,7 +340,7 @@ async function documentPdf(
         : undefined;
   const bytes = await renderPdf({
     title: document.title,
-    subtitle: ['Tekrar', document.label, topic?.title, documentDate(new Date(), language)].filter(Boolean).join(' · '),
+    subtitle: [APP_NAME, document.label, topic?.title, documentDate(new Date(), language)].filter(Boolean).join(' · '),
     markdown: document.markdown,
     language,
     layout,

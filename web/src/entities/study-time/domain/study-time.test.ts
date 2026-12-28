@@ -29,7 +29,7 @@ describe('labels', () => {
     expect(NO_TOPIC_LABEL).toBe('Konu geneli');
     expect(NO_COURSE_LABEL).toBe('Konu dışı');
     expect(STUDY_SOURCE_LABEL).toEqual({
-      task: 'Tekrar kronometresi',
+      task: 'Rondelet kronometresi',
       timer: 'Focus Timer',
       entry: 'Elle girilen',
     });

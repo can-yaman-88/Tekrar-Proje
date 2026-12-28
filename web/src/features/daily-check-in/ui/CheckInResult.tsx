@@ -1,4 +1,5 @@
 import type { DailyCheckinResponse } from '@contracts/daily-checkin.contract';
+import { APP_SLUG } from '@domain/app-name';
 import { formatRelativeDay, formatShortDate, todayLocal } from '@shared/lib/date';
 import { Button, Card, CardHeader } from '@shared/ui';
 import { BellRing, CalendarPlus, RefreshCcw } from 'lucide-react';
@@ -15,7 +16,7 @@ function downloadCalendar(result: DailyCheckinResponse, reminders: DailyCheckinR
   const url = URL.createObjectURL(new Blob([ics], { type: 'text/calendar;charset=utf-8' }));
   const anchor = document.createElement('a');
   anchor.href = url;
-  anchor.download = 'tekrar-hatirlatmalar.ics';
+  anchor.download = `${APP_SLUG}-hatirlatmalar.ics`;
   document.body.append(anchor);
   anchor.click();
   anchor.remove();

@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """
-Tekrar Otomasyon Köprüsü
+Rondelet Otomasyon Köprüsü
 ========================
 Eskiden Drive ile bu klasör arasında dosya taşırdı. Artık ilk yükleme web sitesine yapılıyor:
 sync.py, sitedeki "Not otomasyonu" sayfasıyla bu klasördeki otomasyonu birbirine bağlar.
@@ -1423,7 +1423,7 @@ def log_setup(engines, drive, folder):
 def main():
     global SHIPPER
 
-    parser = argparse.ArgumentParser(description="Tekrar Otomasyon Köprüsü (site ↔ main.py / examiner_5.py)")
+    parser = argparse.ArgumentParser(description="Rondelet Otomasyon Köprüsü (site ↔ main.py / examiner_5.py)")
     parser.add_argument("--once", action="store_true", help="Sıradaki işleri bitir ve çık")
     parser.add_argument("--check", action="store_true", help="Bağlantıyı ve gereksinimleri kontrol et, çık")
     parser.add_argument("--drive", action="store_true", help="Drive senkronizasyonunu da aç (DRIVE_SYNC=1 ile aynı)")
@@ -1436,7 +1436,7 @@ def main():
     file_logger.info("=" * 60)
     print(f"""{C.BO}{C.H}
     ╔══════════════════════════════════════════════════════╗
-    ║   🔗  Tekrar Otomasyon Köprüsü                      ║
+    ║   🔗  Rondelet Otomasyon Köprüsü                    ║
     ║   Site ↔ main.py (not) · examiner_5.py (sınav)      ║
     ╚══════════════════════════════════════════════════════╝{C.E}
 """)

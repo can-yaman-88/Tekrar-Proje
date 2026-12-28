@@ -1,3 +1,4 @@
+import { APP_NAME } from '@domain/app-name';
 import { seenLabel } from '@entities/outside-ai';
 import { useModuleOpen } from '@entities/profile';
 import { confirmAction } from '@shared/lib/confirm';
@@ -9,7 +10,7 @@ import { useGoogleCalendar } from '../model/useGoogleCalendar';
 
 /**
  * Settings → Google Takvim eşitlemesi (5.2, KARARLAR #6):
- * Connects a separate "Tekrar" calendar under scope `calendar.app.created`,
+ * Connects a separate calendar of the app's own under scope `calendar.app.created`,
  * syncs exams (90 & 30 min reminders), homework/lab deadlines, and optional 5.1 schedule.
  */
 export function GoogleCalendarCard() {
@@ -22,7 +23,7 @@ export function GoogleCalendarCard() {
       <CardHeader
         icon={CalendarDays}
         title="Google Takvim eşitlemesi"
-        description='Sınavlarını (90 dk ve 30 dk bildirimle), ödev/lab teslimlerini ve istersen sabit ders programını ayrı bir "Tekrar" takvimine tek yönlü eşitler. Kişisel takvimlerine erişmez.'
+        description={`Sınavlarını (90 dk ve 30 dk bildirimle), ödev/lab teslimlerini ve istersen sabit ders programını ayrı bir "${status?.calendarName ?? APP_NAME}" takvimine tek yönlü eşitler. Kişisel takvimlerine erişmez.`}
         actions={
           status?.connected ? (
             <Badge tone="success">Bağlı · {status.syncedCount} etkinlik</Badge>
@@ -90,7 +91,7 @@ export function GoogleCalendarCard() {
                         void confirmAction({
                           title: 'Google Takvim bağlantısı kesilsin mi?',
                           message:
-                            'Tekrar artık Google Takvim\'e yazmaz, takvim anahtarı kasadan silinir ve Google\'daki izin geri verilir (Gmail radarın da bağlıysa izin onunla ortak olduğu için kalır). Google Takvim\'de oluşmuş "Tekrar" takvimi durur; yeniden bağlanırsan aynı takvime yazılır.',
+                            `${APP_NAME} artık Google Takvim'e yazmaz, takvim anahtarı kasadan silinir ve Google'daki izin geri verilir (Gmail radarın da bağlıysa izin onunla ortak olduğu için kalır). Google Takvim'de oluşmuş "${status.calendarName}" takvimi durur; yeniden bağlanırsan aynı takvime yazılır.`,
                           confirmLabel: 'Bağlantıyı kes',
                           tone: 'danger',
                         }).then((ok) => {
@@ -127,7 +128,7 @@ export function GoogleCalendarCard() {
                 <span>
                   <span className="block text-sm font-medium text-fg">Sabit ders programını da eşitle</span>
                   <span className="block text-xs text-fg-muted">
-                    Açıkken katıldığın haftalık ders/blok oturumları (iptal edilen günler hariç) önümüzdeki 28 gün için &ldquo;Tekrar&rdquo; takvimine yazılır.
+                    Açıkken katıldığın haftalık ders/blok oturumları (iptal edilen günler hariç) önümüzdeki 28 gün için &ldquo;{status.calendarName}&rdquo; takvimine yazılır.
                   </span>
                 </span>
               </label>

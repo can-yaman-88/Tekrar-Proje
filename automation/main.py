@@ -14,7 +14,7 @@ PDF Ders Notu Otomasyon Sistemi
   kaynak PDF silinmez, watch_folder/failed/ klasörüne taşınır
 - Tüm loglar ekrana ve logs/main.log dosyasına yazılır
 - --once bayrağı ile tek seferlik çalışır
-- sync.py bu dosyayı kütüphane olarak da kullanır: siteden (Tekrar → Not otomasyonu) gelen
+- sync.py bu dosyayı kütüphane olarak da kullanır: siteden (Rondelet → Not otomasyonu) gelen
   PDF'leri process_pdf() ile işler, logları LOG_RECORD_LISTENERS üzerinden siteye akıtır.
   sync.py çalışırken main.py'yi ayrıca başlatmaya gerek yoktur.
 

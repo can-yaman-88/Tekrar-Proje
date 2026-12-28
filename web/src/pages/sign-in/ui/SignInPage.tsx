@@ -1,3 +1,4 @@
+import { APP_NAME } from '@domain/app-name';
 import { AuthForm, expiredLinkIn, ForgotPasswordForm, useAuthForm, useForgotPassword } from '@features/auth';
 import { SkinToggleButton, ThemeToggleButton } from '@features/theme-switch';
 import { paths } from '@shared/config';
@@ -75,7 +76,7 @@ export function SignInPage() {
             ))}
           </ul>
         </div>
-        <p className="relative text-xs text-fg-muted">Telefondaki Tekrar uygulamasıyla aynı hesap ve aynı veriler.</p>
+        <p className="relative text-xs text-fg-muted">Telefondaki {APP_NAME} uygulamasıyla aynı hesap ve aynı veriler.</p>
       </aside>
 
       <main className="flex flex-col">

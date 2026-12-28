@@ -1,6 +1,6 @@
 # Güvenlik
 
-Tekrar öğrencilerin notlarını, sohbetlerini ve kayıtlı anahtarlarını saklıyor. Bir güvenlik açığı bulduysan teşekkürler;
+Rondelet öğrencilerin notlarını, sohbetlerini ve kayıtlı anahtarlarını saklıyor. Bir güvenlik açığı bulduysan teşekkürler;
 lütfen öğrencileri korumak için aşağıdaki gibi bildir.
 
 ## Nasıl bildirilir

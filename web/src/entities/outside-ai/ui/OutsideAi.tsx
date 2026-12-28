@@ -1,3 +1,4 @@
+import { APP, APP_NAME } from '@domain/app-name';
 import { useHiddenModules } from '@entities/profile';
 import { paths } from '@shared/config';
 import { cn } from '@shared/lib/cn';
@@ -36,8 +37,8 @@ function NoConnection({ onClose }: { onClose: () => void }) {
   return (
     <div className="space-y-3 text-sm text-fg-muted">
       <p>
-        Henüz Tekrar'a bağlı bir yapay zekâ yok. Claude, ChatGPT, Gemini CLI, Claude Code ya da Cursor'a Tekrar'ı bir MCP
-        bağlayıcısı olarak ekleyip Tekrar hesabınla izin verdiğinde burada görünür.
+        Henüz {APP.to} bağlı bir yapay zekâ yok. Claude, ChatGPT, Gemini CLI, Claude Code ya da Cursor'a {APP.it} bir MCP
+        bağlayıcısı olarak ekleyip {APP_NAME} hesabınla izin verdiğinde burada görünür.
       </p>
       <Link to={`${paths.settings}#dis-yapay-zeka`} onClick={onClose} className="inline-flex items-center gap-2 font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
         <Plug className="size-4" aria-hidden />
@@ -113,7 +114,7 @@ export function OutsideAiDialogHost() {
       open={ask !== null}
       onClose={finish}
       title="Dış yapay zekâyla çalış"
-      description="Soru ve etiketlediğin satırlar kısa bir kodla bekler; yapay zekâ onu Tekrar bağlantısıyla açar. Yaptığı her şeyi Dış Asistan sayfasında adım adım görürsün."
+      description={`Soru ve etiketlediğin satırlar kısa bir kodla bekler; yapay zekâ onu ${APP_NAME} bağlantısıyla açar. Yaptığı her şeyi Dış Asistan sayfasında adım adım görürsün.`}
       size="sm"
       footer={
         sent ? (
@@ -211,7 +212,7 @@ export function OutsideAiButton({ text, refs, needs = null, variant = 'secondary
   const connections = useOutsideConnections();
   const hidden = useHiddenModules();
   const label = outsideButtonLabel(connections.data);
-  const title = connections.data?.length ? `Bu soruyu ${label} aç; yaptığı Tekrar'da canlı izlenir` : 'Dış bir yapay zekâyla çalış (MCP)';
+  const title = connections.data?.length ? `Bu soruyu ${label} aç; yaptığı ${APP.at} canlı izlenir` : 'Dış bir yapay zekâyla çalış (MCP)';
   const start = () => startOutsideAi({ text, refs: refsList(refs), needs });
   // Dış Asistan is off for a student who never asked for it: no button that leads to connecting one.
   if (hidden.includes('outside_assistant')) return null;

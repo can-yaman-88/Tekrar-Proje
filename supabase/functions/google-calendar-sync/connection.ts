@@ -12,7 +12,7 @@ import type { Env } from '../_shared/env.ts';
 import { HttpError } from '../_shared/errors.ts';
 import { checkRedirect, pkcePair, SPENT_STATE } from '../_shared/google-oauth.ts';
 import type { TypedClient } from '../_shared/supabase.ts';
-import { buildGoogleAuthUrl, createGoogleCalendarClient, GoogleCalendarApiError, type GoogleCalendarClient, resolveGoogleBaseUrls } from './gcal.ts';
+import { buildGoogleAuthUrl, calendarNameOf, createGoogleCalendarClient, GoogleCalendarApiError, type GoogleCalendarClient, resolveGoogleBaseUrls } from './gcal.ts';
 import { readCalendarCredentials } from './sync.ts';
 
 export const STATE_TTL_MS = 15 * 60_000;
@@ -80,7 +80,7 @@ export async function finishConnection(
 
   const client = await oauthClient(deps);
   const api = deps.client ?? createGoogleCalendarClient(resolveGoogleBaseUrls(deps.env));
-  const calendarName = spent.calendar_name || 'Tekrar';
+  const calendarName = calendarNameOf(spent);
   try {
     const tokens = await api.exchangeCode({ ...client, code: input.code, redirectUri, codeVerifier: spent.oauth_code_verifier });
     const { data: profile } = await deps.service.from('profiles').select('timezone').eq('id', deps.userId).maybeSingle();

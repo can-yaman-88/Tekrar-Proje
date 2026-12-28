@@ -29,6 +29,7 @@ import {
   type MasChecklistItem,
   type MasLinkKind,
 } from '../../_shared/contracts/mas.contract.ts';
+import { APP_NAME } from '../../_shared/domain/app-name.ts';
 import { DEFAULT_DAILY_CAPACITY, parseCapacityOverrides } from '../../_shared/domain/capacity.ts';
 import { addDays, isoWeekday } from '../../_shared/domain/dates.ts';
 import { clampMasMinutes, guessLinkKind, linkLabelOf, normaliseLinkUrl, oneLine } from '../../_shared/domain/mas.ts';
@@ -638,9 +639,9 @@ const planGoals = tool({
   name: 'mas_plan_goals',
   description:
     'Monthly goals of MAS projects (MA…) and their four weekly milestones (MH…). `plan` sets a project\'s goal for a month ' +
-    '(or plans it again): Tekrar cuts the month into four weeks on Mondays, gives exam weeks 0.4 of an ordinary week and ' +
+    `(or plans it again): ${APP_NAME} cuts the month into four weeks on Mondays, gives exam weeks 0.4 of an ordinary week and ` +
     'weeks already behind nothing, and shares the minutes; you may name the weeks. `distribute` spreads what is left of a ' +
-    'week over its free days as one to four deep-work tasks (Tekrar picks the days, or you give slots). `update`, ' +
+    `week over its free days as one to four deep-work tasks (${APP_NAME} picks the days, or you give slots). \`update\`, ` +
     '`milestones` and `delete` change a goal\'s words or status, a week\'s words or status, or remove a goal (its tasks stay).',
   input: z.object({
     plan: z
@@ -658,7 +659,7 @@ const planGoals = tool({
       .object({
         milestone: code('milestone'),
         slots: z.array(z.object({ date: IsoDateField, minutes: z.number().int().min(5).max(480), title: z.string().min(3).max(MAS_TITLE_MAX).optional() })).min(1).max(4).optional(),
-        titles: z.array(z.string().min(3).max(MAS_TITLE_MAX)).max(4).optional().describe('Names for the tasks Tekrar\'s days get, in order.'),
+        titles: z.array(z.string().min(3).max(MAS_TITLE_MAX)).max(4).optional().describe(`Names for the tasks ${APP_NAME}'s days get, in order.`),
       })
       .optional(),
     update: z.array(z.object({ goal: code('goal'), title: z.string().min(1).max(160).optional(), description: z.string().max(1000).optional(), status: z.enum(['active', 'completed', 'archived']).optional(), strategyNote: z.string().max(1000).optional() })).max(10).optional(),

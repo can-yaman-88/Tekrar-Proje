@@ -1,4 +1,5 @@
 import type { CheckinReminder } from '@contracts/daily-checkin.contract';
+import { APP_NAME } from '@domain/app-name';
 
 /**
  * "Yarın 9'da hatırlat", as a calendar file.
@@ -47,7 +48,7 @@ export const reminderInstant = (reminder: Pick<CheckinReminder, 'date' | 'time'>
   new Date(`${reminder.date}T${reminder.time}:00`);
 
 export function buildReminderCalendar(reminders: readonly CalendarReminder[], now: Date = new Date()): string {
-  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', 'PRODID:-//Tekrar//Web//TR', 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
+  const lines = ['BEGIN:VCALENDAR', 'VERSION:2.0', `PRODID:-//${APP_NAME}//Web//TR`, 'CALSCALE:GREGORIAN', 'METHOD:PUBLISH'];
   for (const reminder of reminders) {
     const start = `${reminder.date.replace(/-/g, '')}T${reminder.time.replace(':', '')}00`;
     const text = escapeText(reminder.text);
@@ -58,7 +59,7 @@ export function buildReminderCalendar(reminders: readonly CalendarReminder[], no
       `DTSTART:${start}`,
       'DURATION:PT15M',
       `SUMMARY:${text}`,
-      'DESCRIPTION:Tekrar değerlendirmesinden hatırlatma',
+      `DESCRIPTION:${APP_NAME} değerlendirmesinden hatırlatma`,
       'BEGIN:VALARM',
       'ACTION:DISPLAY',
       `DESCRIPTION:${text}`,

@@ -12,6 +12,7 @@ import {
   PdfLayoutSchema,
 } from '../_shared/contracts/assistant.contract.ts';
 import { type FileRole, FileRoleSchema } from '../_shared/contracts/enums.contract.ts';
+import { APP_NAME } from '../_shared/domain/app-name.ts';
 import { HttpError } from '../_shared/errors.ts';
 import {
   FileTextStore,
@@ -451,7 +452,7 @@ const renderDocument = tool({
     }
 
     const subtitleKind = (args.language === 'en' ? KIND_SUBTITLE_EN : KIND_SUBTITLE_TR)[args.kind];
-    const subtitle = ['Tekrar', subtitleKind, place.topicTitle ?? place.courseName, documentDate(new Date(), args.language)]
+    const subtitle = [APP_NAME, subtitleKind, place.topicTitle ?? place.courseName, documentDate(new Date(), args.language)]
       .filter(Boolean)
       .join(' · ');
 

@@ -5,7 +5,7 @@
 #   sudo systemctl daemon-reload && sudo systemctl enable --now tekrar-otomasyon
 #   journalctl -u tekrar-otomasyon -f        # canlı log (site Loglar sekmesinde de görünür)
 [Unit]
-Description=Tekrar Not otomasyonu (sync.py)
+Description=Rondelet Not otomasyonu (sync.py)
 After=network-online.target
 Wants=network-online.target
 

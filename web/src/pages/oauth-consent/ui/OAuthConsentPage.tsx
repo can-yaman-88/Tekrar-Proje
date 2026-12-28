@@ -1,3 +1,4 @@
+import { APP } from '@domain/app-name';
 import { selectUserEmail, useSessionStore } from '@entities/session';
 import { supabase } from '@shared/api/supabase';
 import { useDocumentTitle } from '@shared/lib/router';
@@ -23,7 +24,7 @@ type ConsentState =
 const WHAT_IT_CAN_DO = [
   { icon: CalendarCheck2, text: 'Derslerini, sınavlarını, görevlerini, konularını ve hata defterini okur.' },
   { icon: SlidersHorizontal, text: 'Asistanın yapabildiği değişiklikleri yapar: plan önizlemesi, görev taşıma, hata defteri — hepsi geri alınabilir.' },
-  { icon: FileText, text: 'Sınav, çalışma kâğıdı, kart ve Feynman kontrolü hazırlayıp Tekrar\'ın tuvalinde açar.' },
+  { icon: FileText, text: `Sınav, çalışma kâğıdı, kart ve Feynman kontrolü hazırlayıp ${APP.of} tuvalinde açar.` },
   { icon: NotebookPen, text: 'Notlarını ve kütüphanendeki dosyaların metnini okur, not ekler.' },
 ];
 
@@ -120,7 +121,7 @@ export function OAuthConsentPage() {
                     <Plug className="size-5" aria-hidden />
                   </span>
                   <div className="min-w-0">
-                    <h1 className="text-lg font-semibold text-fg">{state.details.clientName}, Tekrar'a bağlanmak istiyor</h1>
+                    <h1 className="text-lg font-semibold text-fg">{state.details.clientName}, {APP.to} bağlanmak istiyor</h1>
                     <p className="text-sm text-fg-muted">
                       {email ? (
                         <>
@@ -141,7 +142,7 @@ export function OAuthConsentPage() {
                 </ul>
                 <p className="flex gap-2 rounded-lg bg-surface-muted/60 px-3 py-2 text-xs text-fg-muted">
                   <ShieldCheck className="size-4 shrink-0 text-success" aria-hidden />
-                  Tarihleri, puanları ve görevleri yine Tekrar'ın planlayıcıları yazar. Değişiklik iznini ya da bağlantının kendisini
+                  Tarihleri, puanları ve görevleri yine {APP.of} planlayıcıları yazar. Değişiklik iznini ya da bağlantının kendisini
                   Ayarlar → Gelişmiş → Dış yapay zekâ bağlantıları'ndan istediğin an kapatabilirsin.
                   {state.details.scopes.length > 0 ? ` İstenen kapsam: ${state.details.scopes.join(', ')}.` : ''}
                 </p>

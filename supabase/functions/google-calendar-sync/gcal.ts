@@ -4,6 +4,7 @@
 // GOOGLE_OAUTH_BASE_URL so integration tests route calls to a local mock server.
 import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
 import { GCAL_SCOPE } from '../_shared/contracts/gcal.contract.ts';
+import { APP_NAME } from '../_shared/domain/app-name.ts';
 import type { Env } from '../_shared/env.ts';
 import { HttpError } from '../_shared/errors.ts';
 import { TESTING_HINT } from '../_shared/google-oauth.ts';
@@ -120,11 +121,19 @@ export interface CalendarSyncDiff {
 const cleanOneLine = (text: string, max: number): string =>
   text.replace(/\s+/g, ' ').trim().slice(0, max);
 
+/**
+ * What a student's own calendar at Google is called. One that exists keeps the
+ * name it was made with ("Tekrar", the app's name before 2026-12-28); a new one
+ * carries the app's.
+ */
+export const calendarNameOf = (link: { calendar_id: string | null; calendar_name: string | null } | null): string =>
+  (link?.calendar_id ? link.calendar_name : null) || APP_NAME;
+
 /** Formats `<DERS> · <iş>` cleanly without empty separators. */
 export function formatEventSummary(courseLabel: string | null | undefined, workTitle: string): string {
   const left = courseLabel ? cleanOneLine(courseLabel, 60) : '';
   const right = cleanOneLine(workTitle, 140);
-  if (!left) return right || 'Tekrar';
+  if (!left) return right || APP_NAME;
   if (!right) return left;
   if (right.toLocaleLowerCase('tr').startsWith(left.toLocaleLowerCase('tr'))) return right;
   return `${left} · ${right}`;
@@ -196,7 +205,7 @@ export async function buildDesiredCalendarEvents(input: {
     const kindLabel = EXAM_KIND_TR[exam.kind] ?? 'Sınav';
     const descParts = [`Tür: ${kindLabel}`];
     if (exam.durationMinutes) descParts.push(`Süre: ${exam.durationMinutes} dk`);
-    descParts.push('Kaynak: Tekrar');
+    descParts.push(`Kaynak: ${APP_NAME}`);
 
     const payload: GoogleEventPayload = {
       summary: formatEventSummary(exam.courseLabel, exam.title),
@@ -226,7 +235,7 @@ export async function buildDesiredCalendarEvents(input: {
     const key = `task:${hw.id}`;
     const descParts = ['Teslim tarihi'];
     if (hw.estimatedMinutes) descParts.push(`Tahmini: ${hw.estimatedMinutes} dk`);
-    descParts.push('Kaynak: Tekrar');
+    descParts.push(`Kaynak: ${APP_NAME}`);
 
     const payload: GoogleEventPayload = {
       summary: formatEventSummary(hw.courseLabel, hw.title),
@@ -258,7 +267,7 @@ export async function buildDesiredCalendarEvents(input: {
         const title = block.title?.trim() || kindLabel;
         const payload: GoogleEventPayload = {
           summary: formatEventSummary(block.courseLabel, title),
-          description: `Sabit program (${kindLabel}) · Kaynak: Tekrar`,
+          description: `Sabit program (${kindLabel}) · Kaynak: ${APP_NAME}`,
           ...(block.location?.trim() ? { location: cleanOneLine(block.location, 120) } : {}),
           start: { dateTime: `${date}T${startHHMM}:00`, timeZone: tz },
           end: { dateTime: `${date}T${endHHMM}:00`, timeZone: tz },
@@ -447,7 +456,7 @@ export function createGoogleCalendarClient(
         throw new HttpError('bad_request', 'Takvim izni verilmedi. Onay ekranında takvim erişimini işaretleyip yeniden dene.');
       }
       if (!data.refresh_token) {
-        throw new HttpError('bad_request', 'Google kalıcı erişim vermedi. Google hesabındaki eski Tekrar iznini kaldırıp yeniden bağla.');
+        throw new HttpError('bad_request', 'Google kalıcı erişim vermedi. Google hesabında bu bağlantının eski iznini kaldırıp yeniden bağla.');
       }
       return { accessToken: data.access_token, refreshToken: data.refresh_token };
     },
@@ -512,7 +521,7 @@ export function createGoogleCalendarClient(
         headers: authHeaders(input.accessToken),
         body: JSON.stringify({
           summary: input.summary,
-          description: 'Tekrar tarafından yönetilen sınav, ödev ve ders programı takvimi.',
+          description: `${APP_NAME} tarafından yönetilen sınav, ödev ve ders programı takvimi.`,
           timeZone: input.timeZone,
         }),
       });

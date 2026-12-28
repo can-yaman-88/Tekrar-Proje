@@ -1,3 +1,4 @@
+import { APP_NAME } from './domain/app-name.ts';
 import { HttpError } from './errors.ts';
 import type { TypedClient } from './supabase.ts';
 
@@ -39,7 +40,7 @@ export const RATE_LIMITS = {
   lms_sync: { limit: 30, windowSeconds: 3600, message: 'Okul radarı bir saatte en fazla 30 kez taranabilir. Biraz sonra tekrar dene.' },
   // An outside AI over MCP (Claude, ChatGPT…): a tool call each. Its own model does the thinking; a few tools
   // (a plan preview's request, a standing rule) still ask Tekrar's, and count in their own buckets too.
-  mcp: { limit: 600, windowSeconds: 3600, message: 'Dış yapay zekâ bir saatte en fazla 600 kez Tekrar aracı çağırabilir. Biraz sonra tekrar dene.' },
+  mcp: { limit: 600, windowSeconds: 3600, message: `Dış yapay zekâ bir saatte en fazla 600 kez ${APP_NAME} aracı çağırabilir. Biraz sonra tekrar dene.` },
   // Buttons on the assistant's cards, the canvas quiz and document edits: no model call, but each writes.
   // A person presses a few a minute; a loop would rewrite the same rows thousands of times (security R-16).
   card_actions: { limit: 600, windowSeconds: 3600, message: 'Kartlarda bir saatte en fazla 600 işlem yapılabilir. Biraz sonra tekrar dene.' },

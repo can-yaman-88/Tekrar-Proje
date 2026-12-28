@@ -1,6 +1,6 @@
 # Beş arkadaşla deneme
 
-Amaç: Tekrar'ı hiç görmemiş biri, yardım almadan 10 dakikada dolu bir hafta görebiliyor mu?
+Amaç: Rondelet'i hiç görmemiş biri, yardım almadan 10 dakikada dolu bir hafta görebiliyor mu?
 Deneme sitesinde, hayali verilerle yapılır. Kişi başına yaklaşık 25 dakika sürer.
 
 ## Başlamadan (bir kez)

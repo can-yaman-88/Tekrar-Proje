@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import { APP_NAME } from '../domain/app-name.ts';
 import { CardKindSchema } from './cards.contract.ts';
 import {
   CheckinChangeSchema,
@@ -1802,7 +1803,7 @@ export const AssistantStepSchema = z.object({
             'falling ease, overdue and fading reviews. workload: late work and coming deadlines against free ' +
             'capacity. course: one course\'s topics in syllabus order, its exams and what they cover. materials: ' +
             'a topic\'s or a task\'s attachments. checkins: recent check-ins and days without one. ' +
-            'focus: study time from every clock (Tekrar stopwatch, Focus Timer, entries): totals, averages, courses, patterns. ' +
+            `focus: study time from every clock (${APP_NAME} stopwatch, Focus Timer, entries): totals, averages, courses, patterns. ` +
             'cards: the flashcards (Kartlar) — how many, recall per topic, the ones forgotten most (C…). ' +
             'attempts: recent scored mock exams/worksheets with totals and tag/topic/pattern breakdowns. ' +
             'patterns: accuracy (x/y) per topic problem-solving pattern (O…) across quizzes and attempts. ' +

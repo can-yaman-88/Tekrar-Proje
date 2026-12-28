@@ -1,4 +1,5 @@
 import type { ReasoningEffort } from '../domain/reasoning-effort.ts';
+import { APP, APP_NAME } from '../domain/app-name.ts';
 import { DEFAULT_MODELS } from './default-models.ts';
 import type { Env } from '../env.ts';
 import { LlmError } from '../errors.ts';
@@ -73,7 +74,7 @@ export function createLlmProvider(
   if (!apiKey) {
     throw new LlmError('refused', `no api key configured for ${env.LLM_PROVIDER}`, {
       missingKey: true,
-      hint: `Tekrar'ın yapay zekâ özellikleri senin kendi anahtarınla çalışır. Ayarlar → Yapay zekâ anahtarı bölümünden ${PROVIDER_WORD[env.LLM_PROVIDER]} anahtarını gir.`,
+      hint: `${APP.of} yapay zekâ özellikleri senin kendi anahtarınla çalışır. Ayarlar → Yapay zekâ anahtarı bölümünden ${PROVIDER_WORD[env.LLM_PROVIDER]} anahtarını gir.`,
     });
   }
 
@@ -98,7 +99,7 @@ export function createLlmProvider(
         maxOutputTokens: env.LLM_MAX_OUTPUT_TOKENS,
         baseUrl,
         // Optional attribution shown on the OpenRouter dashboard: this deployment's own address, when it has one.
-        headers: { ...(env.TEKRAR_WEB_URL ? { 'HTTP-Referer': env.TEKRAR_WEB_URL } : {}), 'X-Title': 'Tekrar' },
+        headers: { ...(env.TEKRAR_WEB_URL ? { 'HTTP-Referer': env.TEKRAR_WEB_URL } : {}), 'X-Title': APP_NAME },
         effort,
         reasoningOf: (id) => catalogueReasoning(baseUrl, apiKey, id),
       });

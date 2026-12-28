@@ -482,7 +482,7 @@ const calendarSync = tool({
   name: 'calendar_sync',
   description:
     'Check Google Calendar sync status (`action: "status"`) or trigger an immediate sync (`action: "run"`) to the ' +
-    'student\'s separate "Tekrar" Google Calendar (exams with 90/30 min reminders, homework deadlines, and optional ' +
+    'student\'s own separate Google Calendar (status names it; exams with 90/30 min reminders, homework deadlines, and optional ' +
     'attending schedule blocks). Connecting or disconnecting happens in web Settings.',
   input: z.object({
     action: z.enum(['status', 'run']).describe('status: read link state and last sync/error; run: sync now.'),
@@ -527,7 +527,7 @@ const calendarSync = tool({
       };
     }
     const text =
-      `Google Takvim eşitlendi ("Tekrar"): +${result.created} yeni · ~${result.updated} güncellendi · ` +
+      `Google Takvim eşitlendi: +${result.created} yeni · ~${result.updated} güncellendi · ` +
       `−${result.deleted} silindi · ${result.unchanged} değişmedi.`;
     return {
       text,

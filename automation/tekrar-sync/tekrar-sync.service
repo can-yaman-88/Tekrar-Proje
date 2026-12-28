@@ -1,5 +1,5 @@
 [Unit]
-Description=Tekrar yerel Notlar eşitleyici
+Description=Rondelet yerel Notlar eşitleyici
 After=network-online.target
 Wants=network-online.target
 

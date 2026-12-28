@@ -1,4 +1,5 @@
 import type { IsoDate } from '@contracts/enums.contract';
+import { APP_NAME } from '@domain/app-name';
 import { localDateOf } from '@shared/lib/date';
 
 /**
@@ -8,7 +9,7 @@ import { localDateOf } from '@shared/lib/date';
 export type StudySource = 'task' | 'timer' | 'entry';
 
 export const STUDY_SOURCE_LABEL: Record<StudySource, string> = {
-  task: 'Tekrar kronometresi',
+  task: `${APP_NAME} kronometresi`,
   timer: 'Focus Timer',
   entry: 'Elle girilen',
 };

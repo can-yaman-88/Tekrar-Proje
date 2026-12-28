@@ -1,4 +1,4 @@
-# Tekrar: ÖzÜ öğrencileri için açık kaynak çalışma planlayıcısı
+# Rondelet: ÖzÜ öğrencileri için açık kaynak çalışma planlayıcısı
 
 [Ad Soyad], Makine Mühendisliği, [sınıf] · [okul e-postası] · [tarih]
 
@@ -9,27 +9,27 @@ quiz'i var. Bunlar LMS'te, PDF'lerde ve e-postalarda dağınık duruyor. Öğren
 çalışacağını her hafta yeniden kendisi hesaplıyor. Bir günü kaçırınca plan dağılıyor ve finale
 yakın, yetişmeyen konular üst üste biniyor.
 
-## Tekrar ne yapıyor
+## Rondelet ne yapıyor
 
 - **İzlenceden plana:** Dersin PDF izlencesini yüklersin. Haftalık konular ve sınav tarihleri
   kendiliğinden çıkar.
-- **Haftalık plan:** Tekrar, sınavlara kalan süreye ve senin boş saatlerine göre görevleri günlere
+- **Haftalık plan:** Rondelet, sınavlara kalan süreye ve senin boş saatlerine göre görevleri günlere
   dağıtır. Plan önce önizleme olarak gelir, sen onaylarsan uygulanır.
 - **Akşam değerlendirmesi:** Gün sonunda "bugün dinamikten 10 soru çözdüm, termo kaldı" gibi bir
-  cümle yazarsın. Tekrar ne yaptığını anlar, planı buna göre kaydırır.
+  cümle yazarsın. Rondelet ne yaptığını anlar, planı buna göre kaydırır.
 - **Aralıklı tekrar:** Çalıştığın konuları unutmadan önce yeniden önüne getirir. Hata defteri ve
   bilgi kartlarıyla zayıf konuları takip eder.
-- **Dış yapay zekâ bağlantısı:** Öğrenci kendi Claude veya ChatGPT hesabını Tekrar'a bağlayabilir.
+- **Dış yapay zekâ bağlantısı:** Öğrenci kendi Claude veya ChatGPT hesabını Rondelet'e bağlayabilir.
   Yapay zekânın yaptığı her adım "Dış Asistan" sayfasında okunur bir kayıt olarak görünür. Plana
   dokunan her değişiklik öğrencinin onayını bekler.
 
 ## Kimler, ne kadara
 
 - İlk aşamada yalnızca ÖzÜ öğrencileri, okul e-postasıyla kayıt olur.
-- Tekrar tamamen ücretsizdir ve açık kaynaktır (GNU AGPL-3.0). Kaynak kodu GitHub'da herkese açık.
+- Rondelet tamamen ücretsizdir ve açık kaynaktır (GNU AGPL-3.0). Kaynak kodu GitHub'da herkese açık.
 - Yapay zekâ maliyeti okula da bize de yansımaz: her öğrenci kendi anahtarını veya zaten sahip
   olduğu yapay zekâ üyeliğini kullanır.
-- AGPL lisansı sayesinde Tekrar'ı alıp geliştiren herkes, yaptığı değişiklikleri de açık tutmak
+- AGPL lisansı sayesinde Rondelet'i alıp geliştiren herkes, yaptığı değişiklikleri de açık tutmak
   zorundadır. Okulda geliştirilen her şey tüm öğrencilere geri döner.
 
 ## Güvenlik ve kişisel veriler
@@ -43,7 +43,7 @@ yakın, yetişmeyen konular üst üste biniyor.
 
 ## Bugün nerede
 
-- Tekrar [Eylül 2026]'dan beri geliştiriliyor ve kendi derslerimde kullanıyorum. Pilot web
+- Rondelet [Eylül 2026]'dan beri geliştiriliyor ve kendi derslerimde kullanıyorum. Pilot web
   uygulamasıyla başlıyor, telefon uygulaması sonraki aşamada gelecek.
 - Çok kullanıcılı sürüm için gereken değişiklikler (okul e-postasıyla kayıt, öğrencinin kendi
   anahtarı, veri indirme ve hesap silme, açık kaynak lisansı) hazır ve inceleniyor.
@@ -59,7 +59,7 @@ yakın, yetişmeyen konular üst üste biniyor.
 | Okul adresi ve barındırma | Web sitesi şu an benim kişisel alan adımda ve kendi sunucumda duruyor; okulun öğrencilerine önereceği bir araç için bu uygun değil | Okulun alan adı altında bir adres (ör. tekrar.ozyegin.edu.tr) ve web sitesinin okulun sunucusunda barındırılması |
 | KVKK desteği | Aydınlatma metninin hukuken doğru olması | Okulun KVKK biriminin metni incelemesi |
 
-Ben yazılımcı değilim, makine mühendisliği öğrencisiyim. Tekrar'ı kendi ihtiyacım için yapay zekâ
+Ben yazılımcı değilim, makine mühendisliği öğrencisiyim. Rondelet'i kendi ihtiyacım için yapay zekâ
 yardımıyla geliştirdim. Mentor desteği, projenin benden bağımsız olarak güvenle yaşamasının ön
 koşulu.
 

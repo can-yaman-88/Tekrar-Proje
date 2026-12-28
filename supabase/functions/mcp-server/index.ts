@@ -21,6 +21,7 @@
 // carry no WWW-Authenticate challenge, and a client could never find out how
 // to sign in. The token is checked here instead, on every request.
 import { OUTSIDE_AI_ORIGINS, withCors } from '../_shared/cors.ts';
+import { APP } from '../_shared/domain/app-name.ts';
 import { getEnv } from '../_shared/env.ts';
 import { HttpError } from '../_shared/errors.ts';
 import { type Logger, readBodyText } from '../_shared/http.ts';
@@ -119,7 +120,7 @@ async function callTool(scope: RequestScope, params: unknown): Promise<ToolResul
   if (def.writes && !def.readOnlyArgs?.(parsed.data) && !connection.canWrite) {
     const err = new McpToolError(
       'WRITE_DISABLED',
-      `${connection.name} için Tekrar'da yazma izni kapalı: planı, görevleri, hata defterini değiştiremezsin. ` +
+      `${connection.name} için ${APP.at} yazma izni kapalı: planı, görevleri, hata defterini değiştiremezsin. ` +
         'Öğrenci Ayarlar → Dış yapay zekâ bağlantıları\'ndan açabilir; o zamana kadar ne yapacağını söyle.',
     );
     return textResult(err.message, true, errorStructured(err));

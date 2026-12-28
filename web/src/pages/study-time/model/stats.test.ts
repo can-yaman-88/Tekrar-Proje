@@ -203,7 +203,7 @@ describe('per-source, per-course, active days and filtering', () => {
 
     const sources = summarizeBySource(entries);
     expect(sources.map((s) => [s.source, s.label, s.minutes, s.share])).toEqual([
-      ['task', 'Tekrar kronometresi', 50, 0.25],
+      ['task', 'Rondelet kronometresi', 50, 0.25],
       ['timer', 'Focus Timer', 30, 0.15],
       ['entry', 'Elle girilen', 120, 0.6],
     ]);
@@ -264,7 +264,7 @@ describe('CSV export and helpers', () => {
     expect(csv.startsWith('\uFEFF')).toBe(true);
     const body = csv.slice(1);
     expect(body).toContain('tarih,başlangıç,bitiş,dakika,kaynak,ders,konu,görev');
-    expect(body).toContain('2026-10-15,09:05,09:50,45,Tekrar kronometresi,"ME,201","Kafes ""A""","Soru 1\nSoru 2"');
+    expect(body).toContain('2026-10-15,09:05,09:50,45,Rondelet kronometresi,"ME,201","Kafes ""A""","Soru 1\nSoru 2"');
     expect(body).toContain('2026-10-15,11:00,,30,Focus Timer,Konu dışı,,');
   });
 

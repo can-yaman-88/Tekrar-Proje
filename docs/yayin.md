@@ -30,7 +30,7 @@ Aynı `yayin` sayfasında, **Environment secrets › Add environment secret** il
 |---|---|
 | `SUPABASE_PROJECT_REF` | Supabase › **Project Settings › General › Project ID** |
 | `SUPABASE_ACCESS_TOKEN` | aşağıda üreteceğin anahtar |
-| `SUPABASE_DB_PASSWORD` | veritabanı şifresi. Bilmiyorsan **Database › Settings › Reset database password** ile yenile; Tekrar bu şifreyi başka yerde kullanmaz |
+| `SUPABASE_DB_PASSWORD` | veritabanı şifresi. Bilmiyorsan **Database › Settings › Reset database password** ile yenile; Rondelet bu şifreyi başka yerde kullanmaz |
 | `VITE_SUPABASE_URL` | sunucudaki `web/.env` dosyasından |
 | `VITE_SUPABASE_ANON_KEY` | sunucudaki `web/.env` dosyasından |
 
@@ -38,7 +38,7 @@ Son ikisini sunucuda şu satır yazar: `grep -h VITE_SUPABASE /var/www/tekrar-we
 
 **Erişim anahtarı:** [supabase.com/dashboard/account/tokens](https://supabase.com/dashboard/account/tokens) › yeni anahtar.
 
-- Kapsam: yalnız Tekrar'ın projesi.
+- Kapsam: yalnız Rondelet'in projesi.
 - İzinler: **Project settings**, **API keys** ve **API key secrets** için *Read only*; **Edge Functions** ve
   **Edge function secrets** için *Read and write*. Başka hiçbir izin verme.
 - Süre: en çok bir yıl. Bitince düğme "yetki" hatası verir, yenisini üretip aynı sırra yazarsın.

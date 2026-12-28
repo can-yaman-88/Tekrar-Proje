@@ -9,6 +9,7 @@ import { PDFDocument } from 'pdf-lib';
 import { z } from 'zod';
 import { FileRoleSchema } from '../_shared/contracts/enums.contract.ts';
 import type { TablesUpdate } from '../_shared/database.types.ts';
+import { APP_NAME } from '../_shared/domain/app-name.ts';
 import { foldTr } from '../_shared/domain/note-links.ts';
 import {
   buildPatternSheetFileName,
@@ -532,7 +533,7 @@ const exportPatternSheet = tool({
         scopeLabel,
       });
       const subtitle = [
-        'Tekrar',
+        APP_NAME,
         variant === 'formulas' ? 'Örüntü kâğıdı (formüllü)' : 'Örüntü kâğıdı (adımlar)',
         scopeLabel,
         documentDate(new Date(), 'tr'),
@@ -783,7 +784,7 @@ const IndexQuestionItemSchema = z.object({
 const indexQuestions = tool({
   name: 'index_questions',
   description:
-    'Index past-exam questions directly into Tekrar\'s `past_exam_papers` and `past_exam_questions` tables WITHOUT any LLM call ' +
+    `Index past-exam questions directly into ${APP_NAME}'s \`past_exam_papers\` and \`past_exam_questions\` tables WITHOUT any LLM call ` +
     '(Claude reads the exam PDF via `read_file` and submits structured question entries here). Each question links to a topic (K…) ' +
     'and optionally a pattern (O…), returning permanent `Q<8hex>` handles and per-item K7 results.',
   input: z.object({

@@ -1,4 +1,5 @@
 import { type ContextRef, type ContextRefKind } from '@contracts/assistant.contract';
+import { AI_CONNECTION_NAME, APP_NAME } from '@domain/app-name';
 import { nextRefTag } from '@domain/ref-tags';
 import { type OutsideAiKind } from '@domain/outside-ai';
 import { env } from '@shared/config';
@@ -186,8 +187,8 @@ export function setupGuides(url: string = MCP_SERVER_URL): SetupGuide[] {
       title: 'Claude (claude.ai ve masaüstü)',
       steps: [
         'Ayarlar → Connectors (Bağlayıcılar) → "Add custom connector".',
-        'Ad: Tekrar · Adres: aşağıdaki adres. "Add" de, sonra "Connect".',
-        'Açılan Tekrar sayfasında izin ver. Sohbette araçlar menüsünden Tekrar\'ı aç.',
+        `Ad: ${AI_CONNECTION_NAME} (uygulamanın eski adı; bağlantı bu adı taşır) · Adres: aşağıdaki adres. "Add" de, sonra "Connect".`,
+        `Açılan ${APP_NAME} sayfasında izin ver. Sohbette araçlar menüsünden “${AI_CONNECTION_NAME}” bağlantısını aç.`,
       ],
       snippet: url,
     },
@@ -196,8 +197,8 @@ export function setupGuides(url: string = MCP_SERVER_URL): SetupGuide[] {
       title: 'ChatGPT',
       steps: [
         'Settings → Apps & Connectors → Advanced settings → Developer mode\'u aç.',
-        '"Create" → Ad: Tekrar · MCP Server URL: aşağıdaki adres · Authentication: OAuth.',
-        'Açılan Tekrar sayfasında izin ver. Sohbette "+" → Developer mode → Tekrar.',
+        `"Create" → Ad: ${AI_CONNECTION_NAME} (uygulamanın eski adı; bağlantı bu adı taşır) · MCP Server URL: aşağıdaki adres · Authentication: OAuth.`,
+        `Açılan ${APP_NAME} sayfasında izin ver. Sohbette "+" → Developer mode → ${AI_CONNECTION_NAME}.`,
         'Developer mode\'u göremiyorsan üyeliğin buna izin vermiyor demektir; bazı üyelikler yalnız okumaya izin verir.',
       ],
       snippet: url,
@@ -217,7 +218,7 @@ export function setupGuides(url: string = MCP_SERVER_URL): SetupGuide[] {
     {
       kind: 'cursor',
       title: 'Cursor',
-      steps: ['~/.cursor/mcp.json dosyasına ekle; Cursor Settings → MCP\'de Tekrar\'ın yanındaki "Needs login"e tıkla.'],
+      steps: ['~/.cursor/mcp.json dosyasına ekle; Cursor Settings → MCP\'de tekrar yazan satırdaki "Needs login"e tıkla.'],
       snippet: JSON.stringify({ mcpServers: { tekrar: { url } } }, null, 2),
     },
     {

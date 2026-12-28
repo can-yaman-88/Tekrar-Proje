@@ -125,7 +125,7 @@ Deno.test('Markdown blokları: başlık, liste, tablo, kod, matematik, alıntı'
 Deno.test('PDF Türkçe karakterlerle yazılır ve geçerli bir PDF olur', async () => {
   const bytes = await renderPdf({
     title: 'Çalışma kâğıdı: ğüşıöç İĞÜŞÖÇ',
-    subtitle: 'Tekrar · test',
+    subtitle: 'Rondelet · test',
     markdown: `## Özet\nVerim $\\eta$ 🎯 emoji düşer.\n\n${'Uzun paragraf. '.repeat(400)}\n\n| a | b |\n|---|---|\n| ş | ğ |`,
   });
   assertEquals(new TextDecoder().decode(bytes.subarray(0, 5)), '%PDF-');

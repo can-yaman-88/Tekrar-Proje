@@ -9,6 +9,7 @@
 // public.study_session_edits.
 import { z } from 'zod';
 import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
+import { APP_NAME } from '../_shared/domain/app-name.ts';
 import { addDays } from '../_shared/domain/dates.ts';
 import { HttpError } from '../_shared/errors.ts';
 import { sanitiseForPrompt } from '../_shared/llm/guards.ts';
@@ -352,7 +353,7 @@ interface MergedSession {
 const listStudySessions = tool({
   name: 'list_study_sessions',
   description:
-    'List the student\'s individual study stretches from every clock (Tekrar task stopwatch, Focus Timer, manual entries), ' +
+    `List the student's individual study stretches from every clock (${APP_NAME} task stopwatch, Focus Timer, manual entries), ` +
     'newest first, with local date/time, duration, source and subject handles (D, K, T). Use read_telemetry focus for ' +
     'totals, averages and patterns; use this to inspect individual sessions.',
   input: z.object({
@@ -360,7 +361,7 @@ const listStudySessions = tool({
     course: handle('Course handle (D…) to filter by.').optional(),
     topic: handle('Topic handle (K…) to filter by.').optional(),
     task: handle('Task handle (T…) to filter by.').optional(),
-    source: z.enum(['stopwatch', 'timer', 'entry']).optional().describe('stopwatch: Tekrar kronometresi · timer: Focus Timer · entry: Elle girilen.'),
+    source: z.enum(['stopwatch', 'timer', 'entry']).optional().describe(`stopwatch: ${APP_NAME} kronometresi · timer: Focus Timer · entry: Elle girilen.`),
     limit: z.number().int().min(1).max(200).default(50).describe('Sessions per page (1–200, default 50).'),
     offset: z.number().int().min(0).default(0).describe('Number of matching sessions to skip for pagination.'),
   }),
@@ -744,7 +745,7 @@ const editStudySession = tool({
       .trim()
       .min(10)
       .max(50)
-      .describe('Session code from list_study_sessions: "fs:<8hex>" (Focus Timer / manual) or "ts:<8hex>" (Tekrar stopwatch).'),
+      .describe(`Session code from list_study_sessions: "fs:<8hex>" (Focus Timer / manual) or "ts:<8hex>" (${APP_NAME} stopwatch).`),
     minutes: z.number().int().min(1).max(720).optional().describe('Corrected duration in minutes (1–720).'),
     day: dayField('Corrected local calendar date YYYY-MM-DD or day offset (0 = today, -1 = yesterday, down to -400).').optional(),
     start: z

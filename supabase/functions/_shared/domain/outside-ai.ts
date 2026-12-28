@@ -8,6 +8,7 @@
 // decides how "Dış yapay zekâyla çalış" opens it: the web apps that take a
 // question in their address get it there, the terminal ones get a command
 // to paste, every other one the question itself.
+import { AI_CONNECTION_NAME } from './app-name.ts';
 
 export const OUTSIDE_AI_KINDS = ['claude', 'claude_code', 'chatgpt', 'gemini', 'cursor', 'codex', 'other'] as const;
 export type OutsideAiKind = (typeof OUTSIDE_AI_KINDS)[number];
@@ -63,7 +64,7 @@ const PROMPT_REQUEST_CHARS = 280;
 export function handoffPrompt(code: string, request: string): string {
   const clean = request.replace(/\s+/g, ' ').trim();
   const shown = clean.length > PROMPT_REQUEST_CHARS ? `${clean.slice(0, PROMPT_REQUEST_CHARS - 1).trimEnd()}…` : clean;
-  return `Tekrar devri ${code}: ${shown}\n\nTekrar MCP bağlantısındaki open_handoff aracıyla ${code} kodlu isteği aç ve onunla devam et.`;
+  return `Tekrar devri ${code}: ${shown}\n\n${AI_CONNECTION_NAME} MCP bağlantısındaki open_handoff aracıyla ${code} kodlu isteği aç ve onunla devam et.`;
 }
 
 /** How the web app opens an outside AI with a question. */
@@ -90,7 +91,7 @@ export function handoffLaunch(kind: OutsideAiKind, prompt: string): HandoffLaunc
       return {
         url: `https://chatgpt.com/?q=${encodeURIComponent(prompt)}`,
         copy: prompt,
-        hint: 'ChatGPT soruyla açılıyor. Tekrar bağlayıcısı o sohbette açık olmalı.',
+        hint: `ChatGPT soruyla açılıyor. “${AI_CONNECTION_NAME}” bağlayıcısı o sohbette açık olmalı.`,
       };
     case 'claude_code':
       return { url: null, copy: `claude ${shellQuote(prompt)}`, hint: 'Komut panoya kopyalandı: terminale yapıştır.' };

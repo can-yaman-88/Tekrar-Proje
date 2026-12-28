@@ -1,3 +1,4 @@
+import { APP } from '@domain/app-name';
 import {
   canvasTarget,
   durationText,
@@ -188,7 +189,7 @@ export function LogEntryItem({
                 Şunları değiştirdi: <span className="text-fg">{screens.join(', ')}</span>. Bu ekranlar kendiliğinden yenilendi.
               </Step>
             ) : entry.changed && entry.kind !== 'read' ? (
-              <Step icon={Pencil}>Tekrar’da bir şey ekledi ya da değiştirdi.</Step>
+              <Step icon={Pencil}>{APP.at} bir şey ekledi ya da değiştirdi.</Step>
             ) : entry.kind === 'read' ? (
               <Step icon={Eye}>Yalnızca okudu, hiçbir şeyi değiştirmedi.</Step>
             ) : null}

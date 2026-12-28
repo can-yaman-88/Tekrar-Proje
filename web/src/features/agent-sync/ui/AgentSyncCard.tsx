@@ -1,3 +1,4 @@
+import { APP, APP_NAME } from '@domain/app-name';
 import { seenLabel } from '@entities/outside-ai';
 import { confirmAction } from '@shared/lib/confirm';
 import { describeError } from '@shared/lib/errors';
@@ -78,7 +79,7 @@ export function AgentSyncCard() {
       <CardHeader
         icon={FolderSync}
         title="Notlar eşitlemesi"
-        description="Bilgisayarındaki Notlar klasörünü (memory/**, _Genel/** ve üretilen PDF'ler) Tekrar ile iki yönlü eşitler. Jeton yalnızca bu uçta çalışır; başka hiçbir uçta geçerli değildir."
+        description={`Bilgisayarındaki Notlar klasörünü (memory/**, _Genel/** ve üretilen PDF'ler) ${APP_NAME} ile iki yönlü eşitler. Jeton yalnızca bu uçta çalışır; başka hiçbir uçta geçerli değildir.`}
         actions={
           lastSync ? (
             <Badge tone="success">Son eşitleme {seenLabel(lastSync)}</Badge>
@@ -91,7 +92,7 @@ export function AgentSyncCard() {
         {conflicts.length > 0 ? (
           <Callout tone="warning" title={`${conflicts.length} çakışma kopyası kaydedildi`}>
             <p className="text-xs text-fg-muted">
-              Hem yerelde hem Tekrar&apos;da aynı anda değişen dosyalar için yerel sürüm ayrı bir kopyada saklandı:
+              Hem yerelde hem {APP.at} aynı anda değişen dosyalar için yerel sürüm ayrı bir kopyada saklandı:
             </p>
             <ul className="mt-1 list-disc space-y-0.5 pl-4 text-xs text-fg">
               {conflicts.slice(0, 5).map((c) => (

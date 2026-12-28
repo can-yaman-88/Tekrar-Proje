@@ -2,6 +2,7 @@
 // (no study snapshot is loaded for them), and how a day is named.
 import { z } from 'zod';
 import type { IsoDate } from '../../_shared/contracts/enums.contract.ts';
+import { APP_NAME } from '../../_shared/domain/app-name.ts';
 import { addDays } from '../../_shared/domain/dates.ts';
 import type { CallPlan, CallScope } from '../run.ts';
 import { basePlan } from '../tool-def.ts';
@@ -25,7 +26,7 @@ export const codes = (kind: MasKind, max = 50) => z.array(code(kind)).min(1).max
 
 export const IsoDateField = z.string().regex(/^\d{4}-\d{2}-\d{2}$/);
 export const dateField = IsoDateField.describe('A day as YYYY-MM-DD.').optional();
-export const daysAheadField = z.number().int().min(-60).max(400).describe('Or the day as daysAhead: 0 today, 1 tomorrow (Tekrar counts it).').optional();
+export const daysAheadField = z.number().int().min(-60).max(400).describe(`Or the day as daysAhead: 0 today, 1 tomorrow (${APP_NAME} counts it).`).optional();
 export const timeField = z
   .string()
   .regex(/^(([01]?\d|2[0-3])[:.][0-5]\d|none)$/)

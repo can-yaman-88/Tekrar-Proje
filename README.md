@@ -1,16 +1,19 @@
-# Tekrar
+# Rondelet
 
 Mühendislik öğrencileri için çalışma planlayıcısı. İzlence (syllabus) PDF'inden dersleri,
 haftalık konuları ve sınav tarihlerini çıkarır; haftalık görev planı üretir; her akşam
 yazdığın serbest metinden ne yaptığını anlayıp planı günceller.
 
-**Açık kaynak ve ücretsiz.** Tekrar'ın yapay zekâ özellikleri her öğrencinin kendi anahtarıyla
+Adı 28 Aralık 2026'ya kadar **Tekrar**'dı. Depo, site adresi, `TEKRAR_` ile başlayan ayarlar ve yapay zekâ
+bağlantısı hâlâ bu adı taşır: değişirlerse kurulmuş bağlantılar kopar.
+
+**Açık kaynak ve ücretsiz.** Rondelet'in yapay zekâ özellikleri her öğrencinin kendi anahtarıyla
 çalışır. Üyeliği özel bağlayıcılara (MCP) izin veren bir Claude ya da ChatGPT hesabı da dış yapay
 zekâ olarak bağlanabilir.
 
 - **Katkı vermek istiyorsan:** [CONTRIBUTING.md](CONTRIBUTING.md)
 - **Güvenlik açığı bildirmek için:** [SECURITY.md](SECURITY.md)
-- **Lisans:** [GNU AGPL-3.0](LICENSE). Tekrar'ı alıp değiştirebilir ve yayınlayabilirsin;
+- **Lisans:** [GNU AGPL-3.0](LICENSE). Rondelet'i alıp değiştirebilir ve yayınlayabilirsin;
   değiştirdiğin bir kopyayı internette başkalarına kullandırırsan değişikliklerini de aynı
   lisansla açman gerekir.
 
@@ -88,7 +91,7 @@ tiplerle karşılaştırılır, fark varsa uyarı verir).
 
 ## Barındırılan Supabase ve yayın
 
-Yerel Supabase yalnızca bilgisayar açıkken çalışır. Tekrar'ın her yerden açılması için backend'i
+Yerel Supabase yalnızca bilgisayar açıkken çalışır. Rondelet'in her yerden açılması için backend'i
 buluta taşı — ücretsiz kademe kişisel kullanım için yeterli.
 
 ```fish
@@ -344,14 +347,14 @@ Kod: `supabase/functions/assistant-chat` (sunucu, `outside/` dış dünya, `tool
 
 ## Dış yapay zekâ bağlantısı (MCP sunucusu)
 
-Tekrar bir **MCP sunucusudur**: Claude (claude.ai ve masaüstü), ChatGPT, Gemini CLI, Claude Code ve Cursor
-Tekrar'a bağlanıp çalışma asistanının yapabildiği her şeyi **kendi aboneliğinle** yapar — durumunu okur,
+Rondelet bir **MCP sunucusudur**: Claude (claude.ai ve masaüstü), ChatGPT, Gemini CLI, Claude Code ve Cursor
+Rondelet'e bağlanıp çalışma asistanının yapabildiği her şeyi **kendi aboneliğinle** yapar — durumunu okur,
 telemetriye bakar, plan önizlemesi ve görev değişikliği yapar (hepsi geri alınabilir), hata defterine yazar,
-sınav, çalışma kâğıdı, kart ve Feynman kontrolü hazırlar. Belgeleri ve soruları dış yapay zekâ yazar; Tekrar
+sınav, çalışma kâğıdı, kart ve Feynman kontrolü hazırlar. Belgeleri ve soruları dış yapay zekâ yazar; Rondelet
 konularını denetler, karışık setin A B C A B A sırasını kurar, puanı kendisi hesaplar ve tuvalde açar.
 
-- **Canlı tuval (ikinci ekran):** dış yapay zekânın her araç çağrısı Tekrar'da adıyla bir sohbete yazılır
-  (🔌 işaretli). Açık Tekrar sekmesi bunu Supabase Realtime'la anında duyar: değişen ekranlar yenilenir, sağ
+- **Canlı tuval (ikinci ekran):** dış yapay zekânın her araç çağrısı Rondelet'te adıyla bir sohbete yazılır
+  (🔌 işaretli). Açık Rondelet sekmesi bunu Supabase Realtime'la anında duyar: değişen ekranlar yenilenir, sağ
   altta ne yaptığı görünür, asistan sayfasında bekleyen sekme kendiliğinden o sohbete geçer. Plan farkı
   kartındaki **Uygula / Üstüne ekle / Geri al** buradan da, yapay zekâya "uygula" diyerek de çalışır; canlı
   sınav tuvalde, animasyonlarıyla çözülür ve sonucu yapay zekâ `get_quiz_result` ile okur.
@@ -447,7 +450,7 @@ alanı, önizleme, seçici), `features/file-library`, `pages/files`.
 ## Focus Timer bağlantısı (birden fazla cihaz)
 
 Ayrı bir Android uygulaması olan Focus Timer'da (`com.deepwork.focustimer`) başlamadan önce
-ders ve istersen konu seçilir. Her odak süresi Tekrar'a gelir:
+ders ve istersen konu seçilir. Her odak süresi Rondelet'e gelir:
 
 - **Ders ekranı** → "Çalışma süresi": toplam, bu hafta ve konu konu dağılım. Konu seçilmeden
   çalışılan süre "Konu seçilmeden" satırında durur.
@@ -486,12 +489,12 @@ başlığındaki anahtarı kendisi doğrular. Timer her istekte kendi kurulum ki
 gönderir: bir cihazı yeniden bağlamak, yeni anahtar ilk kez kullanıldığında yalnızca **o
 cihazın** eski anahtarını geçersiz kılar, diğer cihazlar çalışmaya devam eder. Kimlik
 göndermeyen eski timer sürümleri eskisi gibi davranır (yalnızca kimliksiz eski bağlantıların
-yerine geçer). Her cihazın süreleri ayrı gelir ve Tekrar'da toplanır; timer'ın kendi
+yerine geçer). Her cihazın süreleri ayrı gelir ve Rondelet'te toplanır; timer'ın kendi
 istatistikleri ise cihaz başınadır.
 
 Focus Timer çevrimdışı çalışmaya devam eder: süreler önce telefona yazılır, internet olunca
 toplu gönderilir. Her sürenin telefondaki kimliği (`client_id`) olduğu için tekrar gönderim
-çift sayılmaz; telefonda düzeltilen ya da silinen süre Tekrar'da da düzelir/silinir. 4 saati
+çift sayılmaz; telefonda düzeltilen ya da silinen süre Rondelet'te da düzelir/silinir. 4 saati
 aşan süre (açık unutulmuş kronometre) kullanıcı onaylayana kadar gönderilmez.
 
 ## Sınav modu
@@ -915,7 +918,7 @@ select id from auth.users where email = 'sen@ornek.com';
 -- vermezsen onboarding@resend.dev yalnızca kendi adresine gönderir):
 select vault.create_secret('<resend api key>', 'resend_api_key');
 select vault.create_secret('sen@ornek.com', 'error_digest_email');
-select vault.create_secret('Tekrar <hatalar@alanadin.com>', 'error_digest_from');
+select vault.create_secret('Rondelet <hatalar@alanadin.com>', 'error_digest_from');
 ```
 
 Ham raporlara panodan da bakılabilir:

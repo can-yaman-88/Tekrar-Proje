@@ -1,3 +1,4 @@
+import { APP } from '@domain/app-name';
 import { durationText, type OutsideConversation, type OutsideLogEntry, timeOf } from '@entities/outside-ai';
 import { assistantThreadPath } from '@shared/config';
 import { Button, EmptyState, Spinner } from '@shared/ui';
@@ -84,7 +85,7 @@ export function ConversationPanel({ conversation, loading, onBack, onOpen, onTog
           <Spinner className="size-5" />
         </div>
       ) : entries.length === 0 ? (
-        <EmptyState icon={Plug} title="Henüz adım yok" message="Yapay zekâ Tekrar'da bir şey yaptığı anda bu listeye eklenir." />
+        <EmptyState icon={Plug} title="Henüz adım yok" message={`Yapay zekâ ${APP.at} bir şey yaptığı anda bu listeye eklenir.`} />
       ) : (
         <ol className="space-y-2" aria-label="Adımlar, ilk yapılan üstte">
           {entries.map((entry) => (

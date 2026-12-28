@@ -12,7 +12,7 @@ Sınav Oluşturucu
 - Sınavı seçilen çıktı klasörüne (boşsa ilk kaynağın yanındaki Sınavlar/ klasörüne) .pdf + .tex olarak kaydeder
 - Kaynak dosyaları SİLMEZ
 - Tüm loglar arayüzdeki log paneline, terminale ve logs/examiner.log dosyasına yazılır
-- sync.py bu dosyayı arayüzsüz bir motor olarak da kullanır: siteden (Tekrar → Not otomasyonu)
+- sync.py bu dosyayı arayüzsüz bir motor olarak da kullanır: siteden (Rondelet → Not otomasyonu)
   istenen sınavları create_exam() ile, "AI ile değiştir" önerilerini revise_system_prompt() ile
   hazırlar. Bunun için PyQt6 gerekmez; yalnızca masaüstü arayüzü onu ister.
 

@@ -14,6 +14,7 @@ import {
   CheckinProgressSchema,
 } from '../_shared/contracts/daily-checkin.contract.ts';
 import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
+import { APP_NAME } from '../_shared/domain/app-name.ts';
 import { diffInDays } from '../_shared/domain/dates.ts';
 import { HttpError } from '../_shared/errors.ts';
 import { createLlmProvider, type LlmProvider } from '../_shared/llm/index.ts';
@@ -158,7 +159,7 @@ const recordTaskResults = tool({
   name: 'record_task_results',
   description:
     "Record task outcomes (done, partial, not_attempted), accuracy scores (e.g. 7/10 or 0/5), task notes, and optional study time " +
-    "through Tekrar's check-in planner (SM-2 review scheduling, score pass/fail, undoable card, full TaskDiff). Use this when the " +
+    `through ${APP_NAME}'s check-in planner (SM-2 review scheduling, score pass/fail, undoable card, full TaskDiff). Use this when the ` +
     'student reports finishing, partially completing, or scoring specific tasks (T…). Scores below 60% close the task as failed ' +
     '(score_passed=false) and schedule a short SM-2 interval. Do NOT pass a group parent card — pass one of its child steps ' +
     '(returns TASK_IS_GROUP). Do NOT use this for free-text daily reports (use checkin) or for moving/adding tasks (use change_tasks).',
@@ -470,7 +471,7 @@ const recordTaskResults = tool({
 const checkin = tool({
   name: 'checkin',
   description:
-    "Run Tekrar's narrative daily check-in parser and deterministic planner on a free-text study report (or '/' command): " +
+    `Run ${APP_NAME}'s narrative daily check-in parser and deterministic planner on a free-text study report (or '/' command): ` +
     'extracts task outcomes, scores, struggles, mistake-book entries, reschedules, and new work, then plans them through the ' +
     "same check-in engine. Defaults to mode='propose' (preview card). Use this when the student writes an unstructured daily " +
     'summary paragraph. Prefer record_task_results when you already know exact task handles and scores (faster, deterministic, ' +

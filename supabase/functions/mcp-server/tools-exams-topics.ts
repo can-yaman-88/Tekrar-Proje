@@ -17,6 +17,7 @@ import {
 } from '../_shared/contracts/daily-checkin.contract.ts';
 import { ExamKindSchema, type IsoDate } from '../_shared/contracts/enums.contract.ts';
 import type { Json } from '../_shared/database.types.ts';
+import { APP, APP_NAME } from '../_shared/domain/app-name.ts';
 import { foldTr } from '../_shared/domain/note-links.ts';
 import { ORIGINAL_STYLE, STUDY_STYLE, type StudyStyle } from '../_shared/domain/study-style.ts';
 import {
@@ -246,7 +247,7 @@ const manageExams = tool({
   description:
     "Create, update or delete exams (midterm, final, quiz, lab_exam, other) with full metadata: date (YYYY-MM-DD), startTime, " +
     'durationMinutes, location, format (openBook, allowedMaterials, calculator), pointTable and topic scope. Runs through ' +
-    "Tekrar's undoable change-set flow (mode: apply | propose | dry_run). When an exam moves earlier, prep tasks falling on or " +
+    `${APP_NAME}'s undoable change-set flow (mode: apply | propose | dry_run). When an exam moves earlier, prep tasks falling on or ` +
     'after the new date are listed in warnings; pass shiftPrepWork=true to move unpinned prep tasks before the exam. Deleting an ' +
     'exam never deletes linked tasks (only unlinks origin_exam_id, listed in warnings) and is undoable via press_card_button undo. ' +
     'Duplicate (course, date, title) returns DUPLICATE_EXAM. Do NOT use this when you only need to set topic scope on an existing ' +
@@ -772,7 +773,7 @@ const dailyNote = tool({
       const planCheck = await runPlanCheck(existing.body);
       const warnLines = planCheck.map((w) =>
         w.status === 'moved'
-          ? `- Uyarı: [${w.task}] bu notta (${w.noteDate}) geçiyor ama Tekrar'da ${w.taskDay} gününe planlı.`
+          ? `- Uyarı: [${w.task}] bu notta (${w.noteDate}) geçiyor ama ${APP.at} ${w.taskDay} gününe planlı.`
           : w.status === 'done'
             ? `- Uyarı: [${w.task}] zaten tamamlanmış.`
             : `- Uyarı: [${w.task}] silinmiş veya bulunamadı.`,
@@ -851,7 +852,7 @@ const dailyNote = tool({
     const planCheck = await runPlanCheck(finalBody);
     const warnLines = planCheck.map((w) =>
       w.status === 'moved'
-        ? `- Uyarı: [${w.task}] bu notta (${w.noteDate}) geçiyor ama Tekrar'da ${w.taskDay} gününe planlı.`
+        ? `- Uyarı: [${w.task}] bu notta (${w.noteDate}) geçiyor ama ${APP.at} ${w.taskDay} gününe planlı.`
         : w.status === 'done'
           ? `- Uyarı: [${w.task}] zaten tamamlanmış.`
           : `- Uyarı: [${w.task}] silinmiş veya bulunamadı.`,

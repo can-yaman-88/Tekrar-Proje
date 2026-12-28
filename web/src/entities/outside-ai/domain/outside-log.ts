@@ -1,5 +1,6 @@
 import type { AssistantCard } from '@contracts/assistant.contract';
 import type { IsoDate } from '@contracts/enums.contract';
+import { APP } from '@domain/app-name';
 import { addDays, localDateOf } from '@shared/lib/date';
 import { isFresh } from './outside-ai';
 
@@ -107,7 +108,7 @@ const TOOLS: Record<string, ToolInfo> = {
   mas_read_project: { title: 'Bir projeyi açtı', kind: 'read' },
   mas_timer: { title: 'MAS sayacını kullandı', kind: 'mas' },
   open_handoff: { title: 'Devrettiğin soruyu açtı', kind: 'session' },
-  post_message: { title: "Tekrar'a mesaj yazdı", kind: 'question' },
+  post_message: { title: `${APP.to} mesaj yazdı`, kind: 'question' },
   press_card_button: { title: 'Bir kartın düğmesine bastı', kind: 'plan' },
   preview_plan: { title: 'Plan önerdi', kind: 'plan' },
   publish_research_report: { title: 'Araştırma raporu yayımladı', kind: 'create' },
@@ -121,7 +122,7 @@ const TOOLS: Record<string, ToolInfo> = {
   render_document: { title: 'PDF belge üretti', kind: 'create' },
   save_document: { title: 'PDF olarak kaydetti', kind: 'create' },
   scan_file: { title: 'Bir dosyayı taradı', kind: 'change' },
-  search: { title: "Tekrar'da arama yaptı", kind: 'read' },
+  search: { title: `${APP.at} arama yaptı`, kind: 'read' },
   set_board: { title: 'Claude panosunu güncelledi', kind: 'change' },
   set_course_rubric: { title: 'Hoca kriterlerini kaydetti', kind: 'change' },
   set_exam_scope: { title: 'Sınav kapsamını yazdı', kind: 'plan' },

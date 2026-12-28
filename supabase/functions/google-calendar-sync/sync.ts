@@ -11,6 +11,7 @@ import { parseScheduleKind, type ScheduleException, shortTime } from '../_shared
 import type { TypedClient } from '../_shared/supabase.ts';
 import {
   buildDesiredCalendarEvents,
+  calendarNameOf,
   type CalendarSourceExam,
   type CalendarSourceHomework,
   type CalendarSourceScheduleBlock,
@@ -76,7 +77,7 @@ export async function getCalendarStatus(deps: {
     connected: Boolean(link?.connected_at && creds.refreshToken),
     hasClient: Boolean(creds.clientId && creds.clientSecret),
     calendarId: link?.calendar_id ?? null,
-    calendarName: link?.calendar_name ?? 'Tekrar',
+    calendarName: calendarNameOf(link),
     syncSchedule: link?.sync_schedule ?? false,
     connectedAt: link?.connected_at ?? null,
     dirtyAt: link?.dirty_at ?? null,
@@ -235,10 +236,11 @@ async function executeCalendarSync(deps: {
     const examSince = addDays(today, -EXAM_LOOKBACK_DAYS);
     const scheduleUntil = addDays(today, SCHEDULE_SYNC_HORIZON_DAYS);
 
+    const calendarName = calendarNameOf(link);
     calendarId = await api.ensureCalendar({
       accessToken,
       existingCalendarId: calendarId,
-      summary: link.calendar_name || 'Tekrar',
+      summary: calendarName,
       timeZone,
     });
     if (calendarId !== link.calendar_id) {
@@ -246,7 +248,7 @@ async function executeCalendarSync(deps: {
       // would make every event look already written and leave the new one empty.
       const { error: forgetError } = await service.from('google_calendar_events').delete().eq('user_id', userId);
       if (forgetError) throw new Error(forgetError.message);
-      await service.from('google_calendar_links').update({ calendar_id: calendarId }).eq('user_id', userId);
+      await service.from('google_calendar_links').update({ calendar_id: calendarId, calendar_name: calendarName }).eq('user_id', userId);
     }
 
     const [coursesRes, topicsRes, examsRes, tasksRes, scheduleRes, exceptionsRes, existingRes] = await Promise.all([

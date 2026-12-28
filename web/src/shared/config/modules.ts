@@ -1,3 +1,4 @@
+import { APP } from '@domain/app-name';
 import { APP_MODULE_LABELS, type AppModuleId } from '@domain/modules';
 import { paths } from './routes';
 
@@ -97,7 +98,7 @@ export const APP_MODULES = [
   {
     id: 'outside_assistant',
     label: APP_MODULE_LABELS.outside_assistant,
-    description: 'Claude gibi bir yapay zekâyı Tekrar’a dışarıdan bağlama, yaptıklarının kaydı ve onay bekleyenleri.',
+    description: `Claude gibi bir yapay zekâyı ${APP.to} dışarıdan bağlama, yaptıklarının kaydı ve onay bekleyenleri.`,
     paths: [paths.outsideAssistant],
     advanced: true,
   },
@@ -111,7 +112,7 @@ export const APP_MODULES = [
   {
     id: 'focus_timer',
     label: APP_MODULE_LABELS.focus_timer,
-    description: 'Ayrı Android sayaç uygulamasının sürelerini Tekrar’a alma.',
+    description: `Ayrı Android sayaç uygulamasının sürelerini ${APP.to} alma.`,
     paths: [],
     advanced: true,
   },

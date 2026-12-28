@@ -1,3 +1,4 @@
+import { APP, APP_NAME } from '@domain/app-name';
 import {
   MCP_SERVER_URL,
   OUTSIDE_AI_LABEL,
@@ -101,7 +102,7 @@ function ConnectionRow({ connection }: { connection: OutsideConnection }) {
         onClick={() =>
           void confirmAction({
             title: `${connection.name} bağlantısı kesilsin mi?`,
-            message: 'Oturumu hemen kapanır; yeniden bağlanmak için yapay zekâda Tekrar\'ı tekrar onaylaman gerekir. Yazdığı sohbetler kalır.',
+            message: `Oturumu hemen kapanır; yeniden bağlanmak için yapay zekâda ${APP.it} tekrar onaylaman gerekir. Yazdığı sohbetler kalır.`,
             confirmLabel: 'Bağlantıyı kes',
             tone: 'danger',
           }).then((ok) => {
@@ -130,13 +131,13 @@ export function OutsideAiConnectionsCard() {
       <CardHeader
         icon={Plug}
         title="Dış yapay zekâ bağlantıları (MCP)"
-        description="Claude, ChatGPT, Gemini CLI, Claude Code ya da Cursor Tekrar'a bağlanır ve asistanın yapabildiği her şeyi yapar (üyeliğin dışarıdan bağlantıya izin veriyorsa; ChatGPT’de her üyelik vermez); MAS tarafında da Projeler, Günüm, rutinler, aylık hedefler, sayaç ve Gmail radarı dahil elle yapabildiğin her şeyi. Yaptıkları açık Tekrar sekmesinde canlı görünür; her ekrandaki 🔌 düğmesi soruyu onlara devreder."
+        description={`Claude, ChatGPT, Gemini CLI, Claude Code ya da Cursor ${APP.to} bağlanır ve asistanın yapabildiği her şeyi yapar (üyeliğin dışarıdan bağlantıya izin veriyorsa; ChatGPT’de her üyelik vermez); MAS tarafında da Projeler, Günüm, rutinler, aylık hedefler, sayaç ve Gmail radarı dahil elle yapabildiğin her şeyi. Yaptıkları açık ${APP_NAME} sekmesinde canlı görünür; her ekrandaki 🔌 düğmesi soruyu onlara devreder.`}
       />
       <CardBody className="space-y-3">
         <div className="space-y-2">
           <p className="text-xs font-medium text-fg-muted">Sunucu adresi</p>
           <CopyLine text={MCP_SERVER_URL} label="Adresi kopyala" />
-          <p className="text-xs text-fg-muted">Anahtar kopyalamak yok: yapay zekâ bağlanırken Tekrar hesabınla giriş yapıp izin verirsin.</p>
+          <p className="text-xs text-fg-muted">Anahtar kopyalamak yok: yapay zekâ bağlanırken {APP_NAME} hesabınla giriş yapıp izin verirsin.</p>
         </div>
 
         <div className="space-y-2">

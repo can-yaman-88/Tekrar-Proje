@@ -53,7 +53,7 @@ test('yanlış adres yayından önce söylenir: eski fonksiyonlar her siteye cev
 });
 
 test('adres hiç yazılmamışsa nasıl yazılacağını söyler', () => {
-  assert.match(run({ secrets: [secret('LLM_MODEL', 'x')], allow: '*' }), /✗ Tekrar'ın adresi sunucuya yazılmamış/);
+  assert.match(run({ secrets: [secret('LLM_MODEL', 'x')], allow: '*' }), /✗ Rondelet'in adresi sunucuya yazılmamış/);
 });
 
 test('site dışarıda kaldıysa söyler', () => {

@@ -88,7 +88,7 @@ Deno.test('formüllü PDF yazılır; formüller yol olarak çizilir, JSON\'un bo
     '',
     'Bozuk: $x^{2$ ve \\(F = ma\\).',
   ].join('\n');
-  const bytes = await renderPdf({ title: 'Formüller', subtitle: 'Tekrar · test', markdown });
+  const bytes = await renderPdf({ title: 'Formüller', subtitle: 'Rondelet · test', markdown });
   assertEquals(new TextDecoder().decode(bytes.subarray(0, 5)), '%PDF-');
   const doc = await PDFDocument.load(bytes);
   assertEquals(doc.getPageCount(), 1);

@@ -35,7 +35,7 @@ Yalnız `canli:kontrol` yanına ✗ koyduysa:
 | Yazdığı | Yapılacak |
 |---|---|
 | `Supabase'e bağlanılamadı` | `npx supabase login`. Sonra yine aynısını yazıyorsa `npx supabase link --project-ref <Project ID>` ve `canli:kontrol`'ü yinele. |
-| `Tekrar'ın adresi sunucuya yazılmamış` ya da `Sunucuya yazılı adres bu site değil` | **Bunu yapmadan 4. adıma geçme.** `npx supabase secrets set TEKRAR_WEB_URL=https://tekrar.worldofthecan.uk`, sonra `canli:kontrol`'ü yinele: satır ✓ olmalı. |
+| `Rondelet'in adresi sunucuya yazılmamış` ya da `Sunucuya yazılı adres bu site değil` | **Bunu yapmadan 4. adıma geçme.** `npx supabase secrets set TEKRAR_WEB_URL=https://tekrar.worldofthecan.uk`, sonra `canli:kontrol`'ü yinele: satır ✓ olmalı. |
 | `LLM_PROJECT_KEY_USERS tanımlı değil` | `npx supabase secrets set LLM_PROJECT_KEY_USERS=<hesap kimliğin>`. Kimlik: Supabase › Authentication › Users, kendi satırın, **User UID**. Yazmazsan sunucudaki yapay zekâ anahtarını sen de kullanamazsın. |
 | `bubblewrap` yok | `sudo apt install bubblewrap` (yalnız not otomasyonu bu sunucuda çalışıyorsa) |
 | Güvenlik başlıkları eksik | [nginx bloğu](guvenlik/nginx-guvenlik.conf). Yayını bekletmez, sonra da eklenir. |
@@ -116,7 +116,7 @@ siteyi yenileyip dene:
 3. Asistan'a kısa bir soru: cevap geliyor.
 4. Günlük değerlendirme'ye küçük bir dosya ekleyip gönder: "Planı değiştirmeden önce" başlıklı bir liste çıkıyor,
    **Vazgeç, yazıya dön** deyince planında hiçbir şey değişmiyor.
-5. Bağladığın bir yapay zekâ varsa iki ayrı sohbetten ona Tekrar'dan bir şey sor: Asistan'da tek kayıt var, ikisi de onun
+5. Bağladığın bir yapay zekâ varsa iki ayrı sohbetten ona Rondelet'ten bir şey sor: Asistan'da tek kayıt var, ikisi de onun
    içinde. Eskiden açılmış kayıtlar durur, istersen tek tek silersin.
 
 **`✗ Site sunucu fonksiyonlarına bağlanamıyor` yazarsa** ya da site açılıp Asistan, değerlendirme ve plan hata veriyorsa

@@ -1,4 +1,4 @@
-This repo is Tekrar's web app (`web/`: React 19, Vite, TypeScript), its Supabase backend (`supabase/`: migrations, RLS, Deno Edge Functions) and the note automation (`automation/`).
+This repo is Rondelet's web app (called Tekrar until 2026-12-28; `web/`: React 19, Vite, TypeScript), its Supabase backend (`supabase/`: migrations, RLS, Deno Edge Functions) and the note automation (`automation/`).
 
 ## Two repos: the phone app lives apart
 
@@ -7,6 +7,15 @@ Since 2026-12-14 the Expo/React Native phone app is in its own private repo, `ca
 - The phone keeps a copy of the `supabase/functions/_shared` files it imports (`vendor/tekrar-shared`, refreshed with its `npm run sync:shared`). Its CI warns when the copy differs from this repo's `main`.
 - An installed phone app reads the same tables and RPCs. Before changing something it reads (a new enum value, a column becoming nullable, a removed RPC), keep the old shape working or say that the phone needs an update first. Course-less class sessions are an example: they crash an older app's Ders programı screen.
 - Push reminders (`review-reminders`, `error-digest`), `push_tokens` and `register_push_token` serve the phone. They stay here with the rest of the backend.
+
+## The name: Rondelet (2026-12-28)
+
+The app is **Rondelet** wherever a person reads its name; it was Tekrar before, and comments, older docs and the rest of this file still say so. The name is written once, in `_shared/domain/app-name.ts` (web: `@domain/app-name`): `APP_NAME`, and `APP` for the Turkish endings (`APP.at` → "Rondelet'te"). `index.html` holds a copy, and `favicon.svg` the logo's drawing; the test below keeps both in step. Never type either name into a screen, a message, a document or a prompt.
+
+- **"Tekrar" the word stays:** a review task, the menu section, the card button, "Tekrar dene".
+- **What machines read keeps the first name**, and changing any of it needs the user's word: the repo names, the site's address, `TEKRAR_…` secrets, `tekrar.*` keys in the browser (theme, drafts, the signed-in session), tables, columns and enum values, published migrations, `tekrar-sync`, `tekrar://` resources, and the MCP server's name (`AI_CONNECTION_NAME`), which connections already made carry. A hand-off still opens with "Tekrar devri <code>", because the instructions an AI already has look for those words.
+- **A Google calendar keeps the name it was made with** (`calendarNameOf`); only a new one is called Rondelet.
+- `app-name.test.ts` reads every source file and fails on the old name in a text.
 
 ## Git: only `main` (tek dal)
 

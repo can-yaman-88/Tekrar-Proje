@@ -1,3 +1,4 @@
+import { APP_NAME } from '@domain/app-name';
 import { calendarExportPage, normalizeSiteUrl, parseCalendarUrl } from '@domain/lms';
 import { useConnectLmsCalendar } from '@entities/lms';
 import { describeError } from '@shared/lib/errors';
@@ -74,7 +75,7 @@ export function LmsCalendarPanel({ initialSite = null, onConnected }: LmsCalenda
             </form>
           </li>
           <li>
-            Seçimlere takılma: Tekrar her zaman tüm etkinlikleri ister; Moodle bu bağlantıyla son 5 günü ve önümüzdeki 60 günü verir.{' '}
+            Seçimlere takılma: {APP_NAME} her zaman tüm etkinlikleri ister; Moodle bu bağlantıyla son 5 günü ve önümüzdeki 60 günü verir.{' '}
             <strong className="text-fg">Get calendar URL</strong> (Takvim URL'sini al) düğmesine bas.
           </li>
           <li>
@@ -122,7 +123,7 @@ export function LmsCalendarPanel({ initialSite = null, onConnected }: LmsCalenda
         <ShieldCheck className="mt-0.5 size-4 shrink-0 text-success" aria-hidden />
         <span>
           Bu adres yalnızca takvimini okumaya yarar; şifren ya da Moodle anahtarın değildir. Yine de adresi bilen takvimini görebilir: başka yerde
-          paylaşma. Tekrar onu <strong className="text-fg">şifreli kasada</strong> (Vault) tutar, uygulamaya geri göndermez.
+          paylaşma. {APP_NAME} onu <strong className="text-fg">şifreli kasada</strong> (Vault) tutar, uygulamaya geri göndermez.
         </span>
       </p>
 

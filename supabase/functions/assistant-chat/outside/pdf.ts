@@ -12,6 +12,7 @@
 // operators print on every device; a character the fonts lack is decomposed
 // or left out, never a tofu box.
 // First: fontkit needs Math.LN2, which the edge runtime starts with as 0.
+import { APP_NAME } from '../../_shared/domain/app-name.ts';
 import '../../_shared/runtime-math.ts';
 import fontkit from '@pdf-lib/fontkit';
 import { type PDFFont, type PDFPage, PDFDocument, rgb, type RGB } from 'pdf-lib';
@@ -1080,7 +1081,7 @@ async function createStyledDoc(
     font[style] = await doc.embedFont(bytes, { subset: true });
   }
   const fonts: Fonts = { font, covers };
-  const title = drawable(rawTitle, covers.bold).trim() || 'Tekrar';
+  const title = drawable(rawTitle, covers.bold).trim() || APP_NAME;
   const math = new MathSetter({
     regular: font.regular,
     bold: font.bold,
@@ -1089,9 +1090,9 @@ async function createStyledDoc(
   });
 
   doc.setTitle(title);
-  doc.setAuthor('Tekrar');
-  doc.setCreator('Tekrar çalışma asistanı');
-  doc.setProducer('Tekrar');
+  doc.setAuthor(APP_NAME);
+  doc.setCreator(`${APP_NAME} çalışma asistanı`);
+  doc.setProducer(APP_NAME);
   doc.setLanguage(language === 'en' ? 'en-US' : 'tr-TR');
   doc.setCreationDate(new Date());
   return { doc, fonts, math, title };
@@ -1151,7 +1152,7 @@ function stampHeadersAndFooters(layout: Layout, fonts: Fonts, title: string, pal
       color: palette.muted,
     });
     if (index > 0) {
-      page.drawText('Tekrar', {
+      page.drawText(APP_NAME, {
         x: layout.margin.side,
         y: layout.pageHeight - 30,
         size: 8,

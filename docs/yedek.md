@@ -1,6 +1,6 @@
 # Yedek
 
-Supabase'in ücretsiz planında yedek yok. Bu yüzden Tekrar'ın sunucusu her gece kendi yedeğini
+Supabase'in ücretsiz planında yedek yok. Bu yüzden Rondelet'in sunucusu her gece kendi yedeğini
 alır: veritabanının tamamı ve yüklenen dosyalar. Canlı projede hiçbir şey değişmez.
 
 ## Bir kez: gece yedeğini kur (sunucuda, 5 dakika)

@@ -1,4 +1,5 @@
 import type { LmsCourse, LmsSource } from '@contracts/lms.contract';
+import { APP } from '@domain/app-name';
 import { suggestCourseMatches } from '@domain/lms';
 import { type LmsMatchableCourse, useLmsCourses, useRefreshLmsCourses, useSetCourseLmsLink } from '@entities/lms';
 import { describeError } from '@shared/lib/errors';
@@ -80,7 +81,7 @@ export function LmsCourseMap({ lmsCourses, source = 'app' }: { lmsCourses: reado
 
       {list.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-xs text-fg-muted">
-          Tekrar'da henüz ders yok. Önce Dersler ekranından ders ekle, sonra burada eşleştir.
+          {APP.at} henüz ders yok. Önce Dersler ekranından ders ekle, sonra burada eşleştir.
         </p>
       ) : lmsCourses.length === 0 ? (
         <p className="rounded-xl border border-dashed border-border px-4 py-6 text-center text-xs text-fg-muted">

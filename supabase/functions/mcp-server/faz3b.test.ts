@@ -439,7 +439,7 @@ Deno.test('4.4 renderExamPackPdf produces two-pass PDF with real page-numbered T
 
   const standard = await renderExamPackPdf({
     title: 'ME 202 — Quiz 2 · Sınav Paketi',
-    subtitle: 'Tekrar · Açık kitap sınav paketi',
+    subtitle: 'Rondelet · Açık kitap sınav paketi',
     language: 'tr',
     layout: 'standard',
     sections,
@@ -458,7 +458,7 @@ Deno.test('4.4 renderExamPackPdf produces two-pass PDF with real page-numbered T
   // Print layout (monochrome ink-saving) also builds cleanly with identical pagination
   const print = await renderExamPackPdf({
     title: 'ME 202 — Quiz 2 · Sınav Paketi (Baskı)',
-    subtitle: 'Tekrar · Açık kitap sınav paketi (baskı)',
+    subtitle: 'Rondelet · Açık kitap sınav paketi (baskı)',
     language: 'tr',
     layout: 'print',
     sections,

@@ -22,6 +22,7 @@ import {
   StudyMaterialDraftSchema,
   type StudyMaterialKind,
 } from '../../_shared/contracts/assistant.contract.ts';
+import { APP_NAME } from '../../_shared/domain/app-name.ts';
 import { interleave } from '../../_shared/domain/cram-plan.ts';
 import { promptAttribute, sanitiseForPrompt } from '../../_shared/llm/guards.ts';
 import type { CandidateExam, CandidateTask } from '../../daily-checkin/planner.ts';
@@ -70,7 +71,7 @@ const KIND_RULES: Record<Exclude<StudyMaterialKind, 'quiz' | 'mixed_set'>, (h: (
     'their points, mixed difficulty the way a midterm is — student preference: do NOT split questions into sub-parts ' +
     '(a, b, c); write each question whole and use rubric steps for point breakdown — then ALWAYS at the very end ' +
     `"## ${h('Answer key', 'Cevap anahtarı')}" with a short worked answer for each. ` +
-    'When calling via MCP, populate content.questions[] (id, topic K…, optional pattern O…, points, prompt, answer, rubric[]) so Tekrar stores the grading structure alongside the PDF.',
+    `When calling via MCP, populate content.questions[] (id, topic K…, optional pattern O…, points, prompt, answer, rubric[]) so ${APP_NAME} stores the grading structure alongside the PDF.`,
 };
 
 const MATERIAL_SYSTEM = `You write study material for one engineering student, to print or read on screen, in the
