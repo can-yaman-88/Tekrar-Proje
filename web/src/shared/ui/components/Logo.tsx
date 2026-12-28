@@ -5,9 +5,9 @@ export function LogoMark({ className }: { className?: string }) {
   return (
     <svg viewBox="0 0 64 64" aria-hidden className={cn('size-8 shrink-0', className)}>
       <rect width="64" height="64" rx="16" className="fill-primary" />
-      <path d="M20 21h24v6h-9v19h-6V27h-9z" className="fill-on-primary" />
+      <path fillRule="evenodd" d="M20.7 21.75h15.7a7.8 7.8 0 0 1 0 15.6h-9.7v9.4h-6zM26.7 27.15v4.8h9.7a2.4 2.4 0 0 0 0-4.8z" className="fill-on-primary" />
       <path
-        d="M44 40a8 8 0 0 1-8 8"
+        d="M35.72 40.37a10.2 10.2 0 0 1 7.58 6.83"
         className="stroke-on-primary"
         strokeWidth="5"
         strokeLinecap="round"
@@ -22,7 +22,7 @@ export function Logo({ className, collapsed = false }: { className?: string; col
   return (
     <span className={cn('inline-flex items-center gap-3', className)}>
       <LogoMark />
-      {collapsed ? <span className="sr-only">Tekrar</span> : <span className="text-lg font-semibold tracking-tight text-fg">Tekrar</span>}
+      {collapsed ? <span className="sr-only">Rondelet</span> : <span className="text-lg font-semibold tracking-tight text-fg">Rondelet</span>}
     </span>
   );
 }

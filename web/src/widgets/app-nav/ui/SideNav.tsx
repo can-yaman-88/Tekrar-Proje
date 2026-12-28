@@ -20,7 +20,7 @@ export function SideNav() {
       )}
     >
       <div className={cn('flex h-14 shrink-0 items-center px-4', collapsed && 'justify-center px-0')}>
-        <Link to={paths.home} className="rounded-lg" aria-label="Tekrar ana sayfa">
+        <Link to={paths.home} className="rounded-lg" aria-label="Rondelet ana sayfa">
           <Logo collapsed={collapsed} />
         </Link>
       </div>

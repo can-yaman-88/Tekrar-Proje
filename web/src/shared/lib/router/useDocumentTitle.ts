@@ -1,6 +1,6 @@
 import { useEffect } from 'react';
 
-const APP_NAME = 'Tekrar';
+const APP_NAME = 'Rondelet';
 
 /** "Ayarlar · Tekrar" in the browser tab; the app's name alone when there is no title. */
 export function useDocumentTitle(title: string | null): void {

@@ -1,0 +1,57 @@
+name: LinkedIn ekran görüntüleri
+
+on:
+  push:
+    branches: [claude/linkedin-ekranlari]
+
+concurrency:
+  group: ekran
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  ekran:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.117.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Yerel Supabase
+        run: supabase start
+      - name: Örnek veri
+        run: |
+          set -euo pipefail
+          eval "$(supabase status -o env)"
+          sifre="$(openssl rand -hex 12)"
+          echo "::add-mask::$sifre"
+          echo "ORNEK_SIFRE=$sifre" >> "$GITHUB_ENV"
+          sed "s/BURAYA-SIFRE/$sifre/" ekran/ornek-veri.sql > "$RUNNER_TEMP/veri.sql"
+          psql "$DB_URL" -v ON_ERROR_STOP=1 -q -f "$RUNNER_TEMP/veri.sql"
+          printf 'VITE_SUPABASE_URL=%s\nVITE_SUPABASE_ANON_KEY=%s\n' "$API_URL" "$ANON_KEY" > web/.env.local
+      - name: Siteyi kur
+        working-directory: web
+        run: |
+          npm ci
+          npx vite build
+          (npx vite preview --host 127.0.0.1 --port 4173 > "$RUNNER_TEMP/site.log" 2>&1 &)
+      - name: Görüntüleri al
+        working-directory: ekran
+        run: |
+          npm init -y > /dev/null
+          npm install --no-save playwright
+          npx playwright install --with-deps chromium
+          curl -sf --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:4173 > /dev/null
+          node cek.mjs
+      - if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ekranlar
+          path: ekran/cikti
+          retention-days: 1
