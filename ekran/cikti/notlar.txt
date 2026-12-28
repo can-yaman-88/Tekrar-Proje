@@ -1,0 +1,413 @@
+genis: Failed to load resource: the server responded with a status of 401 (Unauthorized)
+
+genis-1-bugun: Bugün · Rondelet | /
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+28 Aralık Pazartesi
+Görev ekle
+
+2/6 görev tamam · 2 sa 45 dk kaldı
+
+Sıradaki iş
+
+Sürtünme ve eğik düzlem: 10 soru
+
+FIZ 101 · Sürtünme ve eğik düzlem
+
+Yaklaşık 50 dk
+
+Başla
+Görevi aç
+Sonraki işler
+İntegral teknikleri: ders notlarını çalış
+MAT 101 · İntegral teknikleri
+45 dk
+Koşullu olasılık: 8 soru
+IST 201 · Koşullu olasılık
+40 dk
+Fonksiyonlar: 6 soru
+BIL 110 · Fonksiyonlar
+30 dk
+Bitenler (2)
+Türev uygulamaları: konu tekrarı
+MAT 101 · Türev uygulamaları
+40 dk
+Vektörler: 5 soruluk tekrar
+FIZ 101 · Vektörler
+25 dk
+En yakın sınav ya da teslim
+Ödev 4: listeler
+Teslim · BIL 110 · Çar 30 Ara
+2 gün
+Final
+Sınav · MAT 101 · Sal 5 Oca
+8 gün
+Final
+Sınav · FIZ 101 · Cum 8 Oca
+11 gün
+Final
+Sınav · BIL 110 · Pzt 11 Oca
+14 gün
+Final
+Sınav · IST 201 · Çar 13 Oca
+16 gün
+Yalnız en yakını göster
+Bugün çalıştığın süre
+
+1 sa 5 dk
+
+Günü kapat
+
+Ne yaptığını, nerede takıldığını birkaç cümleyle yaz; yarının planı ona göre düzelir.
+
+Günü kapat
+
+genis-3-ders: Ders · Rondelet | /courses/1bfcadea-fe43-46f0-8cc4-6de84e91c1f8
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Dersler
+Notlar
+Dosyalar
+Fizik I
+
+FIZ 101
+Dönemin 13. haftası
+
+Dersler
+Dosyalar
+Asistana sor
+Dersi düzenle
+Görev ekle
+
+Konu
+
+7
+
+Sağlam
+
+%29
+
+2 konu
+
+Açık görev
+
+3
+
+Bu hafta
+
+25 dk
+
+toplam 7 sa 50 dk
+
+Zayıf konular
+
+Kolaylığı düşen ya da takıldığın konular; plan bunlara öncelik verir.
+
+6. hafta · 10 problem · 1 açık görev · 1 sa 5 dk çalışıldı
+
+Sürtünme ve eğik düzlem
+
+Tekrar: 30 Ara (2 gün)
+
+Zayıf
+Konular
+
+İzlence sırasıyla. Döngü dışı konular plana ve tekrarlara girmez.
+
+Düzenle
+Konu ekle
+1. HAFTA
+
+25 problem · 2 sa çalışıldı
+
+Vektörler
+
+Tekrar: 9 Oca (12 gün)
+
+Sağlam
+Zor soru
+3. HAFTA
+
+20 problem · 1 sa 50 dk çalışıldı
+
+Doğrusal hareket
+
+Tekrar: 6 Oca (9 gün)
+
+Sağlam
+Zor soru
+5. HAFTA
+
+10 problem · 1 sa 20 dk çalışıldı
+
+Newton yasaları
+
+Tekrar: 1 Oca (4 gün)
+
+Öğreniliyor
+Zor soru
+6. HAFTA
+
+10 problem · 1 açık görev · 1 sa 5 dk çalışıldı
+
+Sürtünme ve eğik düzlem
+
+Tekrar: 30 Ara (2 gün)
+
+Zayıf
+Zor soru
+8. HAFTA
+
+10 problem · 1 sa 10 dk çalışıldı
+
+İş ve enerji
+
+Tekrar: 2 Oca (5 gün)
+
+Öğreniliyor
+Zor soru
+10. HAFTA
+
+1 açık görev · 25 dk çalışıldı
+
+Momentum ve çarpışmalar
+
+Yeni
+Zor soru
+12. HAFTA
+
+1 açık görev
+
+Dönme hareketi
+
+Yeni
+Zor soru
+Sınavlar
+
+Kapsamı seçilmemiş sınav için plan kurulmaz.
+
+Ekle
+
+Ara sınav
+
+Vize · 17 Kas · geçti
+
+4 konu
+
+Final
+
+Final · 8 Oca · 11 gün
+
+7 konu
+Tarih
+Çalışma süresi
+
+Görev zamanlayıcısı ve Focus Timer birlikte.
+
+Vektörler
+2 sa
+
+2 oturum · son 28 Ara
+
+Doğrusal hareket
+1 sa 50 dk
+
+1 oturum · son 22 Ara
+
+Newton yasaları
+1 sa 20 dk
+
+1 oturum · son 22 Ara
+
+İş ve enerji
+1 sa 10 dk
+
+1 oturum · son 22 Ara
+
+Sürtünme ve eğik düzlem
+1 sa 5 dk
+
+1 oturum · son 22 Ara
+
+Momentum ve çarpışmalar
+25 dk
+
+1 oturum · son 22 Ara
+
+Arşivlenen dersin verileri silinmez, yalnızca haftalık plandan ve aktif listelerden çıkar.
+
+Arşivle
+
+Dersi silmek konularını, sınavlarını ve görevlerini de siler.
+
+Dersi sil
+
+genis-4-defter: Defter · Rondelet | /notebook
+İçeriğe geç
+Rondelet
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Defter
+Kartlar
+Zayıf konular
+Defter
+
+Aralıklı tekrar takvimin ve çalışırken takıldığın yerlerin kaydı.
+
+Tekrarlar
+Takıldığım yerler (4)
+
+Somut hataların burada, kendi cümlenle ve yanında doğrusuyla. Değerlendirmede “integralde zorlandım” gibi genel zorlanmalar deftere girmez; tekrarı öne alır. Açık maddeler o konunun görevini açtığında karşına çıkar.
+
+Yeni madde ekle
+
+4 somut madde henüz kart değil. Karta çevrilince ön yüzde aynı tuzak bir soru olarak, arkada doğru kural ve nedeni olur; senin cümlen not olarak kalır.
+
+Hataları karta çevir (4)
+Açık (4)
+Çözülen
+Hepsi (4)
+Defterde ara
+BIL 110
+FIZ 101
+IST 201
+MAT 101
+Döngüler ve listeler
+
+BIL 110 · 8. hafta · 1 açık · son 24 Ara
+
+Konu ›
+İndeks sınırı
+M · yöntem
+Döngüyü bir adım fazla çalıştırdım, listenin dışına çıktım.
+Doğrusu: n elemanlı listede indeks 0'dan başlar, n − 1'de biter.
+24 Ara
+Çözdüm
++ Bu konuya madde ekle
+Sürtünme ve eğik düzlem
+
+FIZ 101 · 6. hafta · 1 açık · son 22 Ara
+
+Konu ›
+C · kavram
+×2
+Sürtünmeyi hep 
+𝜇
+𝑚
+𝑔
+μmg aldım, eğik düzlemde normal kuvveti yeniden hesaplamadım.
+Doğrusu: Eğik düzlemde 
+𝑁
+=
+𝑚
+𝑔
+cos
+⁡
+𝜃
+N=mgcosθ, sürtünme de 
+𝜇
+𝑁
+μN olur.
+22 Ara
+Çözdüm
++ Bu konuya madde ekle
+Koşullu olasılık
+
+IST 201 · 9. hafta · 1 açık · son 26 Ara
+
+Konu ›
+Bayes teoremi
+C · kavram
+𝑃
+(
+𝐴
+∣
+𝐵
+)
+P(A∣B) ile 
+𝑃
+(
+𝐵
+∣
+𝐴
+)
+P(B∣A) değerini aynı sandım.
+Doğrusu: 
+𝑃
+(
+𝐴
+∣
+𝐵
+)
+=
+𝑃
+(
+𝐵
+∣
+𝐴
+)
+ 
+𝑃
+(
+𝐴
+)
+𝑃
+(
+𝐵
+)
+P(A∣B)=
+P(B)
+P(B∣A)P(A)
+	​
+
+26 Ara
+Çözdüm
++ Bu konuya madde ekle
+İntegral teknikleri
+
+MAT 101 · 10. hafta · 1 açık · son 25 Ara
+
+Konu ›
+S · işaret/birim
+Kısmi integralde ikinci terimi çıkarmam gerekirken topladım.
+Doğrusu: 
+∫
+𝑢
+ 
+𝑑
+𝑣
+=
+𝑢
+𝑣
+−
+∫
+𝑣
+ 
+𝑑
+𝑢
+∫udv=uv−∫vdu
+25 Ara
+Çözdüm
++ Bu konuya madde ekle
