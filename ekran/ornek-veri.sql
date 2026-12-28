@@ -10,6 +10,7 @@ declare
   v_course uuid;
   v_topic  uuid;
   v_exam   uuid;
+  v_vize   uuid;
   v_task   uuid;
 begin
   insert into auth.users (
@@ -43,7 +44,7 @@ begin
     values (v_user, v_c.code, v_c.name, v_c.color, v_term) returning id into v_course;
 
     insert into public.exams (user_id, course_id, kind, title, exam_date)
-    values (v_user, v_course, 'midterm', 'Ara sınav', v_today - 30 - v_c.final_in);
+    values (v_user, v_course, 'midterm', 'Ara sınav', v_today - 30 - v_c.final_in) returning id into v_vize;
     insert into public.exams (user_id, course_id, kind, title, exam_date, weight_percent)
     values (v_user, v_course, 'final', 'Final', v_today + v_c.final_in, 40) returning id into v_exam;
 
@@ -73,6 +74,9 @@ begin
               case when v_t.reps > 0 then now() - interval '5 days' end, v_today + v_t.next_in)
       returning id into v_topic;
       insert into public.exam_topics (exam_id, topic_id, user_id) values (v_exam, v_topic, v_user);
+      if v_t.week <= 6 then
+        insert into public.exam_topics (exam_id, topic_id, user_id) values (v_vize, v_topic, v_user);
+      end if;
 
       if v_t.solved > 0 then
         insert into public.tasks (user_id, topic_id, type, title, target_count, completed_count, correct_count,
@@ -108,6 +112,9 @@ begin
       elsif v_t.title = 'İntegral teknikleri' then
         insert into public.tasks (user_id, topic_id, type, title, estimated_minutes, due_date, source)
         values (v_user, v_topic, 'learning', 'İntegral teknikleri: ders notlarını çalış', 45, v_today, 'ai_weekly_plan');
+      elsif v_t.title = 'Fonksiyonlar' then
+        insert into public.tasks (user_id, topic_id, type, title, target_count, estimated_minutes, due_date, source)
+        values (v_user, v_topic, 'problem_set', 'Fonksiyonlar: 6 soru', 6, 30, v_today, 'ai_weekly_plan');
       elsif v_t.title = 'Döngüler ve listeler' then
         insert into public.tasks (user_id, topic_id, type, title, estimated_minutes, due_date, starts_on, source)
         values (v_user, v_topic, 'problem_set', 'Ödev 4: listeler', 60, v_today + 2, v_today, 'homework');
