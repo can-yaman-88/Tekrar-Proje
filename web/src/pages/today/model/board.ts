@@ -1,6 +1,7 @@
 // Pure: what the day's board shows and in what order. No React, no Supabase.
 import type { IsoDate } from '@contracts/enums.contract';
 import { academicBudget } from '@domain/capacity';
+import type { StudyStyle } from '@domain/study-style';
 import { planDeadlineWork, type DayBudget, type DeadlineTask } from '@domain/workload';
 import {
   cardGroupsOf,
@@ -208,6 +209,7 @@ export function buildSections(
   today: IsoDate,
   nextExamDays: ReadonlyMap<string, number>,
   shares: ReadonlyMap<string, DailyShare> = new Map(),
+  studyStyle?: StudyStyle,
 ): BoardSummary {
   const score = (task: Task) => priorityScore(task, today, nextExamDays.get(task.course.id) ?? null);
   const byPriority = (a: Task, b: Task) => score(b) - score(a);
@@ -233,7 +235,7 @@ export function buildSections(
     .filter((section) => section.data.length > 0)
     .map((section) => ({
       ...section,
-      data: section.data.map((task) => toTaskCardModel(task, today, shares.get(task.id), byParent.get(task.id) ?? [])),
+      data: section.data.map((task) => toTaskCardModel(task, today, shares.get(task.id), byParent.get(task.id) ?? [], studyStyle)),
     }));
 
   const todayCards = cards.filter((task) => task.dueDate === today);

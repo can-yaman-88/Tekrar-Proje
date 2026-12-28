@@ -8,18 +8,16 @@
 // (create_due_review_tasks) mirrors the same type lists.
 //
 // A topic's life has two phases:
-//   1. the loop: concept page → Feynman page → 10-question quiz (→ the harder
-//      set, when the student has one);
-//   2. reviews: once the loop is finished, one kind of task only — five
-//      questions on the topic, on the day the schedule says.
+//   1. the loop: the steps of the student's study style (study-style.ts) — in
+//      the original one, concept page → Feynman page → 10-question quiz (→ the
+//      harder set, when the student has one);
+//   2. reviews: once the loop is finished, one kind of task only, on the day
+//      the schedule says.
+//
+// Which style applies is the caller's to say; told nothing, these answer for
+// the original style.
 import type { IsoDate, StudyStep, TaskSource, TaskType } from '../contracts/enums.contract.ts';
-
-/**
- * The loop is finished once both of its recalls are done: the Feynman page
- * and the quiz. The concept page leads up to them and the harder set is extra;
- * neither holds the topic back from its reviews.
- */
-export const FINISHING_STEPS: readonly StudyStep[] = ['feynman', 'quiz'];
+import { ORIGINAL_STYLE, STUDY_STYLE, type StudyStyle, stylesJudging } from './study-style.ts';
 
 /**
  * The loop steps a task TYPE stands for. Each step counts for itself, and
@@ -54,10 +52,21 @@ export function stepsDoneBy(type: TaskType): readonly StudyStep[] {
   }
 }
 
-export const isLoopFinished = (completed: Iterable<StudyStep>): boolean => {
+/**
+ * Is the topic finished? Every finishing group of the student's style has a
+ * step done — or of the style the topic was finished under before they changed
+ * (`loopStyle`, topics.loop_style). Mirrored by public.topic_loop_finished.
+ */
+export function isLoopFinished(
+  completed: Iterable<StudyStep>,
+  style: StudyStyle = ORIGINAL_STYLE,
+  loopStyle?: string | null,
+): boolean {
   const done = new Set(completed);
-  return FINISHING_STEPS.every((step) => done.has(step));
-};
+  return stylesJudging(style, loopStyle).some((judge) =>
+    STUDY_STYLE[judge].finishing.every((group) => group.some((step) => done.has(step))),
+  );
+}
 
 /** What a task row tells about which loop step it does the job of. */
 export interface LoopTaskFacts {
@@ -149,33 +158,36 @@ export const settledLoopSteps = (state: { done: readonly StudyStep[]; skipped?: 
 
 /**
  * The day the loop was first finished: the later of the days each finishing
- * step was first done. Later reviews never move it — they are not the loop.
+ * group was first done. Later reviews never move it — they are not the loop.
  * null while a finishing step is still missing.
  */
-export function loopFinishedOn(firstDoneOn: ReadonlyMap<StudyStep, IsoDate>): IsoDate | null {
-  let latest: IsoDate | null = null;
-  for (const step of FINISHING_STEPS) {
-    const day = firstDoneOn.get(step);
-    if (day === undefined) return null;
-    if (latest === null || day > latest) latest = day;
-  }
-  return latest;
+export function loopFinishedOn(
+  firstDoneOn: ReadonlyMap<StudyStep, IsoDate>,
+  style: StudyStyle = ORIGINAL_STYLE,
+  loopStyle?: string | null,
+): IsoDate | null {
+  const finishedBy = (judge: StudyStyle): IsoDate | null => {
+    let latest: IsoDate | null = null;
+    for (const group of STUDY_STYLE[judge].finishing) {
+      const day = group.flatMap((step) => firstDoneOn.get(step) ?? []).sort()[0];
+      if (day === undefined) return null;
+      if (latest === null || day > latest) latest = day;
+    }
+    return latest;
+  };
+  return stylesJudging(style, loopStyle).flatMap((judge) => finishedBy(judge) ?? []).sort()[0] ?? null;
 }
 
-/** The one kind of review task: a short set of questions on the topic. */
-export const REVIEW_TASK = {
-  type: 'spaced_review',
-  questions: 5,
-  minutes: 15,
-} as const satisfies { type: TaskType; questions: number; minutes: number };
+/** The one kind of review task, in every style. */
+export const REVIEW_TASK_TYPE = 'spaced_review' satisfies TaskType;
 
-export function reviewCopy(topicTitle: string): { title: string; instructions: string } {
-  return {
-    title: `Tekrar: ${topicTitle} — ${REVIEW_TASK.questions} soru`,
-    instructions:
-      `Konudan ${REVIEW_TASK.questions} soru çöz, kitaba ve notlara bakmadan; bitince kaç doğru yaptığını işaretle. ` +
-      'Takıldığın soruyu "Takıldığın yerler"e yaz.',
-  };
+/** The review's words; public.review_task_copy says the same for the ones the review job makes. */
+export function reviewCopy(
+  topicTitle: string,
+  style: StudyStyle = ORIGINAL_STYLE,
+): { title: string; instructions: string } {
+  const { title, instructions } = STUDY_STYLE[style].review;
+  return { title: title(topicTitle), instructions };
 }
 
 /**
@@ -183,18 +195,20 @@ export function reviewCopy(topicTitle: string): { title: string; instructions: s
  * plan, the exam sprint, the review job. The tidy migration
  * (public.tidy_generated_tasks) gives old tasks the same names.
  */
-export function loopStepTitle(step: StudyStep, topicTitle: string, options: { teacherMaterial?: boolean } = {}): string {
-  switch (step) {
-    case 'concept_note':
-      return `${topicTitle} — konsept sayfasına ekle`;
-    case 'feynman':
-      return `${topicTitle} — Feynman sayfası yaz`;
-    case 'quiz':
-      return options.teacherMaterial ? `${topicTitle} — hocanın sorularını çöz` : `${topicTitle} — 10 soruluk sınavı çöz`;
-    case 'advanced_problems':
-      return `${topicTitle} — ileri seviye problemler`;
-  }
+export function loopStepTitle(
+  step: StudyStep,
+  topicTitle: string,
+  options: { teacherMaterial?: boolean; style?: StudyStyle } = {},
+): string {
+  if (step === 'quiz' && options.teacherMaterial) return `${topicTitle} — hocanın sorularını çöz`;
+  return STUDY_STYLE[options.style ?? ORIGINAL_STYLE].steps[step].title(topicTitle);
 }
 
-/** The card that holds one topic's concept page and Feynman page. */
-export const learningTitle = (topicTitle: string): string => `${topicTitle} — öğrenme görevi`;
+/** The card that holds one topic's study and its explanation: "öğrenme görevi" in the original style. */
+export function sittingCopy(
+  topicTitle: string,
+  style: StudyStyle = ORIGINAL_STYLE,
+): { title: string; instructions: string } {
+  const { title, instructions } = STUDY_STYLE[style].sitting;
+  return { title: title(topicTitle).slice(0, 200), instructions };
+}

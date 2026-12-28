@@ -12,8 +12,10 @@
 //
 // The rules, in the order they win:
 //
-//   1. Concept and Feynman are one sitting: same day, always.
-//   2. The quiz never comes before the Feynman page: the same day, or any day
+//   1. Concept and Feynman are one sitting: same day, always. (In the study
+//      styles without that pair the rule rests; see study-style.ts.)
+//   2. The quiz never comes before the Feynman page — or, in the other styles,
+//      before the study sitting it follows: the same day, or any day
 //      after it. (It used to be forced to a later day; the student works the
 //      quiz right after the page just as often, and a rule that pushed every
 //      quiz a day on only crowded the week.)
@@ -26,6 +28,7 @@
 // The unit of placement is the CARD, not the row: a learning task and its two
 // steps move together, as one thing worth one slot.
 import type { IsoDate, StudyStep, TaskType } from '../contracts/enums.contract.ts';
+import { ORIGINAL_STYLE, STUDY_STYLE, type StudyStyle } from './study-style.ts';
 
 /**
  * The cycle step a task represents, or null when it has no place in the order.
@@ -130,12 +133,17 @@ export function planWeekShape({
   days,
   tasks,
   groupExistingPairs = false,
+  studyStyle = ORIGINAL_STYLE,
 }: {
   today: IsoDate;
   days: readonly ShapeDay[];
   tasks: readonly ShapeTask[];
   groupExistingPairs?: boolean;
+  studyStyle?: StudyStyle;
 }): WeekShapePlan {
+  const style = STUDY_STYLE[studyStyle];
+  /** Does this style do the study and the explanation in one sitting? */
+  const pairs = style.sameSitting.length > 1;
   const moves: ShapeMove[] = [];
   const notes: string[] = [];
   if (days.length === 0) return { moves, pairings: [], notes };
@@ -240,12 +248,15 @@ export function planWeekShape({
   }
   const carrierOf = (topicUnits: readonly Unit[], step: StudyStep): Unit | undefined =>
     topicUnits.find((unit) => unit.steps.has(step));
+  /** The step a quiz follows: the last one before it in the style, or an explanation the topic has anyway. */
+  const quizAnchor = (topicUnits: readonly Unit[]): StudyStep =>
+    carrierOf(topicUnits, 'feynman') ? 'feynman' : (style.before.quiz.at(-1) ?? 'feynman');
 
   const pairings: ShapePairing[] = [];
   const topics = [...byTopic.keys()].sort();
 
   // --- Rule 1: the concept page and the Feynman page are one sitting.
-  for (const topicId of topics) {
+  for (const topicId of pairs ? topics : []) {
     const topicUnits = byTopic.get(topicId) ?? [];
     const concept = carrierOf(topicUnits, 'concept_note');
     const feynman = carrierOf(topicUnits, 'feynman');
@@ -308,10 +319,12 @@ export function planWeekShape({
     const topicUnits = byTopic.get(topicId) ?? [];
     enforceOrder(
       topicUnits,
-      'feynman',
+      quizAnchor(topicUnits),
       'quiz',
       'quiz_after_feynman',
-      'Sınavı Feynman gününe ya da sonrasına alacak yer kalmadı.',
+      pairs
+        ? 'Sınavı Feynman gününe ya da sonrasına alacak yer kalmadı.'
+        : 'Soruları konu çalışmasından sonraya alacak yer kalmadı.',
       true,
     );
     enforceOrder(
@@ -319,7 +332,9 @@ export function planWeekShape({
       'quiz',
       'advanced_problems',
       'advanced_after_quiz',
-      'İleri seviye soruları sınavdan sonraya alacak boş gün kalmadı.',
+      pairs
+        ? 'İleri seviye soruları sınavdan sonraya alacak boş gün kalmadı.'
+        : 'Zor soruları 10 sorudan sonraya alacak boş gün kalmadı.',
       false,
     );
   }
@@ -369,12 +384,12 @@ export function planWeekShape({
       const anchorStep: StudyStep | null = leaving.steps.has('advanced_problems')
         ? 'quiz'
         : leaving.steps.has('quiz')
-          ? 'feynman'
+          ? quizAnchor(topicUnits)
           : null;
       const anchor = anchorStep === null ? undefined : carrierOf(topicUnits, anchorStep);
       const anchorIndex = anchor === undefined ? -1 : (dayIndex.get(anchor.date) ?? -1);
       // A quiz may share its Feynman page's day; harder problems wait a day.
-      const earliest = anchorStep === 'feynman' ? anchorIndex : anchorIndex + 1;
+      const earliest = leaving.steps.has('advanced_problems') ? anchorIndex + 1 : anchorIndex;
       const home = firstFitting(leaving, Math.max(index + 1, earliest));
       if (!home) {
         if (overCards && !capNoted) {
@@ -391,7 +406,7 @@ export function planWeekShape({
   }
 
   // --- Loose concept/Feynman pairs that now share a day: one learning task.
-  if (groupExistingPairs) {
+  if (groupExistingPairs && pairs) {
     for (const topicId of topics) {
       const topicUnits = byTopic.get(topicId) ?? [];
       const concept = carrierOf(topicUnits, 'concept_note');

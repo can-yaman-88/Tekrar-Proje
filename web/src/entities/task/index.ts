@@ -14,11 +14,10 @@ export {
   priorityScore,
   progressRatio,
   relabelTask,
-  TASK_GROUP_LABEL,
   TASK_GROUPS,
   TASK_STATUS_LABEL,
   TASK_TYPE_BY_GROUP,
-  TASK_TYPE_LABEL,
+  taskGroupLabel,
   taskGroupOf,
   taskLabelOf,
   withStatus,
@@ -42,6 +41,7 @@ export {
   useWeekWork,
 } from './model/task.queries';
 
+export { useTaskGroupOptions } from './model/useTaskGroupOptions';
 export { toTaskCardModel, type DailyShare, type SubtaskRow, type TaskCardModel } from './model/task.view-model';
 export { TaskCard, type TaskCardProps } from './ui/TaskCard';
 export { TaskCardSkeleton } from './ui/TaskCardSkeleton';

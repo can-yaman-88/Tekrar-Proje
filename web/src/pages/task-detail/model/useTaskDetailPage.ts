@@ -1,4 +1,4 @@
-import { useModuleOpen } from '@entities/profile';
+import { useModuleOpen, useStudyStyle } from '@entities/profile';
 import {
   isDeadlineWork,
   isMixedSet,
@@ -41,6 +41,7 @@ export function useTaskDetailPage(taskId: string) {
   const mixedSet = useMixedSet();
   const reviewsOpen = useModuleOpen('spaced_review');
   const bookOpen = useModuleOpen('notebook');
+  const studyStyle = useStudyStyle();
 
   const { toggle } = toggleStatus;
   const { openFor: openMixedSet } = mixedSet;
@@ -56,7 +57,7 @@ export function useTaskDetailPage(taskId: string) {
         course: task.course.code ?? task.course.name,
         topic: task.topic.title,
         // Same label the card and the filter chip use.
-        typeLabel: taskLabelOf(task),
+        typeLabel: taskLabelOf(task, studyStyle),
         status: { label: TASK_STATUS_LABEL[task.status], tone: STATUS_TONE[task.status] },
         dueLabel: isOverdue(task, today)
           ? `${diffInDays(task.dueDate, today)} gün gecikti`

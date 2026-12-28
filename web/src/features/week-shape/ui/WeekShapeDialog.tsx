@@ -1,6 +1,20 @@
 import { Button, Dialog, EmptyState, ErrorState, Skeleton } from '@shared/ui';
 import { ArrowRight, CheckCheck, Layers, Sparkles, TriangleAlert } from 'lucide-react';
+import type { StudyStyle } from '@domain/study-style';
 import type { WeekShapeController } from '../model/useWeekShape';
+
+/** What the tidier looks after, and what a tidy week looks like, in the student's own study style. */
+const WORDS: Record<StudyStyle, { rule: string; tidy: string }> = {
+  standard: {
+    rule: '10 soru konu çalışmasından sonraya alınır, taşan gün boşaltılır.',
+    tidy: 'Sorular konu çalışmasından sonra, hiçbir gün taşmıyor.',
+  },
+  feynman: {
+    rule: "Konsept ile Feynman aynı güne ve tek karta, sınav Feynman'dan sonraya, taşan gün boşaltılır.",
+    tidy: 'Konsept ve Feynman aynı günde, sınavlar da onlardan sonra.',
+  },
+  simple: { rule: 'Taşan günün işleri boş günlere alınır.', tidy: 'Hiçbir gün taşmıyor.' },
+};
 
 export interface WeekShapeDialogProps {
   open: boolean;
@@ -10,17 +24,19 @@ export interface WeekShapeDialogProps {
 
 /**
  * "Haftayı düzenle": what the tidier would move and why, and nothing moves
- * until the student says so. Concept and Feynman to the same day and one
- * card, the quiz on or after the Feynman, an overfull day emptied.
+ * until the student says so. In the original study style: concept and Feynman
+ * to the same day and one card, the quiz on or after the Feynman; in every
+ * style an overfull day is emptied.
  */
 export function WeekShapeDialog({ open, onClose, shape }: WeekShapeDialogProps) {
+  const words = WORDS[shape.studyStyle];
   const canApply = !shape.isApplied && !shape.preview.isEmpty && !shape.isLoading && !shape.error;
   return (
     <Dialog
       open={open}
       onClose={onClose}
       title="Haftayı düzenle"
-      description="Konsept ile Feynman aynı güne ve tek karta, sınav Feynman'dan sonraya, taşan gün boşaltılır. Uygulamadan önce hiçbir şey değişmez."
+      description={`${words.rule} Uygulamadan önce hiçbir şey değişmez.`}
       size="lg"
       footer={
         <>
@@ -53,7 +69,7 @@ export function WeekShapeDialog({ open, onClose, shape }: WeekShapeDialogProps) 
         <EmptyState
           icon={Sparkles}
           title="Hafta zaten düzende"
-          message="Konsept ve Feynman aynı günde, sınavlar da onlardan sonra. Taşınacak bir şey yok."
+          message={`${words.tidy} Taşınacak bir şey yok.`}
         />
       ) : (
         <div className="space-y-3">

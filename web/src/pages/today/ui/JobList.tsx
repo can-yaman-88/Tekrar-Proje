@@ -1,4 +1,4 @@
-import { TASK_GROUP_LABEL, TASK_GROUPS, type Task, type TaskCardModel } from '@entities/task';
+import { type Task, type TaskCardModel, useTaskGroupOptions } from '@entities/task';
 import { canPostpone } from '@features/task-postpone';
 import { useTaskTimer } from '@features/task-timer';
 import { cardReviewPath, taskPath } from '@shared/config';
@@ -117,6 +117,7 @@ function JobRow(props: RowProps) {
 /** What comes after the next job: a plain list, each row opening its own second level. */
 export function JobList({ list, filter, cards, cardsAreNext }: Pick<TodayPageModel, 'list' | 'filter' | 'cards'> & { cardsAreNext: boolean }) {
   const [doneOpen, setDoneOpen] = useState(false);
+  const groups = useTaskGroupOptions().filter((group) => group.isUsual || group.value === filter.value || filter.counts[group.value] > 0);
   const cardsRow = cards.count > 0 && !cardsAreNext;
   const rowProps = (card: TaskCardModel): RowProps => ({
     card,
@@ -143,16 +144,16 @@ export function JobList({ list, filter, cards, cardsAreNext }: Pick<TodayPageMod
                 trigger={(props) => (
                   <button type="button" {...props} className={buttonStyles({ size: 'sm', variant: 'ghost' })}>
                     <ListFilter className="size-4" aria-hidden />
-                    {filter.value === 'all' ? 'Tümü' : TASK_GROUP_LABEL[filter.value]}
+                    {groups.find((group) => group.value === filter.value)?.label ?? 'Tümü'}
                   </button>
                 )}
               >
                 <MenuItem icon={filter.value === 'all' ? Check : undefined} onSelect={() => filter.onChange('all')}>
                   Tümü
                 </MenuItem>
-                {TASK_GROUPS.map((group) => (
-                  <MenuItem key={group} icon={filter.value === group ? Check : undefined} onSelect={() => filter.onChange(group)}>
-                    {TASK_GROUP_LABEL[group]} ({filter.counts[group]})
+                {groups.map((group) => (
+                  <MenuItem key={group.value} icon={filter.value === group.value ? Check : undefined} onSelect={() => filter.onChange(group.value)}>
+                    {group.label} ({filter.counts[group.value]})
                   </MenuItem>
                 ))}
               </Menu>

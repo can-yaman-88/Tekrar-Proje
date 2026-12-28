@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest';
-import { cardGroupsOf, relabelTask, taskLabelOf, workMinutes } from './task.rules';
+import type { StudyStyle } from '@domain/study-style';
+import { cardGroupsOf, relabelTask, TASK_GROUPS, taskGroupLabel, taskLabelOf, workMinutes } from './task.rules';
 
 const t = (id: string, estimatedMinutes: number | null, parentTaskId: string | null = null) => ({
   id,
@@ -47,6 +48,16 @@ describe('etiketler', () => {
   it('kart, görev sayfası ve konu aynı kelimeyi kullanır', () => {
     expect(taskLabelOf(homework)).toBe('Ödev');
     expect(taskLabelOf(feynman)).toBe('Feynman');
+  });
+
+  it('etiketler öğrencinin çalışma düzenindeki adları taşır', () => {
+    const words = (style: StudyStyle) => TASK_GROUPS.map((group) => taskGroupLabel(group, style));
+    expect(words('feynman')).toEqual(['Concepts', 'Sınav', 'Feynman', 'Ödev']);
+    expect(words('standard')).toEqual(['Çalışma', 'Soru', 'Anlatım', 'Ödev']);
+    expect(taskLabelOf({ type: 'advanced_problems', source: 'manual' }, 'standard')).toBe('Zor sorular');
+    // A review is a review in every style; homework stays homework.
+    expect(taskLabelOf({ type: 'spaced_review', source: 'spaced_repetition' }, 'simple')).toBe('Tekrar');
+    expect(taskLabelOf(homework, 'simple')).toBe('Ödev');
   });
 
   it('Ödev seçmek türü korur, ödev işaretini koyar', () => {

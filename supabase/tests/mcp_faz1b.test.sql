@@ -30,6 +30,10 @@ values
   ('bbbbbbbb-1b00-4000-8000-000000000002', '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
    'faz1b-b@tekrar.test', 'x', now(), now(), now());
 
+-- Accounts from before the choice of study style: the loop with a Feynman page.
+update public.profiles set study_style = 'feynman'
+ where id in ('aaaaaaaa-1b00-4000-8000-000000000001', 'bbbbbbbb-1b00-4000-8000-000000000002');
+
 insert into public.courses (id, user_id, name, code) values
   ('c1000000-1b00-4000-8000-000000000001', 'aaaaaaaa-1b00-4000-8000-000000000001', 'Thermodynamics', 'ME 202'),
   ('c1000000-1b00-4000-8000-000000000002', 'aaaaaaaa-1b00-4000-8000-000000000001', 'English II', 'ENG 102');

@@ -1,6 +1,7 @@
 import { useCourses } from '@entities/course';
 import { useSetupGuide } from '@entities/setup-guide';
 import { useWeekTime } from '@features/capacity';
+import { useStudyStyleChoice } from '@features/study-style';
 import { paths, weekPlanPath, WELCOME_STEP_PARAM } from '@shared/config';
 import { useToday } from '@shared/lib/date';
 import { describeError } from '@shared/lib/errors';
@@ -21,6 +22,7 @@ export function useWelcomePage() {
   const guide = useSetupGuide();
   const courses = useCourses(today);
   const time = useWeekTime();
+  const style = useStudyStyleChoice();
   const navigate = useNavigate();
   const [params, setParams] = useSearchParams();
   const [isLeaving, setIsLeaving] = useState(false);
@@ -56,7 +58,9 @@ export function useWelcomePage() {
     isLast,
     isLeaving,
     time,
-    canGoOn: active.length > 0 && !time.isSaving,
+    style,
+    isSaving: time.isSaving || style.isSaving,
+    canGoOn: active.length > 0 && !time.isSaving && !style.isSaving,
     onBack: () => goTo(Math.max(0, step - 1)),
     onNext: async () => {
       if (!isLast) {
@@ -65,6 +69,9 @@ export function useWelcomePage() {
       }
       try {
         await time.save();
+        // The first plan is made in the style picked here. On an account already
+        // under way, what the change did to its topics is said too.
+        await style.save({ quiet: guide.welcome });
       } catch (cause) {
         showToast(describeError(cause).message, 'danger');
         return;

@@ -1,4 +1,5 @@
-import { COACH_STEP_LABEL, coachStepOf } from '@domain/session-coach';
+import { coachStepLabel, coachStepOf } from '@domain/session-coach';
+import { useStudyStyle } from '@entities/profile';
 import { currentStudyDay, useDebriefQueue, useSessionBriefing } from '@entities/session-coach';
 import { useTaskSteps, type Task } from '@entities/task';
 import {
@@ -53,6 +54,7 @@ const isOpenStatus = (task: Pick<Task, 'status'>): boolean => task.status === 'p
  */
 export function useTaskTimer(task: Task) {
   const taskId = task.id;
+  const studyStyle = useStudyStyle();
   const stepsQuery = useTaskSteps(task.parentTaskId === null ? task.id : null);
   const steps = useMemo(() => stepsQuery.data ?? [], [stepsQuery.data]);
   const isGroup = steps.length > 0;
@@ -248,7 +250,7 @@ export function useTaskTimer(task: Task) {
     id: target,
     title: targetTask.title,
     groupTitle: targetStep ? task.title : null,
-    typeLabel: COACH_STEP_LABEL[coachStepOf(targetTask.type, targetTask.source)],
+    typeLabel: coachStepLabel(coachStepOf(targetTask.type, targetTask.source), studyStyle),
     estimate: targetEstimate({ task, steps, targetId: target }),
     measured: measuredBefore({ task, steps, targetId: target }, closed),
     topicId: task.topic.id,

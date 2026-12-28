@@ -1,5 +1,5 @@
 import { courseLabel } from '@entities/course';
-import { TASK_GROUP_LABEL, TASK_GROUPS, type TaskGroup } from '@entities/task';
+import { type TaskGroup, useTaskGroupOptions } from '@entities/task';
 import { paths } from '@shared/config';
 import { Button, buttonStyles, Dialog, EmptyState, SegmentedControl, Skeleton, TextField } from '@shared/ui';
 import { GraduationCap } from 'lucide-react';
@@ -14,13 +14,13 @@ export interface TaskAddDialogProps {
   onClose: () => void;
 }
 
-const LABELS = TASK_GROUPS.map((group) => ({ value: group, label: TASK_GROUP_LABEL[group] }));
 const selectClass =
   'h-10 w-full rounded-lg border border-border bg-surface px-3 text-sm text-fg shadow-soft hover:border-border-strong focus-visible:border-primary focus-visible:outline-none focus-visible:ring-3 focus-visible:ring-primary-muted';
 
 /** A task by hand. Mount it only while it is open. */
 export function TaskAddDialog({ courseId, topicId, onClose }: TaskAddDialogProps) {
   const vm = useTaskAdd({ courseId, topicId, onAdded: onClose });
+  const labels = useTaskGroupOptions();
   const courseFieldId = useId();
   const topicFieldId = useId();
   const errors = vm.form.formState.errors;
@@ -106,7 +106,7 @@ export function TaskAddDialog({ courseId, topicId, onClose }: TaskAddDialogProps
           ) : null}
           <div className="space-y-2">
             <p className="text-xs font-medium text-fg">Etiket</p>
-            <SegmentedControl<TaskGroup> label="Etiket" options={LABELS} value={vm.group} onChange={vm.onGroup} className="flex-wrap" />
+            <SegmentedControl<TaskGroup> label="Etiket" options={labels} value={vm.group} onChange={vm.onGroup} className="flex-wrap" />
           </div>
           <div className="grid grid-cols-[1fr_7rem] gap-3">
             <TextField

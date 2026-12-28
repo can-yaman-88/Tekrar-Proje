@@ -4,6 +4,7 @@ import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
 import { type DebriefCause, DebriefCauseSchema } from '../_shared/contracts/session-coach.contract.ts';
 import { HttpError } from '../_shared/errors.ts';
 import { countOverruns } from '../_shared/domain/session-coach.ts';
+import { isStudyStyle, ORIGINAL_STYLE, type StudyStyle } from '../_shared/domain/study-style.ts';
 import type { TypedClient } from '../_shared/supabase.ts';
 import type { CoachContext, CoachTask } from './coach.ts';
 
@@ -16,18 +17,24 @@ const dbError = (what: string, cause: unknown) => new HttpError('internal', `Dat
 export interface CoachBase {
   task: CoachTask;
   topic: CoachContext['topic'];
+  studyStyle: StudyStyle;
 }
 
 /** The task (or step), the group it belongs to and its topic. 404 when it is not the student's. */
 export async function loadTask(client: TypedClient, taskId: string): Promise<CoachBase> {
-  const { data: task, error } = await client
-    .from('tasks')
-    .select(
-      'id, title, type, source, instructions, estimated_minutes, parent_task_id, topic:topics!tasks_topic_fk(id, title, course:courses!topics_course_fk(name, code))',
-    )
-    .eq('id', taskId)
-    .maybeSingle();
+  // Row level security leaves the client one profile to read: the student's own.
+  const [{ data: task, error }, profile] = await Promise.all([
+    client
+      .from('tasks')
+      .select(
+        'id, title, type, source, instructions, estimated_minutes, parent_task_id, topic:topics!tasks_topic_fk(id, title, course:courses!topics_course_fk(name, code))',
+      )
+      .eq('id', taskId)
+      .maybeSingle(),
+    client.from('profiles').select('study_style').maybeSingle(),
+  ]);
   if (error) throw dbError('load task', error);
+  if (profile.error) throw dbError('load study style', profile.error);
   if (!task) throw new HttpError('not_found', 'Görev bulunamadı.');
 
   let groupTitle: string | null = null;
@@ -49,6 +56,7 @@ export async function loadTask(client: TypedClient, taskId: string): Promise<Coa
       groupTitle,
     },
     topic: { id: task.topic.id, title: task.topic.title, course: course.code ? `${course.code} ${course.name}` : course.name },
+    studyStyle: isStudyStyle(profile.data?.study_style) ? profile.data.study_style : ORIGINAL_STYLE,
   };
 }
 
@@ -116,6 +124,7 @@ export async function loadBriefingContext(client: TypedClient, taskId: string): 
   return {
     task: { ...base.task, measured: minutesByTask.get(taskId) ?? 0 },
     topic: base.topic,
+    studyStyle: base.studyStyle,
     mistakes: mistakes.data.map((row) => ({ id: row.id, body: row.body, concept: row.concept, correction: row.correction })),
     reviews: reviews.data.map((row) => ({
       on: row.reviewed_on as IsoDate,

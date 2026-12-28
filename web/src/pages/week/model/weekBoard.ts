@@ -1,6 +1,7 @@
 // Pure: which task sits on which day of a week, in what order, and how full
 // each day is. No React, no Supabase.
 import type { IsoDate } from '@contracts/enums.contract';
+import type { StudyStyle } from '@domain/study-style';
 import { courseLabel } from '@entities/course';
 import {
   cardGroupsOf,
@@ -98,6 +99,7 @@ export function buildWeekBoard(
   weekStart: IsoDate,
   today: IsoDate,
   filter: TaskGroup | 'all',
+  studyStyle?: StudyStyle,
 ): WeekBoard {
   const byId = new Map(tasks.map((task) => [task.id, task]));
   // Open work sits on its due date, finished work on the day it was finished
@@ -128,7 +130,7 @@ export function buildWeekBoard(
 
   const shown = filter === 'all' ? cards : cards.filter((card) => groupsOf(card).has(filter));
   const toItem = (card: Task): WeekItem => {
-    const model = toTaskCardModel(card, today, undefined, stepsOf(card));
+    const model = toTaskCardModel(card, today, undefined, stepsOf(card), studyStyle);
     return {
       card: model,
       course: courseLabel(card.course),

@@ -3,20 +3,23 @@ import type { Json } from '@db';
 import { parseCapacityOverrides } from '@domain/capacity';
 import { isReasoningEffort, type ReasoningEffort } from '@domain/reasoning-effort';
 import { normaliseDayWindow } from '@domain/schedule';
+import { isStudyStyle, type StudyStyle } from '@domain/study-style';
 import { BaseRepository } from '@shared/api/repository';
 import { type AppModuleId, isAppModuleId } from '@shared/config';
 import { AppError, fromPostgrestError } from '@shared/lib/errors';
-import type { Profile } from '../domain/profile';
+import { z } from 'zod';
+import type { Profile, StudyStyleChange } from '../domain/profile';
 
 const PROFILE_SELECT =
   'id, display_name, timezone, llm_model, llm_key_hint, llm_key_set_at, auto_weekly_plan, blocked_weekdays, capacity_overrides, review_push_hour, card_new_per_day';
+const StudyStyleChangeSchema = z.object({ kept: z.number().int(), started: z.number().int() });
 /** Postgres' "undefined column": a database from before that migration. */
 const UNDEFINED_COLUMN = '42703';
 
 export class ProfileRepository extends BaseRepository {
   async get(): Promise<Profile> {
     const userId = await this.requireUserId();
-    const [row, cardsFromMistakes, llmEffort, autoSaveExams, booxPageSize, dayWindow, quizSettings, hiddenModules] = await Promise.all([
+    const [row, cardsFromMistakes, llmEffort, autoSaveExams, booxPageSize, dayWindow, quizSettings, hiddenModules, studyStyle] = await Promise.all([
       this.execute('profiles.get', this.db.from('profiles').select(PROFILE_SELECT).eq('id', userId).single()),
       this.readMistakeSwitch(userId),
       this.readEffort(userId),
@@ -25,6 +28,7 @@ export class ProfileRepository extends BaseRepository {
       this.readDayWindow(userId),
       this.readQuizSettings(userId),
       this.readHiddenModules(userId),
+      this.readStudyStyle(userId),
     ]);
     return {
       id: row.id,
@@ -46,7 +50,22 @@ export class ProfileRepository extends BaseRepository {
       dayWindowEnd: dayWindow?.end,
       quizSettings,
       hiddenModules,
+      studyStyle,
     };
+  }
+
+  /** 20261229100000: Çalışma düzeni. Read separately; undefined = not migrated yet. */
+  private async readStudyStyle(userId: string): Promise<StudyStyle | undefined> {
+    const { data, error } = await this.db.from('profiles').select('study_style').eq('id', userId).maybeSingle();
+    if (error?.code === UNDEFINED_COLUMN) return undefined;
+    if (error) throw fromPostgrestError(error, 'profiles.studyStyle');
+    return isStudyStyle(data?.study_style) ? data.study_style : undefined;
+  }
+
+  /** Finished topics stay finished and half-done ones go on in the new style: the server sorts that out. */
+  async setStudyStyle(style: StudyStyle): Promise<StudyStyleChange> {
+    const result = await this.execute('profiles.setStudyStyle', this.db.rpc('set_study_style', { p_style: style }));
+    return StudyStyleChangeSchema.parse(result);
   }
 
   /** 20261214030000: Modül kapatma. Read separately; undefined = not migrated yet. */

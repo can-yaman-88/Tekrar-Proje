@@ -1,6 +1,7 @@
 import { assertEquals } from 'jsr:@std/assert@1';
 import { EMPTY_DIRECTIVES } from './directives.ts';
 import { planWeek, type PlanExam, type PlanTopic } from './planner.ts';
+import { systemPrompt } from './prompt.ts';
 
 const MONDAY = '2026-09-21';
 const WEDNESDAY = '2026-09-23';
@@ -759,4 +760,57 @@ Deno.test('kapalıyken tekrar istenirse plan nedenini söyler', () => {
   });
   assertEquals(slots, []);
   assertEquals(notes.some((note) => note.includes('“Aralıklı tekrar” bölümü kapalı')), true);
+});
+
+// ---------------------------------------------------------------------------
+// Çalışma düzeni: which steps the week holds follows the student's own style
+// ---------------------------------------------------------------------------
+Deno.test('"Çalış ve soru çöz": konu çalışması ve 10 soru, konsept sayfası ve Feynman yok', () => {
+  const { slots } = planWeek({ weekStart: MONDAY, topics: [topic('a')], exams: [], studyStyle: 'standard' });
+  assertEquals(slots.map((s) => [s.step, s.title, s.estimatedMinutes, s.targetCount]), [
+    ['concept_note', 'Konu a — konuyu çalış', 40, null],
+    ['quiz', 'Konu a — 10 soru çöz', 30, 10],
+  ]);
+  // Two tasks of their own: nothing to put under one learning card.
+  assertEquals(slots.map((s) => s.learningGroupKey), [null, null]);
+});
+
+Deno.test('"Tek oturum": konu başına tek görev, tekrarı da soru değil', () => {
+  const { slots } = planWeek({
+    weekStart: MONDAY,
+    topics: [topic('a'), topic('b', { completedSteps: ['concept_note'], nextReviewOn: WEDNESDAY })],
+    exams: [],
+    studyStyle: 'simple',
+  });
+  assertEquals(slots.map((s) => [s.topicId, s.type, s.title, s.targetCount]).sort(), [
+    ['a', 'concept_note', 'Konu a — çalış, aklında kalanı yaz', null],
+    ['b', 'spaced_review', 'Tekrar: Konu b — aklında kalanı yaz', null],
+  ]);
+});
+
+Deno.test('düzen değişince yarım konunun yaptığı iş sayılır, eskisiyle bitmiş konu yeniden açılmaz', () => {
+  const { slots } = planWeek({
+    weekStart: MONDAY,
+    topics: [
+      topic('anlattı', { completedSteps: ['feynman'] }),
+      topic('bitirdi', { completedSteps: ['concept_note'], loopStyle: 'simple' }),
+      topic('bitirmedi', { completedSteps: ['concept_note'] }),
+    ],
+    exams: [],
+    studyStyle: 'standard',
+  });
+  assertEquals(slots.map((s) => [s.topicId, s.step]).sort(), [
+    ['anlattı', 'quiz'],
+    ['bitirmedi', 'quiz'],
+  ]);
+});
+
+Deno.test('plan yazan modele yalnızca öğrencinin kendi adımları anlatılır', () => {
+  assertEquals(systemPrompt().includes('konsept sayfasına ekler'), true);
+  for (const style of ['standard', 'simple'] as const) {
+    const prompt = systemPrompt(style);
+    assertEquals(prompt.includes('konsept sayfasına ekler'), false);
+    assertEquals(prompt.includes('- feynman:'), false);
+    assertEquals(prompt.includes('Never mention a konsept sayfası'), true);
+  }
 });

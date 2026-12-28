@@ -6,13 +6,14 @@ import { DEBRIEF_CAUSE_LABEL } from '../_shared/contracts/session-coach.contract
 import type { IsoDate, TaskSource, TaskType } from '../_shared/contracts/enums.contract.ts';
 import {
   type CoachHistory,
-  COACH_STEP_LABEL,
-  COACH_STEP_WORK,
   type CoachStep,
+  coachStepLabel,
   coachStepOf,
+  coachStepWork,
   isWeakReview,
   MAX_BRIEFING_MISTAKES,
 } from '../_shared/domain/session-coach.ts';
+import type { StudyStyle } from '../_shared/domain/study-style.ts';
 import { sanitiseForPrompt } from '../_shared/llm/guards.ts';
 
 export interface CoachTask {
@@ -31,6 +32,8 @@ export interface CoachTask {
 export interface CoachContext {
   task: CoachTask;
   topic: { id: string; title: string; course: string };
+  /** How the student studies a topic: names the step and the work it is. */
+  studyStyle: StudyStyle;
   /** Open mistake-book entries of the topic, newest first. */
   mistakes: { id: string; body: string; concept: string | null; correction: string | null }[];
   reviews: { on: IsoDate; quality: number; confidence: number | null; correct: number | null; attempted: number | null }[];
@@ -116,7 +119,7 @@ export function briefingPrompt(ctx: CoachContext): { prompt: string; handles: Ha
       ].join(' | '),
     );
   const prompt = [
-    `STEP: T1 | ${COACH_STEP_LABEL[step]} — ${COACH_STEP_WORK[step]} | ${cell(t.title, 160)}`,
+    `STEP: T1 | ${coachStepLabel(step, ctx.studyStyle)} — ${coachStepWork(step, ctx.studyStyle)} | ${cell(t.title, 160)}`,
     `TIME: estimate ${t.estimate ? `${t.estimate} dk` : 'none'} | measured so far ${t.measured} dk`,
     ...(t.groupTitle ? [`PART OF: ${cell(t.groupTitle, 160)}`] : []),
     ...(t.instructions ? [`INSTRUCTIONS: ${cell(t.instructions, 400)}`] : []),
@@ -188,14 +191,14 @@ const TRIGGER_TEXT: Record<DebriefTrigger, string> = {
 };
 
 export function questionPrompt(
-  ctx: Pick<CoachContext, 'task' | 'topic'>,
+  ctx: Pick<CoachContext, 'task' | 'topic' | 'studyStyle'>,
   trigger: DebriefTrigger,
   estimate: number | null,
   actual: number,
 ): string {
   const step = stepOf(ctx.task);
   return [
-    `STEP: ${COACH_STEP_LABEL[step]} — ${COACH_STEP_WORK[step]}`,
+    `STEP: ${coachStepLabel(step, ctx.studyStyle)} — ${coachStepWork(step, ctx.studyStyle)}`,
     `TOPIC: ${cell(ctx.topic.course, 120)} › ${cell(ctx.topic.title, 160)}`,
     `WHY YOU ARE ASKING: ${TRIGGER_TEXT[trigger]} (estimate ${estimate ? `${estimate} dk` : 'none'}, measured ${actual} dk)`,
     '',

@@ -26,16 +26,16 @@ import {
 import { addDays, diffInDays, isoWeekday } from '../_shared/domain/dates.ts';
 import { moduleClosedText } from '../_shared/domain/modules.ts';
 import { isLoopFinished } from '../_shared/domain/study-loop.ts';
+import { doneBy, isStepCovered, ORIGINAL_STYLE, STUDY_STYLE, type StudyStyle } from '../_shared/domain/study-style.ts';
 import { bySyllabusOrder } from '../_shared/domain/syllabus-order.ts';
 import { isTaughtBy, teachingWeekOf } from '../_shared/domain/term.ts';
 import { planDeadlineWork } from '../_shared/domain/workload.ts';
 import { EMPTY_DIRECTIVES } from './directives.ts';
 import {
   effortOf,
-  FIRST_CYCLE,
+  firstCycleOf,
   REVIEW_CYCLE,
   SAME_DAY_OR_LATER_STEPS,
-  SAME_DAY_PAIR,
   stepCopy,
   taskTypeOf,
 } from './study-cycle.ts';
@@ -54,6 +54,8 @@ export interface PlanTopic {
   lastReviewedAt: string | null;
   /** Study steps really finished for this topic (never a skipped one). */
   completedSteps: readonly StudyStep[];
+  /** topics.loop_style: the study style it was finished under, when the student has changed style since. */
+  loopStyle?: string | null;
   /**
    * Steps the student removed without doing them (taskRemovals keepLoop): not
    * planned again on their own, but not done either — the loop does not end
@@ -184,6 +186,8 @@ export interface PlanInput {
   sideReservedByDate?: Readonly<Record<IsoDate, number>>;
   /** False when the student turned Aralıklı tekrar off: the week gets no review. Defaults to on. */
   reviewsOpen?: boolean;
+  /** How the student studies a topic: the steps, their order, size and words. */
+  studyStyle?: StudyStyle;
 }
 
 export interface PlanResult {
@@ -197,7 +201,7 @@ const DAYS = 7;
 /** A sitting on a course without topics: an hour, or what a full week still has room for. */
 const GENERAL_MINUTES = [60, 45, 30] as const;
 const MAX_TOPICS_PER_WEEK = 10;
-/** Concept page, quiz, Feynman page, and the optional harder set. */
+/** The longest loop (concept page, Feynman page, quiz) and the optional harder set. */
 const MAX_STEPS_PER_TOPIC = 4;
 
 /** Weekly labs and quizzes are the student's own business; major exams and lab exams steer the plan. */
@@ -230,14 +234,17 @@ function examPressure(daysAway: number): number {
   return 0;
 }
 
-/** The shared definition: the loop is finished once the Feynman page and the quiz are done. */
-const finishedFirstCycle = (topic: PlanTopic): boolean => isLoopFinished(topic.completedSteps);
+/** The shared definition, by the student's study style. */
+const finishedFirstCycle = (topic: PlanTopic, style: StudyStyle): boolean =>
+  isLoopFinished(topic.completedSteps, style, topic.loopStyle);
 
 /**
- * What this topic needs next, in order. Never skips ahead: the Feynman page
- * waits for the concept page — the two are one sitting — and the quiz waits
- * for the Feynman page, which is what makes it recall. The harder set is a
- * fourth task in the same batch, and only when the student said they have one.
+ * What this topic needs next, in the order of the student's study style. Never
+ * skips ahead: in the original style the Feynman page waits for the concept
+ * page — the two are one sitting — and the quiz waits for the Feynman page,
+ * which is what makes it recall. A step whose job another one did (work from
+ * before a change of style) is not asked for again. The harder set is a last
+ * task in the same batch, and only when the student said they have one.
  *
  * A step the student skips this week holds back the ones after it: skipping
  * the Feynman page does not bring the quiz forward to test a page never written.
@@ -245,9 +252,10 @@ const finishedFirstCycle = (topic: PlanTopic): boolean => isLoopFinished(topic.c
 function stepsFor(
   topic: PlanTopic,
   reviewDue: boolean,
+  style: StudyStyle,
   skip: readonly StudyStep[] = [],
 ): { steps: StudyStep[]; isReview: boolean } {
-  if (finishedFirstCycle(topic)) {
+  if (finishedFirstCycle(topic, style)) {
     if (reviewDue) {
       // One review task, never a second beside one already waiting.
       return { steps: topic.hasOpenReview ? [] : [...REVIEW_CYCLE], isReview: true };
@@ -265,12 +273,12 @@ function stepsFor(
   }
 
   const steps: StudyStep[] = [];
-  for (const step of FIRST_CYCLE) {
+  for (const step of firstCycleOf(style)) {
     if (step === 'advanced_problems' && !topic.hasAdvancedMaterial) continue;
-    if (topic.completedSteps.includes(step)) continue;
+    if (isStepCovered(style, step, topic.completedSteps)) continue;
     // Removed by the student with keepLoop: left out, the rest of the loop goes on.
     if ((topic.skippedSteps ?? []).includes(step)) continue;
-    if (topic.openSteps.includes(step)) break; // work already waiting: don't pile on
+    if (doneBy(style, step).some((other) => topic.openSteps.includes(other))) break; // work already waiting: don't pile on
     if (skip.includes(step)) break; // the loop never jumps over a step
     steps.push(step);
   }
@@ -288,6 +296,7 @@ function planTopic(
   weekEnd: IsoDate,
   d: PlanDirectives,
   reviewsOpen: boolean,
+  style: StudyStyle,
 ): TopicPlan | null {
   let bestPressure = 0;
   let pressingExam: PlanExam | null = null;
@@ -318,9 +327,9 @@ function planTopic(
     reviewsOpen &&
     !reviewSuppressed &&
     ((d.reviews !== 'postpone' && topic.nextReviewOn !== null && topic.nextReviewOn <= reviewHorizon) ||
-      ((pinned || focusedExam !== null) && finishedFirstCycle(topic)));
+      ((pinned || focusedExam !== null) && finishedFirstCycle(topic, style)));
   const overdueReview = topic.nextReviewOn !== null && topic.nextReviewOn < weekStart;
-  const { steps, isReview } = stepsFor(topic, reviewDue, d.skipSteps);
+  const { steps, isReview } = stepsFor(topic, reviewDue, style, d.skipSteps);
   if (steps.length === 0) return null;
 
   const neverStudied = topic.completedSteps.length === 0;
@@ -481,10 +490,12 @@ export function planWeek({
   bookedCardsByDate = {},
   sideReservedByDate = {},
   reviewsOpen = true,
+  studyStyle = ORIGINAL_STYLE,
 }: PlanInput): PlanResult {
   const fallbackCapacity = dailyCapacityMinutes ?? DEFAULT_DAILY_CAPACITY;
   const weekEnd = addDays(weekStart, DAYS - 1);
   const notes: string[] = [];
+  const { sameSitting } = STUDY_STYLE[studyStyle];
 
   // Quizzes and labs never enter planning.
   const plannedExams = exams.filter((exam) => PLANNED_EXAM_KINDS.has(exam.kind));
@@ -530,7 +541,7 @@ export function planWeek({
 
   const candidates = topics
     .filter((topic) => !heldBack.has(topic.id) && wanted(topic))
-    .map((topic) => planTopic(topic, plannedExams, weekStart, weekEnd, d, reviewsOpen))
+    .map((topic) => planTopic(topic, plannedExams, weekStart, weekEnd, d, reviewsOpen, studyStyle))
     .filter((plan): plan is TopicPlan => plan !== null);
 
   // A course leaned on — by name, or through the exam being prepared for —
@@ -725,14 +736,14 @@ export function planWeek({
     const ordered = preferred.length > 0 ? preferred : byFill;
     const why = explain(plan, weekStart);
 
-    // The concept page and the Feynman page are one sitting, so they are placed
+    // Steps of one sitting (the concept page and the Feynman page) are placed
     // as one batch. The quiz is its own task: the same day or a later one,
-    // never before the page.
+    // never before what it follows.
     const batches: StudyStep[][] = [];
-    const sameDay = plan.steps.filter((step) => SAME_DAY_PAIR.includes(step));
+    const sameDay = plan.steps.filter((step) => sameSitting.includes(step));
     if (sameDay.length > 0) batches.push(sameDay);
     for (const step of plan.steps) {
-      if (!SAME_DAY_PAIR.includes(step)) batches.push([step]);
+      if (!sameSitting.includes(step)) batches.push([step]);
     }
 
     // A review is a recall test after a gap: doing it before the day it is due
@@ -776,7 +787,7 @@ export function planWeek({
     const pairKey = `${plan.topic.id}:${plan.isReview ? 'review' : 'first'}`;
 
     const place = (steps: readonly StudyStep[], minIndex: number, groupKey: string | null): number | null => {
-      const minutes = steps.reduce((total, step) => total + effortOf(step, plan.isReview).minutes, 0);
+      const minutes = steps.reduce((total, step) => total + effortOf(step, plan.isReview, studyStyle).minutes, 0);
       const hasRoom = (candidate: IsoDate) => (remaining.get(candidate) ?? 0) >= minutes && roomForCard(candidate);
       const isNewTopic = !plan.isReview && untouched(plan.topic);
       const onExamEve = (candidate: IsoDate) => isNewTopic && examEves.has(`${plan.topic.courseId}|${candidate}`);
@@ -808,7 +819,7 @@ export function planWeek({
       const bucket = bucketOf(plan.topic.courseId);
       shareUsed.set(bucket, (shareUsed.get(bucket) ?? 0) + minutes);
       for (const step of steps) {
-        const effort = effortOf(step, plan.isReview);
+        const effort = effortOf(step, plan.isReview, studyStyle);
         const useTeacherMaterial = step === 'quiz' && plan.topic.hasTeacherMaterial && !plan.isReview;
         slots.push({
           topicId: plan.topic.id,
@@ -823,7 +834,7 @@ export function planWeek({
           reason: plan.reason,
           learningGroupKey: groupKey,
           why,
-          ...stepCopy(step, plan.topic.title, { isReview: plan.isReview, useTeacherMaterial }),
+          ...stepCopy(step, plan.topic.title, { isReview: plan.isReview, useTeacherMaterial, style: studyStyle }),
         });
       }
       return days.indexOf(day);
@@ -841,7 +852,7 @@ export function planWeek({
         // A course that has had its share of the week waits for the next one.
         if (shareCap.size > 0) {
           const bucket = bucketOf(plan.topic.courseId);
-          const minutes = batch.reduce((total, step) => total + effortOf(step, plan.isReview).minutes, 0);
+          const minutes = batch.reduce((total, step) => total + effortOf(step, plan.isReview, studyStyle).minutes, 0);
           if ((shareUsed.get(bucket) ?? 0) + minutes > (shareCap.get(bucket) ?? 0)) {
             skippedForShare++;
             placement.pending = [];
@@ -859,7 +870,7 @@ export function planWeek({
         }
 
         // Only a real pair is a group; a batch of one is just a task.
-        const groupKey = batch.length > 1 && batch.every((step) => SAME_DAY_PAIR.includes(step)) ? pairKey : null;
+        const groupKey = batch.length > 1 && batch.every((step) => sameSitting.includes(step)) ? pairKey : null;
         const placed = place(batch, minIndex, groupKey);
         if (placed !== null) {
           lastIndex = placed;
@@ -985,7 +996,11 @@ export function planWeek({
     }
   }
   if (planned.some((p) => !p.isReview && p.topic.hasTeacherMaterial)) {
-    notes.push('Hocanın yüklediği materyal olan konularda otomasyon sınavı yerine o materyal planlandı.');
+    notes.push(
+      studyStyle === 'feynman'
+        ? 'Hocanın yüklediği materyal olan konularda otomasyon sınavı yerine o materyal planlandı.'
+        : 'Hocanın yüklediği materyal olan konularda 10 soru yerine o materyal planlandı.',
+    );
   }
 
   slots.sort((a, b) => (a.dueDate < b.dueDate ? -1 : a.dueDate > b.dueDate ? 1 : 0));

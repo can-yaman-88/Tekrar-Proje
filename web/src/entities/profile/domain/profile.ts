@@ -1,5 +1,6 @@
 import type { BooxPageSize, QuizSettings } from '@contracts/assistant.contract';
 import type { ReasoningEffort } from '@domain/reasoning-effort';
+import type { StudyStyle } from '@domain/study-style';
 import type { AppModuleId } from '@shared/config';
 
 export type { BooxPageSize, QuizSettings };
@@ -66,4 +67,14 @@ export interface Profile {
    * pages (display only); empty = everything shows; undefined = not migrated yet.
    */
   hiddenModules?: readonly AppModuleId[] | undefined;
+  /** Çalışma düzeni: which steps a topic goes through; undefined = not migrated yet. */
+  studyStyle?: StudyStyle | undefined;
+}
+
+/** What changing the study style did to the topics already worked on. */
+export interface StudyStyleChange {
+  /** Finished topics that stay finished under the style they were finished in. */
+  kept: number;
+  /** Topics that count as finished in the new style; their first review is set. */
+  started: number;
 }

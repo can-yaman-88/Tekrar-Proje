@@ -1,4 +1,5 @@
 import type { IsoDate } from '@contracts/enums.contract';
+import { useStudyStyle } from '@entities/profile';
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import { progressRepository } from '../data/progress.repository';
 import { reviewRepository } from '../data/review.repository';
@@ -21,9 +22,10 @@ export const reviewKeys = {
 
 /** Per-course trajectory data; the maths lives in `@domain/progress`. */
 export function useCourseProgress(today: IsoDate) {
+  const studyStyle = useStudyStyle();
   return useQuery({
-    queryKey: [...topicKeys.all, 'progress', today],
-    queryFn: () => progressRepository.loadCourses(today),
+    queryKey: [...topicKeys.all, 'progress', today, studyStyle],
+    queryFn: () => progressRepository.loadCourses(today, studyStyle),
   });
 }
 

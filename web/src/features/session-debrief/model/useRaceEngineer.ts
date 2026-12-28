@@ -1,6 +1,6 @@
 import { type DebriefCause, type DebriefQuestionResponse, SESSION_CAUSES } from '@contracts/session-coach.contract';
-import { bookDecision, chipsFor, COACH_STEP_LABEL, MAX_OPEN_MISTAKES_PER_TOPIC, stopHeadline, templateQuestion } from '@domain/session-coach';
-import { useModuleOpen } from '@entities/profile';
+import { bookDecision, chipsFor, coachStepLabel, MAX_OPEN_MISTAKES_PER_TOPIC, stopHeadline, templateQuestion } from '@domain/session-coach';
+import { useModuleOpen, useStudyStyle } from '@entities/profile';
 import { type PendingDebrief, useDebriefQuestion } from '@entities/session-coach';
 import { useTopicMistakes } from '@entities/topic-mistake';
 import { useMemo, useState } from 'react';
@@ -47,6 +47,7 @@ export function engineerHint(cause: DebriefCause | null, text: string, openCount
  * not started answering — the card never changes under their hands.
  */
 export function useRaceEngineer(pending: PendingDebrief) {
+  const studyStyle = useStudyStyle();
   const [phase, setPhase] = useState<EngineerPhase>(pending.trigger === 'unfinished' ? 'check' : 'ask');
   const [cause, setCause] = useState<DebriefCause | null>(null);
   const [text, setText] = useState('');
@@ -113,7 +114,7 @@ export function useRaceEngineer(pending: PendingDebrief) {
     pending,
     phase,
     headline: stopHeadline(pending.estimate, pending.actual),
-    stepLabel: COACH_STEP_LABEL[pending.step],
+    stepLabel: coachStepLabel(pending.step, studyStyle),
     question: shown.question,
     /** The model wrote it (not the template). */
     isModelQuestion: shown.source === 'model',

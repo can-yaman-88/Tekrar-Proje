@@ -36,7 +36,8 @@ import { type ClearanceStrategy, type ClearedTask, planDayClearance } from '../_
 import { containerTaskIds } from '../_shared/domain/day-work.ts';
 import { effortOf, stepCopy, taskTypeOf } from '../_shared/domain/loop-tasks.ts';
 import { isModuleOpen, moduleClosedText } from '../_shared/domain/modules.ts';
-import { isLoopFinished, learningTitle, type LoopTaskFacts, loopStepsOf, REVIEW_TASK } from '../_shared/domain/study-loop.ts';
+import { isLoopFinished, type LoopTaskFacts, loopStepsOf, REVIEW_TASK_TYPE, sittingCopy } from '../_shared/domain/study-loop.ts';
+import { isStepCovered, ORIGINAL_STYLE, STUDY_STYLE, type StudyStyle } from '../_shared/domain/study-style.ts';
 import { bySyllabusOrder } from '../_shared/domain/syllabus-order.ts';
 import { planWeekShape, type ShapeDay, type ShapeMove, type ShapeTask, studyStepOf } from '../_shared/domain/week-shape.ts';
 import type { DayBudget } from '../_shared/domain/workload.ts';
@@ -100,12 +101,14 @@ export interface CandidateTopic {
    */
   lastReviewedOn?: IsoDate | null;
   /**
-   * The loop's finishing steps really done (Feynman page, quiz) — a skipped
-   * step is not one. While they are not both done the topic is in its loop,
+   * The loop steps really done — a skipped step is not one. While the ones
+   * the study style finishes on are not all done the topic is in its loop,
    * and a report about it is learning, not a review: the schedule waits for
    * the loop to end.
    */
   loopSteps: readonly StudyStep[];
+  /** topics.loop_style: the study style it was finished under, when the student has changed style since. */
+  loopStyle?: string | null;
   /** Hidden per-course general topic for course-level tasks without a syllabus topic (2.9, KARARLAR #1). */
   isGeneral?: boolean;
   /** Marked "işlenmedi": planners and review generators skip it (2.10). */
@@ -132,6 +135,8 @@ export interface TopicLoopState {
    * ordinary loop work; automatic planners just do not bring them back.
    */
   skipped?: readonly StudyStep[];
+  /** topics.loop_style: the study style it was finished under, when the student has changed style since. */
+  style?: string | null;
   /** Work waiting, by the step it does the job of — or 'review' — and its day. */
   open: readonly { taskId: string; step: StudyStep | 'review'; dueDate: IsoDate }[];
   /** Whether its lecture has happened: 'taught', later 'this_week', or 'not_yet'. */
@@ -655,6 +660,8 @@ export interface PlanInput {
   studyStepNoPrereqs?: ReadonlySet<number>;
   /** The parts of the app the student turned off (profiles.hidden_modules): no work is made for them. */
   hiddenModules?: readonly string[];
+  /** How the student studies a topic (profiles.study_style): which steps, how they are written, when a loop ends. */
+  studyStyle?: StudyStyle;
 }
 
 export interface ExtraTaskEditRequest {
@@ -762,21 +769,8 @@ const LOOP_RANK: Record<StudyStep | 'review', number> = {
   advanced_problems: 3,
   review: 4,
 };
-/** What each step needs before it. The harder set follows the quiz, and the quiz the Feynman page. */
-const PREREQUISITES: Record<StudyStep, readonly StudyStep[]> = {
-  concept_note: [],
-  feynman: ['concept_note'],
-  quiz: ['concept_note', 'feynman'],
-  advanced_problems: ['concept_note', 'feynman', 'quiz'],
-};
 const SAME_SITTING: readonly StudyStep[] = ['concept_note', 'feynman'];
 const LOOP_ORDER: readonly (StudyStep | 'review')[] = ['concept_note', 'feynman', 'quiz', 'advanced_problems', 'review'];
-const STEP_LABEL: Record<StudyStep, string> = {
-  concept_note: 'konsept sayfası',
-  feynman: 'Feynman sayfası',
-  quiz: '10 soruluk sınav',
-  advanced_problems: 'zor sorular',
-};
 const MAX_REMOVALS = 40;
 /** "Tüm görevleri İngilizce yap" renames the whole week, not a handful. */
 const MAX_EDITS = 80;
@@ -836,9 +830,6 @@ const MAX_STRETCH_OPS = 2;
 const MAX_SCOPES = 5;
 /** "Haftayı düzenle" with no end named: the week that starts there. */
 const DEFAULT_STRETCH_DAYS = 6;
-/** The same words the weekly plan and the week tidier give a learning card. */
-const LEARNING_INSTRUCTIONS =
-  'Konsept sayfası ve Feynman anlatımı aynı oturum: önce sayfaya ekle, sonra kapat ve boş kâğıda anlat.';
 const MAX_PRIORITIES = 10;
 const MAX_EXAM_PLANS = 2;
 /** A sprint is a week of evenings; more steps than this is not a sprint. */
@@ -981,8 +972,10 @@ export function planCheckinEffects({
   includePrerequisites = true,
   studyStepNoPrereqs,
   hiddenModules = [],
+  studyStyle = ORIGINAL_STYLE,
 }: PlanInput): CheckinPlan {
   const reviewsOpen = isModuleOpen(hiddenModules, 'spaced_review');
+  const style = STUDY_STYLE[studyStyle];
   const bookOpen = isModuleOpen(hiddenModules, 'notebook');
   const taskById = new Map(tasks.map((t) => [t.id, t]));
   const topicById = new Map(topics.map((t) => [t.id, t]));
@@ -1778,7 +1771,7 @@ export function planCheckinEffects({
           markAll(target, { status: 'rejected', reason: msg });
           continue;
         }
-        if (!isLoopFinished(loop.done)) {
+        if (!isLoopFinished(loop.done, studyStyle, loop.style ?? topic.loopStyle)) {
           const msg = `${topic.title}: döngüsü bitmeden tekrar eklenmez.`;
           notes.push(msg);
           markAll(target, { status: 'rejected', reason: msg });
@@ -1804,13 +1797,13 @@ export function planCheckinEffects({
           continue;
         }
         const id = crypto.randomUUID();
-        const effort = effortOf('quiz', true);
+        const effort = effortOf('quiz', true, studyStyle);
         drafts.push({
           id,
           parent_task_id: null,
           topic_id: topic.id,
           type: taskTypeOf('quiz', true),
-          ...stepCopy('quiz', topic.title, { isReview: true, useTeacherMaterial: false }),
+          ...stepCopy('quiz', topic.title, { isReview: true, useTeacherMaterial: false, style: studyStyle }),
           target_count: effort.targetCount,
           estimated_minutes: effort.minutes,
           source: 'manual',
@@ -1826,12 +1819,12 @@ export function planCheckinEffects({
       }
 
       const step = LOOP_ORDER[furthest(target)] as StudyStep;
-      const label = STEP_LABEL[step];
+      const label = style.steps[step].label;
 
       // 2.7 (R9): On a topic whose study loop is already finished, an explicit
       // concept_note / feynman / quiz request is added as extra work (is_extra: true)
       // without prerequisites and without reopening the loop.
-      if (isLoopFinished(loop.done) && step !== 'advanced_problems') {
+      if (isLoopFinished(loop.done, studyStyle, loop.style ?? topic.loopStyle) && step !== 'advanced_problems') {
         const askedSteps = [...target.asked]
           .filter((s): s is StudyStep => s !== 'review' && s !== 'advanced_problems')
           .sort((a, b) => LOOP_RANK[a] - LOOP_RANK[b]);
@@ -1839,7 +1832,7 @@ export function planCheckinEffects({
         const skippedByStep = new Map<StudyStep, string>();
         const rejectedByStep = new Map<StudyStep, string>();
         for (const extraStep of askedSteps) {
-          const extraLabel = STEP_LABEL[extraStep];
+          const extraLabel = style.steps[extraStep].label;
           if (mine.has(extraStep)) {
             skippedByStep.set(extraStep, `${topic.title}: ${extraLabel} bu çağrıda zaten eklendi.`);
             continue;
@@ -1854,13 +1847,13 @@ export function planCheckinEffects({
             continue;
           }
           const id = crypto.randomUUID();
-          const effort = effortOf(extraStep, false);
+          const effort = effortOf(extraStep, false, studyStyle);
           drafts.push({
             id,
             parent_task_id: null,
             topic_id: topic.id,
             type: taskTypeOf(extraStep, false),
-            ...stepCopy(extraStep, topic.title, { isReview: false, useTeacherMaterial: false }),
+            ...stepCopy(extraStep, topic.title, { isReview: false, useTeacherMaterial: false, style: studyStyle }),
             target_count: effort.targetCount,
             estimated_minutes: effort.minutes,
             source: 'manual',
@@ -1900,7 +1893,7 @@ export function planCheckinEffects({
         const chain: StudyStep[] = [];
         const skippedByStep = new Map<StudyStep, string>();
         for (const s of askedSteps) {
-          const sLabel = STEP_LABEL[s];
+          const sLabel = style.steps[s].label;
           if (done.has(s)) {
             const msg = `${topic.title}: ${sLabel} zaten yapılmış; eklenmedi.`;
             notes.push(msg);
@@ -1952,9 +1945,7 @@ export function planCheckinEffects({
             parent_task_id: null,
             topic_id: topic.id,
             type: 'learning',
-            title: learningTitle(topic.title).slice(0, 200),
-            instructions:
-              'Konsept sayfası ve Feynman anlatımı aynı oturum: önce sayfaya ekle, sonra kapat ve boş kâğıda anlat.',
+            ...sittingCopy(topic.title, studyStyle),
             target_count: null,
             estimated_minutes: null,
             source: 'manual',
@@ -1967,14 +1958,14 @@ export function planCheckinEffects({
         const createdByStep = new Map<StudyStep, string>();
         for (const piece of chain) {
           const id = crypto.randomUUID();
-          const effort = effortOf(piece, false);
+          const effort = effortOf(piece, false, studyStyle);
           const grouped = containerId !== null && SAME_SITTING.includes(piece);
           drafts.push({
             id,
             parent_task_id: grouped ? containerId : null,
             topic_id: topic.id,
             type: taskTypeOf(piece, false),
-            ...stepCopy(piece, topic.title, { isReview: false, useTeacherMaterial: false }),
+            ...stepCopy(piece, topic.title, { isReview: false, useTeacherMaterial: false, style: studyStyle }),
             target_count: effort.targetCount,
             estimated_minutes: effort.minutes,
             source: 'manual',
@@ -2023,15 +2014,15 @@ export function planCheckinEffects({
       // What has to come before it, and is neither done nor waiting by that day.
       const chain: StudyStep[] = [];
       let blocked: string | null = null;
-      for (const before of PREREQUISITES[step]) {
-        if (done.has(before)) continue;
+      for (const before of style.before[step]) {
+        if (isStepCovered(studyStyle, before, done)) continue;
         const myDay = mine.get(before);
         if (myDay !== undefined && myDay <= target.date) continue;
         const waitingBefore = waitingDay(before);
         if (waitingBefore !== null && waitingBefore <= target.date) continue;
         const later = waitingBefore ?? myDay ?? null;
         if (later !== null) {
-          blocked = `${topic.title}: önce ${STEP_LABEL[before]} gerekiyor, o ${relativeDay(later, logDate)} günü planda; ${label} ${day} için eklenmedi.`;
+          blocked = `${topic.title}: önce ${style.steps[before].label} gerekiyor, o ${relativeDay(later, logDate)} günü planda; ${label} ${day} için eklenmedi.`;
           break;
         }
         chain.push(before);
@@ -2062,9 +2053,7 @@ export function planCheckinEffects({
           parent_task_id: null,
           topic_id: topic.id,
           type: 'learning',
-          title: learningTitle(topic.title).slice(0, 200),
-          instructions:
-            'Konsept sayfası ve Feynman anlatımı aynı oturum: önce sayfaya ekle, sonra kapat ve boş kâğıda anlat.',
+          ...sittingCopy(topic.title, studyStyle),
           target_count: null,
           estimated_minutes: null,
           source: 'manual',
@@ -2077,14 +2066,14 @@ export function planCheckinEffects({
       const createdByStep = new Map<StudyStep, string>();
       for (const piece of chain) {
         const id = crypto.randomUUID();
-        const effort = effortOf(piece, false);
+        const effort = effortOf(piece, false, studyStyle);
         const grouped = containerId !== null && SAME_SITTING.includes(piece);
         drafts.push({
           id,
           parent_task_id: grouped ? containerId : null,
           topic_id: topic.id,
           type: taskTypeOf(piece, false),
-          ...stepCopy(piece, topic.title, { isReview: false, useTeacherMaterial: false }),
+          ...stepCopy(piece, topic.title, { isReview: false, useTeacherMaterial: false, style: studyStyle }),
           target_count: effort.targetCount,
           estimated_minutes: effort.minutes,
           source: 'manual',
@@ -2103,7 +2092,7 @@ export function planCheckinEffects({
       }
       const unasked = chain.filter((piece) => !target.asked.has(piece));
       if (unasked.length > 0) {
-        notes.push(`${topic.title}: sıra atlanmasın diye ${unasked.map((piece) => STEP_LABEL[piece]).join(' ve ')} de eklendi.`);
+        notes.push(`${topic.title}: sıra atlanmasın diye ${unasked.map((piece) => style.steps[piece].label).join(' ve ')} de eklendi.`);
       }
     }
   }
@@ -2180,6 +2169,7 @@ export function planCheckinEffects({
         const risk = riskOf(
           {
             completedSteps: commandState?.loops[topic.id]?.done ?? topic.loopSteps,
+            loopStyle: topic.loopStyle,
             easeFactor: topic.srs.easeFactor,
             repetitions: topic.srs.repetitions,
             nextReviewOn: topic.nextReviewOn ?? null,
@@ -2188,6 +2178,7 @@ export function planCheckinEffects({
             openMistakes: mistakesOn(topic.id),
           },
           date,
+          studyStyle,
         );
         return { topic, risk };
       })
@@ -2561,7 +2552,7 @@ export function planCheckinEffects({
     if (!first) return null;
     const learning = isLearningPair(members);
     const topic = topicById.get(first.topicId);
-    const name = title ?? (learning && topic ? `${topic.title} — öğrenme görevi` : null);
+    const name = title ?? (learning && topic ? sittingCopy(topic.title, studyStyle).title : null);
     if (name === null) return null;
     const id = crypto.randomUUID();
     containerDrafts.push({
@@ -2570,7 +2561,7 @@ export function planCheckinEffects({
       topic_id: first.topicId,
       type: learning ? 'learning' : first.type,
       title: name,
-      instructions: learning ? LEARNING_INSTRUCTIONS : null,
+      instructions: learning ? style.sitting.instructions : null,
       target_count: null,
       estimated_minutes: null,
       // Only work that has a deadline behind it is filed as homework.
@@ -2945,6 +2936,7 @@ export function planCheckinEffects({
       dateBudgets,
       committedByDate: context.committedByDate,
       reviewsOpen,
+      studyStyle,
     });
     notes.push(...cram.notes);
     const addOnly = addOnlySprintExamIds.includes(exam.id);
@@ -2989,7 +2981,7 @@ export function planCheckinEffects({
           MOVABLE_STATUSES.has(task.status) &&
           task.dueDate >= logDate &&
           task.dueDate <= exam.examDate &&
-          (isReview ? task.type === REVIEW_TASK.type : loopStepsOf(task).includes(step)),
+          (isReview ? task.type === REVIEW_TASK_TYPE : loopStepsOf(task).includes(step)),
       );
     const openSetOn = (date: IsoDate): boolean =>
       tasks.some(
@@ -3830,9 +3822,13 @@ export function planCheckinEffects({
         case 'pair':
           return 'konsept ve Feynman aynı güne alındı';
         case 'quiz_after_feynman':
-          return 'öğrenme sırası: sınav Feynman sonrasına alındı';
+          return studyStyle === 'feynman'
+            ? 'öğrenme sırası: sınav Feynman sonrasına alındı'
+            : 'öğrenme sırası: sorular konu çalışmasının sonrasına alındı';
         case 'advanced_after_quiz':
-          return 'öğrenme sırası: ileri sorular sınav sonrasına alındı';
+          return studyStyle === 'feynman'
+            ? 'öğrenme sırası: ileri sorular sınav sonrasına alındı'
+            : 'öğrenme sırası: zor sorular 10 sorunun sonrasına alındı';
       }
     };
 
@@ -3841,6 +3837,7 @@ export function planCheckinEffects({
       days: shapeDays,
       tasks: shapeTasks,
       groupExistingPairs: tidyDates.size > 0,
+      studyStyle,
     });
     for (const move of shaped.moves) {
       recordMove(move.taskId, move.to, {
@@ -3923,10 +3920,11 @@ export function planCheckinEffects({
     const topic = topicById.get(topicId);
     if (!topic) continue; // task's topic outside the candidate window: skip SRS, keep task update
     const seenOn = reviewDateByTopic.get(topicId) ?? logDate;
-    const finishedBefore = isLoopFinished(topic.loopSteps);
+    const finishedBefore = isLoopFinished(topic.loopSteps, studyStyle, topic.loopStyle);
     // Still in its loop: what the report says is learning, and the schedule
     // waits for the loop to end — the same rule as a tap in the app.
-    if (!finishedBefore && !isLoopFinished([...topic.loopSteps, ...(stepsDoneNow.get(topicId) ?? [])])) continue;
+    const stepsNow = [...topic.loopSteps, ...(stepsDoneNow.get(topicId) ?? [])];
+    if (!finishedBefore && !isLoopFinished(stepsNow, studyStyle)) continue;
     // The loop ends in this report: the schedule starts. Otherwise the same
     // rules as a tap: a session already counted today — say, ticked off this
     // afternoon — is not counted again tonight.
@@ -3936,7 +3934,7 @@ export function planCheckinEffects({
           dueOn: topic.nextReviewOn ?? null,
           lastReviewedOn: topic.lastReviewedOn ?? null,
         })
-      : startAfterLoop(topic.srs, quality, seenOn);
+      : startAfterLoop(topic.srs, quality, seenOn, studyStyle);
     if (!decision.counted) continue;
     const detail = reviewDetailByTopic.get(topicId) ?? NO_DETAIL;
     // Never schedule a review in the past: a three-day-old session with a

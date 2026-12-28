@@ -17,6 +17,23 @@ const topic = (over: Partial<CramTopic> & { id: string; title: string }): CramTo
 });
 
 describe('buildCramPlan', () => {
+  it('kalan adımları öğrencinin çalışma düzenine göre çıkarır', () => {
+    const steps = (studyStyle: 'standard' | 'feynman' | 'simple') =>
+      buildCramPlan({
+        today: '2026-09-20',
+        examDate: '2026-09-30',
+        topics: [topic({ id: 'a', title: 'Yük', completedSteps: ['concept_note'] })],
+        studyStyle,
+      });
+    const items = (plan: ReturnType<typeof steps>) => plan.days.flatMap((day) => day.items.map((item) => item.type));
+    expect(items(steps('standard'))).toEqual(['quiz']);
+    expect(items(steps('feynman'))).toEqual(['feynman', 'quiz']);
+    // Studied is finished: what is left is one short review, not questions.
+    const simple = steps('simple');
+    expect(simple.readiness[0]?.isReview).toBe(true);
+    expect(simple.days.flatMap((day) => day.items.map((item) => [item.type, item.targetCount]))).toEqual([['spaced_review', null]]);
+  });
+
   it('eşit riskte izlence sırasına uyar, alfabeye değil', () => {
     const plan = buildCramPlan({
       today: '2026-09-25',

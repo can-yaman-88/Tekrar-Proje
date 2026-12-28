@@ -998,7 +998,7 @@ const manageTopics = tool({
   description:
     'Create, update, merge, mark as not_covered, or delete syllabus topics in one atomic undoable batch (undo_batches; ' +
     'undoable via press_card_button undo or History). Supports mode: apply | propose | dry_run. Use inLoop=true to include ' +
-    'a topic in the normal study loop (Concept → Feynman → Quiz → Review). Use merge to combine duplicate topics (moves tasks, ' +
+    'a topic in the normal study loop (the steps of the study style the student chose, then reviews). Use merge to combine duplicate topics (moves tasks, ' +
     'notes, cards, mistakes, attachments and exam_topics into the target topic; fully reversible). Use markNotCovered to keep ' +
     'a skipped syllabus topic out of planners. Use delete for placeholder topics (e.g. "Midterm Exam"); linked tasks are listed ' +
     'in warnings and removed with the topic (restored on undo). Use resetLoop (alone, mode apply or dry_run) to clear loop ' +

@@ -21,6 +21,8 @@ import { DAY_CAPACITY_SELECT, type DayCapacityRow, dateBudgets, toDayCapacityCha
 import { readSideLoad } from '../../_shared/mas-load.ts';
 import { addDays, diffInDays } from '../../_shared/domain/dates.ts';
 import { aggregatePatternAccuracy, type PatternOutcomeSample, type PatternStatSource } from '../../_shared/domain/patterns.ts';
+import { stepsDoneBy } from '../../_shared/domain/study-loop.ts';
+import { STUDY_STYLE, type StudyStyle } from '../../_shared/domain/study-style.ts';
 import { bySyllabusOrder } from '../../_shared/domain/syllabus-order.ts';
 import { HttpError } from '../../_shared/errors.ts';
 import { dayName } from '../../daily-checkin/format.ts';
@@ -42,6 +44,7 @@ import {
   workload,
   uncountedNote,
 } from './study-record.ts';
+import { preferencesOf } from '../../_shared/preferences.ts';
 import { formatStudyTime, type StudyTimeSession, summarizeStudyTime } from './study-time.ts';
 
 export type TelemetryRequest = AssistantStep['telemetry'][number];
@@ -66,6 +69,13 @@ export const TASK_TYPE_LABEL: Record<TaskType, string> = {
   derivation: 'Feynman',
   spaced_review: 'Tekrar',
 };
+
+/** A task kind in the student's own words: the loop's steps are named by their study style. */
+function taskTypeLabel(type: TaskType, studyStyle: StudyStyle | undefined): string {
+  if (studyStyle === undefined || STUDY_STYLE[studyStyle].guide === null) return TASK_TYPE_LABEL[type];
+  const [step, ...more] = type === 'problem_set' ? [] : stepsDoneBy(type);
+  return step === undefined || more.length > 0 ? TASK_TYPE_LABEL[type] : STUDY_STYLE[studyStyle].steps[step].tag;
+}
 
 const VIEW_LABEL: Record<TelemetryView, string> = {
   overview: 'Genel durum',
@@ -119,7 +129,7 @@ export async function loadStudyRecord(ctx: Pick<ToolContext, 'user' | 'userId' |
   const { user, userId, today } = ctx;
   const since = addDays(today, -Math.max(MAX_DAYS, LOOKBACK_WEEKS * 7) - 1);
   const [profile, tasks, taskClock, focusClock, topics, courses, exams, links, mistakes, dayChanges] = await Promise.all([
-    user.from('profiles').select('timezone, blocked_weekdays, capacity_overrides').eq('id', userId).maybeSingle(),
+    user.from('profiles').select('timezone, blocked_weekdays, capacity_overrides, hidden_modules, study_style').eq('id', userId).maybeSingle(),
     loadAllTasks(ctx),
     user
       .from('task_sessions')
@@ -135,7 +145,7 @@ export async function loadStudyRecord(ctx: Pick<ToolContext, 'user' | 'userId' |
     user
       .from('topics')
       .select(
-        'id, course_id, title, week_number, position, ease_factor, repetitions, next_review_on, in_study_cycle, is_general, not_covered, loop_preserved_steps',
+        'id, course_id, title, week_number, position, ease_factor, repetitions, next_review_on, in_study_cycle, is_general, not_covered, loop_preserved_steps, loop_style',
       )
       .limit(1000),
     user.from('courses').select('id, name, code, archived_at, rubric_md, rubric_updated_at').order('name'),
@@ -285,6 +295,7 @@ export async function loadStudyRecord(ctx: Pick<ToolContext, 'user' | 'userId' |
         repetitions: row.repetitions,
         nextReviewOn: row.next_review_on,
         loopPreservedSteps: row.loop_preserved_steps,
+        loopStyle: row.loop_style,
       })),
     courses: activeCourses.map((row) => ({
       id: row.id,
@@ -302,6 +313,7 @@ export async function loadStudyRecord(ctx: Pick<ToolContext, 'user' | 'userId' |
         topicIds: topicsByExam.get(row.id) ?? [],
       })),
     openMistakes: mistakes.data.map((row) => ({ id: row.id, topicId: row.topic_id, body: row.body })),
+    studyStyle: preferencesOf(profile.data).studyStyle,
   };
   studyTimeRecords.set(record, taggedSessions);
   return record;
@@ -539,7 +551,7 @@ function capacityView(ctx: ToolContext, record: StudyRecord, days: number): View
 
 function estimatesView(ctx: ToolContext, record: StudyRecord, days: number): ViewResult {
   const since = addDays(record.today, -Math.max(days, 28));
-  const estimates = estimateAccuracy(record, since, (type) => TASK_TYPE_LABEL[type]);
+  const estimates = estimateAccuracy(record, since, (type) => taskTypeLabel(type, record.studyStyle));
   const lines =
     estimates.length === 0
       ? ['Süresi ölçülmüş (zamanlayıcıyla) bitmiş görev yok; tahminler karşılaştırılamıyor.']
@@ -1046,7 +1058,7 @@ function courseView(ctx: ToolContext, record: StudyRecord, courseId: string | nu
     'konu | hafta | döngü',
     ...topics.map((topic) => {
       const loop = state.loops[topic.id];
-      return `[${ctx.handles.of('K', topic.id)}] ${topic.title} | ${topic.weekNumber ?? '-'} | ${loop ? loopCell(loop, topic.nextReviewOn, record.today) : '-'}`;
+      return `[${ctx.handles.of('K', topic.id)}] ${topic.title} | ${topic.weekNumber ?? '-'} | ${loop ? loopCell(loop, topic.nextReviewOn, record.today, record.studyStyle) : '-'}`;
     }),
     ...(course.rubricMd && course.rubricMd.trim()
       ? [

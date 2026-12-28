@@ -26,6 +26,7 @@ interface Account {
   blocked: readonly number[];
   overrides: Readonly<Record<number, number>>;
   welcomedAt: string | null;
+  studyStyle: Profile['studyStyle'];
 }
 
 let account: Account;
@@ -67,9 +68,13 @@ function mockServer() {
   vi.spyOn(syllabusUploadRepository, 'listWaitingFindings').mockResolvedValue([]);
   vi.spyOn(setupGuideRepository, 'get').mockImplementation(async () => ({ facts: NO_SETUP_FACTS, state: { closedAt: null, welcomedAt: account.welcomedAt } }));
   vi.spyOn(setupGuideRepository, 'save').mockImplementation(async (state) => void (account.welcomedAt = state.welcomedAt));
-  vi.spyOn(profileRepository, 'get').mockImplementation(async () => ({ blockedWeekdays: [...account.blocked], capacityOverrides: { ...account.overrides }, llmKeyHint: null, llmKeySetAt: null }) as unknown as Profile);
+  vi.spyOn(profileRepository, 'get').mockImplementation(async () => ({ blockedWeekdays: [...account.blocked], capacityOverrides: { ...account.overrides }, llmKeyHint: null, llmKeySetAt: null, studyStyle: account.studyStyle }) as unknown as Profile);
   vi.spyOn(profileRepository, 'setBlockedWeekdays').mockImplementation(async (days) => void (account.blocked = days));
   vi.spyOn(profileRepository, 'setCapacityOverrides').mockImplementation(async (overrides) => void (account.overrides = overrides));
+  vi.spyOn(profileRepository, 'setStudyStyle').mockImplementation(async (style) => {
+    account.studyStyle = style;
+    return { kept: 0, started: 0 };
+  });
   vi.spyOn(taskRepository, 'listCompletedSince').mockResolvedValue([]);
   vi.spyOn(taskSessionRepository, 'listSince').mockResolvedValue([]);
   vi.spyOn(taskSessionRepository, 'listLooseSince').mockResolvedValue([]);
@@ -140,7 +145,7 @@ beforeEach(() => {
   vi.useFakeTimers({ toFake: ['Date'], now: new Date(2027, 2, 1, 12) });
   host = document.createElement('div');
   document.body.append(host);
-  account = { courses: [], topics: {}, exams: [], blocked: [], overrides: {}, welcomedAt: null };
+  account = { courses: [], topics: {}, exams: [], blocked: [], overrides: {}, welcomedAt: null, studyStyle: 'standard' };
   mockServer();
 });
 
@@ -191,10 +196,15 @@ describe('ilk kurulum', () => {
     await press(button('Günde 2 saat'));
     for (let turn = 0; turn < 4; turn += 1) await press(button('Pazar azalt'));
     expect(host.textContent).toContain('12 sa');
+    // And how a topic is studied: the recommended way is picked already.
+    expect(host.querySelector<HTMLInputElement>('input[type=radio][value=standard]')?.checked).toBe(true);
+    await press(host.querySelector<HTMLInputElement>('input[type=radio][value=simple]') ?? undefined);
+    expect(account.studyStyle).toBe('standard');
     await press(button('İlk haftamı göster'));
 
     expect(account.overrides).toEqual({ 1: 120, 2: 120, 3: 120, 4: 120, 5: 120, 6: 120 });
     expect(account.blocked).toEqual([7]);
+    expect(account.studyStyle).toBe('simple');
     expect(account.welcomedAt).not.toBeNull();
     expect(where()).toBe('/week?planla=1');
   });
@@ -204,6 +214,7 @@ describe('ilk kurulum', () => {
     await open('/hos-geldin?adim=4');
     await press(button('İlk haftamı göster'));
     expect(profileRepository.setCapacityOverrides).not.toHaveBeenCalled();
+    expect(profileRepository.setStudyStyle).not.toHaveBeenCalled();
     expect(where()).toBe('/week?planla=1');
   });
 

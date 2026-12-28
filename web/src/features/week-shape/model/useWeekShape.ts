@@ -1,6 +1,8 @@
 import type { IsoDate } from '@contracts/enums.contract';
 import { isHomework, taskKeys, taskRepository, useWeekTasks, type Task } from '@entities/task';
+import { useStudyStyle } from '@entities/profile';
 import { isoWeekday } from '@domain/dates';
+import { sittingCopy } from '@domain/study-loop';
 import { planWeekShape, studyStepOf, type ShapeDay, type ShapeTask, type WeekShapePlan } from '@domain/week-shape';
 import { addDays, useToday } from '@shared/lib/date';
 import { describeError } from '@shared/lib/errors';
@@ -23,6 +25,7 @@ const ASSUMED_TASK_MINUTES = 30;
  */
 export function useWeekShape(weekStart: IsoDate, capacityByWeekday: Readonly<Record<number, number>>) {
   const today = useToday();
+  const studyStyle = useStudyStyle();
   const queryClient = useQueryClient();
   const weekEnd = useMemo(() => addDays(weekStart, 6), [weekStart]);
   const query = useWeekTasks(weekStart, weekEnd);
@@ -52,8 +55,8 @@ export function useWeekShape(weekStart: IsoDate, capacityByWeekday: Readonly<Rec
       isMovable: OPEN.has(task.status) && task.dueDate >= today && !task.pinned,
     }));
 
-    return planWeekShape({ today, days, tasks: shapeTasks, groupExistingPairs: true });
-  }, [capacityByWeekday, tasks, today, weekEnd, weekStart]);
+    return planWeekShape({ today, days, tasks: shapeTasks, groupExistingPairs: true, studyStyle });
+  }, [capacityByWeekday, studyStyle, tasks, today, weekEnd, weekStart]);
 
   const topicTitleById = useMemo(
     () => new Map(tasks.map((task) => [task.topic.id, task.topic.title])),
@@ -61,8 +64,8 @@ export function useWeekShape(weekStart: IsoDate, capacityByWeekday: Readonly<Rec
   );
 
   const preview = useMemo<ShapePreviewModel>(
-    () => buildShapePreview(plan, tasks, topicTitleById),
-    [plan, tasks, topicTitleById],
+    () => buildShapePreview(plan, tasks, topicTitleById, studyStyle),
+    [plan, studyStyle, tasks, topicTitleById],
   );
 
   const apply = useMutation({
@@ -79,7 +82,7 @@ export function useWeekShape(weekStart: IsoDate, capacityByWeekday: Readonly<Rec
         try {
           await taskRepository.groupIntoLearningTask({
             childIds: [pairing.conceptTaskId, pairing.feynmanTaskId],
-            title: `${topicTitleById.get(pairing.topicId) ?? 'Konu'} — öğrenme görevi`,
+            title: sittingCopy(topicTitleById.get(pairing.topicId) ?? 'Konu', studyStyle).title,
             dueDate: pairing.date,
           });
           grouped++;
@@ -113,6 +116,7 @@ export function useWeekShape(weekStart: IsoDate, capacityByWeekday: Readonly<Rec
     isLoading: query.isPending && query.data === undefined,
     error: query.data === undefined && query.isError ? describeError(query.error) : null,
     preview,
+    studyStyle,
     /** True once this screen's plan has been applied; the list is then stale. */
     isApplied: applied,
     isApplying: apply.isPending,

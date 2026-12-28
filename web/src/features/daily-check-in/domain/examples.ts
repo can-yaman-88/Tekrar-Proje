@@ -1,3 +1,5 @@
+import type { StudyStyle } from '@domain/study-style';
+
 /**
  * The sentences a tired student types most. One click, and they can still add
  * to it — "Bugün hiç çalışamadım." is a complete report on its own.
@@ -23,11 +25,13 @@ export const COMMANDS: readonly string[] = [
   '/vizeye kadar MATH 212 konularını tamamla',
 ];
 
+const GROUPS_TITLE = 'Düzen ve gruplar';
+
 /**
  * Everything the report understands, by the kind of day it comes from. A power
  * nobody has heard of is a power nobody uses.
  */
-export const EXAMPLES: readonly { title: string; lines: readonly string[] }[] = [
+const EXAMPLES: readonly { title: string; lines: readonly string[] }[] = [
   {
     title: 'Komut ("/" ile başlar, tüm durumun gönderilir)',
     lines: [
@@ -54,9 +58,8 @@ export const EXAMPLES: readonly { title: string; lines: readonly string[] }[] = 
     ],
   },
   {
-    title: 'Düzen ve gruplar',
+    title: GROUPS_TITLE,
     lines: [
-      'konsept ve feynmanı grupla',
       'grupları dağıt',
       'salı ile perşembenin görevlerini değiştir',
       'görevleri konu sırasına göre diz, günlerdeki sayı aynı kalsın',
@@ -97,3 +100,9 @@ export const EXAMPLES: readonly { title: string; lines: readonly string[] }[] = 
     lines: ['fizikten ödev verildi, PDF’i ekte', 'Gauss setini bitirdim, çözümlerim ekte', 'Gauss slaytlarını ekledim'],
   },
 ];
+
+/** The examples in the student's own study style: only one who works that way is told to group a konsept with its Feynman. */
+export const examplesOf = (style: StudyStyle): typeof EXAMPLES =>
+  style === 'feynman'
+    ? EXAMPLES.map((group) => (group.title === GROUPS_TITLE ? { ...group, lines: ['konsept ve feynmanı grupla', ...group.lines] } : group))
+    : EXAMPLES;

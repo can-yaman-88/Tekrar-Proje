@@ -35,7 +35,7 @@ import { prepareAttachments } from './attachments.ts';
 import { describePlan } from './describe.ts';
 import { relativeDay } from './format.ts';
 import { planCheckinEffects } from './planner.ts';
-import { buildUserPrompt, COMMAND_PROMPT, PLAN_PROMPT, PROGRESS_PROMPT } from './prompt.ts';
+import { buildUserPrompt, commandPrompt, PLAN_PROMPT, progressPrompt } from './prompt.ts';
 import { CheckinRepository, type UndoneReport } from './repository.ts';
 import { salvageWith } from './salvage.ts';
 
@@ -108,7 +108,7 @@ Deno.serve(
       let extraction: CheckinExtraction;
       if (command) {
         const answer = await llm.generateStructured({
-          system: COMMAND_PROMPT,
+          system: commandPrompt(context.studyStyle),
           user: prompt,
           images: attachments.images,
           schema: CheckinCommandSchema,
@@ -123,7 +123,7 @@ Deno.serve(
         // only their own rules each (see CheckinProgressSchema).
         const [progress, changes] = await Promise.all([
           llm.generateStructured({
-            system: PROGRESS_PROMPT,
+            system: progressPrompt(context.studyStyle),
             user: prompt,
             images: attachments.images,
             schema: CheckinProgressSchema,

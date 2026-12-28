@@ -1,4 +1,5 @@
 import type { IsoDate, StudyStep, TaskType } from '@contracts/enums.contract';
+import { isStudyStyle, type StudyStyle } from '@domain/study-style';
 import { effectiveLoopSteps, loopStepsOf } from '@domain/study-loop';
 import { toCourseRef } from '@entities/course';
 import { BaseRepository } from '@shared/api/repository';
@@ -17,6 +18,8 @@ export interface ExamModeTopic {
   repetitions: number;
   nextReviewOn: IsoDate | null;
   completedSteps: StudyStep[];
+  /** The style the topic was finished under before a change of style; null otherwise. */
+  loopStyle: StudyStyle | null;
   recentFailures: number;
   lastAccuracy: number | null;
   openMistakes: number;
@@ -67,7 +70,7 @@ export class ExamModeRepository extends BaseRepository {
             'exam_mode.topics',
             this.db
               .from('topics')
-              .select('id, title, week_number, position, ease_factor, interval_days, repetitions, next_review_on, loop_preserved_steps')
+              .select('id, title, week_number, position, ease_factor, interval_days, repetitions, next_review_on, loop_preserved_steps, loop_style')
               .in('id', topicIds)
               .eq('in_study_cycle', true),
           );
@@ -171,6 +174,7 @@ export class ExamModeRepository extends BaseRepository {
         repetitions: row.repetitions,
         nextReviewOn: row.next_review_on,
         completedSteps: [...effectiveLoopSteps(completed.get(row.id) ?? [], row.loop_preserved_steps)],
+        loopStyle: isStudyStyle(row.loop_style) ? row.loop_style : null,
         recentFailures: failures.get(row.id) ?? 0,
         lastAccuracy: latestScored.get(row.id)?.accuracy ?? null,
         openMistakes: openMistakes.get(row.id) ?? 0,

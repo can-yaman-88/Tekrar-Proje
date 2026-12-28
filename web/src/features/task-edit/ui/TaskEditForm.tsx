@@ -1,10 +1,9 @@
 import {
   EDITABLE_TASK_STATUSES,
-  TASK_GROUP_LABEL,
-  TASK_GROUPS,
   TASK_STATUS_LABEL,
   type TaskGroup,
   type TaskStatus,
+  useTaskGroupOptions,
 } from '@entities/task';
 import { addDays, todayLocal } from '@shared/lib/date';
 import { Button, Card, CardHeader, SegmentedControl, TextArea, TextField } from '@shared/ui';
@@ -12,9 +11,6 @@ import { PencilLine, Trash2 } from 'lucide-react';
 import { Controller } from 'react-hook-form';
 import type { TaskEditController } from '../model/useTaskEditForm';
 
-// The same four labels as the board's filter: what is picked here is what the
-// card says and the chip it is found under.
-const LABEL_OPTIONS = TASK_GROUPS.map((group) => ({ value: group, label: TASK_GROUP_LABEL[group] }));
 const STATUS_OPTIONS = EDITABLE_TASK_STATUSES.map((value) => ({ value, label: TASK_STATUS_LABEL[value] }));
 
 const DUE_SHORTCUTS = [
@@ -28,6 +24,9 @@ const shortcutClass =
   'rounded-md border border-border px-2 py-1 text-xs font-medium text-fg-muted hover:border-border-strong hover:text-fg';
 
 export function TaskEditForm({ form }: { form: TaskEditController }) {
+  // The same four labels as the board's filter: what is picked here is what the
+  // card says and the chip it is found under.
+  const labels = useTaskGroupOptions();
   const setDate = (field: 'dueDate' | 'startsOn', value: string) =>
     form.setValue(field, value, { shouldDirty: true, shouldValidate: true });
 
@@ -56,7 +55,7 @@ export function TaskEditForm({ form }: { form: TaskEditController }) {
               render={({ field }) => (
                 <SegmentedControl<TaskGroup>
                   label="Etiket"
-                  options={LABEL_OPTIONS}
+                  options={labels}
                   value={field.value}
                   onChange={field.onChange}
                   className="flex-wrap"

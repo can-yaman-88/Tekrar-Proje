@@ -1,4 +1,5 @@
 import { WeekTimeEditor } from '@features/capacity';
+import { StudyStylePicker } from '@features/study-style';
 import { cn } from '@shared/lib/cn';
 import { useDocumentTitle } from '@shared/lib/router';
 import { Button, Card, ErrorState, FullPageLoader, Logo, TestSiteStrip } from '@shared/ui';
@@ -63,6 +64,15 @@ export function WelcomePage() {
               {vm.step === 1 ? <TopicsStep courses={vm.courses} /> : null}
               {vm.step === 2 ? <ExamsStep courses={vm.courses} today={vm.today} /> : null}
               {vm.step === 3 ? <WeekTimeEditor week={vm.time} /> : null}
+              {vm.step === 3 && vm.style.value !== undefined ? (
+                <section className="space-y-3 border-t border-border pt-4">
+                  <header className="space-y-1">
+                    <h2 className="text-lg font-semibold text-fg">Bir konuyu nasıl çalışırsın?</h2>
+                    <p className="text-sm text-fg-muted">Plan, her konu için görevleri buna göre çıkarır. Sonra Ayarlar › Planlama’dan değiştirebilirsin.</p>
+                  </header>
+                  <StudyStylePicker value={vm.style.value} onPick={vm.style.onPick} disabled={vm.style.isSaving} />
+                </section>
+              ) : null}
 
               <div className="flex items-center justify-between gap-3 border-t border-border pt-4">
                 {vm.step > 0 ? (
@@ -72,7 +82,7 @@ export function WelcomePage() {
                 ) : (
                   <span />
                 )}
-                <Button size="lg" icon={vm.isLast ? CalendarCheck : ArrowRight} onClick={() => void vm.onNext()} disabled={!vm.canGoOn} loading={vm.isLeaving || vm.time.isSaving}>
+                <Button size="lg" icon={vm.isLast ? CalendarCheck : ArrowRight} onClick={() => void vm.onNext()} disabled={!vm.canGoOn} loading={vm.isLeaving || vm.isSaving}>
                   {vm.isLast ? 'İlk haftamı göster' : 'Devam'}
                 </Button>
               </div>

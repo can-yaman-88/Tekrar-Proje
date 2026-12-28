@@ -20,6 +20,7 @@ import {
   type WeeklyPlanResponse,
 } from '../_shared/contracts/weekly-plan.contract.ts';
 import { addDays, isoWeekday } from '../_shared/domain/dates.ts';
+import type { StudyStyle } from '../_shared/domain/study-style.ts';
 import type { Env } from '../_shared/env.ts';
 import { errorMessage, HttpError } from '../_shared/errors.ts';
 import { assertPromptSize, sanitiseForPrompt } from '../_shared/llm/guards.ts';
@@ -38,7 +39,7 @@ import {
   resolveDirectives,
 } from './directives.ts';
 import { fallbackCopy, planWeek, type PlanSlot } from './planner.ts';
-import { buildUserPrompt, SYSTEM_PROMPT } from './prompt.ts';
+import { buildUserPrompt, systemPrompt } from './prompt.ts';
 import { buildPlanRows, type PlanTaskRow, WeeklyPlanRepository } from './repository.ts';
 
 /** Less than this left, and phrasing is skipped: the templates are a fine plan. */
@@ -164,9 +165,9 @@ export async function previewWeek(deps: WeekPreviewDeps, ask: WeekPreviewRequest
   const interpretation = {
     lines: [
       ...(mode === 'add' ? ['Mevcut görevlere dokunulmaz; plan yalnızca ekler.'] : []),
-      ...describeDirectives(directives, refs),
+      ...describeDirectives(directives, refs, context.studyStyle),
     ],
-    standing: describeDirectives(asked.everyWeek, refs),
+    standing: describeDirectives(asked.everyWeek, refs, context.studyStyle),
     warnings: asked.warnings,
   };
 
@@ -190,6 +191,7 @@ export async function previewWeek(deps: WeekPreviewDeps, ask: WeekPreviewRequest
     sideReservedByDate: context.sideReservedByDate,
     dateBudgets: context.dateBudgets,
     reviewsOpen: context.reviewsOpen,
+    studyStyle: context.studyStyle,
   });
   log.info('planned', {
     userId,
@@ -242,8 +244,14 @@ export async function previewWeek(deps: WeekPreviewDeps, ask: WeekPreviewRequest
       ? []
       : !ask.phrase || remaining < MIN_PHRASING_MS
         ? slots.map((slot) => ({ slot, ...fallbackCopy(slot) }))
-        : await phrase(slots, { ...env, LLM_TIMEOUT_MS: Math.min(env.LLM_TIMEOUT_MS, remaining) }, log, settings);
-  const rows = buildPlanRows(copy);
+        : await phrase(
+            slots,
+            context.studyStyle,
+            { ...env, LLM_TIMEOUT_MS: Math.min(env.LLM_TIMEOUT_MS, remaining) },
+            log,
+            settings,
+          );
+  const rows = buildPlanRows(copy, context.studyStyle);
   const courseMinutes = minutesByCourse(slots);
 
   const runId = await repo.createRun({
@@ -358,6 +366,7 @@ async function interpretRequest(
 /** Wording is a nicety: if the model misbehaves, the templates still ship a usable plan. */
 async function phrase(
   slots: PlanSlot[],
+  style: StudyStyle,
   env: Env,
   log: Log,
   settings: UserLlmSettings,
@@ -367,7 +376,7 @@ async function phrase(
   try {
     const llm = createLlmProvider(env, settings.model, settings.apiKey, settings.effort);
     const { data, model } = await llm.generateStructured({
-      system: SYSTEM_PROMPT,
+      system: systemPrompt(style),
       user: buildUserPrompt(slots),
       schema: PlanPhrasingSchema,
       schemaName: 'plan_phrasing',

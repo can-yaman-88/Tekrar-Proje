@@ -137,8 +137,18 @@ export interface TestFixture {
   setCanWrite: (enabled: boolean) => Promise<void>;
 }
 
-/** Creates an isolated student user, signs in, opens an MCP session, and deletes the user in `finally`. */
-export async function withTestUser(fn: (fixture: TestFixture) => Promise<void>): Promise<void> {
+/**
+ * Creates an isolated student user, signs in, opens an MCP session, and deletes the user in `finally`.
+ *
+ * The suites were written for a student who has been here for a while: every
+ * part of the app open, the original study style. `freshAccount` leaves the
+ * account as a sign-up makes it, with the advanced parts closed and the
+ * recommended style.
+ */
+export async function withTestUser(
+  fn: (fixture: TestFixture) => Promise<void>,
+  { freshAccount = false }: { freshAccount?: boolean } = {},
+): Promise<void> {
   const service = createClient<Database>(IT_URL, IT_SERVICE_KEY, {
     auth: { persistSession: false, autoRefreshToken: false },
   });
@@ -156,7 +166,14 @@ export async function withTestUser(fn: (fixture: TestFixture) => Promise<void>):
   }
   const userId = created.data.user.id;
   try {
-    await service.from('profiles').update({ timezone: 'Europe/Istanbul' }).eq('id', userId);
+    const profile = await service
+      .from('profiles')
+      .update({
+        timezone: 'Europe/Istanbul',
+        ...(freshAccount ? {} : { hidden_modules: [], study_style: 'feynman' }),
+      })
+      .eq('id', userId);
+    if (profile.error) throw new Error(`profile update failed: ${profile.error.message}`);
     const signed = await anon.auth.signInWithPassword({ email, password });
     if (signed.error || !signed.data.session?.access_token) {
       throw new Error(`signInWithPassword failed: ${signed.error?.message ?? 'no session'}`);

@@ -12,6 +12,7 @@ import type { IsoDate } from '../contracts/enums.contract.ts';
 import { masteryOf, type ReadinessInput, riskOf } from './cram-plan.ts';
 import { diffInDays } from './dates.ts';
 import { isLoopFinished } from './study-loop.ts';
+import { ORIGINAL_STYLE, type StudyStyle } from './study-style.ts';
 
 /**
  * A topic as the trajectory reads it. Everything the exam screen scores a
@@ -66,23 +67,28 @@ const PACE_WINDOW_DAYS = 21;
 /** Below this many finished topics the pace means nothing. */
 const MIN_PACE_SAMPLES = 2;
 
-/** The shared definition: the Feynman page and the quiz are done. */
-const isFinished = (topic: ProgressTopic): boolean => isLoopFinished(topic.completedSteps);
+/** The shared definition, by the topic's own study style. */
+const isFinished = (topic: ProgressTopic, studyStyle: StudyStyle): boolean =>
+  isLoopFinished(topic.completedSteps, studyStyle, topic.loopStyle);
 
 /**
  * Ready for an exam: the loop is finished AND the exam screen would not call
  * the topic weak — a quiz finished with 3 of 10 right, open mistakes or a
  * slipping schedule keep it out, as they do there.
  */
-const isReadyFor = (topic: ProgressTopic, examDate: IsoDate): boolean =>
-  isFinished(topic) && masteryOf(riskOf(topic, examDate)) !== 'weak';
-const isStarted = (topic: ProgressTopic): boolean =>
-  !isFinished(topic) && topic.completedSteps.length > 0;
+const isReadyFor = (topic: ProgressTopic, examDate: IsoDate, studyStyle: StudyStyle): boolean =>
+  isFinished(topic, studyStyle) && masteryOf(riskOf(topic, examDate, studyStyle)) !== 'weak';
+const isStarted = (topic: ProgressTopic, studyStyle: StudyStyle): boolean =>
+  !isFinished(topic, studyStyle) && topic.completedSteps.length > 0;
 
-export function buildCourseProgress(course: ProgressCourse, today: IsoDate): CourseProgress {
+export function buildCourseProgress(
+  course: ProgressCourse,
+  today: IsoDate,
+  studyStyle: StudyStyle = ORIGINAL_STYLE,
+): CourseProgress {
   const total = course.topics.length;
-  const finished = course.topics.filter(isFinished);
-  const started = course.topics.filter(isStarted);
+  const finished = course.topics.filter((topic) => isFinished(topic, studyStyle));
+  const started = course.topics.filter((topic) => isStarted(topic, studyStyle));
 
   const recentlyFinished = finished.filter(
     (topic) => topic.finishedOn !== null && diffInDays(topic.finishedOn, today) <= PACE_WINDOW_DAYS,
@@ -120,7 +126,7 @@ export function buildCourseProgress(course: ProgressCourse, today: IsoDate): Cou
   // is assumed to cover the course.
   const scopeIds = exam.topicIds.length > 0 ? new Set(exam.topicIds) : null;
   const inScope = scopeIds === null ? course.topics : course.topics.filter((topic) => scopeIds.has(topic.id));
-  const readyInScope = inScope.filter((topic) => isReadyFor(topic, exam.date)).length;
+  const readyInScope = inScope.filter((topic) => isReadyFor(topic, exam.date, studyStyle)).length;
   const remaining = inScope.length - readyInScope;
   const daysLeft = diffInDays(today, exam.date);
   const weeksLeft = Math.max(0.5, daysLeft / 7);

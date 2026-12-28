@@ -449,6 +449,7 @@ Deno.test('7.4 quiz_settings flows into both create_quiz and create_study_materi
       sessionNotes: [],
       sideTasks: [],
       hiddenModules: [],
+      studyStyle: 'feynman',
     },
     state: { loops: {}, days: [], teachingDays: {}, termWeek: {}, examTopics: {} },
     courseCodes: new Map([[COURSE_ID, 'ME 202']]),

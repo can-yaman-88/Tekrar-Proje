@@ -1,5 +1,5 @@
 export { profileRepository } from './data/profile.repository';
-export type { BooxPageSize, Profile, QuizSettings } from './domain/profile';
+export type { BooxPageSize, Profile, QuizSettings, StudyStyleChange } from './domain/profile';
 export {
   profileKeys,
   profileMutationKeys,
@@ -19,6 +19,8 @@ export {
   useSetLlmEffort,
   useSetLlmModel,
   useSetQuizSettings,
+  useSetStudyStyle,
   useSetTimezone,
 } from './model/profile.queries';
 export { useHiddenModules, useModuleOpen } from './model/useHiddenModules';
+export { useStudyStyle } from './model/useStudyStyle';

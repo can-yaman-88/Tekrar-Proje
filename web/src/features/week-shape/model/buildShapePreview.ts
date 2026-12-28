@@ -1,5 +1,6 @@
 import type { IsoDate } from '@contracts/enums.contract';
 import type { Task } from '@entities/task';
+import { ORIGINAL_STYLE, type StudyStyle } from '@domain/study-style';
 import type { ShapeReason, WeekShapePlan } from '@domain/week-shape';
 import { formatShortDate } from '@shared/lib/date';
 
@@ -18,13 +19,21 @@ export interface ShapePreviewModel {
   isEmpty: boolean;
 }
 
-/** Why a card is moving, said the way the student would say it. */
-const REASON_LABEL: Record<ShapeReason, string> = {
-  pair: 'konseptle aynı güne',
-  quiz_after_feynman: 'Feynman’dan önceye düşmesin',
-  advanced_after_quiz: 'sınavdan sonraya',
-  day_cap: 'gün sınırına uysun diye',
-  capacity: 'gün dolduğu için',
+/** Why a card is moving, said the way the student would say it: by the names their study style gives the steps. */
+const reasonLabel = (reason: ShapeReason, style: StudyStyle): string => {
+  const original = style === 'feynman';
+  switch (reason) {
+    case 'pair':
+      return 'konseptle aynı güne';
+    case 'quiz_after_feynman':
+      return original ? 'Feynman’dan önceye düşmesin' : 'konu çalışmasından önceye düşmesin';
+    case 'advanced_after_quiz':
+      return original ? 'sınavdan sonraya' : '10 sorudan sonraya';
+    case 'day_cap':
+      return 'gün sınırına uysun diye';
+    case 'capacity':
+      return 'gün dolduğu için';
+  }
 };
 
 /**
@@ -39,6 +48,7 @@ export function buildShapePreview(
   plan: WeekShapePlan,
   tasks: readonly Task[],
   topicTitleById: ReadonlyMap<string, string>,
+  style: StudyStyle = ORIGINAL_STYLE,
 ): ShapePreviewModel {
   const byId = new Map(tasks.map((task) => [task.id, task]));
 
@@ -56,7 +66,7 @@ export function buildShapePreview(
     return {
       id: unitId,
       title,
-      detail: `${formatShortDate(move.from)} → ${formatShortDate(move.to)} · ${REASON_LABEL[move.reason]}`,
+      detail: `${formatShortDate(move.from)} → ${formatShortDate(move.to)} · ${reasonLabel(move.reason, style)}`,
     };
   });
 

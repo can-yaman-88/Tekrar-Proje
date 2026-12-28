@@ -1,3 +1,5 @@
+import type { StudyStyle } from '@domain/study-style';
+import { useStudyStyle } from '@entities/profile';
 import { ConfidenceDialog, type ReviewTone, useTopicBriefing } from '@entities/topic';
 import { AttachmentSection, MistakeFiles } from '@features/attachments';
 import { NotesSection } from '@features/file-library';
@@ -210,7 +212,31 @@ export function TopicReviewPage() {
   );
 }
 
+/** When reviews start and what they are, in each study style. */
+const REVIEW_WORDS: Record<StudyStyle, { task: string; start: string }> = {
+  standard: {
+    task: '5 soruluk tekrar görevi',
+    start:
+      'Tekrarlar konu bitince başlar. Konuyu çalışıp 10 soruyu çözünce ilk tekrar 3 gün sonraya kurulur; soruların %60’ından azını doğru yaptıysan ertesi güne.',
+  },
+  feynman: {
+    task: '5 soruluk tekrar görevi',
+    start:
+      'Tekrarlar döngü bitince başlar. Feynman sayfası ve 10 soruluk sınav bitince ilk tekrar 6 gün sonraya kurulur; sınavda soruların %60’ından azını doğru yaptıysan ertesi güne.',
+  },
+  simple: {
+    task: 'aklında kalanı yazacağın kısa bir tekrar görevi',
+    start: 'Tekrarlar konu bitince başlar. Çalışma oturumunu bitirince ilk tekrar 2 gün sonraya kurulur.',
+  },
+};
+
+const briefingWords = (style: StudyStyle) =>
+  style === 'feynman'
+    ? { before: 'Konsept çalışmasından önce', badge: 'Konsept öncesi' }
+    : { before: 'Konuyu çalışmadan önce', badge: 'Çalışma öncesi' };
+
 function TopicBriefingCard({ topicId }: { topicId: string }) {
+  const words = briefingWords(useStudyStyle());
   const briefing = useTopicBriefing(topicId);
   if (!briefing.data) return null;
   const { markdown, preQuestions } = briefing.data;
@@ -219,8 +245,8 @@ function TopicBriefingCard({ topicId }: { topicId: string }) {
       <CardHeader
         icon={Compass}
         title="Brifing"
-        description="Konsept çalışmasından önce kapsam, temel sorular ve dikkat edilecek noktalar."
-        actions={<Badge tone="primary">Konsept öncesi</Badge>}
+        description={`${words.before} kapsam, temel sorular ve dikkat edilecek noktalar.`}
+        actions={<Badge tone="primary">{words.badge}</Badge>}
       />
       <CardBody className="space-y-4 border-t border-border pt-4">
         <Markdown>{markdown}</Markdown>
@@ -240,6 +266,7 @@ function TopicBriefingCard({ topicId }: { topicId: string }) {
 }
 
 function ReviewStatusCard({ vm }: { vm: TopicReviewController }) {
+  const reviewWords = REVIEW_WORDS[vm.review.studyStyle];
   const { status } = vm;
   if (!status) return null;
   return (
@@ -285,8 +312,8 @@ function ReviewStatusCard({ vm }: { vm: TopicReviewController }) {
         {!vm.review.open
           ? 'Aralıklı tekrar kapalı, bu konu için tekrar görevi çıkmaz. Ayarlar’daki “Kullandığın bölümler”den açınca takvim kaldığı yerden sürer.'
           : vm.review.loopFinished
-            ? 'Tekrar günü geldiğinde 5 soruluk tekrar görevi Bugün’e kendiliğinden düşer. Vaktinden önce çalışırsan aralık uzamaz, saat yeniden başlar; takılırsan konu ertesi güne döner.'
-            : 'Tekrarlar döngü bitince başlar. Feynman sayfası ve 10 soruluk sınav bitince ilk tekrar 6 gün sonraya kurulur; sınavda soruların %60’ından azını doğru yaptıysan ertesi güne.'}
+            ? `Tekrar günü geldiğinde ${reviewWords.task} Bugün’e kendiliğinden düşer. Vaktinden önce çalışırsan aralık uzamaz, saat yeniden başlar; takılırsan konu ertesi güne döner.`
+            : reviewWords.start}
       </p>
     </Card>
   );
@@ -321,7 +348,9 @@ function TopicSwitchesCard({ vm }: { vm: TopicReviewController }) {
               Elimde zor sorular var
             </p>
             <p className="text-xs text-fg-muted">
-              Açıksa temel çalışma döngüsü bitince 4. adım olarak ileri seviye sınav görevi planlanır.
+              {vm.review.studyStyle === 'feynman'
+                ? 'Açıksa temel çalışma döngüsü bitince 4. adım olarak ileri seviye sınav görevi planlanır.'
+                : 'Açıksa konu bitince bir de zor sorular için görev planlanır.'}
             </p>
           </div>
           <SwitchButton

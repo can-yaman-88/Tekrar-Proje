@@ -10,7 +10,8 @@
 import type { IsoDate, StudyStep, TaskType } from '../contracts/enums.contract.ts';
 import { DEFAULT_DAILY_CAPACITY } from './capacity.ts';
 import { addDays, diffInDays, isoWeekday } from './dates.ts';
-import { isLoopFinished, loopStepTitle, REVIEW_TASK, reviewCopy } from './study-loop.ts';
+import { isLoopFinished, loopStepTitle, REVIEW_TASK_TYPE, reviewCopy } from './study-loop.ts';
+import { creditOf, isStepCovered, ORIGINAL_STYLE, STUDY_STYLE, type StudyStyle } from './study-style.ts';
 import { bySyllabusOrder } from './syllabus-order.ts';
 
 export interface CramTopic {
@@ -24,6 +25,8 @@ export interface CramTopic {
   nextReviewOn: IsoDate | null;
   /** Study steps already finished for this topic (see stepsDoneBy). */
   completedSteps: readonly StudyStep[];
+  /** topics.loop_style: the study style it was finished under, when the student has changed style since. */
+  loopStyle?: string | null;
   /** Tasks recently failed on this topic. */
   recentFailures: number;
   /** Right answers over attempted on the latest scored task, 0–1; null when none was scored. */
@@ -35,7 +38,7 @@ export interface CramTopic {
 /** What the readiness score reads; the progress screen asks the same question. */
 export type ReadinessInput = Pick<
   CramTopic,
-  'completedSteps' | 'easeFactor' | 'repetitions' | 'nextReviewOn' | 'recentFailures' | 'lastAccuracy' | 'openMistakes'
+  'completedSteps' | 'loopStyle' | 'easeFactor' | 'repetitions' | 'nextReviewOn' | 'recentFailures' | 'lastAccuracy' | 'openMistakes'
 >;
 
 export type Mastery = 'weak' | 'fair' | 'solid';
@@ -46,7 +49,7 @@ export interface TopicReadiness extends CramTopic {
   mastery: Mastery;
   /** What the sprint will have them do, in order. */
   steps: StudyStep[];
-  /** True when the loop is finished and the one step is a five-question review. */
+  /** True when the loop is finished and the one step is a review. */
   isReview: boolean;
 }
 
@@ -129,52 +132,15 @@ export const MIXED_MIN_PER_TOPIC = 2;
 export const MIXED_WEIGHT: Record<Mastery, number> = { weak: 3, fair: 2, solid: 1 };
 const LETTERS = ['A', 'B', 'C', 'D'] as const;
 
-const STEP_MINUTES: Record<StudyStep, number> = {
-  concept_note: 25,
-  quiz: 30,
-  feynman: 25,
-  advanced_problems: 40,
-};
-
-const STEP_TYPE: Record<StudyStep, TaskType> = {
-  concept_note: 'concept_note',
-  quiz: 'quiz',
-  feynman: 'feynman',
-  advanced_problems: 'advanced_problems',
-};
-
 export const MASTERY_LABEL: Record<Mastery, string> = {
   weak: 'Zayıf',
   fair: 'Orta',
   solid: 'Sağlam',
 };
 
-const STEP_COPY: Record<StudyStep, (topic: string) => { title: string; instructions: string }> = {
-  concept_note: (topic) => ({
-    title: loopStepTitle('concept_note', topic),
-    instructions: 'Sınavda lazım olacak tanımları ve formülleri tek sayfaya topla.',
-  }),
-  quiz: (topic) => ({
-    title: loopStepTitle('quiz', topic),
-    instructions: 'Kendi otomasyonundan 10 soru çöz, yanlışlarını işaretle.',
-  }),
-  feynman: (topic) => ({
-    title: loopStepTitle('feynman', topic),
-    instructions: 'Boş kâğıda, kaynağa bakmadan baştan anlat. Takıldığın yeri not et.',
-  }),
-  advanced_problems: (topic) => ({
-    title: loopStepTitle('advanced_problems', topic),
-    instructions: 'Elindeki zor soru setinden çöz; sınavın ayırt edici soruları buradan gelir.',
-  }),
-};
-
 /** 0–100; higher means more at risk in an exam on `examDate`. */
-export function riskOf(topic: ReadinessInput, examDate: IsoDate): number {
-  const done = new Set(topic.completedSteps);
-  let risk = 100;
-  if (done.has('concept_note')) risk -= 20;
-  if (done.has('quiz')) risk -= 25;
-  if (done.has('feynman')) risk -= 30;
+export function riskOf(topic: ReadinessInput, examDate: IsoDate, studyStyle: StudyStyle = ORIGINAL_STYLE): number {
+  let risk = 100 - creditOf(topic.completedSteps, studyStyle, topic.loopStyle);
   // A low ease factor is the clearest "this one keeps slipping" signal there is.
   risk += Math.round((2.5 - topic.easeFactor) * 20);
   risk += Math.min(20, topic.recentFailures * 10);
@@ -197,17 +163,22 @@ export const masteryOf = (risk: number): Mastery => (risk >= 60 ? 'weak' : risk 
 /**
  * What a topic should do before the exam.
  *
- * An unfinished loop is finished, in the weekly plan's order (concept page →
- * Feynman → quiz). A finished one gets the one kind of review there is: five
- * questions. A shaky topic gets more of them through the mixed sets, which
+ * An unfinished loop is finished, in the weekly plan's order (the steps of the
+ * student's study style). A finished one gets the one kind of review there is.
+ * A shaky topic gets more of them through the mixed sets, which
  * weigh weak topics heavier. With Aralıklı tekrar turned off a finished topic
  * gets no review of its own; the mixed sets still reach it.
  */
-function stepsFor(topic: CramTopic, reviewsOpen: boolean): { steps: StudyStep[]; isReview: boolean } {
-  if (isLoopFinished(topic.completedSteps)) return { steps: reviewsOpen ? ['quiz'] : [], isReview: true };
-  const done = new Set(topic.completedSteps);
+function stepsFor(
+  topic: CramTopic,
+  reviewsOpen: boolean,
+  studyStyle: StudyStyle,
+): { steps: StudyStep[]; isReview: boolean } {
+  if (isLoopFinished(topic.completedSteps, studyStyle, topic.loopStyle)) {
+    return { steps: reviewsOpen ? ['quiz'] : [], isReview: true };
+  }
   return {
-    steps: (['concept_note', 'feynman', 'quiz'] as const).filter((step) => !done.has(step)),
+    steps: STUDY_STYLE[studyStyle].loop.filter((step) => !isStepCovered(studyStyle, step, topic.completedSteps)),
     isReview: false,
   };
 }
@@ -228,6 +199,8 @@ export interface CramPlanInput {
   committedByDate?: Readonly<Record<IsoDate, number>>;
   /** False when the student turned Aralıklı tekrar off. Defaults to on. */
   reviewsOpen?: boolean;
+  /** The student's study style: which steps, and how they and the reviews are written. */
+  studyStyle?: StudyStyle;
 }
 
 export function buildCramPlan({
@@ -238,12 +211,13 @@ export function buildCramPlan({
   dateBudgets = {},
   committedByDate = {},
   reviewsOpen = true,
+  studyStyle = ORIGINAL_STYLE,
 }: CramPlanInput): CramPlan {
   const notes: string[] = [];
   const readiness = topics
     .map((topic) => {
-      const risk = riskOf(topic, examDate);
-      return { ...topic, risk, mastery: masteryOf(risk), ...stepsFor(topic, reviewsOpen) };
+      const risk = riskOf(topic, examDate, studyStyle);
+      return { ...topic, risk, mastery: masteryOf(risk), ...stepsFor(topic, reviewsOpen, studyStyle) };
     })
     // Equal risk goes in syllabus order — never alphabetical.
     .sort((a, b) => b.risk - a.risk || bySyllabusOrder(a, b));
@@ -277,14 +251,14 @@ export function buildCramPlan({
   const loopDoneAt = new Map<string, number>();
   const incomplete = new Set<string>();
 
-  // Weakest topic first, and its steps in order: a topic's Feynman page can
-  // never land before the quiz it is supposed to follow.
+  const { review, steps: styleSteps } = STUDY_STYLE[studyStyle];
+  // Weakest topic first, and its steps in order.
   for (const topic of readiness) {
     let earliest = 0;
     const finishingLoop = !topic.isReview;
     loopDoneAt.set(topic.id, -1);
     for (const step of topic.steps) {
-      const minutes = topic.isReview ? REVIEW_TASK.minutes : STEP_MINUTES[step];
+      const minutes = topic.isReview ? review.minutes : styleSteps[step].sprintMinutes;
       const index = dates.findIndex((date, i) => i >= earliest && (budget.get(date) ?? 0) >= minutes);
       if (index === -1) {
         dropped++;
@@ -299,11 +273,13 @@ export function buildCramPlan({
         topicId: topic.id,
         topicTitle: topic.title,
         step,
-        type: topic.isReview ? REVIEW_TASK.type : STEP_TYPE[step],
+        type: topic.isReview ? REVIEW_TASK_TYPE : step,
         estimatedMinutes: minutes,
-        targetCount: topic.isReview ? REVIEW_TASK.questions : step === 'quiz' ? 10 : null,
+        targetCount: topic.isReview ? review.questions : step === 'quiz' ? styleSteps.quiz.targetCount : null,
         dueDate: date,
-        ...(topic.isReview ? reviewCopy(topic.title) : STEP_COPY[step](topic.title)),
+        ...(topic.isReview
+          ? reviewCopy(topic.title, studyStyle)
+          : { title: loopStepTitle(step, topic.title, { style: studyStyle }), instructions: styleSteps[step].sprint }),
       });
     }
   }

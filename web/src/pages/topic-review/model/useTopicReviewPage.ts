@@ -1,5 +1,6 @@
 import { isLoopFinished, loopStepsOf } from '@domain/study-loop';
-import { useModuleOpen } from '@entities/profile';
+import type { StudyStyle } from '@domain/study-style';
+import { useModuleOpen, useStudyStyle } from '@entities/profile';
 import { totalMinutes, useTopicStudyTime } from '@entities/study-time';
 import { isOpen, TASK_STATUS_LABEL, taskLabelOf, useTopicTasks, type Task } from '@entities/task';
 import {
@@ -83,12 +84,12 @@ function historyRow(event: ReviewEvent): HistoryRow {
   };
 }
 
-function taskRow(task: Task, today: string): TopicTaskRow {
+function taskRow(task: Task, today: string, studyStyle: StudyStyle): TopicTaskRow {
   if (isOpen(task)) {
     return {
       id: task.id,
       title: task.title,
-      meta: `${taskLabelOf(task)} · ${formatShortDate(task.dueDate)} (${formatRelativeDay(task.dueDate, today)})`,
+      meta: `${taskLabelOf(task, studyStyle)} · ${formatShortDate(task.dueDate)} (${formatRelativeDay(task.dueDate, today)})`,
       isDone: false,
       isLate: task.dueDate < today,
     };
@@ -126,6 +127,7 @@ export function useTopicReviewPage(topicId: string) {
 
   /** Off in Ayarlar: the page tells how the topic was studied, not when it is due. */
   const reviewsOpen = useModuleOpen('spaced_review');
+  const studyStyle = useStudyStyle();
   const bookOpen = useModuleOpen('notebook');
   const cardsOpen = useModuleOpen('cards');
 
@@ -171,8 +173,13 @@ export function useTopicReviewPage(topicId: string) {
 
   const openReviewTask = tasks.find((task) => isOpen(task) && task.source === 'spaced_repetition' && task.dueDate <= today);
   const loopFinished = useMemo(
-    () => isLoopFinished(tasks.filter((task) => task.status === 'completed').flatMap((task) => loopStepsOf(task))),
-    [tasks],
+    () =>
+      isLoopFinished(
+        tasks.filter((task) => task.status === 'completed').flatMap((task) => loopStepsOf(task)),
+        studyStyle,
+        topic?.loopStyle ?? null,
+      ),
+    [studyStyle, tasks, topic?.loopStyle],
   );
 
   const { refetch: refetchTopic } = topicQuery;
@@ -221,11 +228,11 @@ export function useTopicReviewPage(topicId: string) {
     cardsOpen,
     studyLabel,
     history: events.map(historyRow),
-    openTasks: tasks.filter(isOpen).sort((a, b) => a.dueDate.localeCompare(b.dueDate)).map((t) => taskRow(t, today)),
+    openTasks: tasks.filter(isOpen).sort((a, b) => a.dueDate.localeCompare(b.dueDate)).map((t) => taskRow(t, today, studyStyle)),
     doneTasks: tasks
       .filter((task) => task.status === 'completed' || task.status === 'failed')
       .slice(0, 8)
-      .map((t) => taskRow(t, today)),
+      .map((t) => taskRow(t, today, studyStyle)),
     mistakes: {
       /** False with Defter turned off. */
       open: bookOpen,
@@ -238,6 +245,7 @@ export function useTopicReviewPage(topicId: string) {
     },
     review: {
       open: reviewsOpen,
+      studyStyle,
       loopFinished,
       openTaskTitle: openReviewTask?.title ?? null,
       isSaving: logReview.isPending,
@@ -268,9 +276,9 @@ export function useTopicReviewPage(topicId: string) {
           {
             onSuccess: () =>
               showToast(
-                hasAdvancedMaterial
-                  ? 'İleri seviye sınav adımı bu konu için açıldı.'
-                  : 'İleri seviye sınav adımı kapatıldı.',
+                studyStyle === 'feynman'
+                  ? `İleri seviye sınav adımı ${hasAdvancedMaterial ? 'bu konu için açıldı' : 'kapatıldı'}.`
+                  : `Zor soru görevi ${hasAdvancedMaterial ? 'bu konu için açıldı' : 'kapatıldı'}.`,
                 'success',
               ),
             onError: (error) => showToast(describeError(error).message, 'danger'),

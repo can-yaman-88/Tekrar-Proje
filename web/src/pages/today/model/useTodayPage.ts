@@ -2,7 +2,7 @@ import { WINDOW_DAYS } from '@domain/workload';
 import { useLastCheckinDate } from '@entities/daily-log';
 import { nextExamDaysByCourse, useUpcomingExams } from '@entities/exam';
 import { openQuestions, useStudentQuestions } from '@entities/outside-ai';
-import { useModuleOpen } from '@entities/profile';
+import { useModuleOpen, useStudyStyle } from '@entities/profile';
 import { useSetupGuide } from '@entities/setup-guide';
 import { isMixedSet, useMissionTasks, useWeekTasks, type Task } from '@entities/task';
 import { useRunningSession, useSessionsSince } from '@entities/task-session';
@@ -121,6 +121,7 @@ export function useTodayPage() {
 
   const boardTasks = useMemo(() => boardTasksOf(tasks, today, workload.shares), [tasks, today, workload.shares]);
   const groupsOf = useMemo(() => groupsResolver(tasks), [tasks]);
+  const studyStyle = useStudyStyle();
   const groupCounts = useMemo(() => countGroups(boardTasks, groupsOf), [boardTasks, groupsOf]);
   const summary = useMemo(
     () =>
@@ -130,8 +131,9 @@ export function useTodayPage() {
         today,
         nextExamDaysByCourse(exams, today),
         workload.shares,
+        studyStyle,
       ),
-    [boardTasks, tasks, exams, today, workload.shares],
+    [boardTasks, tasks, exams, studyStyle, today, workload.shares],
   );
   const day = useMemo(() => arrangeDay(summary.sections, running?.taskId ?? null), [running?.taskId, summary.sections]);
 

@@ -1,6 +1,7 @@
 import { Dialog } from '@shared/ui';
 import { CornerDownLeft } from 'lucide-react';
-import { EXAMPLES } from '../domain/examples';
+import { useStudyStyle } from '@entities/profile';
+import { examplesOf } from '../domain/examples';
 
 export interface CheckinGuideProps {
   open: boolean;
@@ -14,6 +15,7 @@ export interface CheckinGuideProps {
  * kind of day it comes from. Any line can be clicked into the report.
  */
 export function CheckinGuide({ open, onClose, onUse }: CheckinGuideProps) {
+  const examples = examplesOf(useStudyStyle());
   return (
     <Dialog
       open={open}
@@ -23,7 +25,7 @@ export function CheckinGuide({ open, onClose, onUse }: CheckinGuideProps) {
       description="Bir arkadaşına anlatır gibi yaz; aşağıdakilerin hepsi anlaşılır. Bir satıra tıklayınca raporuna eklenir."
     >
       <div className="space-y-3">
-        {EXAMPLES.map((group) => (
+        {examples.map((group) => (
           <section key={group.title} className="space-y-2">
             <h3 className="text-xs font-semibold tracking-wide text-fg-muted uppercase">{group.title}</h3>
             <ul className="space-y-1">

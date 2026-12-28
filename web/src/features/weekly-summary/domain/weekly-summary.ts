@@ -5,6 +5,7 @@
 // student timed their work the minutes are real; if they did not, the summary
 // says so rather than quietly showing estimates as fact.
 import type { IsoDate, TaskType } from '@contracts/enums.contract';
+import { ORIGINAL_STYLE, STUDY_STYLE, type StudyStyle } from '@domain/study-style';
 import { addDays, localDateOf } from '@shared/lib/date';
 
 /** The same labels the task board uses, homework included. */
@@ -89,19 +90,26 @@ export interface WeekSummary {
   headline: string;
 }
 
-const GROUP_LABEL: Record<TaskGroup, string> = {
-  concepts: 'Konsept',
-  quiz: 'Sınav',
-  feynman: 'Feynman',
-  homework: 'Ödev',
-};
-
-const TYPE_LABEL: Partial<Record<TaskType, string>> = {
-  concept_note: 'Konsept sayfası',
-  quiz: '10 soruluk sınav',
-  feynman: 'Feynman',
-  advanced_problems: 'Zor sorular',
-};
+/** The kinds of work by the names the student's own study style gives them. */
+function labelsOf(style: StudyStyle): { groups: Record<TaskGroup, string>; types: Partial<Record<TaskType, string>> } {
+  if (style === 'feynman') {
+    return {
+      groups: { concepts: 'Konsept', quiz: 'Sınav', feynman: 'Feynman', homework: 'Ödev' },
+      types: { concept_note: 'Konsept sayfası', quiz: '10 soruluk sınav', feynman: 'Feynman', advanced_problems: 'Zor sorular' },
+    };
+  }
+  const { steps } = STUDY_STYLE[style];
+  return {
+    groups: { concepts: steps.concept_note.tag, quiz: steps.quiz.tag, feynman: steps.feynman.tag, homework: 'Ödev' },
+    types: {
+      concept_note: steps.concept_note.tag,
+      quiz: steps.quiz.tag,
+      feynman: steps.feynman.tag,
+      advanced_problems: 'Zor sorular',
+      spaced_review: 'Tekrar',
+    },
+  };
+}
 
 const WEAK_EASE = 2.2;
 const MAX_LISTED_TOPICS = 5;
@@ -117,6 +125,7 @@ export interface WeekSummaryInput {
   /** Days with a processed check-in. */
   checkinDates: readonly IsoDate[];
   topics: readonly SummaryTopic[];
+  studyStyle?: StudyStyle;
 }
 
 export function buildWeekSummary({
@@ -126,7 +135,9 @@ export function buildWeekSummary({
   timerSessions = [],
   checkinDates,
   topics,
+  studyStyle = ORIGINAL_STYLE,
 }: WeekSummaryInput): WeekSummary {
+  const labels = labelsOf(studyStyle);
   const weekEnd = addDays(weekStart, 6);
   const inWeek = tasks.filter((task) => task.dueDate >= weekStart && task.dueDate <= weekEnd);
 
@@ -162,7 +173,7 @@ export function buildWeekSummary({
 
   const byGroup: GroupRow[] = (['concepts', 'quiz', 'feynman', 'homework'] as const).map((group) => ({
     group,
-    label: GROUP_LABEL[group],
+    label: labels.groups[group],
     completed: completedTasks.filter((task) => task.group === group).length,
     total: inWeek.filter((task) => task.group === group).length,
   }));
@@ -180,7 +191,7 @@ export function buildWeekSummary({
   const calibration: CalibrationRow[] = [...byType.entries()]
     .filter(([, value]) => value.samples >= MIN_CALIBRATION_SAMPLES && value.estimated > 0)
     .map(([type, value]) => ({
-      label: TYPE_LABEL[type] ?? type,
+      label: labels.types[type] ?? type,
       estimated: Math.round(value.estimated / value.samples),
       actual: Math.round(value.actual / value.samples),
       samples: value.samples,

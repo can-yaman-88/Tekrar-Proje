@@ -4720,6 +4720,7 @@ export type Database = {
           review_push_hour: number | null
           review_push_sent_on: string | null
           setup_guide: Json
+          study_style: string
           timezone: string
           updated_at: string
         }
@@ -4747,6 +4748,7 @@ export type Database = {
           review_push_hour?: number | null
           review_push_sent_on?: string | null
           setup_guide?: Json
+          study_style?: string
           timezone?: string
           updated_at?: string
         }
@@ -4774,6 +4776,7 @@ export type Database = {
           review_push_hour?: number | null
           review_push_sent_on?: string | null
           setup_guide?: Json
+          study_style?: string
           timezone?: string
           updated_at?: string
         }
@@ -5999,6 +6002,7 @@ export type Database = {
           last_reviewed_at: string | null
           loop_preserved_steps: string[]
           loop_skipped_steps: string[]
+          loop_style: string | null
           next_review_on: string | null
           not_covered: boolean
           position: number
@@ -6023,6 +6027,7 @@ export type Database = {
           last_reviewed_at?: string | null
           loop_preserved_steps?: string[]
           loop_skipped_steps?: string[]
+          loop_style?: string | null
           next_review_on?: string | null
           not_covered?: boolean
           position?: number
@@ -6047,6 +6052,7 @@ export type Database = {
           last_reviewed_at?: string | null
           loop_preserved_steps?: string[]
           loop_skipped_steps?: string[]
+          loop_style?: string | null
           next_review_on?: string | null
           not_covered?: boolean
           position?: number
@@ -6648,6 +6654,7 @@ export type Database = {
           url: string
         }[]
       }
+      first_review_of: { Args: { p_style: string }; Returns: Record<string, unknown> }
       focus_timer_devices: {
         Args: never
         Returns: {
@@ -6717,6 +6724,10 @@ export type Database = {
       log_topic_review: {
         Args: { p_confidence: number; p_on?: string; p_topic_id: string }
         Returns: Json
+      }
+      loop_finished_by: {
+        Args: { p_steps: string[]; p_style: string }
+        Returns: boolean
       }
       mark_gcal_dirty_for_user: {
         Args: { p_schedule_only?: boolean; p_user_id: string }
@@ -6880,6 +6891,10 @@ export type Database = {
       revert_weekly_plan_run: { Args: { p_run_id: string }; Returns: Json }
       revoke_agent_sync_token: { Args: { p_id: string }; Returns: undefined }
       revoke_automation_worker: { Args: { p_id: string }; Returns: undefined }
+      review_task_copy: {
+        Args: { p_style: string; p_topic_title: string }
+        Returns: Record<string, unknown>
+      }
       revoke_focus_timer_link: {
         Args: { p_link_id?: string }
         Returns: undefined
@@ -6976,6 +6991,7 @@ export type Database = {
         Args: { p_server_id: string; p_token: string }
         Returns: Json
       }
+      set_study_style: { Args: { p_style: string }; Returns: Json }
       set_task_status: {
         Args: {
           p_confidence?: number
@@ -6998,7 +7014,7 @@ export type Database = {
       signup_domains: { Args: never; Returns: string[] }
       skip_tasks: { Args: { p_task_ids: string[] }; Returns: number }
       sm2_after_loop: {
-        Args: { p_ease: number; p_quality: number }
+        Args: { p_ease: number; p_quality: number; p_style?: string }
         Returns: Record<string, unknown>
       }
       sm2_next: {
@@ -7075,6 +7091,7 @@ export type Database = {
       topic_loop_steps: {
         Args: never
         Returns: {
+          concept_done: boolean
           feynman_done: boolean
           quiz_done: boolean
           topic_id: string

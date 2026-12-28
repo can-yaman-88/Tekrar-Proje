@@ -36,7 +36,8 @@ import {
 import { CRAM_WINDOW_DAYS } from '../_shared/domain/cram-plan.ts';
 import { type AppModuleId, isModuleOpen } from '../_shared/domain/modules.ts';
 import { readPreferences } from '../_shared/preferences.ts';
-import { effectiveLoopSteps, loopStepState, loopStepsOf, REVIEW_TASK } from '../_shared/domain/study-loop.ts';
+import { effectiveLoopSteps, loopStepState, loopStepsOf, REVIEW_TASK_TYPE } from '../_shared/domain/study-loop.ts';
+import type { StudyStyle } from '../_shared/domain/study-style.ts';
 import type { ExamFormat, ExamPointTableEntry } from '../_shared/contracts/daily-checkin.contract.ts';
 import { isTaughtBy, resolveTermStarts, teachingWeekOf } from '../_shared/domain/term.ts';
 import { HttpError } from '../_shared/errors.ts';
@@ -225,6 +226,8 @@ export interface CheckinContext {
   sideTasks: SideTask[];
   /** The parts of the app the student turned off: the planner makes no work for them. */
   hiddenModules: readonly AppModuleId[];
+  /** How the student studies a topic: the planner makes and names loop work by it. */
+  studyStyle: StudyStyle;
 }
 
 function dbError(operation: string, cause: unknown): HttpError {
@@ -300,7 +303,7 @@ export class CheckinRepository {
       this.user
         .from('topics')
         .select(
-          'id, course_id, title, week_number, position, ease_factor, interval_days, repetitions, next_review_on, last_reviewed_at, in_study_cycle, is_general, not_covered, chapter, loop_preserved_steps, loop_skipped_steps, review_suppressed_until, course:courses!topics_course_fk(name, archived_at)',
+          'id, course_id, title, week_number, position, ease_factor, interval_days, repetitions, next_review_on, last_reviewed_at, in_study_cycle, is_general, not_covered, chapter, loop_preserved_steps, loop_skipped_steps, loop_style, review_suppressed_until, course:courses!topics_course_fk(name, archived_at)',
         )
         .order('course_id')
         .order('week_number', { ascending: true, nullsFirst: false })
@@ -342,7 +345,11 @@ export class CheckinRepository {
     const loopSteps = new Map<string, StudyStep[]>(
       (loopResult.data ?? []).map((row): [string, StudyStep[]] => [
         row.topic_id,
-        [...(row.feynman_done ? (['feynman'] as const) : []), ...(row.quiz_done ? (['quiz'] as const) : [])],
+        [
+          ...(row.concept_done ? (['concept_note'] as const) : []),
+          ...(row.feynman_done ? (['feynman'] as const) : []),
+          ...(row.quiz_done ? (['quiz'] as const) : []),
+        ],
       ]),
     );
 
@@ -385,6 +392,7 @@ export class CheckinRepository {
         // as the database reads it too).
         lastReviewedOn: lastReviewedOn.get(t.id) ?? t.last_reviewed_at?.slice(0, 10) ?? null,
         loopSteps: [...effectiveLoopSteps(loopSteps.get(t.id) ?? [], t.loop_preserved_steps)],
+        loopStyle: t.loop_style,
         isGeneral: t.is_general,
         notCovered: t.not_covered,
         chapter: t.chapter,
@@ -414,6 +422,7 @@ export class CheckinRepository {
       sessionNotes: await notesRead,
       sideTasks: (await sideRead).tasks,
       hiddenModules: preferences.hiddenModules,
+      studyStyle: preferences.studyStyle,
     };
   }
 
@@ -644,7 +653,7 @@ export class CheckinRepository {
       // Waiting work, by the step it does the job of — the weekly planner reads it the same way.
       if (!task.is_extra) {
         const entries = open.get(task.topic_id) ?? [];
-        if (task.type === REVIEW_TASK.type) entries.push({ taskId: task.id, step: 'review', dueDate: task.due_date });
+        if (task.type === REVIEW_TASK_TYPE) entries.push({ taskId: task.id, step: 'review', dueDate: task.due_date });
         for (const step of loopStepsOf(facts)) entries.push({ taskId: task.id, step, dueDate: task.due_date });
         open.set(task.topic_id, entries);
       }
@@ -659,6 +668,7 @@ export class CheckinRepository {
       const termStart = termStarts[topic.courseId] ?? null;
       loops[topic.id] = {
         ...loopStepState(done.get(topic.id) ?? [], topic.loopPreservedSteps, topic.loopSkippedSteps),
+        style: topic.loopStyle,
         open: open.get(topic.id) ?? [],
         taught: isTaughtBy(topic.weekNumber, termStart, logDate)
           ? 'taught'
@@ -780,7 +790,7 @@ export class CheckinRepository {
     const [topicsResult, tasksResult, mistakesResult, windowResult] = await Promise.all([
       this.user
         .from('topics')
-        .select('id, title, week_number, position, ease_factor, repetitions, next_review_on, loop_preserved_steps, loop_skipped_steps')
+        .select('id, title, week_number, position, ease_factor, repetitions, next_review_on, loop_preserved_steps, loop_skipped_steps, loop_style')
         .in('id', topicIds.length > 0 ? topicIds : none)
         // On the exam's weeks but not on the paper: no sprint work for it.
         .eq('in_study_cycle', true)
@@ -871,6 +881,7 @@ export class CheckinRepository {
               repetitions: topic.repetitions,
               nextReviewOn: topic.next_review_on,
               completedSteps: [...effectiveLoopSteps(completed.get(topic.id) ?? [], topic.loop_preserved_steps)],
+              loopStyle: topic.loop_style,
               recentFailures: failures.get(topic.id) ?? 0,
               lastAccuracy: latestScored.get(topic.id)?.accuracy ?? null,
               openMistakes: openMistakes.get(topic.id) ?? 0,

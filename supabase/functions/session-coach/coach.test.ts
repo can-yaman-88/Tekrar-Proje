@@ -68,6 +68,15 @@ Deno.test('questionPrompt: the step, the topic and why — never the mistake boo
   assertEquals(prompt.includes(TASK), false);
 });
 
+Deno.test('questionPrompt: the step is named by the student\'s own study style', () => {
+  const base = context();
+  const studying = { ...base, task: { ...base.task, title: 'Carnot çevrimi: konuyu çalış', type: 'concept_note' as const, source: 'ai_weekly_plan' as const } };
+  const other = questionPrompt({ ...studying, studyStyle: 'simple' }, 'overrun', 45, 70);
+  assertStringIncludes(other, 'studying the topic in one sitting');
+  assertEquals(other.includes('concept page'), false);
+  assertStringIncludes(questionPrompt(studying, 'overrun', 45, 70), 'concept page');
+});
+
 Deno.test('cleanQuestion: one question, readable at a glance', () => {
   assertEquals(
     cleanQuestion('Seni yavaşlatan Carnot veriminde sıcaklık dönüşümü müydü, yoksa adımları sıralamak mı? Bir cümleyle yaz:'),

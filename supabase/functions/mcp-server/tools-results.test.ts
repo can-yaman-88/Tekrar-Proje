@@ -156,6 +156,7 @@ Deno.test('runCheckinExtraction runs parallel progress+plan readers for prose an
     sessionNotes: [],
     sideTasks: [],
     hiddenModules: [],
+    studyStyle: 'feynman',
   };
 
   const result = await runCheckinExtraction({

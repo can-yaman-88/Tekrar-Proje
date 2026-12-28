@@ -1,4 +1,5 @@
 import { useCapacityBudget } from '@features/capacity';
+import { useStudyStyle } from '@entities/profile';
 import { useDayBudgets, useSetDayBudget } from '@entities/day-budget';
 import { isMixedSet, useWeekWork } from '@entities/task';
 import { useMixedSet } from '@features/mixed-set';
@@ -40,6 +41,7 @@ export interface WeekDayView extends WeekDay {
 /** The whole week at a glance: which day carries what, how full each day is, filtered by label. */
 export function useWeekPage() {
   const today = useToday();
+  const studyStyle = useStudyStyle();
   const [offset, setOffset] = useState(0);
   const [filter, setFilter] = useState<TaskGroupFilterValue>('all');
   const [view, setView] = useState<WeekView>(() => localStore.get(VIEW_KEY, boardFits() ? 'board' : 'list', isWeekView));
@@ -55,7 +57,7 @@ export function useWeekPage() {
   const setDayBudget = useSetDayBudget();
 
   const tasks = useMemo(() => query.data ?? [], [query.data]);
-  const board = useMemo(() => buildWeekBoard(tasks, weekStart, today, filter), [filter, tasks, today, weekStart]);
+  const board = useMemo(() => buildWeekBoard(tasks, weekStart, today, filter, studyStyle), [filter, studyStyle, tasks, today, weekStart]);
   const taskById = useMemo(() => new Map(tasks.map((task) => [task.id, task])), [tasks]);
 
   // The planner's own budget for each day; only comparable with the whole day's work.

@@ -16,6 +16,7 @@ import { addDays, diffInDays, isoWeekday } from '../../_shared/domain/dates.ts';
 import { buildCourseProgress, type CourseProgress, type ProgressTopic } from '../../_shared/domain/progress.ts';
 import { WEAK_ACCURACY } from '../../_shared/domain/spaced-repetition.ts';
 import { effectiveLoopSteps, isLoopFinished, loopFinishedOn, loopStepsOf } from '../../_shared/domain/study-loop.ts';
+import type { StudyStyle } from '../../_shared/domain/study-style.ts';
 
 /** A task as the record reads it: every status, every day. */
 export interface RecordTask {
@@ -57,6 +58,8 @@ export interface RecordTopic {
   nextReviewOn: IsoDate | null;
   /** Steps kept from finished tasks the student removed (keepLoop): done. Skipped steps are not. */
   loopPreservedSteps?: readonly string[] | null;
+  /** topics.loop_style: the study style it was finished under, when the student has changed style since. */
+  loopStyle?: string | null;
 }
 
 export interface RecordExam {
@@ -85,6 +88,8 @@ export interface StudyRecord {
   uncountedTopics?: Readonly<Record<string, { count: number; weekless: number }>>;
   /** Days with a budget of their own ("17–20 Aralık 60 dk"), standing (H6). */
   dateBudgets?: Readonly<Record<IsoDate, number>>;
+  /** How the student studies a topic (profiles.study_style): when a loop counts as finished. */
+  studyStyle?: StudyStyle;
 }
 
 /** "6 konu sayılmadı (6 tanesinin haftası yok, döngü dışında)." — or null when every topic counts. */
@@ -263,7 +268,8 @@ export function progressTopics(record: StudyRecord): Map<string, ProgressTopic &
       {
         id: topic.id,
         completedSteps: [...effectiveLoopSteps(steps.get(topic.id) ?? [], topic.loopPreservedSteps)],
-        finishedOn: loopFinishedOn(firstDone.get(topic.id) ?? new Map()),
+        loopStyle: topic.loopStyle,
+        finishedOn: loopFinishedOn(firstDone.get(topic.id) ?? new Map(), record.studyStyle, topic.loopStyle),
         easeFactor: topic.easeFactor,
         repetitions: topic.repetitions,
         nextReviewOn: topic.nextReviewOn,
@@ -303,6 +309,7 @@ export function courseProgress(record: StudyRecord): CourseProgress[] {
         accuracy: attempted > 0 ? { correct, attempted } : null,
       },
       record.today,
+      record.studyStyle,
     );
   });
 }
@@ -312,7 +319,11 @@ export function minutesPerFinishedTopic(record: StudyRecord, courseId: string | 
   const topics = progressTopics(record);
   const finished = new Set(
     record.topics
-      .filter((topic) => (courseId === null || topic.courseId === courseId) && isLoopFinished(topics.get(topic.id)?.completedSteps ?? []))
+      .filter(
+        (topic) =>
+          (courseId === null || topic.courseId === courseId) &&
+          isLoopFinished(topics.get(topic.id)?.completedSteps ?? [], record.studyStyle, topic.loopStyle),
+      )
       .map((topic) => topic.id),
   );
   if (finished.size === 0) return null;
@@ -368,7 +379,7 @@ export function weakSpots(record: StudyRecord, filter: { courseId: string | null
     if (filter.courseId !== null && topic.courseId !== filter.courseId) continue;
     if (filter.topicId !== null && topic.id !== filter.topicId) continue;
     const progress = topics.get(topic.id);
-    const finished = isLoopFinished(progress?.completedSteps ?? []);
+    const finished = isLoopFinished(progress?.completedSteps ?? [], record.studyStyle, topic.loopStyle);
     const mistakes = record.openMistakes.filter((mistake) => mistake.topicId === topic.id);
     const accuracy = progress?.lastAccuracy ?? null;
     const reasons: WeakSpotReason[] = [];

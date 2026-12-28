@@ -1,6 +1,7 @@
 // SM-2 (Wozniak, 1990). Pure and deterministic — unit-testable without I/O.
 import type { IsoDate } from '../contracts/enums.contract.ts';
 import { addDays } from './dates.ts';
+import { ORIGINAL_STYLE, STUDY_STYLE, type StudyStyle } from './study-style.ts';
 
 export interface SrsState {
   easeFactor: number;
@@ -108,28 +109,28 @@ export function scheduleReview(state: SrsState, quality: RecallQuality, timing: 
 // ---------------------------------------------------------------------------
 // When the schedule starts.
 //
-// A topic's loop (concept page → Feynman page → quiz) is learning, not review:
-// its steps do not move the schedule. The schedule starts the day the loop is
-// finished. Mirrors public.sm2_after_loop and the start branch of
+// A topic's loop (the steps of the student's study style) is learning, not
+// review: its steps do not move the schedule. The schedule starts the day the
+// loop is finished. Mirrors public.sm2_after_loop and the start branch of
 // public.apply_topic_review.
 // ---------------------------------------------------------------------------
 
-/** The loop holds two recalls — the Feynman page and the quiz — so it counts as SM-2's first two repetitions. */
-export const LOOP_FIRST_INTERVAL_DAYS = 6;
-
 /**
- * The schedule a finished loop starts with: six days out when it went well,
- * the next day when it did not (a quiz under 60 % right is a failed recall).
+ * The schedule a finished loop starts with: the style's first review day when
+ * it went well (six days out in the original style), the next day when it did
+ * not (a quiz under 60 % right is a failed recall).
  */
 export function startAfterLoop(
   state: SrsState,
   quality: RecallQuality,
   finishedOn: IsoDate,
+  style: StudyStyle = ORIGINAL_STYLE,
 ): { counted: true; state: SrsState; nextReviewOn: IsoDate; early: false } {
   const { easeFactor } = reviewSm2(state, quality);
+  const first = STUDY_STYLE[style].firstReview;
   const next: SrsState =
     quality < 3
       ? { easeFactor, intervalDays: 1, repetitions: 0 }
-      : { easeFactor, intervalDays: LOOP_FIRST_INTERVAL_DAYS, repetitions: 2 };
+      : { easeFactor, intervalDays: first.days, repetitions: first.repetitions };
   return { counted: true, state: next, nextReviewOn: addDays(finishedOn, next.intervalDays), early: false };
 }

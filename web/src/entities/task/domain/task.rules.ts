@@ -1,5 +1,6 @@
 // Pure business rules for tasks — no React, no Supabase.
-import type { IsoDate } from '@contracts/enums.contract';
+import type { IsoDate, StudyStep } from '@contracts/enums.contract';
+import { ORIGINAL_STYLE, STUDY_STYLE, type StudyStyle } from '@domain/study-style';
 import { diffInDays } from '@shared/lib/date';
 import type { Task, TaskSource, TaskStatus, TaskType } from './task.types';
 
@@ -112,12 +113,17 @@ export type TaskGroup = 'concepts' | 'quiz' | 'feynman' | 'homework';
 
 export const TASK_GROUPS: readonly TaskGroup[] = ['concepts', 'quiz', 'feynman', 'homework'];
 
-export const TASK_GROUP_LABEL: Record<TaskGroup, string> = {
-  concepts: 'Concepts',
-  quiz: 'Sınav',
-  feynman: 'Feynman',
-  homework: 'Ödev',
-};
+/** The label's word, in the student's own study style: "Feynman" is only said to one who works that way. */
+export function taskGroupLabel(group: TaskGroup, style: StudyStyle = ORIGINAL_STYLE): string {
+  if (group === 'homework') return 'Ödev';
+  return STUDY_STYLE[style].steps[STEP_BY_GROUP[group]].tag;
+}
+
+/** The loop step each label stands for. */
+export const STEP_BY_GROUP = { concepts: 'concept_note', quiz: 'quiz', feynman: 'feynman' } as const satisfies Record<
+  Exclude<TaskGroup, 'homework'>,
+  StudyStep
+>;
 
 const GROUP_BY_TYPE: Record<TaskType, TaskGroup> = {
   concept_note: 'concepts',
@@ -186,8 +192,8 @@ export const newTaskKind = (group: TaskGroup): { type: TaskType; source: 'manual
   group === 'homework' ? { type: 'problem_set', source: 'homework' } : { type: TASK_TYPE_BY_GROUP[group], source: 'manual' };
 
 /** The one word a task goes by on its card, its page and its topic: "Ödev", "Feynman", "Sınav · ileri seviye"… */
-export const taskLabelOf = (task: Pick<Task, 'type' | 'source'>): string =>
-  isHomework(task) ? TASK_GROUP_LABEL.homework : TASK_TYPE_LABEL[task.type];
+export const taskLabelOf = (task: Pick<Task, 'type' | 'source'>, style: StudyStyle = ORIGINAL_STYLE): string =>
+  isHomework(task) ? taskGroupLabel('homework') : taskTypeLabel(task.type, style);
 
 /**
  * What picking a label on the task's page writes.
@@ -210,18 +216,19 @@ export function relabelTask(
   };
 }
 
-export const TASK_TYPE_LABEL: Record<TaskType, string> = {
+/** Kinds of work that are no step of the loop: the same word in every style. */
+const OWN_LABEL: Partial<Record<TaskType, string>> = {
   learning: 'Öğrenme',
-  concept_note: 'Concepts',
-  concept_review: 'Concepts',
-  quiz: 'Sınav',
-  advanced_problems: 'Sınav · ileri seviye',
-  problem_set: 'Sınav',
   mock_exam: 'Karışık set',
-  feynman: 'Feynman',
-  derivation: 'Feynman',
   spaced_review: 'Tekrar',
 };
+
+function taskTypeLabel(type: TaskType, style: StudyStyle): string {
+  const own = OWN_LABEL[type];
+  if (own !== undefined) return own;
+  if (type === 'advanced_problems') return STUDY_STYLE[style].steps.advanced_problems.tag;
+  return taskGroupLabel(GROUP_BY_TYPE[type], style);
+}
 
 /**
  * Minutes of work in a list, each piece counted once. A container (a learning

@@ -150,6 +150,25 @@ Deno.test('döngüyü bitiren sınav takvimi altı gün sonrasından başlatır'
   assertEquals([truss?.repetitions, truss?.interval_days, truss?.next_review_on], [2, 6, '2026-10-11']);
 });
 
+Deno.test('konuyu bitiren adım ve ilk tekrar günü öğrencinin düzenine göre', () => {
+  const report = (type: 'concept_note' | 'quiz', loopSteps: CandidateTopic['loopSteps'], studyStyle: 'standard' | 'simple') =>
+    planCheckinEffects({
+      logDate: TODAY,
+      tasks: [task('t1', 'top-truss', { type, targetCount: null })],
+      topics: topics.map((topic) =>
+        topic.id === 'top-truss' ? { ...topic, loopSteps, srs: { easeFactor: 2.5, intervalDays: 0, repetitions: 0 } } : topic,
+      ),
+      extraction: extraction({ taskOutcomes: [outcome({ taskId: 't1', outcome: 'completed', confidence: 4 })] }),
+      studyStyle,
+    }).topicReviews.find((review) => review.topic_id === 'top-truss');
+  // Studied, questions still ahead: the topic is half way.
+  assertEquals(report('concept_note', [], 'standard'), undefined);
+  const standard = report('quiz', ['concept_note'], 'standard');
+  assertEquals([standard?.repetitions, standard?.interval_days, standard?.next_review_on], [1, 3, '2026-10-08']);
+  const simple = report('concept_note', [], 'simple');
+  assertEquals([simple?.repetitions, simple?.interval_days, simple?.next_review_on], [1, 2, '2026-10-07']);
+});
+
 Deno.test('hallucinated ids are dropped, duplicates ignored', () => {
   const plan = planCheckinEffects({
     logDate: TODAY,

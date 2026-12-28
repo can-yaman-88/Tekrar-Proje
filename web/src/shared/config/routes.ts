@@ -299,6 +299,7 @@ export const SETTINGS_SECTIONS = {
   syllabus: 'izlence',
   termWeek: 'donem-haftasi',
   classSchedule: 'ders-programi',
+  studyStyle: 'calisma-duzeni',
   capacity: 'kapasite',
   aiKey: 'yapay-zeka-anahtari',
   outsideAi: 'dis-yapay-zeka',

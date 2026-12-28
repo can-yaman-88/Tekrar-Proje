@@ -1,5 +1,6 @@
 import type { IsoDate, StudyStep, TaskStatus, TaskType } from '@contracts/enums.contract';
 import type { ProgressCourse } from '@domain/progress';
+import { isStudyStyle, type StudyStyle } from '@domain/study-style';
 import { effectiveLoopSteps, loopFinishedOn, loopStepsOf } from '@domain/study-loop';
 import { BaseRepository } from '@shared/api/repository';
 import { addDays, localDateOf } from '@shared/lib/date';
@@ -26,14 +27,15 @@ export interface ProgressCourseWithExam extends ProgressCourse {
 }
 
 export class ProgressRepository extends BaseRepository {
-  async loadCourses(today: IsoDate): Promise<ProgressCourseWithExam[]> {
+  /** @param studyStyle the student's own: it says which steps finish a topic. */
+  async loadCourses(today: IsoDate, studyStyle: StudyStyle): Promise<ProgressCourseWithExam[]> {
     const [topics, tasks, exams, links, mistakes] = await Promise.all([
       this.execute(
         'progress.topics',
         this.db
           .from('topics')
           .select(
-            'id, course_id, title, ease_factor, repetitions, next_review_on, loop_preserved_steps, course:courses!topics_course_fk(id, name, code)',
+            'id, course_id, title, ease_factor, repetitions, next_review_on, loop_preserved_steps, loop_style, course:courses!topics_course_fk(id, name, code)',
           )
           .eq('in_study_cycle', true)
           .limit(400),
@@ -103,6 +105,7 @@ export class ProgressRepository extends BaseRepository {
     }
 
     return this.assembleCourses({
+      studyStyle,
       topics,
       exams,
       links,
@@ -116,6 +119,7 @@ export class ProgressRepository extends BaseRepository {
   }
 
   private assembleCourses({
+    studyStyle,
     topics,
     exams,
     links,
@@ -126,6 +130,7 @@ export class ProgressRepository extends BaseRepository {
     latestScored,
     accuracyByCourse,
   }: {
+    studyStyle: StudyStyle;
     topics: {
       id: string;
       course_id: string;
@@ -134,6 +139,7 @@ export class ProgressRepository extends BaseRepository {
       repetitions: number;
       next_review_on: IsoDate | null;
       loop_preserved_steps: string[];
+      loop_style: string | null;
       course: { id: string; name: string; code: string | null };
     }[];
     exams: { id: string; course_id: string; title: string; exam_date: IsoDate }[];
@@ -166,6 +172,7 @@ export class ProgressRepository extends BaseRepository {
 
     const byCourse = new Map<string, ProgressCourseWithExam>();
     for (const topic of topics) {
+      const loopStyle = isStudyStyle(topic.loop_style) ? topic.loop_style : null;
       const next = nextExamByCourse.get(topic.course_id) ?? null;
       const course = byCourse.get(topic.course_id) ?? {
         courseId: topic.course_id,
@@ -183,7 +190,8 @@ export class ProgressRepository extends BaseRepository {
           {
             id: topic.id,
             completedSteps: [...effectiveLoopSteps(stepsByTopic.get(topic.id) ?? [], topic.loop_preserved_steps)],
-            finishedOn: loopFinishedOn(firstDoneOn.get(topic.id) ?? new Map()),
+            finishedOn: loopFinishedOn(firstDoneOn.get(topic.id) ?? new Map(), studyStyle, loopStyle),
+            loopStyle,
             easeFactor: Number(topic.ease_factor),
             repetitions: topic.repetitions,
             nextReviewOn: topic.next_review_on,

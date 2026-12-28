@@ -248,3 +248,14 @@ Deno.test('sabitlenmiş görev (pinned) kapasite taşsa bile oynatılmaz, eşle�
   assertEquals(plan.pairings, []);
   assertEquals(plan.notes.some((n) => n.toLocaleLowerCase('tr').includes('sabitlenmiş')), true);
 });
+
+Deno.test('konuyu çalışmadan önceye düşmüş 10 soru, başka düzende de çalışmadan sonraya alınır', () => {
+  const tasks = [
+    task({ id: 'study', dueDate: '2026-10-07', step: 'concept_note' }),
+    task({ id: 'quiz', dueDate: '2026-10-05', step: 'quiz' }),
+  ];
+  const plan = planWeekShape({ today: MONDAY, days: week(), tasks, studyStyle: 'standard' });
+  assertEquals(plan.moves.map((move) => [move.taskId, move.to]), [['quiz', '2026-10-07']]);
+  // In one sitting there is no order to keep.
+  assertEquals(planWeekShape({ today: MONDAY, days: week(), tasks, studyStyle: 'simple' }).moves, []);
+});

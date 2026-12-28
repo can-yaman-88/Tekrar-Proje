@@ -62,6 +62,7 @@ function snapshot(topics: CandidateTopic[], tasks: CandidateTask[] = []): Studen
       sessionNotes: [],
       sideTasks: [],
       hiddenModules: [],
+      studyStyle: 'feynman',
     },
     state: {
       loops: {},

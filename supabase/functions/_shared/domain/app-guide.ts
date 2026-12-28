@@ -10,6 +10,7 @@
 // Ayarlar on that card (SETTINGS_SECTIONS there). Rehber writes them as
 // Markdown links, which the app opens in place.
 import { isModuleOpen } from './modules.ts';
+import { STUDY_STYLE, STUDY_STYLES } from './study-style.ts';
 
 /** Ayarlar's cards a link can open (/settings#…), as the Settings page names them. */
 export const GUIDE_SETTINGS_ANCHORS = {
@@ -17,6 +18,7 @@ export const GUIDE_SETTINGS_ANCHORS = {
   syllabus: 'izlence',
   termWeek: 'donem-haftasi',
   classSchedule: 'ders-programi',
+  studyStyle: 'calisma-duzeni',
   capacity: 'kapasite',
   aiKey: 'yapay-zeka-anahtari',
   outsideAi: 'dis-yapay-zeka',
@@ -48,7 +50,7 @@ export const GUIDE_PAGES: readonly GuidePage[] = [
     title: 'İlk kurulum',
     path: '/hos-geldin',
     menu: 'İlk girişte kendiliğinden açılır; sonra Ayarlar › Hesap ve veriler › İlk kurulum',
-    summary: 'Dört kısa soru: derslerin, konuların, sınavların ve vaktin. Sonunda ilk haftanın planı açılır.',
+    summary: 'Dört kısa adım: derslerin, konuların, sınavların, vaktin ve çalışma düzenin. Sonunda ilk haftanın planı açılır.',
     howTo: [
       'Dersin adını yazıp “Ekle”ye basarsın; her derse konularını yapıştırır, izlencesini yükler ya da “Konusuz çalış”ı seçersin.',
       'Bir soruyu boş bırakıp “Devam”a basabilirsin; yazdıkların hemen kaydedilir.',
@@ -296,6 +298,7 @@ export const GUIDE_PAGES: readonly GuidePage[] = [
       `Dersler ve dönem › “İzlence yükle” (${settings('syllabus')}): dersin PDF izlencesi; konular eklenir, bulunan teslimler ve sınavlar “Gözden geçir” listesinde onayını bekler. Yapay zekâ anahtarı ister, taranmış PDF okunamaz.`,
       `Dersler ve dönem › “Dönem haftası” (${settings('termWeek')}): dönemin kaçıncı haftasındasın.`,
       `Dersler ve dönem › “Sabit program ve gün penceresi” (${settings('classSchedule')}): haftalık ders saatlerin.`,
+      `Planlama › “Çalışma düzeni” (${settings('studyStyle')}): bir konuyu hangi adımlarla çalıştığın, ne zaman bitmiş sayıldığı ve tekrarların ne sıklıkla geldiği. ${STUDY_STYLES.map((style) => `“${STUDY_STYLE[style].name}”: ${STUDY_STYLE[style].summary}`).join(' ')} “Bu düzene geç”e basınca değişir; bitirdiğin konular bitmiş kalır, plandaki görevlerin yerinde durur.`,
       `Planlama › “Günlük çalışma kapasiten” (${settings('capacity')}): her gün en fazla ne kadar çalışacağın.`,
       `Gelişmiş › “Yapay zekâ anahtarı” (${settings('aiKey')}): kendi OpenRouter anahtarın; kartta nasıl alınacağı adım adım yazar.`,
       'Hesap ve veriler: “Hesap” kartında “Şifreyi değiştir”; “Verilerin ve hesabın” kartından bütün verini indirir ya da hesabını silersin.',
@@ -337,6 +340,10 @@ export const GUIDE_FAQ: readonly GuideFaqItem[] = [
   {
     question: 'Bir bölümü nasıl kapatırım ya da açarım?',
     answer: 'Ayarlar › Görünüm ve bildirimler › Kullandığın bölümler. Kapattığın bölüm menüden kalkar, arka planda da durur: onun için görev ya da hatırlatma çıkmaz, bağlı yapay zekâ da “bu bölüm kapalı” cevabını alır. Verilerin silinmez, istediğin zaman geri açarsın.',
+  },
+  {
+    question: 'Konu başına çıkan görevler bana uymuyor, değiştirebilir miyim?',
+    answer: `Ayarlar › Planlama › Çalışma düzeni (${settings('studyStyle')}). Üç düzen var: ${STUDY_STYLES.map((style) => `“${STUDY_STYLE[style].name}”`).join(', ')}. Yeni düzen bir sonraki planla başlar; bitirdiğin konular bitmiş kalır, yarım konularda yaptığın adımlar sayılır.`,
   },
   {
     question: 'Yanlış bir planı ya da değerlendirmeyi nasıl geri alırım?',

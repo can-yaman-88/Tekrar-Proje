@@ -1,0 +1,154 @@
+-- Çalışma düzeni: the student's own shape of study, in the database.
+-- Run with: npx supabase test db
+--
+-- Proves that a topic is finished by the rules of the student's own style, that
+-- its first review comes on that style's day and in its words, that changing
+-- style never opens a finished topic again and never deletes work, that trying
+-- a style and going back changes nothing, and that nobody else can be changed.
+begin;
+select plan(43);
+
+create extension if not exists pgtap with schema extensions;
+
+insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
+select ('5555555' || n || '-7000-4000-8000-000000000001')::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+       'duzen-' || n || '@tekrar.test', 'x', now(), now(), now()
+  from generate_series(1, 4) n;
+
+-- 1 standard (a new account), 2 feynman (an account from before), 3 simple, 4 changes styles.
+select results_eq(
+  $$select distinct study_style from public.profiles where id::text like '5555555%-7000-4000-8000-000000000001'$$,
+  array['standard'], 'a new account starts on Çalış ve soru çöz');
+update public.profiles set study_style = 'feynman' where id in ('55555552-7000-4000-8000-000000000001', '55555554-7000-4000-8000-000000000001');
+update public.profiles set study_style = 'simple' where id = '55555553-7000-4000-8000-000000000001';
+update public.profiles
+   set blocked_weekdays = '{}', review_push_hour = extract(hour from (now() at time zone timezone))::smallint, review_push_sent_on = null
+ where id::text like '5555555%-7000-4000-8000-000000000001';
+
+select throws_ok(
+  $$update public.profiles set study_style = 'hizli' where id = '55555551-7000-4000-8000-000000000001'$$,
+  '23514', null, 'only the three styles');
+select ok(not has_column_privilege('authenticated', 'public.profiles', 'study_style', 'UPDATE'),
+  'a style is changed through set_study_style, never by writing the column');
+select ok(not has_function_privilege('anon', 'public.set_study_style(text)', 'EXECUTE'), 'nobody without an account');
+
+insert into public.courses (id, user_id, name)
+select ('c700000' || n || '-7000-4000-8000-000000000001')::uuid, ('5555555' || n || '-7000-4000-8000-000000000001')::uuid, 'Statik'
+  from generate_series(1, 4) n;
+
+insert into public.topics (id, user_id, course_id, title, week_number, "position", in_study_cycle)
+select ('a700000' || n || '-7000-4000-8000-00000000000' || k)::uuid, ('5555555' || n || '-7000-4000-8000-000000000001')::uuid,
+       ('c700000' || n || '-7000-4000-8000-000000000001')::uuid, 'Konu ' || k, k, 0, true
+  from generate_series(1, 4) n cross join generate_series(1, 6) k;
+
+-- ---------------------------------------------------------------------------
+-- When a topic is finished
+-- ---------------------------------------------------------------------------
+select ok(public.loop_finished_by('standard', array['concept_note', 'quiz']), 'standard: studied and ten questions');
+select ok(public.loop_finished_by('standard', array['feynman', 'quiz']), 'standard: an explanation stands in for the study');
+select ok(not public.loop_finished_by('standard', array['concept_note', 'feynman']), 'standard: not without the questions');
+select ok(not public.loop_finished_by('standard', array['quiz']), 'standard: not by the questions alone');
+select ok(public.loop_finished_by('feynman', array['feynman', 'quiz']), 'feynman: the page and the quiz, as always');
+select ok(not public.loop_finished_by('feynman', array['concept_note', 'quiz']), 'feynman: not without the page');
+select ok(public.loop_finished_by('simple', array['concept_note']), 'simple: one sitting');
+select ok(not public.loop_finished_by('simple', array['advanced_problems']), 'simple: the harder set is extra');
+select ok(not public.loop_finished_by(null, array['concept_note', 'feynman', 'quiz']), 'no style, no answer');
+
+-- ---------------------------------------------------------------------------
+-- The first review comes on the style's own day
+-- ---------------------------------------------------------------------------
+insert into public.tasks (id, user_id, topic_id, type, title, due_date, source, status)
+select ('b700000' || n || '-7000-4000-8000-0000000000' || k || s.i)::uuid, ('5555555' || n || '-7000-4000-8000-000000000001')::uuid,
+       ('a700000' || n || '-7000-4000-8000-00000000000' || k)::uuid, s.type::public.task_type, s.type, current_date, 'manual', 'pending'
+  from generate_series(1, 4) n cross join generate_series(1, 6) k
+ cross join (values (1, 'concept_note'), (2, 'feynman'), (3, 'quiz')) as s(i, type);
+
+select set_config('test.today', public.user_today('55555551-7000-4000-8000-000000000001')::text, true);
+
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"55555551-7000-4000-8000-000000000001","role":"authenticated"}', true);
+select lives_ok($$select public.set_task_status('b7000001-7000-4000-8000-000000000011', 'completed', null, 4::smallint)$$, 'standard: studied');
+select is((select next_review_on from public.topics where id = 'a7000001-7000-4000-8000-000000000001'), null, 'standard: still in the loop');
+select lives_ok($$select public.set_task_status('b7000001-7000-4000-8000-000000000013', 'completed', null, 4::smallint)$$, 'standard: ten questions done');
+select is((select next_review_on - current_setting('test.today')::date from public.topics where id = 'a7000001-7000-4000-8000-000000000001'),
+  3, 'standard: first review three days out');
+select is((select repetitions from public.topics where id = 'a7000001-7000-4000-8000-000000000001'), 1, 'standard: one repetition');
+
+select set_config('request.jwt.claims', '{"sub":"55555553-7000-4000-8000-000000000001","role":"authenticated"}', true);
+select lives_ok($$select public.set_task_status('b7000003-7000-4000-8000-000000000011', 'completed', null, 4::smallint)$$, 'simple: the one sitting');
+select is((select next_review_on - current_setting('test.today')::date from public.topics where id = 'a7000003-7000-4000-8000-000000000001'),
+  2, 'simple: first review two days out');
+select is((select array_agg(concept_done) from public.topic_loop_steps()), array[true], 'the study sitting is told to the planners');
+
+select set_config('request.jwt.claims', '{"sub":"55555552-7000-4000-8000-000000000001","role":"authenticated"}', true);
+select lives_ok($$select public.set_task_status('b7000002-7000-4000-8000-000000000012', 'completed', null, 4::smallint);
+                  select public.set_task_status('b7000002-7000-4000-8000-000000000013', 'completed', null, 4::smallint)$$, 'feynman: page and quiz');
+select is((select next_review_on - current_setting('test.today')::date from public.topics where id = 'a7000002-7000-4000-8000-000000000001'),
+  6, 'feynman: six days, as before');
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- The review job writes the review in the student's own style
+-- ---------------------------------------------------------------------------
+delete from public.tasks where status = 'pending' and user_id::text like '5555555%-7000-4000-8000-000000000001' and user_id <> '55555554-7000-4000-8000-000000000001';
+update public.topics set next_review_on = current_setting('test.today')::date, review_task_on = null
+ where next_review_on is not null and user_id::text like '5555555%-7000-4000-8000-000000000001';
+select is(public.create_due_review_tasks(p.id, current_setting('test.today')::date, 5, null) ->> 'topics', '1', p.study_style || ': one review due')
+  from public.profiles p where p.id in ('55555552-7000-4000-8000-000000000001', '55555553-7000-4000-8000-000000000001') order by p.study_style;
+select results_eq(
+  $$select title, target_count::integer, estimated_minutes::integer from public.tasks where type = 'spaced_review'
+     and user_id in ('55555552-7000-4000-8000-000000000001', '55555553-7000-4000-8000-000000000001') order by title$$,
+  $$values ('Tekrar: Konu 1 — 5 soru', 5, 15), ('Tekrar: Konu 1 — aklında kalanı yaz', null::integer, 10)$$,
+  'five questions in one style, what is remembered in the other');
+
+-- ---------------------------------------------------------------------------
+-- Changing style: account 4, on the loop with a Feynman page.
+--   Konu 1  finished (page and quiz), reviewed on schedule
+--   Konu 2  studied and quizzed, no page: unfinished here, finished in standard
+--   Konu 3  concept page only
+--   Konu 4  finished before reviews were kept: no schedule at all
+--   Konu 5  concept page, page and quiz: finished in every style
+--   Konu 6  untouched
+-- ---------------------------------------------------------------------------
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"55555554-7000-4000-8000-000000000001","role":"authenticated"}', true);
+select public.set_task_status(('b7000004-7000-4000-8000-0000000000' || x)::uuid, 'completed', null, 4::smallint)
+  from unnest(array['12', '13', '21', '23', '31', '51', '52', '53']) as x;
+reset role;
+update public.topics set loop_preserved_steps = '{feynman,quiz}' where id = 'a7000004-7000-4000-8000-000000000004';
+select set_config('test.before', (select jsonb_object_agg(id, to_jsonb(tp) - 'updated_at')::text from public.topics tp where user_id = '55555554-7000-4000-8000-000000000001'), true);
+
+set local role authenticated;
+select throws_ok($$select public.set_study_style('hizli')$$, '22023', null, 'an unknown style is refused');
+select is(public.set_study_style('feynman') ->> 'changed', 'false', 'the style they are on: nothing to do');
+select is(public.set_study_style('standard'), '{"style": "standard", "changed": true, "kept": 0, "started": 1}'::jsonb,
+  'to standard: Konu 2 counts as finished now');
+select is((select next_review_on - current_setting('test.today')::date from public.topics where id = 'a7000004-7000-4000-8000-000000000002'),
+  3, 'and its reviews start on the new style''s day');
+
+select is(public.set_study_style('feynman'), '{"style": "feynman", "changed": true, "kept": 0, "started": 0}'::jsonb, 'back again');
+select is(
+  (select jsonb_object_agg(id, to_jsonb(tp) - 'updated_at') from public.topics tp where user_id = '55555554-7000-4000-8000-000000000001'),
+  current_setting('test.before')::jsonb, 'trying a style and going back leaves every topic as it was');
+
+select is(public.set_study_style('simple') ->> 'started', '2', 'to one sitting: Konu 2 and Konu 3 are finished');
+select lives_ok($$select public.log_topic_review('a7000004-7000-4000-8000-000000000003', 4::smallint)$$, 'and Konu 3 gets reviewed');
+select is(public.set_study_style('standard') ->> 'kept', '1', 'to standard: Konu 3 stays finished');
+select is((select loop_style from public.topics where id = 'a7000004-7000-4000-8000-000000000003'), 'simple', 'because it was, under the old style');
+reset role;
+select ok(public.topic_loop_finished('55555554-7000-4000-8000-000000000001', 'a7000004-7000-4000-8000-000000000003'), 'a finished topic is not opened again');
+select ok(not public.topic_loop_finished('55555554-7000-4000-8000-000000000001', 'a7000004-7000-4000-8000-000000000006'), 'an untouched one is not finished by it');
+select is((select count(*)::integer from public.tasks where user_id = '55555554-7000-4000-8000-000000000001'), 18, 'no task is added or deleted');
+select is((select count(*)::integer from public.topics where user_id <> '55555554-7000-4000-8000-000000000001' and loop_style is not null), 0, 'nobody else''s topics change');
+select is((select study_style from public.profiles where id = '55555552-7000-4000-8000-000000000001'), 'feynman', 'nor their style');
+
+-- Taken back after a delete, a topic keeps the style it was finished under.
+set local role authenticated;
+select set_config('test.batch', public.apply_topic_course_batch(p_kind => 'manage_topics', p_label => 'Konu silindi',
+  p_ops => '{"delete": ["a7000004-7000-4000-8000-000000000003"]}'::jsonb) ->> 'batch_id', true);
+select lives_ok($$select public.revert_undo_batch(current_setting('test.batch')::uuid)$$, 'a deleted topic comes back');
+select is((select loop_style from public.topics where id = 'a7000004-7000-4000-8000-000000000003'), 'simple', 'with the style it was finished under');
+reset role;
+
+select * from finish();
+rollback;

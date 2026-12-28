@@ -93,3 +93,28 @@ Deno.test({
     });
   },
 });
+
+Deno.test({
+  name: 'yeni hesapta kapalı gelen bölümün aracı veri değil "kapalı" cevabı veriyor, açılınca çalışıyor',
+  ignore: !IT_ENABLED,
+  sanitizeOps: false,
+  sanitizeResources: false,
+  async fn() {
+    await withTestUser(async (f) => {
+      const closed = await f.mcp.callTool('list_past_questions');
+      assertEquals(closed.isError, true);
+      const error = closed.structured.error as { code?: unknown; message?: unknown };
+      assertEquals(error.code, 'MODULE_CLOSED');
+      assert(String(error.message).includes('bölümü kapalı'), String(error.message));
+
+      // The student opens it themselves, as Ayarlar does.
+      const opened = await f.user.from('profiles').update({ hidden_modules: [] }).eq('id', f.userId);
+      assertEquals(opened.error, null);
+      assertEquals((await f.mcp.callTool('list_past_questions')).isError, false);
+
+      // The study style too is the student's own to change.
+      const style = await f.user.rpc('set_study_style', { p_style: 'simple' });
+      assertEquals([style.error, (style.data as { style?: string } | null)?.style], [null, 'simple']);
+    }, { freshAccount: true });
+  },
+});

@@ -21,7 +21,7 @@ export const SETTINGS_GROUPS: readonly SettingsGroup[] = [
     hint: 'Dersler, izlence, dönem haftası, ders saatleri',
     anchors: [SETTINGS_SECTIONS.syllabus, SETTINGS_SECTIONS.termWeek, SETTINGS_SECTIONS.classSchedule],
   },
-  { id: 'planlama', title: 'Planlama', hint: 'Günlük kapasite, kendiliğinden plan, saat dilimi', anchors: [SETTINGS_SECTIONS.capacity] },
+  { id: 'planlama', title: 'Planlama', hint: 'Çalışma düzeni, günlük kapasite, kendiliğinden plan', anchors: [SETTINGS_SECTIONS.studyStyle, SETTINGS_SECTIONS.capacity] },
   { id: 'gorunum', title: 'Görünüm ve bildirimler', hint: 'Açık ya da koyu, kullandığın bölümler, takvim', anchors: [MODULES_SECTION_ID, 'google-takvim'] },
   {
     id: 'gelismis',

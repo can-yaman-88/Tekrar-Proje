@@ -19,12 +19,13 @@ import {
 import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
 import { diffInDays, isoWeekday } from '../_shared/domain/dates.ts';
 import { APP_MODULE_LABELS, type AppModuleId, isModuleOpen, MODULES_WHERE } from '../_shared/domain/modules.ts';
+import { STUDY_STYLE } from '../_shared/domain/study-style.ts';
 import { canvasText, isCanvasBody } from '../_shared/domain/note-canvas.ts';
 import { foldTr, readableNoteText } from '../_shared/domain/note-links.ts';
 import { MAX_PROMPT_CHARS, promptAttribute, sanitiseForPrompt } from '../_shared/llm/guards.ts';
 import { dayName, weekdayName } from '../daily-checkin/format.ts';
 import type { CandidateTask, CandidateTopic, TopicLoopState } from '../daily-checkin/planner.ts';
-import { calendarBlock, loopCell, STEP_SHORT } from '../daily-checkin/prompt.ts';
+import { calendarBlock, loopCell } from '../daily-checkin/prompt.ts';
 import type { ThreadHandles } from './handles.ts';
 import { noteIndexCells } from './notes.ts';
 import { quizNotesText, quizStatus } from './quiz-notes.ts';
@@ -571,6 +572,11 @@ export function buildTurnPrompt(input: TurnPromptInput): BuiltTurnPrompt {
             'answer needs their plan, tasks or exams and no read gives it, say that turning on "📋 Durumu gönder" lets you see them.',
       ];
 
+  const style = STUDY_STYLE[context.studyStyle];
+  if (style.guide !== null) {
+    head.push('', `STUDY STYLE (chosen by the student, "${style.name}"): ${style.guide}`);
+  }
+
   const closed = CLOSED_PARTS_SHOWN.filter((module) => !isModuleOpen(context.hiddenModules, module));
   if (closed.length > 0) {
     head.push(
@@ -888,7 +894,7 @@ export function buildTurnPrompt(input: TurnPromptInput): BuiltTurnPrompt {
       topic.chapter ? topic.chapter : null,
       topic.notCovered ? 'işlenmedi' : null,
       loop ? TAUGHT_LABEL[loop.taught] : null,
-      loop ? loopCell(loop, topic.nextReviewOn ?? null, today) : null,
+      loop ? loopCell(loop, topic.nextReviewOn ?? null, today, context.studyStyle) : null,
       topic.srs.easeFactor < 2.3 ? `kolaylık ${topic.srs.easeFactor.toFixed(2)}` : null,
     );
   };
@@ -1049,10 +1055,11 @@ export function skippedLoopLines(
   input: Pick<TurnPromptInput, 'snapshot' | 'handles'>,
   loops: Readonly<Record<string, TopicLoopState>>,
 ): string[] {
+  const { steps } = STUDY_STYLE[input.snapshot.context.studyStyle];
   const rows = input.snapshot.context.topics.flatMap((topic) => {
     const skipped = loops[topic.id]?.skipped ?? [];
     if (skipped.length === 0) return [];
-    return [line(input.handles.of('K', topic.id), topic.courseName, topic.title, skipped.map((step) => STEP_SHORT[step]).join(', '))];
+    return [line(input.handles.of('K', topic.id), topic.courseName, topic.title, skipped.map((step) => steps[step].short).join(', '))];
   });
   if (rows.length === 0) return [];
   return [

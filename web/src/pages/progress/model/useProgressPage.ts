@@ -1,4 +1,5 @@
 import { buildCourseProgress, type Verdict } from '@domain/progress';
+import { useStudyStyle } from '@entities/profile';
 import { useCourseProgress } from '@entities/topic';
 import { formatShortDate, useToday } from '@shared/lib/date';
 import { describeError } from '@shared/lib/errors';
@@ -23,12 +24,13 @@ const verdictRank = (verdict: Verdict): number =>
 /** Where each course stands against the exam that is coming for it. */
 export function useProgressPage() {
   const today = useToday();
+  const studyStyle = useStudyStyle();
   const query = useCourseProgress(today);
 
   const rows = useMemo<ProgressRow[]>(
     () =>
       (query.data ?? [])
-        .map((course) => ({ progress: buildCourseProgress(course, today), nextExamId: course.nextExamId }))
+        .map((course) => ({ progress: buildCourseProgress(course, today, studyStyle), nextExamId: course.nextExamId }))
         .map(({ progress, nextExamId }) => ({
           id: progress.courseId,
           courseLabel: progress.courseLabel,
@@ -52,7 +54,7 @@ export function useProgressPage() {
         .sort(
           (a, b) => verdictRank(a.verdict) - verdictRank(b.verdict) || a.courseLabel.localeCompare(b.courseLabel, 'tr'),
         ),
-    [query.data, today],
+    [query.data, studyStyle, today],
   );
 
   const { refetch } = query;

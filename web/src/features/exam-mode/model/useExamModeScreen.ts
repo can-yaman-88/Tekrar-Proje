@@ -1,3 +1,4 @@
+import { STUDY_STYLE } from '@domain/study-style';
 import {
   daysUntil,
   EXAM_KIND_LABEL,
@@ -6,7 +7,7 @@ import {
   useExamMode as useExamModeQuery,
   type CramTaskInput,
 } from '@entities/exam';
-import { useModuleOpen } from '@entities/profile';
+import { useModuleOpen, useStudyStyle } from '@entities/profile';
 import { taskKeys } from '@entities/task';
 import { reviewKeys, topicKeys } from '@entities/topic';
 import { mistakeLabel, useTopicMistakesFor } from '@entities/topic-mistake';
@@ -82,6 +83,7 @@ export function useExamModeScreen(examId: string, { capacityByWeekday }: ExamMod
   const applyPlan = useApplyCramPlan();
   const applyRetro = useApplyExamRetro();
   const reviewsOpen = useModuleOpen('spaced_review');
+  const studyStyle = useStudyStyle();
   const queryClient = useQueryClient();
   const refreshTasks = useCallback(
     () =>
@@ -109,8 +111,9 @@ export function useExamModeScreen(examId: string, { capacityByWeekday }: ExamMod
       capacityByWeekday,
       committedByDate: context.committedByDate,
       reviewsOpen,
+      studyStyle,
     });
-  }, [capacityByWeekday, context, reviewsOpen, today]);
+  }, [capacityByWeekday, context, reviewsOpen, studyStyle, today]);
 
   const days = context ? daysUntil(context.exam, today) : 0;
 
@@ -121,6 +124,8 @@ export function useExamModeScreen(examId: string, { capacityByWeekday }: ExamMod
       if (current.length < MAX_SHOWN_MISTAKES) byTopic.set(mistake.topicId, [...current, mistakeLabel(mistake)]);
     }
 
+    const finished = studyStyle === 'feynman' ? 'Döngü bitti' : 'Konu bitti';
+    const reviewQuestions = STUDY_STYLE[studyStyle].review.questions;
     return (plan?.readiness ?? []).map((row) => ({
       id: row.id,
       title: row.title,
@@ -128,14 +133,14 @@ export function useExamModeScreen(examId: string, { capacityByWeekday }: ExamMod
       masteryLabel: MASTERY_LABEL[row.mastery],
       detail: row.isReview
         ? row.steps.length > 0
-          ? 'Döngü bitti · 5 soruluk tekrar'
-          : 'Döngü bitti'
+          ? `${finished} · ${reviewQuestions === null ? 'kısa tekrar' : `${reviewQuestions} soruluk tekrar`}`
+          : finished
         : row.steps.length === 1
           ? '1 adım kaldı'
           : `${row.steps.length} adım kaldı`,
       mistakes: byTopic.get(row.id) ?? [],
     }));
-  }, [mistakes.data, plan]);
+  }, [mistakes.data, plan, studyStyle]);
 
   const onCreateTasks = useCallback(() => {
     if (!context || !plan) return;

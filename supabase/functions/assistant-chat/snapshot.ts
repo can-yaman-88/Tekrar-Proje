@@ -35,7 +35,7 @@ import {
   shortTime,
 } from '../_shared/domain/schedule.ts';
 import { isModuleOpen } from '../_shared/domain/modules.ts';
-import { effectiveLoopSteps, loopStepState, loopStepsOf, REVIEW_TASK } from '../_shared/domain/study-loop.ts';
+import { effectiveLoopSteps, loopStepState, loopStepsOf, REVIEW_TASK_TYPE } from '../_shared/domain/study-loop.ts';
 import { isTaughtBy, resolveTermStarts, teachingWeekOf } from '../_shared/domain/term.ts';
 import { HttpError } from '../_shared/errors.ts';
 import { readSideLoad } from '../_shared/mas-load.ts';
@@ -380,7 +380,7 @@ export class SnapshotRepository {
         ? this.user
             .from('topics')
             .select(
-              'id, course_id, title, week_number, position, ease_factor, interval_days, repetitions, next_review_on, last_reviewed_at, in_study_cycle, is_general, not_covered, chapter, loop_preserved_steps, loop_skipped_steps, review_suppressed_until, course:courses!topics_course_fk(name, archived_at)',
+              'id, course_id, title, week_number, position, ease_factor, interval_days, repetitions, next_review_on, last_reviewed_at, in_study_cycle, is_general, not_covered, chapter, loop_preserved_steps, loop_skipped_steps, loop_style, review_suppressed_until, course:courses!topics_course_fk(name, archived_at)',
             )
             .order('course_id')
             .order('week_number', { ascending: true, nullsFirst: false })
@@ -507,7 +507,11 @@ export class SnapshotRepository {
     const loopSteps = new Map<string, StudyStep[]>(
       (loopRpcRes?.data ?? []).map((row): [string, StudyStep[]] => [
         row.topic_id,
-        [...(row.feynman_done ? (['feynman'] as const) : []), ...(row.quiz_done ? (['quiz'] as const) : [])],
+        [
+          ...(row.concept_done ? (['concept_note'] as const) : []),
+          ...(row.feynman_done ? (['feynman'] as const) : []),
+          ...(row.quiz_done ? (['quiz'] as const) : []),
+        ],
       ]),
     );
     const lastReviewedOn = new Map<string, IsoDate>();
@@ -529,6 +533,7 @@ export class SnapshotRepository {
         nextReviewOn: t.next_review_on,
         lastReviewedOn: lastReviewedOn.get(t.id) ?? t.last_reviewed_at?.slice(0, 10) ?? null,
         loopSteps: [...effectiveLoopSteps(loopSteps.get(t.id) ?? [], t.loop_preserved_steps)],
+        loopStyle: t.loop_style,
         isGeneral: t.is_general,
         notCovered: t.not_covered,
         chapter: t.chapter,
@@ -603,7 +608,7 @@ export class SnapshotRepository {
         }
         if (!task.is_extra) {
           const entries = open.get(task.topic_id) ?? [];
-          if (task.type === REVIEW_TASK.type) entries.push({ taskId: task.id, step: 'review', dueDate: task.due_date });
+          if (task.type === REVIEW_TASK_TYPE) entries.push({ taskId: task.id, step: 'review', dueDate: task.due_date });
           for (const step of loopStepsOf(facts)) entries.push({ taskId: task.id, step, dueDate: task.due_date });
           open.set(task.topic_id, entries);
         }
@@ -613,6 +618,7 @@ export class SnapshotRepository {
         const termStart = termStarts[topic.courseId] ?? null;
         loops[topic.id] = {
           ...loopStepState(done.get(topic.id) ?? [], topic.loopPreservedSteps, topic.loopSkippedSteps),
+          style: topic.loopStyle,
           open: open.get(topic.id) ?? [],
           taught: isTaughtBy(topic.weekNumber, termStart, today)
             ? 'taught'
@@ -715,6 +721,7 @@ export class SnapshotRepository {
         sessionNotes: [],
         sideTasks: sideRes?.tasks ?? [],
         hiddenModules: preferences.hiddenModules,
+        studyStyle: preferences.studyStyle,
       },
       state: {
         loops,

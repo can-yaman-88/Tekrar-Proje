@@ -18,6 +18,7 @@ export const context = (over: Partial<CoachContext> = {}): CoachContext => ({
     groupTitle: null,
   },
   topic: { id: TOPIC, title: 'Carnot çevrimi', course: 'TERM201 Termodinamik' },
+  studyStyle: 'feynman',
   mistakes: [
     { id: MISTAKE_A, body: 'Verimde sıcaklıkları Kelvin yerine Celsius aldım', concept: 'Carnot verimi', correction: 'η = 1 − T2/T1, T Kelvin' },
     { id: MISTAKE_B, body: 'İzotermal adımda işin işaretini ters yazdım', concept: null, correction: null },

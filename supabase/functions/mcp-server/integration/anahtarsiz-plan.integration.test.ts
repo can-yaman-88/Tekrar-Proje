@@ -63,7 +63,11 @@ Deno.test({
       const plan = await preview();
       assertEquals(plan.status, 'preview');
       assert(plan.runId, 'önizleme kaydedilmedi');
-      assert(plan.tasks.some((task) => task.topicTitle === 'Vektörler'), JSON.stringify(plan.tasks));
+      // In the study style a new account starts with: study, then ten questions.
+      assertEquals(
+        plan.tasks.filter((task) => task.topicTitle === 'Vektörler').map((task) => task.title).sort(),
+        ['Vektörler — 10 soru çöz', 'Vektörler — konuyu çalış'],
+      );
       assertEquals(plan.tasks.filter((task) => task.topicTitle === 'Tarih').length, 1);
       const count = async () => (await f.user.from('tasks').select('id')).data?.length ?? -1;
       assertEquals(await count(), 0, 'önizleme görev yazmamalı');
@@ -78,7 +82,7 @@ Deno.test({
       const undone = await f.user.rpc('revert_weekly_plan_run', { p_run_id: plan.runId });
       assertEquals(undone.error, null);
       assertEquals(await count(), 0, 'geri alınan plan görev bırakmamalı');
-    });
+    }, { freshAccount: true });
   },
 });
 
@@ -145,6 +149,6 @@ Deno.test({
       await weeklyPlan(f.token, { action: 'apply', runId: plan.runId });
       const facts = await f.user.rpc('setup_progress');
       assertEquals([(facts.data as Record<string, boolean>).plan, (facts.data as Record<string, boolean>).topics], [true, true]);
-    });
+    }, { freshAccount: true });
   },
 });

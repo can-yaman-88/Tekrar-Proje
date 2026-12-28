@@ -609,8 +609,8 @@ Kurallar görev tikinde ve değerlendirmede aynıdır (`scheduleReview` / `apply
 - Vadesinden **önce** yapılan çalışma aralığı uzatmaz, saati yeniden başlatır.
 - Takılırsan (ya da 1 puan verirsen) konu ertesi gün geri gelir.
 
-Tekrar günü gelen konu kendiliğinden **Bugün** ekranına düşer: döngüsü bitmiş konuya Feynman
-sayfası, ertesi gün sınav; yarım kalmış konuya döngünün sıradaki adımı. Her takvim tarihi için
+Tekrar günü gelen konu kendiliğinden **Bugün** ekranına düşer: bitmiş konuya tek bir kısa tekrar
+görevi (5 soru; “Tek oturum” düzeninde aklında kalanı yazmak). Her takvim tarihi için
 bir kez üretilir, günün kalan bütçesi gözetilir, kapalı güne konmaz. Haftalık plan da tekrarı
 vadesinden önceki bir güne koymaz.
 
@@ -921,9 +921,24 @@ select created_at, source, kind, message, detail->>'where', app_version, platfor
   from app_error_reports order by created_at desc limit 50;
 ```
 
-## Çalışma döngüsü
+## Çalışma düzeni ve döngüsü
 
-Uygulama, öğrencinin kendi çalışma sistemini bilir ve görevleri ona göre üretir:
+Bir konunun hangi adımlardan geçtiğini öğrenci seçer: ilk kurulumun son adımında ya da **Ayarlar ›
+Planlama › Çalışma düzeni**nde. Üç düzen var:
+
+| Düzen | Konu başına görevler | Ne zaman biter | İlk tekrar |
+|---|---|---|---|
+| **Çalış ve soru çöz** (yeni hesapta seçili gelir) | konuyu çalış → 10 soru | ikisi de bitince | 3 gün sonra, 5 soru |
+| **Anlatarak öğren** (seçim gelmeden önceki bütün hesaplar) | konsept sayfası + Feynman → 10 soruluk sınav | Feynman ve sınav bitince | 6 gün sonra, 5 soru |
+| **Tek oturum** | çalış, sonunda aklında kalanı yaz | o oturum bitince | 2 gün sonra, aklında kalanı yazma |
+
+Düzen görevlerin adını ve etiketini, planın dakikalarını, Gidişat'ı, sınav sprintini, değerlendirmeyi ve
+asistanın sözlerini birlikte değiştirir. Değiştirince hiçbir şey silinmez: biten konu bitmiş kalır, yarım
+konuda yapılan adım sayılır, plandaki görevler yerinde durur ve yeni düzen bir sonraki planla başlar.
+Yeni düzene göre artık bitmiş sayılan konuların ilk tekrarı günde üçer konu olarak yayılır. Kurallar tek
+yerde yazılı: `_shared/domain/study-style.ts`; veritabanındaki eşi `20261229100000_study_style.sql`.
+
+Aşağısı **Anlatarak öğren** düzeninin ayrıntısı:
 
 | Adım | Etiket | Ne zaman |
 |---|---|---|
@@ -946,7 +961,7 @@ sayfalarının hiçbirini göstermiyordu).
 Adımlar sıra atlamaz: konu çalışılmadan problem seti gelmez. Aynı gün art arda da
 planlanabilir, günlere de yayılabilir — kapasiteye bağlı.
 
-Tekrar (aralıklı tekrar) zamanı gelen konu kısa döngüyü alır: **Feynman sayfası + sıradaki sınav.**
+Tekrar (aralıklı tekrar) zamanı gelen konu tek görev alır: **5 soruluk tekrar.**
 
 İleri seviye bayrağı iki yerden açılır: ders sayfasındaki konu satırındaki anahtardan ya da
 günlük değerlendirmede "bu konudan elimde zor sorular var" demekle. Kendiliğinden hiç açılmaz.

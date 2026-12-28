@@ -1,7 +1,8 @@
 import type { IsoDate } from '@contracts/enums.contract';
 import { useLibraryPlaces } from '@entities/attachment';
 import { findTaskLines, linkTaskLines, type Note, type TaskLine } from '@entities/note';
-import { guessTaskGroup, type NewTask, newTaskKind, TASK_GROUP_LABEL, type TaskGroup, useCreateTasks } from '@entities/task';
+import { useStudyStyle } from '@entities/profile';
+import { guessTaskGroup, type NewTask, newTaskKind, type TaskGroup, taskGroupLabel, useCreateTasks } from '@entities/task';
 import { addDays, formatShortDate, useToday } from '@shared/lib/date';
 import { describeError } from '@shared/lib/errors';
 import { showToast } from '@shared/lib/toast';
@@ -42,6 +43,7 @@ export function TaskLinesDialog({ open, onClose, note, body, onLinked }: TaskLin
   const today = useToday();
   const places = useLibraryPlaces(today);
   const create = useCreateTasks();
+  const studyStyle = useStudyStyle();
   const base = note.dailyDate ?? today;
   const lines = useMemo(() => findTaskLines(body, base), [base, body]);
   const [rows, setRows] = useState<Row[] | null>(null);
@@ -160,7 +162,7 @@ export function TaskLinesDialog({ open, onClose, note, body, onLinked }: TaskLin
                   >
                     {GROUPS.map((group) => (
                       <option key={group} value={group}>
-                        {TASK_GROUP_LABEL[group]}
+                        {taskGroupLabel(group, studyStyle)}
                       </option>
                     ))}
                   </select>

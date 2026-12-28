@@ -8,6 +8,7 @@
 // mistake book. The app and the Edge Function read the same rules.
 import type { IsoDate, TaskSource, TaskType } from '../contracts/enums.contract.ts';
 import { type DebriefCause, type DebriefTrigger, SESSION_CAUSES } from '../contracts/session-coach.contract.ts';
+import { ORIGINAL_STYLE, STUDY_STYLE, type StudyStyle } from './study-style.ts';
 import { addDays } from './dates.ts';
 import { isVagueMistakeText } from './mistake-quality.ts';
 
@@ -62,18 +63,29 @@ export function debriefTrigger(facts: StopFacts): DebriefTrigger | null {
 /** The step of the study loop a task is, as the coach talks about it. */
 export type CoachStep = 'concepts' | 'feynman' | 'quiz' | 'advanced' | 'homework' | 'review' | 'mixed';
 
-export const COACH_STEP_LABEL: Record<CoachStep, string> = {
-  concepts: 'Concepts',
-  feynman: 'Feynman',
-  quiz: 'Sınav',
-  advanced: 'Sınav · ileri seviye',
-  homework: 'Ödev',
-  review: 'Tekrar',
-  mixed: 'Karışık set',
-};
+/** The step's word on the clock and the debrief, in the student's own study style. */
+export function coachStepLabel(step: CoachStep, style: StudyStyle = ORIGINAL_STYLE): string {
+  const { steps } = STUDY_STYLE[style];
+  switch (step) {
+    case 'concepts':
+      return steps.concept_note.tag;
+    case 'feynman':
+      return steps.feynman.tag;
+    case 'quiz':
+      return steps.quiz.tag;
+    case 'advanced':
+      return steps.advanced_problems.tag;
+    case 'homework':
+      return 'Ödev';
+    case 'review':
+      return 'Tekrar';
+    case 'mixed':
+      return 'Karışık set';
+  }
+}
 
 /** What each step asks of the student, for the model to know what "slow" can mean there. */
-export const COACH_STEP_WORK: Record<CoachStep, string> = {
+const COACH_STEP_WORK: Record<CoachStep, string> = {
   concepts: 'writing the topic\'s concept page: definitions, formulas and where they come from, in their own words',
   feynman: 'explaining the topic on a blank page from memory, as if teaching it, every step with its reason',
   quiz: 'about ten timed questions on the topic',
@@ -82,6 +94,15 @@ export const COACH_STEP_WORK: Record<CoachStep, string> = {
   review: 'a spaced review: a few questions to see what came back',
   mixed: 'a pre-exam mixed set across several topics',
 };
+
+/** What studying a topic is in the styles that ask for no concept page. */
+const STUDY_WORK: Partial<Record<StudyStyle, string>> = {
+  standard: 'studying the topic from its book or lecture notes, writing down the definitions and formulas',
+  simple: 'studying the topic in one sitting, then writing down what they remember without looking',
+};
+
+export const coachStepWork = (step: CoachStep, style: StudyStyle = ORIGINAL_STYLE): string =>
+  (step === 'concepts' ? STUDY_WORK[style] : undefined) ?? COACH_STEP_WORK[step];
 
 const HOMEWORK_SOURCES: readonly TaskSource[] = ['homework', 'ai_attachment'];
 

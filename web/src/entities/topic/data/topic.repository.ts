@@ -1,3 +1,4 @@
+import { isStudyStyle } from '@domain/study-style';
 import { BaseRepository } from '@shared/api/repository';
 import { fromPostgrestError } from '@shared/lib/errors';
 import { z } from 'zod';
@@ -33,7 +34,7 @@ export interface TopicPatch {
 }
 
 const TOPIC_SELECT =
-  'id, course_id, title, week_number, position, ease_factor, interval_days, repetitions, next_review_on, last_reviewed_at, has_advanced_material, in_study_cycle, chapter, not_covered';
+  'id, course_id, title, week_number, position, ease_factor, interval_days, repetitions, next_review_on, last_reviewed_at, has_advanced_material, in_study_cycle, chapter, not_covered, loop_style';
 
 export interface RadarTopic extends Topic {
   courseLabel: string;
@@ -68,6 +69,7 @@ type TopicRecord = {
   in_study_cycle: boolean;
   chapter?: string | null;
   not_covered?: boolean;
+  loop_style?: string | null;
 };
 
 type Rollup = { open: number; failed: number; solved: number };
@@ -87,6 +89,7 @@ const toTopic = (row: TopicRecord, counts: Rollup = { open: 0, failed: 0, solved
   inStudyCycle: row.in_study_cycle,
   chapter: row.chapter ?? null,
   notCovered: row.not_covered ?? false,
+  loopStyle: isStudyStyle(row.loop_style) ? row.loop_style : null,
   openTasks: counts.open,
   failedTasks: counts.failed,
   solvedProblems: counts.solved,

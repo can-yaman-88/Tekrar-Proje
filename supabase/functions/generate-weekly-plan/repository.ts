@@ -5,7 +5,8 @@ import { HttpError } from '../_shared/errors.ts';
 import { addDays } from '../_shared/domain/dates.ts';
 import type { TypedClient } from '../_shared/supabase.ts';
 import type { StudyStep } from '../_shared/contracts/enums.contract.ts';
-import { learningTitle, loopStepState, loopStepsOf, REVIEW_TASK } from '../_shared/domain/study-loop.ts';
+import { loopStepState, loopStepsOf, REVIEW_TASK_TYPE, sittingCopy } from '../_shared/domain/study-loop.ts';
+import type { StudyStyle } from '../_shared/domain/study-style.ts';
 import { resolveTermStarts } from '../_shared/domain/term.ts';
 import { isModuleOpen } from '../_shared/domain/modules.ts';
 import {
@@ -27,6 +28,7 @@ import {
   shortTime,
 } from '../_shared/domain/schedule.ts';
 import { readSideLoad } from '../_shared/mas-load.ts';
+import { preferencesOf } from '../_shared/preferences.ts';
 import { DAY_CAPACITY_SELECT, type DayCapacityRow, dateBudgets, toDayCapacityChanges } from '../_shared/domain/day-budgets.ts';
 import { readDirectives } from './directives.ts';
 import type { ClassLoad, CourseClassDays, PlanCommitment, PlanExam, PlanGeneralCourse, PlanSlot, PlanTopic } from './planner.ts';
@@ -77,6 +79,8 @@ export interface PlanContext {
   sideReservedByDate: Record<IsoDate, number>;
   /** False when the student turned Aralıklı tekrar off: no review is planned. */
   reviewsOpen: boolean;
+  /** How the student studies a topic (profiles.study_style). */
+  studyStyle: StudyStyle;
 }
 
 /** A standing directive as stored, with the words it was saved under. */
@@ -138,6 +142,7 @@ export type PlanTaskRow = {
  */
 export function buildPlanRows(
   rows: readonly { slot: PlanSlot; title: string; instructions: string }[],
+  style?: StudyStyle,
 ): PlanTaskRow[] {
   const groups = new Map<string, { slot: PlanSlot; title: string; instructions: string }[]>();
   for (const row of rows) {
@@ -162,9 +167,7 @@ export function buildPlanRows(
       parent_task_id: null,
       topic_id: first.slot.topicId,
       type: 'learning',
-      title: learningTitle(first.slot.topicTitle).slice(0, 200),
-      instructions:
-        'Konsept sayfası ve Feynman anlatımı aynı oturum: önce sayfaya ekle, sonra kapat ve boş kâğıda anlat.',
+      ...sittingCopy(first.slot.topicTitle, style),
       target_count: null,
       estimated_minutes: null,
       due_date: members.reduce<IsoDate>(
@@ -244,7 +247,7 @@ export class WeeklyPlanRepository {
         this.service
           .from('topics')
           .select(
-            'id, title, course_id, week_number, position, ease_factor, repetitions, next_review_on, last_reviewed_at, has_advanced_material, loop_preserved_steps, loop_skipped_steps, review_suppressed_until, course:courses!topics_course_fk(name, code, archived_at)',
+            'id, title, course_id, week_number, position, ease_factor, repetitions, next_review_on, last_reviewed_at, has_advanced_material, loop_preserved_steps, loop_skipped_steps, loop_style, review_suppressed_until, course:courses!topics_course_fk(name, code, archived_at)',
           )
           .eq('user_id', this.userId)
           // "Dersin tanıtımı", "İşlenmedi" and hidden general topics stay out of weekly plans.
@@ -293,7 +296,7 @@ export class WeeklyPlanRepository {
           .not('course_id', 'is', null),
         this.service
           .from('profiles')
-          .select('blocked_weekdays, capacity_overrides, timezone, hidden_modules')
+          .select('blocked_weekdays, capacity_overrides, timezone, hidden_modules, study_style')
           .eq('id', this.userId)
           .maybeSingle(),
         this.service
@@ -399,7 +402,7 @@ export class WeeklyPlanRepository {
         teacherMaterial.add(task.topic_id);
       }
       // A review waiting on the board, from the review job or an earlier plan.
-      if (open && (task.source === 'spaced_repetition' || task.type === REVIEW_TASK.type)) {
+      if (open && (task.source === 'spaced_repetition' || task.type === REVIEW_TASK_TYPE)) {
         openReviews.add(task.topic_id);
       }
 
@@ -522,8 +525,10 @@ export class WeeklyPlanRepository {
       return [{ courseId: course.id, courseLabel: courseLabel(course), courseName: course.name, topicId }];
     });
 
+    const preferences = preferencesOf(profileResult.data);
     return {
-      reviewsOpen: isModuleOpen(profileResult.data?.hidden_modules ?? [], 'spaced_review'),
+      reviewsOpen: isModuleOpen(preferences.hiddenModules, 'spaced_review'),
+      studyStyle: preferences.studyStyle,
       generalCourses,
       classLoad,
       courseClassDays,
@@ -551,6 +556,7 @@ export class WeeklyPlanRepository {
         nextReviewOn: t.next_review_on,
         lastReviewedAt: t.last_reviewed_at,
         completedSteps: loopStepState(completedSteps.get(t.id) ?? [], t.loop_preserved_steps).done,
+        loopStyle: t.loop_style,
         skippedSteps: loopStepState(completedSteps.get(t.id) ?? [], t.loop_preserved_steps, t.loop_skipped_steps).skipped,
         openSteps: [...(openSteps.get(t.id) ?? [])],
         recentFailures: failures.get(t.id) ?? 0,

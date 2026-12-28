@@ -1,4 +1,5 @@
 import type { IsoDate } from '@contracts/enums.contract';
+import type { StudyStyle } from '@domain/study-style';
 import { courseAccent, courseLabel } from '@entities/course';
 import { diffInDays, formatShortDate } from '@shared/lib/date';
 import { isOverdue, progressRatio, taskGroupOf, taskLabelOf, type TaskGroup } from '../domain/task.rules';
@@ -53,13 +54,14 @@ export function toTaskCardModel(
   today: IsoDate,
   share?: DailyShare | null,
   subtasks: readonly Task[] = [],
+  studyStyle?: StudyStyle,
 ): TaskCardModel {
   const overdue = isOverdue(task, today);
   const lateBy = diffInDays(task.dueDate, today);
   // The card's own label has to agree with the chip it is filed under:
   // homework says "Ödev", not the type it happens to share with a quiz.
   const group = taskGroupOf(task);
-  const meta = [taskLabelOf(task)];
+  const meta = [taskLabelOf(task, studyStyle)];
   if (task.estimatedMinutes) meta.push(`${task.estimatedMinutes} dk`);
   if (task.source === 'ai_checkin_reschedule') meta.push('Ertelendi');
   if (task.source === 'spaced_repetition') meta.push('Aralıklı tekrar');

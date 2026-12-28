@@ -4,6 +4,7 @@ import { assert, assertEquals } from 'jsr:@std/assert@1';
 import type { CheckinExtraction } from '../_shared/contracts/daily-checkin.contract.ts';
 import { describePlan } from './describe.ts';
 import { addDays } from '../_shared/domain/dates.ts';
+import type { StudyStyle } from '../_shared/domain/study-style.ts';
 import {
   type CandidateTask,
   type CandidateTopic,
@@ -12,7 +13,7 @@ import {
   planCheckinEffects,
   type TopicLoopState,
 } from './planner.ts';
-import { buildUserPrompt, COMMAND_PROMPT, loopCell } from './prompt.ts';
+import { buildUserPrompt, commandPrompt, loopCell } from './prompt.ts';
 
 const TODAY = '2026-10-06'; // Salı
 const TOMORROW = '2026-10-07';
@@ -116,13 +117,21 @@ const state = (loops: Record<string, TopicLoopState>, planned = 0, budget = 120)
   examTopics: {},
 });
 
-const run = (topics: CandidateTopic[], loops: Record<string, TopicLoopState>, over: Partial<CheckinExtraction>, tasks: CandidateTask[] = [], planned = 0) =>
+const run = (
+  topics: CandidateTopic[],
+  loops: Record<string, TopicLoopState>,
+  over: Partial<CheckinExtraction>,
+  tasks: CandidateTask[] = [],
+  planned = 0,
+  studyStyle?: StudyStyle,
+) =>
   planCheckinEffects({
     logDate: TODAY,
     tasks,
     topics,
     extraction: extraction(over),
     commandState: state(loops, planned),
+    studyStyle,
   });
 
 Deno.test('başlanmamış konuya konsept ve Feynman tek öğrenme görevi olarak bugüne eklenir', () => {
@@ -259,8 +268,8 @@ Deno.test('döngüsü biten konunun tekrar durumu yazılır', () => {
 });
 
 Deno.test('komut istemi plan kurallarını da içerir ama "X çalış" görevini yasaklar', () => {
-  assert(COMMAND_PROMPT.includes('1. REMOVALS'));
-  assert(COMMAND_PROMPT.includes('Never write a task\n   like "Diferansiyel çalış"'));
+  assert(commandPrompt().includes('1. REMOVALS'));
+  assert(commandPrompt().includes('Never write a task\n   like "Diferansiyel çalış"'));
 });
 
 // ---------------------------------------------------------------------------
@@ -570,4 +579,31 @@ Deno.test('Aralıklı tekrar kapalıyken istenen tekrar eklenmez, nedeni bir kez
   assertEquals(plan.studyStepOutcomes[0]?.status, 'rejected');
   assertEquals(plan.studyStepOutcomes[1]?.status, 'rejected');
   assertEquals(plan.notes.filter((note) => note.includes('“Aralıklı tekrar” bölümü kapalı')).length, 1);
+});
+
+// ---------------------------------------------------------------------------
+// Çalışma düzeni: a command builds the student's own loop
+// ---------------------------------------------------------------------------
+Deno.test('"Çalış ve soru çöz": istenen 10 sorunun önüne yalnızca konu çalışması gelir', () => {
+  const plan = run([topic('k1')], { k1: untouched }, { studySteps: [step('k1', 'quiz')] }, [], 0, 'standard');
+  assertEquals(plan.newTasks.map((t) => [t.type, t.title, t.parent_task_id]), [
+    ['concept_note', 'Konu k1 — konuyu çalış', null],
+    ['quiz', 'Konu k1 — 10 soru çöz', null],
+  ]);
+  assertEquals(JSON.stringify(plan.notes).match(/feynman|konsept/i), null);
+});
+
+Deno.test('"Tek oturum": bir oturumla biten konuya tekrar eklenir, soru sayısı olmadan', () => {
+  const finished: TopicLoopState = { done: ['concept_note'], open: [], taught: 'taught' };
+  const due = topic('k1', { loopSteps: ['concept_note'], srs: { ...srs, nextReviewOn: TODAY } as CandidateTopic['srs'] });
+  const plan = run([due], { k1: finished }, { studySteps: [step('k1', 'review')] }, [], 0, 'simple');
+  assertEquals(plan.newTasks.map((t) => [t.type, t.title, t.target_count]), [['spaced_review', 'Tekrar: Konu k1 — aklında kalanı yaz', null]]);
+});
+
+Deno.test('döngü satırı ve istem öğrencinin düzenindeki adları kullanır', () => {
+  const loop: TopicLoopState = { done: ['concept_note'], open: [], taught: 'taught' };
+  assert(loopCell(loop, null, TODAY, 'feynman').includes('konsept ✓'));
+  assertEquals(/konsept|feynman/i.test(loopCell(loop, null, TODAY, 'standard')), false);
+  assert(commandPrompt('standard').includes('konu çalışması (concept_note)'));
+  assertEquals(commandPrompt('standard').includes('konsept sayfası (concept_note)'), false);
 });

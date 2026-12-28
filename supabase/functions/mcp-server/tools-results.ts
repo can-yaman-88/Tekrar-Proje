@@ -28,7 +28,7 @@ import {
 } from '../assistant-chat/tools/checkin-engine.ts';
 import { buildTaskDiff, formatTaskDiff } from '../assistant-chat/tools/task-diff.ts';
 import type { CommandState } from '../daily-checkin/planner.ts';
-import { buildUserPrompt, COMMAND_PROMPT, PLAN_PROMPT, PROGRESS_PROMPT } from '../daily-checkin/prompt.ts';
+import { buildUserPrompt, commandPrompt, PLAN_PROMPT, progressPrompt } from '../daily-checkin/prompt.ts';
 import { type CheckinContext, CheckinRepository } from '../daily-checkin/repository.ts';
 import { salvageWith } from '../daily-checkin/salvage.ts';
 import { resolveDayParam } from './dates.ts';
@@ -90,7 +90,7 @@ export async function runCheckinExtraction(input: {
 
   if (command) {
     const answer = await llm.generateStructured({
-      system: COMMAND_PROMPT,
+      system: commandPrompt(context.studyStyle),
       user: prompt,
       schema: CheckinCommandSchema,
       schemaName: 'checkin_command',
@@ -105,7 +105,7 @@ export async function runCheckinExtraction(input: {
 
   const [progress, changes] = await Promise.all([
     llm.generateStructured({
-      system: PROGRESS_PROMPT,
+      system: progressPrompt(context.studyStyle),
       user: prompt,
       schema: CheckinProgressSchema,
       schemaName: 'checkin_progress',

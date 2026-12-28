@@ -1,9 +1,10 @@
 import type { BooxPageSize, QuizSettings } from '@contracts/assistant.contract';
 import { queryOptions, useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
 import type { ReasoningEffort } from '@domain/reasoning-effort';
+import type { StudyStyle } from '@domain/study-style';
 import type { AppModuleId } from '@shared/config';
 import { profileRepository } from '../data/profile.repository';
-import type { Profile } from '../domain/profile';
+import type { Profile, StudyStyleChange } from '../domain/profile';
 
 export const profileKeys = {
   all: ['profile'] as const,
@@ -25,6 +26,7 @@ export const profileMutationKeys = {
   dayWindow: [...profileKeys.all, 'day-window'] as const,
   quizSettings: [...profileKeys.all, 'quiz-settings'] as const,
   hiddenModules: [...profileKeys.all, 'hidden-modules'] as const,
+  studyStyle: [...profileKeys.all, 'study-style'] as const,
 };
 
 /** Settings writes reach the server in the order they were made. */
@@ -56,14 +58,14 @@ export function useSetTimezone() {
  * Capacity writes refresh everything: every plan on screen feeds off them,
  * not just the card that changed.
  */
-function useProfileSetting<TVariables>(
+function useProfileSetting<TVariables, TResult = void>(
   mutationKey: readonly unknown[],
-  mutationFn: (variables: TVariables) => Promise<void>,
+  mutationFn: (variables: TVariables) => Promise<TResult>,
   apply: (profile: Profile, variables: TVariables) => Profile,
   refreshEverything = false,
 ) {
   const queryClient = useQueryClient();
-  return useMutation<unknown, Error, TVariables, { previous: Profile | undefined }>({
+  return useMutation<TResult, Error, TVariables, { previous: Profile | undefined }>({
     mutationKey,
     scope: PROFILE_SCOPE,
     mutationFn,
@@ -166,6 +168,19 @@ export function useSetHiddenModules() {
     profileMutationKeys.hiddenModules,
     (hidden) => profileRepository.setHiddenModules(hidden),
     (profile, hidden) => ({ ...profile, hiddenModules: hidden }),
+  );
+}
+
+/**
+ * Çalışma düzeni: shown at once, put back if the server refuses. Everything
+ * else is read again, because task labels, progress and plans follow from it.
+ */
+export function useSetStudyStyle() {
+  return useProfileSetting<StudyStyle, StudyStyleChange>(
+    profileMutationKeys.studyStyle,
+    (style) => profileRepository.setStudyStyle(style),
+    (profile, style) => ({ ...profile, studyStyle: style }),
+    true,
   );
 }
 

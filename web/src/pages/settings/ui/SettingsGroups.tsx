@@ -13,6 +13,7 @@ import { LlmApiKeyCard, useLlmApiKey } from '@features/llm-key';
 import { LlmModelCard, useLlmModelSettings } from '@features/llm-model';
 import { ModuleSwitchesCard } from '@features/module-switches';
 import { OutsideAiConnectionsCard } from '@features/outside-ai-connections';
+import { StudyStyleCard, useStudyStyleChoice } from '@features/study-style';
 import { SyllabusFindingsCallout } from '@features/syllabus-review';
 import { SyllabusUploadCard, useSyllabusUpload } from '@features/syllabus-upload';
 import { TermWeekCard, useTermWeek } from '@features/term-week';
@@ -81,6 +82,9 @@ function TermGroup() {
 function PlanningGroup() {
   return (
     <>
+      <div id={SETTINGS_SECTIONS.studyStyle} className="scroll-mt-4">
+        <StudyStyleCard choice={useStudyStyleChoice()} />
+      </div>
       <div id={SETTINGS_SECTIONS.capacity} className="scroll-mt-4">
         <CapacityCard capacity={useLearnedCapacity()} />
       </div>

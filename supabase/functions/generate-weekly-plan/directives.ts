@@ -16,6 +16,7 @@ import {
 
 type RawDirectives = DirectiveParse['thisWeek'];
 import { isoWeekday } from '../_shared/domain/dates.ts';
+import { ORIGINAL_STYLE, STUDY_STYLE, type StudyStyle } from '../_shared/domain/study-style.ts';
 import { sanitiseForPrompt } from '../_shared/llm/guards.ts';
 
 export const EMPTY_DIRECTIVES: PlanDirectives = {
@@ -297,12 +298,15 @@ function overlay(base: PlanDirectives, next: PlanDirectives): PlanDirectives {
 // ---------------------------------------------------------------------------
 // Back into words
 // ---------------------------------------------------------------------------
-const STEP_LABEL: Record<StudyStep, string> = {
+/** The steps by name, where they are listed as settings; the other styles use their own labels. */
+const ORIGINAL_LABEL: Record<StudyStep, string> = {
   concept_note: 'konsept sayfası',
   feynman: 'Feynman',
   quiz: 'sınav (quiz)',
   advanced_problems: 'zor sorular',
 };
+const stepLabel = (step: StudyStep, style: StudyStyle): string =>
+  style === ORIGINAL_STYLE ? ORIGINAL_LABEL[step] : STUDY_STYLE[style].steps[step].label;
 
 const FILL_LABEL: Record<PlanFill, string | null> = {
   spread: null,
@@ -317,7 +321,11 @@ const REVIEW_LABEL: Record<PlanReviewMode, string | null> = {
 };
 
 /** One line per setting, in the student's terms, for the preview and the history. */
-export function describeDirectives(d: PlanDirectives, refs: DirectiveRefs): string[] {
+export function describeDirectives(
+  d: PlanDirectives,
+  refs: DirectiveRefs,
+  style: StudyStyle = ORIGINAL_STYLE,
+): string[] {
   const courseName = new Map(refs.courses.map((c) => [c.id, c.label]));
   const topicName = new Map(refs.topics.map((t) => [t.id, t.title]));
   const examName = new Map(
@@ -361,7 +369,7 @@ export function describeDirectives(d: PlanDirectives, refs: DirectiveRefs): stri
   const reviews = REVIEW_LABEL[d.reviews];
   if (reviews) lines.push(reviews);
   if (d.skipSteps.length > 0) {
-    lines.push(`Bu hafta atlanan adımlar: ${d.skipSteps.map((step) => STEP_LABEL[step]).join(', ')} (sonraki adımlar da bekler).`);
+    lines.push(`Bu hafta atlanan adımlar: ${d.skipSteps.map((step) => stepLabel(step, style)).join(', ')} (sonraki adımlar da bekler).`);
   }
   if (d.maxTopics !== null) lines.push(`En fazla ${d.maxTopics} konu.`);
   if (d.minTopics !== null) lines.push(`En az ${d.minTopics} konu (kapasite yettiğince).`);

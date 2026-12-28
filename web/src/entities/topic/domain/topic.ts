@@ -1,4 +1,5 @@
 import type { IsoDate } from '@contracts/enums.contract';
+import type { StudyStyle } from '@domain/study-style';
 
 export interface Topic {
   id: string;
@@ -24,6 +25,8 @@ export interface Topic {
   chapter?: string | null;
   /** True when the topic was skipped in class ("İşlenmedi"); planners generate no work for it. */
   notCovered?: boolean;
+  /** The study style it was finished under before the student changed style; null otherwise. */
+  loopStyle?: StudyStyle | null;
   /** Rollups over this topic's tasks. */
   openTasks: number;
   failedTasks: number;
