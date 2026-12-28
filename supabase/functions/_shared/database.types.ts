@@ -3004,8 +3004,8 @@ export type Database = {
           last_scan_at: string | null
           last_scan_error: string | null
           last_scan_found: number | null
-          oauth_state_expires_at: string | null
           oauth_code_verifier: string | null
+          oauth_state_expires_at: string | null
           oauth_state_hash: string | null
           updated_at: string
           user_id: string
@@ -3018,8 +3018,8 @@ export type Database = {
           last_scan_at?: string | null
           last_scan_error?: string | null
           last_scan_found?: number | null
-          oauth_state_expires_at?: string | null
           oauth_code_verifier?: string | null
+          oauth_state_expires_at?: string | null
           oauth_state_hash?: string | null
           updated_at?: string
           user_id: string
@@ -3032,8 +3032,8 @@ export type Database = {
           last_scan_at?: string | null
           last_scan_error?: string | null
           last_scan_found?: number | null
-          oauth_state_expires_at?: string | null
           oauth_code_verifier?: string | null
+          oauth_state_expires_at?: string | null
           oauth_state_hash?: string | null
           updated_at?: string
           user_id?: string
@@ -6437,6 +6437,8 @@ export type Database = {
       automation_worker_of: {
         Args: { p_token: string }
         Returns: {
+          call_count: number
+          call_window_started_at: string | null
           created_at: string
           defaults: Json
           host: string | null
@@ -6473,7 +6475,10 @@ export type Database = {
         Args: { p_user: string; p_worker: string }
         Returns: Json
       }
-      automation_worker_throttle: { Args: { p_worker: string }; Returns: undefined }
+      automation_worker_throttle: {
+        Args: { p_worker: string }
+        Returns: undefined
+      }
       backdate_checkin_completions: {
         Args: { p_completions: Json; p_daily_log_id: string; p_user_id: string }
         Returns: number
@@ -6654,7 +6659,10 @@ export type Database = {
           url: string
         }[]
       }
-      first_review_of: { Args: { p_style: string }; Returns: Record<string, unknown> }
+      first_review_of: {
+        Args: { p_style: string }
+        Returns: Record<string, unknown>
+      }
       focus_timer_devices: {
         Args: never
         Returns: {
@@ -6889,12 +6897,12 @@ export type Database = {
       revert_mas_change_set: { Args: { p_batch_id: string }; Returns: Json }
       revert_undo_batch: { Args: { p_batch_id: string }; Returns: Json }
       revert_weekly_plan_run: { Args: { p_run_id: string }; Returns: Json }
-      revoke_agent_sync_token: { Args: { p_id: string }; Returns: undefined }
-      revoke_automation_worker: { Args: { p_id: string }; Returns: undefined }
       review_task_copy: {
         Args: { p_style: string; p_topic_title: string }
         Returns: Record<string, unknown>
       }
+      revoke_agent_sync_token: { Args: { p_id: string }; Returns: undefined }
+      revoke_automation_worker: { Args: { p_id: string }; Returns: undefined }
       revoke_focus_timer_link: {
         Args: { p_link_id?: string }
         Returns: undefined
