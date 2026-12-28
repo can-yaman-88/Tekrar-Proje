@@ -16,6 +16,7 @@ import type { TablesInsert } from '../_shared/database.types.ts';
 import { mistakeCardGate } from '../_shared/domain/mistake-quality.ts';
 import { isModuleOpen } from '../_shared/domain/modules.ts';
 import { HttpError } from '../_shared/errors.ts';
+import { requireModule } from '../_shared/preferences.ts';
 import type { LlmProvider } from '../_shared/llm/provider.ts';
 import type { TypedClient } from '../_shared/supabase.ts';
 import {
@@ -110,6 +111,8 @@ export async function writeMistakeCards(deps: MistakeDeps, mistakeIds: readonly 
     await deps.service.from('topic_mistakes').update({ card_pending_since: null }).eq('user_id', deps.userId).not('card_pending_since', 'is', null);
     return { made: 0, vague: 0, skipped: 0, pendingLeft: 0, note: '"Otomatik kart" kapalı.' };
   }
+  // "Karta çevir" by name, with Kartlar turned off: said, never written.
+  if (!pending) await requireModule(deps.service, deps.userId, 'cards');
 
   let query = deps.user
     .from('topic_mistakes')

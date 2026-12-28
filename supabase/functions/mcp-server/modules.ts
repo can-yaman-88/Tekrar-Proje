@@ -55,10 +55,20 @@ export const TOOL_MODULES: Readonly<Record<string, AppModuleId>> = {
   mas_manage_radar: 'gmail_radar',
 };
 
-/** The kind "that part is closed" answer for a tool, or null when its part is on. */
-export function closedModuleError(toolName: string, hidden: readonly string[]): McpToolError | null {
-  const module = Object.hasOwn(TOOL_MODULES, toolName) ? TOOL_MODULES[toolName] : undefined;
-  if (module === undefined || isModuleOpen(hidden, module)) return null;
+/** Parts a tool writes for only when it is asked for one thing among others. */
+const ARGUMENT_MODULES: Readonly<Record<string, (args: Record<string, unknown>) => readonly AppModuleId[]>> = {
+  // "Görev yap" turns a mail into a MAS task.
+  mas_manage_radar: (args) => (Array.isArray(args.convert) && args.convert.length > 0 ? ['mas'] : []),
+};
+
+/** The kind "that part is closed" answer for a call, or null when its parts are on. */
+export function closedModuleError(toolName: string, hidden: readonly string[], args: unknown = {}): McpToolError | null {
+  const own = Object.hasOwn(TOOL_MODULES, toolName) ? TOOL_MODULES[toolName] : undefined;
+  const asked = Object.hasOwn(ARGUMENT_MODULES, toolName)
+    ? ARGUMENT_MODULES[toolName]!((args ?? {}) as Record<string, unknown>)
+    : [];
+  const module = [...(own === undefined ? [] : [own]), ...asked].find((part) => !isModuleOpen(hidden, part));
+  if (module === undefined) return null;
   return new McpToolError(
     'MODULE_CLOSED',
     `${moduleClosedText(module)} Öğrenci bu bölümü kendisi kapattı: bunu ona söyle ve işi bu bölüm olmadan bitir.`,

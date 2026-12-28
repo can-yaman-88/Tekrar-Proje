@@ -42,6 +42,7 @@ import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
 import type { Json } from '../_shared/database.types.ts';
 import { isModuleOpen } from '../_shared/domain/modules.ts';
 import { HttpError } from '../_shared/errors.ts';
+import { requireModule } from '../_shared/preferences.ts';
 import { FileTextStore, sha256Hex, toBase64 } from '../_shared/files/file-text.ts';
 import { ATTACHMENT_QUOTA_BYTES, ATTACHMENT_QUOTA_LABEL } from '../_shared/files/quota.ts';
 import type { TypedClient } from '../_shared/supabase.ts';
@@ -902,6 +903,7 @@ export function quizMistakes(artifact: QuizArtifact, result: NonNullable<QuizArt
 
 /** "Yanlışları hata defterine yaz" under a finished canvas quiz: each wrong answer, an entry with its correction. */
 export async function addQuizMistakes(deps: ArtifactDeps, messageId: string): Promise<AssistantQuizMistakesResponse> {
+  await requireModule(deps.service, deps.userId, 'notebook');
   const artifact = await loadArtifact(deps.user, messageId);
   if (artifact.kind !== 'quiz') throw new HttpError('bad_request', 'Bu belge bir sınav değil.');
   if (artifact.result === null) throw new HttpError('conflict', 'Sınav henüz bitirilmedi.');
@@ -943,6 +945,7 @@ export async function addQuizMistakes(deps: ArtifactDeps, messageId: string): Pr
 
 /** "Yanlışları karta çevir" under a finished canvas quiz: its wrong answers, as cards, on the student's word. */
 export async function addQuizCards(deps: ArtifactDeps, messageId: string): Promise<AssistantQuizCardsResponse> {
+  await requireModule(deps.service, deps.userId, 'cards');
   const artifact = await loadArtifact(deps.user, messageId);
   if (artifact.kind !== 'quiz') throw new HttpError('bad_request', 'Bu belge bir sınav değil.');
   if (artifact.result === null) throw new HttpError('conflict', 'Sınav henüz bitirilmedi.');

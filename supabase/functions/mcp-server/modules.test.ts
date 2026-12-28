@@ -24,3 +24,11 @@ Deno.test('the same tool works with its part on, and the core tools always', () 
     assertEquals(closedModuleError(name, ['cards', 'notebook', 'notes', 'mas', 'spaced_review']), null, name);
   }
 });
+
+Deno.test('P4.5: a mail becomes a MAS task only while both parts are on; the rest of the radar needs its own', () => {
+  const convert = { convert: [{ alert: 'ME1a2b3c4d' }] };
+  assertEquals(closedModuleError('mas_manage_radar', ['mas'], convert)?.details, { module: 'mas' });
+  assertEquals(closedModuleError('mas_manage_radar', ['mas'], { dismiss: ['ME1a2b3c4d'] }), null);
+  assertEquals(closedModuleError('mas_manage_radar', ['gmail_radar'], convert)?.details, { module: 'gmail_radar' });
+  assertEquals(closedModuleError('mas_manage_radar', [], convert), null);
+});

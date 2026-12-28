@@ -24,6 +24,7 @@ import {
 import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
 import type { Env } from '../_shared/env.ts';
 import { HttpError } from '../_shared/errors.ts';
+import type { StudentPreferences } from '../_shared/preferences.ts';
 import type { Logger } from '../_shared/http.ts';
 import { MAX_PROMPT_CHARS } from '../_shared/llm/guards.ts';
 import type { TypedClient } from '../_shared/supabase.ts';
@@ -54,6 +55,8 @@ export interface CallDeps {
   userId: string;
   log: Logger;
   settings: UserLlmSettings;
+  /** Which parts the student turned off, and how they study. */
+  preferences: StudentPreferences;
   store: McpStore;
   connection: ConnectionRow;
   session: SessionRow;
@@ -354,6 +357,7 @@ export async function runCall(
                   files: [],
                   earlierFiles: [],
                   ...(plan.sections ? { sections: plan.sections } : {}),
+                  preferences: deps.preferences,
                 }),
                 attachmentIds.length > 0
                   ? readQuestionFiles({ service, user, userId, repo }, [], attachmentIds)

@@ -133,12 +133,12 @@ async function callTool(scope: RequestScope, params: unknown): Promise<ToolResul
       readPreferences(service, caller.userId),
     ]);
     // A part the student turned off: said kindly, before anything is read or written.
-    const closed = closedModuleError(def.name, preferences.hiddenModules);
+    const closed = closedModuleError(def.name, preferences.hiddenModules, parsed.data);
     if (closed) {
       log.info('tool_module_closed', { tool: def.name });
       return textResult(closed.message, true, errorStructured(closed));
     }
-    const deps: CallDeps = { env, service, user: caller.userClient, userId: caller.userId, log, settings, store, connection, session };
+    const deps: CallDeps = { env, service, user: caller.userClient, userId: caller.userId, log, settings, preferences, store, connection, session };
     const plan = await def.plan(parsed.data, deps);
     const rawRequestId = (parsed.data as { requestId?: unknown } | null)?.requestId;
     const planWithMeta = {

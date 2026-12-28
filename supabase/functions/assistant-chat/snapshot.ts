@@ -39,7 +39,7 @@ import { effectiveLoopSteps, loopStepState, loopStepsOf, REVIEW_TASK_TYPE } from
 import { isTaughtBy, resolveTermStarts, teachingWeekOf } from '../_shared/domain/term.ts';
 import { HttpError } from '../_shared/errors.ts';
 import { readSideLoad } from '../_shared/mas-load.ts';
-import { DEFAULT_PREFERENCES, readPreferences } from '../_shared/preferences.ts';
+import { readPreferences, type StudentPreferences } from '../_shared/preferences.ts';
 import type { TypedClient } from '../_shared/supabase.ts';
 import { selectCandidateTasks } from '../daily-checkin/candidates.ts';
 import type {
@@ -52,7 +52,7 @@ import type {
   CommandState,
   TopicLoopState,
 } from '../daily-checkin/planner.ts';
-import { type CheckinContext, CheckinRepository } from '../daily-checkin/repository.ts';
+import { type CheckinContext, CheckinRepository, loopStepsByTopic } from '../daily-checkin/repository.ts';
 
 /** The private bucket the app uploads dropped files to. */
 export const CHAT_FILE_BUCKET = 'assistant-files';
@@ -64,7 +64,7 @@ const MAX_NOTE_INDEX = 150;
 const TASK_COLUMNS =
   'id, topic_id, title, type, status, due_date, target_count, completed_count, estimated_minutes, instructions, source, parent_task_id, origin_exam_id, is_priority, pinned, is_extra, score_passed';
 const TOPIC_COLUMNS =
-  'id, course_id, title, week_number, position, ease_factor, interval_days, repetitions, next_review_on, last_reviewed_at, is_general, chapter, not_covered, course:courses!topics_course_fk(name)';
+  'id, course_id, title, week_number, position, ease_factor, interval_days, repetitions, next_review_on, last_reviewed_at, is_general, chapter, not_covered, loop_preserved_steps, loop_skipped_steps, loop_style, course:courses!topics_course_fk(name)';
 
 export interface MemoryRow {
   id: string;
@@ -271,6 +271,8 @@ export class SnapshotRepository {
     earlierFiles: readonly ChatFile[];
     /** Optional section filter (7.3): skips DB queries for unselected sections. */
     sections?: readonly StateSection[];
+    /** Read already by the caller (the MCP server asks before every call). */
+    preferences?: StudentPreferences;
   }): Promise<StudentSnapshot> {
     if (input.sections && input.sections.length > 0) {
       return await this.loadSelective(input, input.sections);
@@ -337,6 +339,7 @@ export class SnapshotRepository {
       refs: readonly ContextRef[];
       files: readonly ChatFile[];
       earlierFiles: readonly ChatFile[];
+      preferences?: StudentPreferences;
     },
     sections: readonly StateSection[],
   ): Promise<StudentSnapshot> {
@@ -351,8 +354,6 @@ export class SnapshotRepository {
       want.has('calendar');
     const needTopics = want.has('tasks') || want.has('topics') || want.has('mistakes');
     const needClassSessions = want.has('calendar') || want.has('courses');
-    // What the student turned off only matters to the lists it can empty.
-    const needPreferences = needTopics || want.has('notes') || want.has('calendar');
     const lastDay = addDays(today, 13);
 
     const [
@@ -474,7 +475,9 @@ export class SnapshotRepository {
             .order('created_at', { ascending: false })
             .limit(100)
         : Promise.resolve(null),
-      needPreferences ? readPreferences(this.user, this.userId) : Promise.resolve(DEFAULT_PREFERENCES),
+      // Whatever sections are asked for: how the student studies and which
+      // parts they turned off stand above every answer (STUDY STYLE, CLOSED PARTS).
+      input.preferences ?? readPreferences(this.user, this.userId),
     ]);
 
     if (topicsRes?.error) throw dbError('load topics', topicsRes.error);
@@ -504,16 +507,7 @@ export class SnapshotRepository {
       ? selectCandidateTasks({ rows: activeTasks, logDate: today, report: input.question, limit: 100 })
       : [];
 
-    const loopSteps = new Map<string, StudyStep[]>(
-      (loopRpcRes?.data ?? []).map((row): [string, StudyStep[]] => [
-        row.topic_id,
-        [
-          ...(row.concept_done ? (['concept_note'] as const) : []),
-          ...(row.feynman_done ? (['feynman'] as const) : []),
-          ...(row.quiz_done ? (['quiz'] as const) : []),
-        ],
-      ]),
-    );
+    const loopSteps = loopStepsByTopic(loopRpcRes?.data ?? null);
     const lastReviewedOn = new Map<string, IsoDate>();
     for (const row of reviewsRes?.data ?? []) {
       if (!lastReviewedOn.has(row.topic_id)) lastReviewedOn.set(row.topic_id, row.reviewed_on);
@@ -1228,8 +1222,13 @@ export class SnapshotRepository {
   /** Topics by id — out of the study cycle too, when the student names one. */
   async addTopics(snapshot: StudentSnapshot, ids: readonly string[]): Promise<CandidateTopic[]> {
     if (ids.length === 0) return [];
-    const { data, error } = await this.user.from('topics').select(TOPIC_COLUMNS).in('id', [...ids]);
+    const [{ data, error }, steps] = await Promise.all([
+      this.user.from('topics').select(TOPIC_COLUMNS).in('id', [...ids]),
+      this.user.rpc('topic_loop_steps'),
+    ]);
     if (error) throw dbError('load topics by id', error);
+    if (steps.error) throw dbError('load loop steps', steps.error);
+    const loopSteps = loopStepsByTopic(steps.data);
     const added: CandidateTopic[] = [];
     for (const row of data) {
       if (snapshot.context.topics.some((topic) => topic.id === row.id)) continue;
@@ -1243,7 +1242,11 @@ export class SnapshotRepository {
         srs: { easeFactor: Number(row.ease_factor), intervalDays: row.interval_days, repetitions: row.repetitions },
         nextReviewOn: row.next_review_on,
         lastReviewedOn: row.last_reviewed_at?.slice(0, 10) ?? null,
-        loopSteps: [],
+        // Without its steps a finished topic read as one still in its loop.
+        loopSteps: [...effectiveLoopSteps(loopSteps.get(row.id) ?? [], row.loop_preserved_steps)],
+        loopStyle: row.loop_style,
+        loopPreservedSteps: row.loop_preserved_steps,
+        loopSkippedSteps: row.loop_skipped_steps,
         isGeneral: row.is_general,
         chapter: row.chapter,
         notCovered: row.not_covered,

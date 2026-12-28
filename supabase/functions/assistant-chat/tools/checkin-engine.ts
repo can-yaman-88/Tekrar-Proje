@@ -19,7 +19,10 @@ import {
 } from '../../_shared/contracts/daily-checkin.contract.ts';
 import type { IsoDate } from '../../_shared/contracts/enums.contract.ts';
 import { DEFAULT_TIMEZONE, localDayBoundsUtc, studyLogStartedAt } from '../../_shared/domain/dates.ts';
+import { isModuleOpen, moduleClosedText } from '../../_shared/domain/modules.ts';
+import { effectiveLoopSteps } from '../../_shared/domain/study-loop.ts';
 import { HttpError } from '../../_shared/errors.ts';
+import { readPreferences } from '../../_shared/preferences.ts';
 import type { TypedClient } from '../../_shared/supabase.ts';
 import { answerQuestions } from '../../daily-checkin/answers.ts';
 import { describePlan } from '../../daily-checkin/describe.ts';
@@ -34,7 +37,7 @@ import {
   planCheckinEffects,
   type RichExamChangeRequest,
 } from '../../daily-checkin/planner.ts';
-import { type CheckinContext, CheckinRepository } from '../../daily-checkin/repository.ts';
+import { type CheckinContext, CheckinRepository, loopStepsByTopic } from '../../daily-checkin/repository.ts';
 import { toCandidateTask } from '../snapshot.ts';
 
 /** One task's result, in the check-in reader's own shape. */
@@ -46,7 +49,7 @@ export type DailyLogActor = 'student' | 'claude_chat' | 'claude_scheduled' | 'te
 const TASK_COLUMNS =
   'id, topic_id, title, type, status, due_date, target_count, completed_count, estimated_minutes, instructions, source, parent_task_id, origin_exam_id, is_priority, pinned, is_extra, score_passed';
 const TOPIC_COLUMNS =
-  'id, course_id, title, week_number, position, ease_factor, interval_days, repetitions, next_review_on, last_reviewed_at, is_general, chapter, not_covered, course:courses!topics_course_fk(name)';
+  'id, course_id, title, week_number, position, ease_factor, interval_days, repetitions, next_review_on, last_reviewed_at, is_general, chapter, not_covered, loop_preserved_steps, loop_skipped_steps, loop_style, course:courses!topics_course_fk(name)';
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 /** daily_logs.raw_text: a "/" command, as the history screen lists it. */
 const COMMAND_PREFIX = '/asistan: ';
@@ -317,6 +320,17 @@ export async function hasTaskTimeOnDay(
   return taskSessions.data.length > 0 || focusSessions.data.length > 0;
 }
 
+/** With Çalışma süreleri turned off no time is written: the results stay, and the answer says why. */
+async function closedStudyTime(deps: EngineDeps, items: readonly LogTimeItem[]): Promise<LogTimeOutcome | null> {
+  const { hiddenModules } = await readPreferences(deps.user, deps.userId);
+  if (isModuleOpen(hiddenModules, 'study_time')) return null;
+  return {
+    loggedTaskIds: [],
+    skippedTaskIds: items.map((item) => item.taskId),
+    warnings: [`Süre kaydedilmedi. ${moduleClosedText('study_time')}`],
+  };
+}
+
 /** Checks double-count and date validity for `logTimeItems` without writing (dry_run/propose). */
 export async function previewLogTimeItems(
   deps: EngineDeps,
@@ -325,6 +339,8 @@ export async function previewLogTimeItems(
   tasks: readonly Pick<CandidateTask, 'id' | 'title'>[],
 ): Promise<LogTimeOutcome> {
   if (items.length === 0) return { loggedTaskIds: [], skippedTaskIds: [], warnings: [] };
+  const closed = await closedStudyTime(deps, items);
+  if (closed) return closed;
   const tz = await loadTimeZone(deps.user, deps.userId);
   const titleById = new Map(tasks.map((t) => [t.id, t.title]));
   const loggedTaskIds: string[] = [];
@@ -356,6 +372,8 @@ export async function applyLogTimeItems(
   tasks: readonly Pick<CandidateTask, 'id' | 'title'>[],
 ): Promise<LogTimeOutcome> {
   if (items.length === 0) return { loggedTaskIds: [], skippedTaskIds: [], warnings: [] };
+  const closed = await closedStudyTime(deps, items);
+  if (closed) return closed;
   const tz = await loadTimeZone(deps.user, deps.userId);
   const titleById = new Map(tasks.map((t) => [t.id, t.title]));
   const loggedTaskIds: string[] = [];
@@ -465,8 +483,13 @@ async function planFor(
       (id) => !context.topics.some((topic) => topic.id === id),
     );
     if (missingTopicIds.length > 0) {
-      const { data: extraTopics, error: topicErr } = await deps.user.from('topics').select(TOPIC_COLUMNS).in('id', missingTopicIds);
+      const [{ data: extraTopics, error: topicErr }, steps] = await Promise.all([
+        deps.user.from('topics').select(TOPIC_COLUMNS).in('id', missingTopicIds),
+        deps.user.rpc('topic_loop_steps'),
+      ]);
       if (topicErr) throw dbError('load named task topics', topicErr);
+      if (steps.error) throw dbError('load loop steps', steps.error);
+      const loopSteps = loopStepsByTopic(steps.data);
       for (const row of extraTopics) {
         if (context.topics.some((topic) => topic.id === row.id)) continue;
         context.topics.push({
@@ -479,7 +502,12 @@ async function planFor(
           srs: { easeFactor: Number(row.ease_factor), intervalDays: row.interval_days, repetitions: row.repetitions },
           nextReviewOn: row.next_review_on,
           lastReviewedOn: row.last_reviewed_at?.slice(0, 10) ?? null,
-          loopSteps: [],
+          // Without its steps a finished topic read as one still in its loop:
+          // its result was learning, never a review, unlike a tap in the app.
+          loopSteps: [...effectiveLoopSteps(loopSteps.get(row.id) ?? [], row.loop_preserved_steps)],
+          loopStyle: row.loop_style,
+          loopPreservedSteps: row.loop_preserved_steps,
+          loopSkippedSteps: row.loop_skipped_steps,
           isGeneral: row.is_general,
           chapter: row.chapter,
           notCovered: row.not_covered,

@@ -1,9 +1,9 @@
 // What the student chose about the app itself, read once per request and
 // handed to whoever plans or answers for them: which parts are off, and how
 // they study a topic.
-import { type AppModuleId, isAppModuleId } from './domain/modules.ts';
+import { type AppModuleId, isAppModuleId, isModuleOpen } from './domain/modules.ts';
 import { isStudyStyle, ORIGINAL_STYLE, type StudyStyle } from './domain/study-style.ts';
-import { HttpError } from './errors.ts';
+import { HttpError, ModuleClosedError } from './errors.ts';
 import type { TypedClient } from './supabase.ts';
 
 export interface StudentPreferences {
@@ -30,4 +30,13 @@ export async function readPreferences(client: TypedClient, userId: string): Prom
   // work on the board the student turned off.
   if (error) throw new HttpError('internal', 'Database error during load preferences.', { cause: error });
   return preferencesOf(data);
+}
+
+/**
+ * The check in front of a button that writes for one part of the app: a card
+ * proposed before the part was turned off, or a stale tab, can still press it.
+ */
+export async function requireModule(client: TypedClient, userId: string, module: AppModuleId): Promise<void> {
+  const { hiddenModules } = await readPreferences(client, userId);
+  if (!isModuleOpen(hiddenModules, module)) throw new ModuleClosedError(module);
 }

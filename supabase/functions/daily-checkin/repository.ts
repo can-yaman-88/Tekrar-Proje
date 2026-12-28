@@ -116,6 +116,21 @@ const EXTENSION_BY_MIME: Record<string, string> = {
   'image/webp': 'webp',
 };
 
+/** topic_loop_steps() rows as each topic's finished steps. */
+export const loopStepsByTopic = (
+  rows: readonly { topic_id: string; concept_done: boolean; feynman_done: boolean; quiz_done: boolean }[] | null,
+): Map<string, StudyStep[]> =>
+  new Map(
+    (rows ?? []).map((row): [string, StudyStep[]] => [
+      row.topic_id,
+      [
+        ...(row.concept_done ? (['concept_note'] as const) : []),
+        ...(row.feynman_done ? (['feynman'] as const) : []),
+        ...(row.quiz_done ? (['quiz'] as const) : []),
+      ],
+    ]),
+  );
+
 /** "Hafta_3-slaytlar.pdf" → "Hafta 3-slaytlar": the name the app gives a file it is handed. */
 export function titleFromFilename(filename: string): string {
   const base = filename.split('/').pop() ?? '';
@@ -342,16 +357,7 @@ export class CheckinRepository {
     if (mistakesResult.error) throw dbError('load open mistakes', mistakesResult.error);
     if (reviewsResult.error) throw dbError('load review history', reviewsResult.error);
     if (loopResult.error) throw dbError('load loop steps', loopResult.error);
-    const loopSteps = new Map<string, StudyStep[]>(
-      (loopResult.data ?? []).map((row): [string, StudyStep[]] => [
-        row.topic_id,
-        [
-          ...(row.concept_done ? (['concept_note'] as const) : []),
-          ...(row.feynman_done ? (['feynman'] as const) : []),
-          ...(row.quiz_done ? (['quiz'] as const) : []),
-        ],
-      ]),
-    );
+    const loopSteps = loopStepsByTopic(loopResult.data);
 
     // The last day each topic was counted, by a tap or an earlier report. Rows
     // come newest first, so the first one seen per topic is the one that counts.

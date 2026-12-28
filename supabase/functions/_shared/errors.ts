@@ -1,4 +1,5 @@
 import type { ApiErrorCode, ApiErrorReason } from './contracts/http.contract.ts';
+import { type AppModuleId, moduleClosedText } from './domain/modules.ts';
 
 const STATUS_BY_CODE: Record<ApiErrorCode, number> = {
   bad_request: 400,
@@ -26,6 +27,14 @@ export class HttpError extends Error {
     this.name = 'HttpError';
     this.reason = options?.reason;
     this.status = STATUS_BY_CODE[code];
+  }
+}
+
+/** Something was asked of a part the student turned off; the message is for them, and says where it opens. */
+export class ModuleClosedError extends HttpError {
+  constructor(readonly module: AppModuleId) {
+    super('conflict', moduleClosedText(module));
+    this.name = 'ModuleClosedError';
   }
 }
 

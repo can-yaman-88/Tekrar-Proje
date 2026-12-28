@@ -31,6 +31,7 @@ import { SnapshotRepository, type StudentSnapshot } from '../assistant-chat/snap
 import type { ToolContext } from '../assistant-chat/tools/context.ts';
 import { resolveMaterialLanguage } from '../assistant-chat/tools/language.ts';
 import { formatQuizSettingsBrief, runMaterials } from '../assistant-chat/tools/materials.ts';
+import { preferencesOf } from '../_shared/preferences.ts';
 import { PermanentHandles } from './permanent-handles.ts';
 import { buttonsOf, renderCard } from './render.ts';
 import { toolByName } from './tools.ts';
@@ -296,6 +297,7 @@ function makeMockClient(tableData: Record<string, unknown[]>) {
 }
 
 Deno.test('7.3 SnapshotRepository.load({ sections }) skips DB queries for unselected tables', async () => {
+  const chosen = preferencesOf({ hidden_modules: ['cards', 'spaced_review'], study_style: 'standard' });
   const { client: mock1, calledTables: tables1, calledRpcs: rpcs1 } = makeMockClient({
     courses: [{ id: COURSE_ID, name: 'Termodinamik', code: 'ME 202', term_start_date: null }],
     exams: [
@@ -325,6 +327,7 @@ Deno.test('7.3 SnapshotRepository.load({ sections }) skips DB queries for unsele
     files: [],
     earlierFiles: [],
     sections: ['exams'],
+    preferences: chosen,
   });
   assertEquals(snap1.context.exams.length, 1);
   assertEquals(snap1.state.examTopics[EXAM_ID], [TOPIC_ID]);
@@ -376,6 +379,9 @@ Deno.test('7.3 SnapshotRepository.load({ sections }) skips DB queries for unsele
   assertEquals(built.prompt.includes('STANDING RULES'), false);
   assertEquals(built.prompt.includes('MEMORY —'), false);
   assertEquals(built.prompt.includes('CALENDAR'), false);
+  // How the student studies and what they closed stand above every answer (review P2.7).
+  assert(built.prompt.includes('STUDY STYLE (chosen by the student, "Çalış ve soru çöz")'), built.prompt);
+  assert(/CLOSED PARTS.*Aralıklı tekrar, Kartlar/.test(built.prompt), built.prompt);
   assertEquals(built.counts.S, 1);
   assertEquals(built.counts.T, 0);
 
@@ -392,11 +398,22 @@ Deno.test('7.3 SnapshotRepository.load({ sections }) skips DB queries for unsele
     files: [],
     earlierFiles: [],
     sections: ['memory', 'rules'],
+    preferences: chosen,
   });
   assertEquals([...tables2].sort(), ['assistant_memories', 'plan_standing_directives']);
   assertEquals(rpcs2, []);
   assertEquals(snap2.memories.length, 1);
   assertEquals(snap2.directives.length, 1);
+
+  // A caller that read nothing before gets the student's own, whatever the section.
+  for (const sections of [['exams'], ['courses'], ['memory']] as const) {
+    const { client, calledTables } = makeMockClient({ profiles: [{ hidden_modules: ['cards'], study_style: 'simple' }] });
+    const snap = await new SnapshotRepository(client, client, USER_ID).load({
+      today: '2026-12-07', question: '', refs: [], files: [], earlierFiles: [], sections,
+    });
+    assert(calledTables.includes('profiles'), sections[0]);
+    assertEquals([snap.context.studyStyle, snap.context.hiddenModules], ['simple', ['cards']], sections[0]);
+  }
   assert(StateSectionSchema.safeParse('exams').success);
   assertEquals(StateSectionSchema.safeParse('unknown').success, false);
 });

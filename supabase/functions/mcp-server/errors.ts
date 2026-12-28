@@ -2,7 +2,7 @@
 // Every tool answer carries both backward-compatible Turkish text (content[0].text)
 // and machine-readable structuredContent ({ ok: true, ... } or { ok: false, error }).
 import { ZodError } from 'zod';
-import { HttpError, LlmError } from '../_shared/errors.ts';
+import { HttpError, LlmError, ModuleClosedError } from '../_shared/errors.ts';
 
 export const MCP_ERROR_CODES = [
   'INVALID_PARAMS',
@@ -107,6 +107,9 @@ export function normalizeToolError(error: unknown): McpToolError {
       retryable: error.kind === 'unavailable',
       cause: error,
     });
+  }
+  if (error instanceof ModuleClosedError) {
+    return new McpToolError('MODULE_CLOSED', error.message, { retryable: false, details: { module: error.module }, cause: error });
   }
   if (error instanceof HttpError) {
     switch (error.code) {

@@ -36,6 +36,7 @@ import { rebaseCheckinProposal } from '../_shared/domain/card-rebase.ts';
 import type { Env } from '../_shared/env.ts';
 import { HttpError } from '../_shared/errors.ts';
 import type { Logger } from '../_shared/http.ts';
+import { requireModule } from '../_shared/preferences.ts';
 import { enforceRateLimit } from '../_shared/rate-limit.ts';
 import type { TypedClient } from '../_shared/supabase.ts';
 import type { UserLlmSettings } from '../_shared/user-model.ts';
@@ -431,6 +432,8 @@ async function onCardDrafts(
   if (card.status !== 'draft') refuse(card.status === 'approved' ? 'Bu kartlar zaten onaylandı.' : 'Bu kartlardan vazgeçildi.');
   const rowRefs = card.cardIds.map((id) => ({ prefix: 'C', id }));
   if (op === 'apply') {
+    // Proposed before the part was turned off; letting go of the drafts stays possible.
+    await requireModule(deps.service, deps.userId, 'cards');
     const { error } = await deps.user.from('cards').update({ status: 'active' }).in('id', card.cardIds).eq('status', 'draft');
     if (error) throw new HttpError('conflict', 'Kartlar onaylanamadı.', { cause: error });
     return { card: { ...card, status: 'approved' }, added: null, invalidate: ['cards', 'threads'], rowRefs };
@@ -462,6 +465,7 @@ async function onMistakeProposals(
     return { card: { ...card, status: 'dismissed', error: null }, added: null, invalidate: ['threads'] };
   }
   if (op !== 'apply') refuse('Bu kartta yalnızca uygulama ve vazgeçme var.');
+  await requireModule(deps.service, deps.userId, 'notebook');
 
   const pickedSet = selectedIds !== undefined ? new Set(selectedIds) : null;
   // A press after a partial failure picks up where the last one stopped: what

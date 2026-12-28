@@ -7,6 +7,7 @@ import type { IsoDate } from '../../_shared/contracts/enums.contract.ts';
 import { addDays, isoWeekday } from '../../_shared/domain/dates.ts';
 import { monthStartOf } from '../../_shared/domain/mas-goals.ts';
 import { type BusySpan, dayLoad, freeWindows, routineOccurs, sortDayTasks } from '../../_shared/domain/mas-day.ts';
+import { isModuleOpen, moduleClosedText } from '../../_shared/domain/modules.ts';
 import { SCHEDULE_KIND_LABELS } from '../../_shared/domain/schedule.ts';
 import { gmailThreadUrl } from '../../_shared/domain/mas.ts';
 import { tool, type ToolDef } from '../tool-def.ts';
@@ -56,6 +57,8 @@ const getState = tool({
     const data = dataOf(scope);
     const today = scope.today;
     const last = addDays(today, args.days);
+    // Gmail radarı is a part of its own: turned off, its mail is not read out here either.
+    const radarOpen = isModuleOpen(scope.deps.preferences.hiddenModules, 'gmail_radar');
     await data.ensureRoutineDays();
     const [names, stats, late, window, undated, routines, plans, running, radar, goals, gmail] = await Promise.all([
       namesOf(data, true),
@@ -66,9 +69,9 @@ const getState = tool({
       data.routines(),
       data.dayPlans(today, last),
       data.runningSession(),
-      data.radar('pending', 10),
+      radarOpen ? data.radar('pending', 10) : Promise.resolve([]),
       data.goals(monthStartOf(today), monthStartOf(today)),
-      data.gmailLink(),
+      radarOpen ? data.gmailLink() : Promise.resolve(null),
     ]);
     const lines: string[] = [`# MAS — bugün ${dayWord(today, today)}`, GUIDE_LINE, ''];
 
@@ -131,7 +134,8 @@ const getState = tool({
     lines.push(...(routines.length ? routines.map((routine) => routineLine(routine, names)) : ['Rutin yok.']), '');
 
     lines.push('## Gmail radarı');
-    if (!gmail?.connected_at) lines.push('Gmail bağlı değil (öğrenci Radar sayfasından bağlar).');
+    if (!radarOpen) lines.push(moduleClosedText('gmail_radar'));
+    else if (!gmail?.connected_at) lines.push('Gmail bağlı değil (öğrenci Radar sayfasından bağlar).');
     else {
       lines.push(`Son tarama: ${gmail.last_scan_at ?? 'hiç'}${gmail.last_scan_error ? ` · not: ${words(gmail.last_scan_error, 160)}` : ''}. Bekleyen: ${radar.length}${radar.length === 10 ? '+' : ''}.`);
       for (const alert of radar) lines.push(`- [${masCode('alert', alert.id)}] ${words(senderName(alert.sender), 60)}: "${words(alert.subject, 120)}" — ${words(alert.ai_summary, 200)}`);
