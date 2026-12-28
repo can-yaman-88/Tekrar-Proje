@@ -41,8 +41,14 @@ export function useLearnedCapacity(): CapacityView & {
   const { mutate: mutateBlocked } = setBlocked;
   const { mutate: mutateOverrides } = setOverrides;
 
+  const settingsKnown = profile.data !== undefined;
   const save = useCallback(
     (weekday: Weekday, mode: CapacityMode, minutes: number | null) => {
+      // Both lists are written whole: over an unread profile they would wipe the other days.
+      if (!settingsKnown) {
+        showToast('Ayarların okunamadı, gün değişmedi. Sayfayı yenileyip tekrar dene.', 'danger');
+        return;
+      }
       const nextBlocked =
         mode === 'closed' ? [...new Set([...blocked, weekday])] : blocked.filter((day) => day !== weekday);
       const { [weekday]: _dropped, ...kept } = overrides;
@@ -64,7 +70,7 @@ export function useLearnedCapacity(): CapacityView & {
       );
       setEditing(null);
     },
-    [blocked, overrides, mutateBlocked, mutateOverrides],
+    [blocked, overrides, mutateBlocked, mutateOverrides, settingsKnown],
   );
 
   return {

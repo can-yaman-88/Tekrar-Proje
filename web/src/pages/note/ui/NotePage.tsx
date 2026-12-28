@@ -27,6 +27,7 @@ import { NoteReviewDialog } from '@features/note-review';
 import { CardFromNoteDialog, MistakeFromNoteDialog, SelectionToolbar, SelfTestCard } from '@features/note-selftest';
 import { TaskLinesDialog } from '@features/note-tasks';
 import { outsideButtonLabel, useOutsideConnections } from '@entities/outside-ai';
+import { isModuleOpen } from '@domain/modules';
 import { useHiddenModules } from '@entities/profile';
 import { DailyNoteSummary } from '@widgets/study-notes';
 import { LocalGraphPanel } from '@features/note-graph';
@@ -300,6 +301,7 @@ function Side({
   const { actions, connections } = vm;
   const outside = useOutsideConnections();
   const hidden = useHiddenModules();
+  const cardsOpen = isModuleOpen(hidden, 'cards');
   const [reviewing, setReviewing] = useState(false);
   const [templating, setTemplating] = useState(false);
   return (
@@ -334,7 +336,7 @@ function Side({
             align="start"
             trigger={(props) => (
               <Button {...props} variant="ghost" icon={MessageCircleQuestion} className="justify-start">
-                Soru sor, sınav ya da kart…
+                {cardsOpen ? 'Soru sor, sınav ya da kart…' : 'Soru sor ya da sınav…'}
               </Button>
             )}
           >
@@ -344,9 +346,11 @@ function Side({
             <MenuItem icon={ListChecks} onSelect={() => actions.ask('quiz', [note])}>
               Mini sınav hazırlat
             </MenuItem>
-            <MenuItem icon={Layers} onSelect={() => actions.ask('cards', [note])}>
-              Kart çıkar
-            </MenuItem>
+            {cardsOpen ? (
+              <MenuItem icon={Layers} onSelect={() => actions.ask('cards', [note])}>
+                Kart çıkar
+              </MenuItem>
+            ) : null}
           </Menu>
           {hidden.includes('outside_assistant') ? null : (
             <Menu
@@ -367,9 +371,11 @@ function Side({
               <MenuItem icon={ListChecks} onSelect={() => actions.askOutside('quiz', [note])}>
                 Mini sınav hazırlat
               </MenuItem>
-              <MenuItem icon={Layers} onSelect={() => actions.askOutside('cards', [note])}>
-                Kart çıkar
-              </MenuItem>
+              {cardsOpen ? (
+                <MenuItem icon={Layers} onSelect={() => actions.askOutside('cards', [note])}>
+                  Kart çıkar
+                </MenuItem>
+              ) : null}
               <MenuItem icon={MessageCircleQuestion} onSelect={() => actions.askOutside('ask', [note])}>
                 Soru sor
               </MenuItem>

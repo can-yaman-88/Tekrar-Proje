@@ -1,3 +1,4 @@
+import { useModuleOpen } from '@entities/profile';
 import { BookMarked, Layers } from 'lucide-react';
 import { type RefObject, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
@@ -18,9 +19,11 @@ interface Shown {
 /**
  * Text selected in a note's reading view gets a small bar above it: "Karta
  * çevir" and "Hata defterine gönder". The bar follows the selection and goes
- * when it is gone.
+ * when it is gone. A closed part has no button here; with both closed there is no bar.
  */
 export function SelectionToolbar({ container, onCard, onMistake }: SelectionToolbarProps) {
+  const cardsOpen = useModuleOpen('cards');
+  const bookOpen = useModuleOpen('notebook');
   const [shown, setShown] = useState<Shown | null>(null);
 
   useEffect(() => {
@@ -58,7 +61,7 @@ export function SelectionToolbar({ container, onCard, onMistake }: SelectionTool
     };
   }, [container]);
 
-  if (!shown) return null;
+  if (!shown || (!cardsOpen && !bookOpen)) return null;
   return createPortal(
     <div
       role="toolbar"
@@ -68,12 +71,16 @@ export function SelectionToolbar({ container, onCard, onMistake }: SelectionTool
       // Pressing a button must not drop the selection before it is read.
       onMouseDown={(event) => event.preventDefault()}
     >
-      <button type="button" onClick={() => onCard(shown.text)} className="inline-flex h-8 items-center gap-2 rounded-lg px-3 text-xs font-medium text-fg hover:bg-surface-hover">
-        <Layers className="size-3.5 text-fg-muted" aria-hidden /> Karta çevir
-      </button>
-      <button type="button" onClick={() => onMistake(shown.text)} className="inline-flex h-8 items-center gap-2 rounded-lg px-3 text-xs font-medium text-fg hover:bg-surface-hover">
-        <BookMarked className="size-3.5 text-warning" aria-hidden /> Hata defterine gönder
-      </button>
+      {cardsOpen ? (
+        <button type="button" onClick={() => onCard(shown.text)} className="inline-flex h-8 items-center gap-2 rounded-lg px-3 text-xs font-medium text-fg hover:bg-surface-hover">
+          <Layers className="size-3.5 text-fg-muted" aria-hidden /> Karta çevir
+        </button>
+      ) : null}
+      {bookOpen ? (
+        <button type="button" onClick={() => onMistake(shown.text)} className="inline-flex h-8 items-center gap-2 rounded-lg px-3 text-xs font-medium text-fg hover:bg-surface-hover">
+          <BookMarked className="size-3.5 text-warning" aria-hidden /> Hata defterine gönder
+        </button>
+      ) : null}
     </div>,
     document.body,
   );

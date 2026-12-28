@@ -1,4 +1,5 @@
 import { blankCount, type Note } from '@entities/note';
+import { useModuleOpen } from '@entities/profile';
 import { Button, Card, CardHeader } from '@shared/ui';
 import { Eye, EyeOff, GraduationCap, Layers } from 'lucide-react';
 import { useClozeCardsFromNote } from '../model/useClozeCards';
@@ -19,6 +20,9 @@ export interface SelfTestCardProps {
 export function SelfTestCard({ note, body, allShown, onToggleAll }: SelfTestCardProps) {
   const blanks = blankCount(body);
   const cards = useClozeCardsFromNote(note, body);
+  const cardsOpen = useModuleOpen('cards');
+  const bookOpen = useModuleOpen('notebook');
+  const fromSelection = [cardsOpen ? '“Karta çevir”' : null, bookOpen ? '“Hata defterine gönder”' : null].filter(Boolean).join(' ve ');
   return (
     <Card>
       <CardHeader
@@ -27,7 +31,7 @@ export function SelfTestCard({ note, body, allShown, onToggleAll }: SelfTestCard
         description={
           blanks > 0
             ? `${blanks} boşluk okuma görünümünde gizli: tıklayınca açılır.`
-            : 'Bir yeri {{…}} içine al: okurken gizlenir, tıklayınca açılır. Metin seçince “Karta çevir” ve “Hata defterine gönder” çıkar.'
+            : `Bir yeri {{…}} içine al: okurken gizlenir, tıklayınca açılır.${fromSelection ? ` Metin seçince ${fromSelection} çıkar.` : ''}`
         }
       />
       {blanks > 0 ? (
@@ -35,9 +39,11 @@ export function SelfTestCard({ note, body, allShown, onToggleAll }: SelfTestCard
           <Button variant="secondary" icon={allShown ? EyeOff : Eye} onClick={onToggleAll} className="justify-start">
             {allShown ? 'Boşlukları gizle' : 'Boşlukların hepsini göster'}
           </Button>
-          <Button variant="secondary" icon={Layers} onClick={cards.run} loading={cards.busy} disabled={cards.pending === 0} className="justify-start">
-            {cards.pending > 0 ? `Boşluklardan kart yap (${cards.pending})` : 'Boşlukların kartları hazır'}
-          </Button>
+          {cardsOpen ? (
+            <Button variant="secondary" icon={Layers} onClick={cards.run} loading={cards.busy} disabled={cards.pending === 0} className="justify-start">
+              {cards.pending > 0 ? `Boşluklardan kart yap (${cards.pending})` : 'Boşlukların kartları hazır'}
+            </Button>
+          ) : null}
         </div>
       ) : null}
     </Card>

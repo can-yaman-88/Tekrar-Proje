@@ -1,6 +1,7 @@
 import { MISTAKE_TAG_LABELS, type MistakeTag } from '@contracts/assistant.contract';
 import { MISTAKE_BODY_MAX, MISTAKE_CONCEPT_MAX, MISTAKE_CORRECTION_MAX } from '@entities/topic-mistake';
 import { OutsideAiButton } from '@entities/outside-ai';
+import { useModuleOpen } from '@entities/profile';
 import { assistantAskPath } from '@shared/config';
 import { cn } from '@shared/lib/cn';
 import { confirmAction } from '@shared/lib/confirm';
@@ -78,6 +79,7 @@ export function MistakeEntry({ entry, actions, files, defaultOpen = false }: Mis
   const [concept, setConcept] = useState(entry.concept ?? '');
   const [correcting, setCorrecting] = useState(false);
   const [correction, setCorrection] = useState(entry.correction ?? '');
+  const cardsOpen = useModuleOpen('cards');
   const busy = actions.busyId === entry.id;
   const panelId = useId();
 
@@ -267,7 +269,7 @@ export function MistakeEntry({ entry, actions, files, defaultOpen = false }: Mis
               <MenuItem icon={CircleCheckBig} onSelect={startCorrecting}>
                 {entry.correction ? 'Doğrusunu düzenle' : 'Doğrusunu yaz'}
               </MenuItem>
-              {!entry.isResolved && !actions.hasCard(entry.id) ? (
+              {cardsOpen && !entry.isResolved && !actions.hasCard(entry.id) ? (
                 <MenuItem icon={Layers} onSelect={() => actions.toCards([entry.id])} disabled={actions.writingCards}>
                   Karta çevir
                 </MenuItem>

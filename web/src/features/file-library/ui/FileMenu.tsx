@@ -1,6 +1,6 @@
 import { fileTypeOf, type LibraryFile, readingOf } from '@entities/attachment';
 import { outsideButtonLabel, useOutsideConnections } from '@entities/outside-ai';
-import { useHiddenModules } from '@entities/profile';
+import { useHiddenModules, useModuleOpen } from '@entities/profile';
 import { filePath } from '@shared/config';
 import { Button, IconButton, Menu, MenuItem, MenuLabel, MenuSeparator } from '@shared/ui';
 import {
@@ -31,6 +31,7 @@ import type { LibraryActions } from '../model/useLibraryActions';
 
 /** The study shortcuts: the file goes to the assistant with a question already in the box. */
 function AskItems({ files, actions }: { files: LibraryFile[]; actions: LibraryActions }) {
+  const cardsOpen = useModuleOpen('cards');
   return (
     <>
       <MenuLabel>Asistanla çalış</MenuLabel>
@@ -43,9 +44,11 @@ function AskItems({ files, actions }: { files: LibraryFile[]; actions: LibraryAc
       <MenuItem icon={Sigma} onSelect={() => actions.ask('formulas', files)}>
         Formül kağıdı çıkart
       </MenuItem>
-      <MenuItem icon={Layers} onSelect={() => actions.ask('cards', files)}>
-        Kart çıkar
-      </MenuItem>
+      {cardsOpen ? (
+        <MenuItem icon={Layers} onSelect={() => actions.ask('cards', files)}>
+          Kart çıkar
+        </MenuItem>
+      ) : null}
       <MenuItem icon={MessageCircleQuestion} onSelect={() => actions.ask('ask', files)}>
         Soru sor
       </MenuItem>
@@ -83,9 +86,11 @@ function OutsideAskItems({ files, actions }: { files: LibraryFile[]; actions: Li
       <MenuItem icon={Sigma} onSelect={() => actions.askOutside('formulas', files)}>
         Formül kağıdı çıkart
       </MenuItem>
-      <MenuItem icon={Layers} onSelect={() => actions.askOutside('cards', files)}>
-        Kart çıkar
-      </MenuItem>
+      {hidden.includes('cards') ? null : (
+        <MenuItem icon={Layers} onSelect={() => actions.askOutside('cards', files)}>
+          Kart çıkar
+        </MenuItem>
+      )}
       <MenuItem icon={MessageCircleQuestion} onSelect={() => actions.askOutside('ask', files)}>
         Soru sor
       </MenuItem>

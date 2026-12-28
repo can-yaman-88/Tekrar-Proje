@@ -172,7 +172,8 @@ export function inNumber(count: number): string {
   return `${n}'${suffix}`;
 }
 
-export function suggestionsFor(analysis: CourseAnalysis, signals: ReadonlyMap<string, TopicSignals>): Suggestion[] {
+/** `cardsOpen` false: Kartlar is turned off, so missing cards are nothing to suggest. */
+export function suggestionsFor(analysis: CourseAnalysis, signals: ReadonlyMap<string, TopicSignals>, cardsOpen = true): Suggestion[] {
   const out: Suggestion[] = [];
   if (analysis.papers === 0) return out;
 
@@ -193,7 +194,7 @@ export function suggestionsFor(analysis: CourseAnalysis, signals: ReadonlyMap<st
     });
   }
 
-  const noCards = analysis.topics.filter((row) => row.papers >= 2 && (signals.get(row.topicId)?.cards ?? 0) === 0).slice(0, 2);
+  const noCards = (cardsOpen ? analysis.topics : []).filter((row) => row.papers >= 2 && (signals.get(row.topicId)?.cards ?? 0) === 0).slice(0, 2);
   for (const topic of noCards) {
     out.push({
       key: `cards-${topic.topicId}`,

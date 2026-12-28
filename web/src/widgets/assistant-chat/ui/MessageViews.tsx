@@ -1,5 +1,6 @@
 import { type CanvasArtifact, isAnswerInProgress, isDocumentArtifact, STUDY_MATERIAL_LABELS } from '@contracts/assistant.contract';
 import { type AssistantMessage, type ComposerFile, type Mentionables, openChatFile, REF_VISUAL } from '@entities/assistant';
+import { useModuleOpen } from '@entities/profile';
 import { cn } from '@shared/lib/cn';
 import { describeError } from '@shared/lib/errors';
 import { showToast } from '@shared/lib/toast';
@@ -196,6 +197,7 @@ export function AnswerBlock({
   keptNoteId?: string | null;
 }) {
   const actions = useChatActions();
+  const cardsOpen = useModuleOpen('cards');
   const [copied, setCopied] = useState(false);
   const live = isAnswerInProgress(message.status);
   const citations = new Map(message.citations.map((citation) => [citation.ref, citation]));
@@ -306,7 +308,7 @@ export function AnswerBlock({
                 </button>
               )
             ) : null}
-            {last && message.status === 'complete' && message.content.trim().length > 40 ? (
+            {last && cardsOpen && message.status === 'complete' && message.content.trim().length > 40 ? (
               <button
                 type="button"
                 title="Bu cevaptan taslak kartlar yazılır; Kartlar'da onaylarsın"

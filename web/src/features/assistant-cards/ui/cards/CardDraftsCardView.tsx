@@ -1,6 +1,8 @@
 import type { CardDraftsCard } from '@contracts/assistant.contract';
 import { CARD_KIND_LABELS } from '@contracts/cards.contract';
 import { formatProposalAge } from '@domain/card-rebase';
+import { moduleClosedText } from '@domain/modules';
+import { useModuleOpen } from '@entities/profile';
 import { cardsPath } from '@shared/config';
 import { Badge, Button } from '@shared/ui';
 import { Markdown } from '@shared/ui/markdown';
@@ -18,6 +20,8 @@ const STATUS = {
 /** Cards the assistant wrote as drafts: a look at the first ones, approve them all here or one by one on Kartlar. */
 export function CardDraftsCardView({ messageId, card, createdAt }: { messageId: string; card: CardDraftsCard; createdAt?: string }) {
   const actions = useChatActions();
+  // With Kartlar turned off since, the drafts can only be put away.
+  const cardsOpen = useModuleOpen('cards');
   const pending = (op: 'apply' | 'dismiss') => actions.pendingCardOp === cardOpKey(messageId, card.id, op);
   const anyPending = actions.pendingCardOp?.startsWith(`${messageId}:${card.id}:`) ?? false;
   const more = card.cardIds.length - card.cards.length;
@@ -28,28 +32,34 @@ export function CardDraftsCardView({ messageId, card, createdAt }: { messageId: 
       accent={card.status === 'approved' ? 'success' : card.status === 'discarded' ? 'neutral' : 'primary'}
       title={`${card.title} · ${card.cardIds.length} kart`}
       subtitle={
-        card.status === 'draft'
-          ? 'Taslak: onaylayınca tekrar sırasına girer. Tek tek bakmak, düzeltmek için Kartlar sayfası.'
-          : card.status === 'approved'
-            ? 'Tekrar sırasında; Kartlar sayfasından düzenleyebilirsin.'
-            : 'Taslaklar silindi.'
+        card.status === 'discarded'
+          ? 'Taslaklar silindi.'
+          : !cardsOpen
+            ? moduleClosedText('cards')
+            : card.status === 'draft'
+              ? 'Taslak: onaylayınca tekrar sırasına girer. Tek tek bakmak, düzeltmek için Kartlar sayfası.'
+              : 'Tekrar sırasında; Kartlar sayfasından düzenleyebilirsin.'
       }
       badge={<Badge tone={STATUS[card.status].tone}>{STATUS[card.status].label}</Badge>}
       footer={
         card.status === 'draft' ? (
           <>
-            <Button size="sm" icon={Check} loading={pending('apply')} disabled={anyPending} onClick={() => actions.cardAction(messageId, card.id, 'apply')}>
-              Hepsini onayla
-            </Button>
-            <Link to={cardsPath({ drafts: true })} className="text-xs font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
-              Kartlar'da tek tek gör
-            </Link>
+            {cardsOpen ? (
+              <>
+                <Button size="sm" icon={Check} loading={pending('apply')} disabled={anyPending} onClick={() => actions.cardAction(messageId, card.id, 'apply')}>
+                  Hepsini onayla
+                </Button>
+                <Link to={cardsPath({ drafts: true })} className="text-xs font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
+                  Kartlar'da tek tek gör
+                </Link>
+              </>
+            ) : null}
             <Button size="sm" variant="ghost" icon={X} loading={pending('dismiss')} disabled={anyPending} onClick={() => actions.cardAction(messageId, card.id, 'dismiss')} className="ml-auto">
               Vazgeç
             </Button>
             <span className="w-full text-xs text-fg-muted sm:w-auto">{formatProposalAge(createdAt)}</span>
           </>
-        ) : card.status === 'approved' ? (
+        ) : card.status === 'approved' && cardsOpen ? (
           <Link to={cardsPath()} className="text-xs font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
             Kartlar'a git
           </Link>

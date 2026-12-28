@@ -1,6 +1,6 @@
 import type { IsoDate } from '@contracts/enums.contract';
 import { isHomework, taskKeys, taskRepository, useWeekTasks, type Task } from '@entities/task';
-import { useStudyStyle } from '@entities/profile';
+import { useProfile, useStudyStyle } from '@entities/profile';
 import { isoWeekday } from '@domain/dates';
 import { sittingCopy } from '@domain/study-loop';
 import { planWeekShape, studyStepOf, type ShapeDay, type ShapeTask, type WeekShapePlan } from '@domain/week-shape';
@@ -25,13 +25,16 @@ const ASSUMED_TASK_MINUTES = 30;
  */
 export function useWeekShape(weekStart: IsoDate, capacityByWeekday: Readonly<Record<number, number>>) {
   const today = useToday();
+  // The order of a topic's steps is the student's own: nothing is worked out before it is read.
+  const profile = useProfile();
+  const settingsKnown = profile.data !== undefined;
   const studyStyle = useStudyStyle();
   const queryClient = useQueryClient();
   const weekEnd = useMemo(() => addDays(weekStart, 6), [weekStart]);
   const query = useWeekTasks(weekStart, weekEnd);
   const [applied, setApplied] = useState(false);
 
-  const tasks = useMemo(() => query.data ?? [], [query.data]);
+  const tasks = useMemo(() => (settingsKnown ? (query.data ?? []) : []), [query.data, settingsKnown]);
 
   const plan = useMemo<WeekShapePlan>(() => {
     // Past days are history and closed days are closed: neither can take work.
@@ -107,14 +110,16 @@ export function useWeekShape(weekStart: IsoDate, capacityByWeekday: Readonly<Rec
   });
 
   const { refetch } = query;
+  const { refetch: refetchProfile } = profile;
   const refresh = useCallback(async () => {
     setApplied(false);
-    await refetch();
-  }, [refetch]);
+    await Promise.all([refetch(), settingsKnown ? null : refetchProfile()]);
+  }, [refetch, refetchProfile, settingsKnown]);
+  const failed = [query, profile].find((read) => read.isError && read.data === undefined);
 
   return {
-    isLoading: query.isPending && query.data === undefined,
-    error: query.data === undefined && query.isError ? describeError(query.error) : null,
+    isLoading: !failed && (query.data === undefined || !settingsKnown),
+    error: failed ? describeError(failed.error) : null,
     preview,
     studyStyle,
     /** True once this screen's plan has been applied; the list is then stale. */

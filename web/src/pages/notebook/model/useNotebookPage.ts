@@ -256,10 +256,15 @@ export function useNotebookPage() {
   // What the check-in once wrote without saying what went wrong: offered for sharpening or deleting.
   const vagueIds = useMemo(() => all.filter((entry) => entry.resolvedAt === null && isVagueMistake(entry)).map((entry) => entry.id), [all]);
   // Open entries concrete enough for a card, and without one yet: "Hataları karta çevir".
+  // None with Kartlar turned off.
   const { hasCard } = actions;
+  const cardsOpen = useModuleOpen('cards');
   const cardableIds = useMemo(
-    () => all.filter((entry) => entry.resolvedAt === null && !hasCard(entry.id) && mistakeCardGate(entry) === 'ok').map((entry) => entry.id),
-    [all, hasCard],
+    () =>
+      cardsOpen
+        ? all.filter((entry) => entry.resolvedAt === null && !hasCard(entry.id) && mistakeCardGate(entry) === 'ok').map((entry) => entry.id)
+        : [],
+    [all, cardsOpen, hasCard],
   );
 
   const courses = useMemo(

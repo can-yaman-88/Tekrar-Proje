@@ -4,6 +4,8 @@ import {
   type MistakeProposalsCard,
 } from '@contracts/assistant.contract';
 import { formatProposalAge } from '@domain/card-rebase';
+import { moduleClosedText } from '@domain/modules';
+import { useModuleOpen } from '@entities/profile';
 import { cn } from '@shared/lib/cn';
 import { Badge, type BadgeTone, Button } from '@shared/ui';
 import { AlertTriangle, BookMarked, Check, X } from 'lucide-react';
@@ -45,6 +47,8 @@ export function MistakeProposalsCardView({
   const actions = useChatActions();
   const [selected, setSelected] = useState<Set<string>>(() => new Set(card.items.map((item) => item.id)));
   const isProposed = card.status === 'proposed';
+  // With Defter turned off since, the proposal can only be put away.
+  const bookOpen = useModuleOpen('notebook');
   const appliedSet = new Set(card.appliedIds);
   // After a partial failure the written ones stay ticked and locked; only the rest go again.
   const selectedIds = card.items.map((item) => item.id).filter((id) => selected.has(id) && !appliedSet.has(id));
@@ -67,7 +71,9 @@ export function MistakeProposalsCardView({
       title={card.title}
       subtitle={
         isProposed
-          ? 'Hata defterine işlenecek maddeleri seç; seçtiklerin uygulanır.'
+          ? bookOpen
+            ? 'Hata defterine işlenecek maddeleri seç; seçtiklerin uygulanır.'
+            : moduleClosedText('notebook')
           : card.status === 'applied'
             ? `${card.appliedIds.length}/${card.items.length} madde hata defterine işlendi.`
             : undefined
@@ -76,15 +82,17 @@ export function MistakeProposalsCardView({
       footer={
         isProposed ? (
           <>
-            <Button
-              size="sm"
-              icon={Check}
-              loading={pending('apply')}
-              disabled={selectedIds.length === 0 || anyPending || actions.busy}
-              onClick={() => actions.cardAction(messageId, card.id, 'apply', selectedIds)}
-            >
-              Seçilenleri uygula ({selectedIds.length})
-            </Button>
+            {bookOpen ? (
+              <Button
+                size="sm"
+                icon={Check}
+                loading={pending('apply')}
+                disabled={selectedIds.length === 0 || anyPending || actions.busy}
+                onClick={() => actions.cardAction(messageId, card.id, 'apply', selectedIds)}
+              >
+                Seçilenleri uygula ({selectedIds.length})
+              </Button>
+            ) : null}
             <Button
               size="sm"
               variant="ghost"
@@ -120,7 +128,7 @@ export function MistakeProposalsCardView({
               <input
                 type="checkbox"
                 checked={isChecked}
-                disabled={!isProposed || alreadyApplied || anyPending}
+                disabled={!isProposed || !bookOpen || alreadyApplied || anyPending}
                 aria-label={`Öneriyi seç: ${displayLabel}`}
                 onChange={() => toggle(item.id)}
                 className="mt-1 size-4 shrink-0 accent-primary"

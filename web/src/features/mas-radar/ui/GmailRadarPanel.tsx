@@ -1,4 +1,5 @@
 import { RADAR_CATEGORY_LABEL, senderName, type RadarAlert } from '@entities/mas';
+import { useModuleOpen } from '@entities/profile';
 import { cn } from '@shared/lib/cn';
 import { confirmAction } from '@shared/lib/confirm';
 import { Badge, Button, Callout, Menu, MenuItem, PasswordField, Skeleton, TextField } from '@shared/ui';
@@ -156,6 +157,8 @@ function AlertCards({ radar }: { radar: GmailRadarController }) {
 }
 
 function AlertCard({ alert, radar }: { alert: RadarAlert; radar: GmailRadarController }) {
+  // The task would go to MAS: no button for it with MAS turned off.
+  const masOpen = useModuleOpen('mas');
   const reply = alert.category === 'needs_reply';
   return (
     <article className="group rounded-xl border border-border bg-background/60 p-3 transition-colors hover:border-border-strong">
@@ -174,9 +177,11 @@ function AlertCard({ alert, radar }: { alert: RadarAlert; radar: GmailRadarContr
         </div>
       </div>
       <div className="mt-3 flex flex-wrap gap-2 pl-4">
-        <Button size="sm" icon={ListPlus} onClick={() => radar.toTask(alert)}>
-          Görev yap
-        </Button>
+        {masOpen ? (
+          <Button size="sm" icon={ListPlus} onClick={() => radar.toTask(alert)}>
+            Görev yap
+          </Button>
+        ) : null}
         <Button size="sm" variant="secondary" icon={ExternalLink} onClick={() => radar.openInGmail(alert)}>
           Gmail'de aç
         </Button>

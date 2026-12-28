@@ -7,7 +7,7 @@ import {
   useExamMode as useExamModeQuery,
   type CramTaskInput,
 } from '@entities/exam';
-import { useModuleOpen, useStudyStyle } from '@entities/profile';
+import { useModuleOpen, useProfile, useStudyStyle } from '@entities/profile';
 import { taskKeys } from '@entities/task';
 import { reviewKeys, topicKeys } from '@entities/topic';
 import { mistakeLabel, useTopicMistakesFor } from '@entities/topic-mistake';
@@ -82,6 +82,9 @@ export function useExamModeScreen(examId: string, { capacityByWeekday }: ExamMod
   const query = useExamModeQuery(examId, today);
   const applyPlan = useApplyCramPlan();
   const applyRetro = useApplyExamRetro();
+  // The plan follows the student's own settings: none is shown, let alone written, before they are read.
+  const profile = useProfile();
+  const settingsKnown = profile.data !== undefined;
   const reviewsOpen = useModuleOpen('spaced_review');
   const studyStyle = useStudyStyle();
   const queryClient = useQueryClient();
@@ -99,7 +102,8 @@ export function useExamModeScreen(examId: string, { capacityByWeekday }: ExamMod
   const [flagged, setFlagged] = useState<readonly string[]>([]);
   const [note, setNote] = useState('');
 
-  const context = query.data ?? null;
+  const context = settingsKnown ? (query.data ?? null) : null;
+  const failed = [query, profile].find((read) => read.isError && read.data === undefined);
   const topicIds = useMemo(() => (context?.topics ?? []).map((topic) => topic.id), [context]);
   const mistakes = useTopicMistakesFor(topicIds);
   const plan: CramPlan | null = useMemo(() => {
@@ -191,9 +195,12 @@ export function useExamModeScreen(examId: string, { capacityByWeekday }: ExamMod
   }, [applyRetro, context, flagged, note, outcome, refreshTasks]);
 
   return {
-    isLoading: query.isPending && context === null,
-    error: context === null && query.isError ? describeError(query.error) : null,
-    retry: () => void query.refetch(),
+    isLoading: context === null && !failed,
+    error: failed ? describeError(failed.error) : null,
+    retry: () => {
+      void query.refetch();
+      if (!settingsKnown) void profile.refetch();
+    },
     header: context
       ? {
           title: context.exam.title,

@@ -1,6 +1,6 @@
 import type { QuizArtifact } from '@contracts/assistant.contract';
 import { useQuizCards, useQuizMistakes } from '@entities/assistant';
-import { useProfile } from '@entities/profile';
+import { useModuleOpen, useProfile } from '@entities/profile';
 import { cn } from '@shared/lib/cn';
 import { describeError } from '@shared/lib/errors';
 import { showToast } from '@shared/lib/toast';
@@ -21,9 +21,10 @@ import { QuestionNote, QuizNotesPanel } from './QuizNotes';
  */
 function WrongToCards({ messageId, wrong }: { messageId: string; wrong: number }) {
   const profile = useProfile();
+  const cardsOpen = useModuleOpen('cards');
   const toCards = useQuizCards();
   const [done, setDone] = useState(false);
-  if (wrong === 0 || done || profile.data?.cardsFromMistakes !== false) return null;
+  if (!cardsOpen || wrong === 0 || done || profile.data?.cardsFromMistakes !== false) return null;
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-lg bg-surface-muted px-3 py-2">
       <p className="min-w-0 flex-1 text-xs text-fg-muted">
@@ -61,9 +62,10 @@ function WrongToCards({ messageId, wrong }: { messageId: string; wrong: number }
  * the kind of entry a vague "integralde zorlandım" never was. Once per quiz.
  */
 function WrongToMistakes({ messageId, wrong }: { messageId: string; wrong: number }) {
+  const bookOpen = useModuleOpen('notebook');
   const toMistakes = useQuizMistakes();
   const [done, setDone] = useState(false);
-  if (wrong === 0) return null;
+  if (!bookOpen || wrong === 0) return null;
   return (
     <div className="flex flex-wrap items-center gap-2 rounded-lg bg-surface-muted px-3 py-2">
       <p className="min-w-0 flex-1 text-xs text-fg-muted">

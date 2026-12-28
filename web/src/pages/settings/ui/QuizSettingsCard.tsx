@@ -78,7 +78,7 @@ export function QuizSettingsCard() {
           <input
             type="checkbox"
             checked={noSubParts}
-            disabled={profile.isPending || missing || save.isPending}
+            disabled={current === undefined || save.isPending}
             onChange={(event) => setDraftNoSubParts(event.target.checked)}
             className="mt-1 size-4 accent-primary"
           />
@@ -97,7 +97,7 @@ export function QuizSettingsCard() {
             min={3}
             max={24}
             placeholder="10"
-            disabled={profile.isPending || missing || save.isPending}
+            disabled={current === undefined || save.isPending}
             value={questionCount}
             onChange={(event) => setDraftCount(event.target.value)}
           />
@@ -107,7 +107,7 @@ export function QuizSettingsCard() {
             min={5}
             max={300}
             placeholder="örn. 50"
-            disabled={profile.isPending || missing || save.isPending}
+            disabled={current === undefined || save.isPending}
             value={maxMinutes}
             onChange={(event) => setDraftMinutes(event.target.value)}
           />
@@ -136,7 +136,7 @@ export function QuizSettingsCard() {
                     type="button"
                     role="radio"
                     aria-checked={active}
-                    disabled={profile.isPending || missing || save.isPending}
+                    disabled={current === undefined || save.isPending}
                     onClick={() => setDraftLanguage(option.value)}
                     className={cn(
                       'rounded-md px-3 py-1 text-xs font-medium transition-colors focus-visible:outline-2 focus-visible:outline-primary disabled:opacity-50',
@@ -152,7 +152,7 @@ export function QuizSettingsCard() {
 
           <Button
             type="button"
-            disabled={profile.isPending || missing}
+            disabled={current === undefined}
             loading={save.isPending}
             onClick={onSave}
           >

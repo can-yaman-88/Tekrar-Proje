@@ -13,6 +13,7 @@ import {
   usePastPapers,
   usePastQuestions,
 } from '@entities/past-exam';
+import { useModuleOpen } from '@entities/profile';
 import { useMistakeBook } from '@entities/topic-mistake';
 import { assistantAskPath, type AskRef } from '@shared/config';
 import { addDays, useToday } from '@shared/lib/date';
@@ -63,6 +64,8 @@ export function useExamAnalysisPage() {
   const mistakes = useMistakeBook(false);
   const cards = useCards();
   const reviews = useCardReviews(addDays(today, -60));
+  const cardsOpen = useModuleOpen('cards');
+  const bookOpen = useModuleOpen('notebook');
 
   const allPapers = useMemo(() => papers.data ?? [], [papers.data]);
   const allQuestions = useMemo(() => questions.data ?? [], [questions.data]);
@@ -101,14 +104,15 @@ export function useExamAnalysisPage() {
       const topicCards = (cards.data ?? []).filter((card) => card.topicId === topic.topicId && card.status === 'active');
       const tally = recall.get(topic.topicId);
       map.set(topic.topicId, {
-        openMistakes: (mistakes.data ?? []).filter((mistake) => mistake.topicId === topic.topicId).length,
+        // A closed part is not brought up.
+        openMistakes: bookOpen ? (mistakes.data ?? []).filter((mistake) => mistake.topicId === topic.topicId).length : 0,
         cards: topicCards.length,
-        cardRecall: tally ? recallOf(tally) : null,
+        cardRecall: tally && cardsOpen ? recallOf(tally) : null,
       });
     }
     return map;
-  }, [analysis.topics, cards.data, mistakes.data, reviews.data]);
-  const suggestions = useMemo(() => suggestionsFor(analysis, signals), [analysis, signals]);
+  }, [analysis.topics, bookOpen, cards.data, cardsOpen, mistakes.data, reviews.data]);
+  const suggestions = useMemo(() => suggestionsFor(analysis, signals, cardsOpen), [analysis, cardsOpen, signals]);
 
   // The tray: questions picked across papers, in the order they were picked.
   const [picked, setPicked] = useState<string[]>([]);
