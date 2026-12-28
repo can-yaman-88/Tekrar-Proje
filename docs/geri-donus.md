@@ -12,26 +12,32 @@ değişikliğin kodudur.
 
 - **Düğmeyle:** GitHub › Actions › Yayına al › Run workflow. Hedef `web`, sürüm kutusuna çalışan son
   sürümün kodunu yaz.
-- **Sunucuda elle:**
+- **Sunucuda elle:** yayından önce sakladığın eski siteyi geri koy ([sunucuda-yayin.md](sunucuda-yayin.md), 3. adım):
 
   ```bash
   cd /var/www/tekrar-web
-  git fetch && git checkout <çalışan sürümün kodu>
-  cd web && npm ci && npm run build
+  mv web/dist ~/tekrar-yeni-site
+  cp -a ~/tekrar-eski-site web/dist
   ```
 
-  ve `dist` klasörünü her zamanki yere koy. Sonra ana dala dönmek için `git checkout main`.
+  Derleme beklemez, hemen döner. Depoyu eski sürüme alma: gece yedeği aynı klasörden çalışır.
 
 Çoğu sorun burada biter.
 
 ## 3. Sunucu fonksiyonlarını eski sürüme al
 
-Asistan, değerlendirme ya da haftalık plan bozulduysa, aynı eski sürüm açıkken yalnız fonksiyonları
-gönder. `npm run deploy:backend` kullanma: eski sürüm yeni veritabanını tanımadığı için durur.
+Asistan, değerlendirme ya da haftalık plan bozulduysa yalnız fonksiyonları eski sürümden gönder. Eski kod ayrı bir
+klasörde açılır, asıl klasör olduğu gibi kalır (`fe7edeb` yerine çalışan sürümün kodu):
 
 ```bash
-npx supabase functions deploy
+cd /var/www/tekrar-web
+git worktree add ~/tekrar-eski-kod fe7edeb
+cat supabase/.temp/project-ref
+npx supabase functions deploy --workdir ~/tekrar-eski-kod --project-ref <üstteki satırın yazdığı kimlik>
+git worktree remove ~/tekrar-eski-kod
 ```
+
+`npm run deploy:backend` kullanma: eski sürüm yeni veritabanını tanımadığı için durur.
 
 ## 4. Veritabanı
 

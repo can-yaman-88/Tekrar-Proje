@@ -3,7 +3,7 @@
 GitHub'daki **Actions → Yayına al → Run workflow** düğmesi, bilgisayarından
 `npm run deploy:backend` ile yaptığın işi ve web sitesini sunucuna koyma işini
 GitHub'ın kendi makinesinde yapar. Kendiliğinden hiç çalışmaz; yalnız sen düğmeye
-basınca başlar.
+basınca başlar. Aynı işi sunucuda elle yapmak için: [sunucuda-yayin.md](sunucuda-yayin.md).
 
 ## Her yayında
 

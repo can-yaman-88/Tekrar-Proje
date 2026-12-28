@@ -7,6 +7,9 @@
 set -uo pipefail
 cd "$(dirname "$0")/.."
 SITE="${SITE:-https://tekrar.worldofthecan.uk}"
+# The repo's own CLI, else the pinned one (scripts/yedek/ortak.mjs). Plain `npx supabase` would ask
+# before downloading, and the question is hidden here: the script would wait for ever.
+supa() { if [[ -x node_modules/.bin/supabase ]]; then node_modules/.bin/supabase "$@"; else npx --yes supabase@2.117.0 "$@"; fi; }
 problems=0
 ok() { echo "✓ $1"; }
 bad() { echo "✗ $1"; [[ -n "${2:-}" ]] && echo "    → $2"; problems=$((problems + 1)); }
@@ -20,14 +23,14 @@ else
 fi
 
 newest="$(ls supabase/migrations | grep -oE '^[0-9]+' | sort | tail -n 1)"
-if list="$(npx supabase migration list --linked 2>/dev/null)"; then
+if list="$(supa migration list --linked 2>/dev/null)"; then
   if grep -qE "^[^0-9]*${newest}[^0-9]+${newest}" <<< "$list"; then ok "Veritabanı bu kodla aynı ($newest)"
   else bad "Veritabanı bu koddan geride (son değişiklik $newest yok)" "npm run deploy:backend"; fi
 else
   bad "Supabase'e bağlanılamadı" "npx supabase login, sonra yeniden dene"
 fi
 
-if secrets="$(npx supabase secrets list 2>/dev/null)"; then
+if secrets="$(supa secrets list 2>/dev/null)"; then
   if grep -q 'LLM_PROJECT_KEY_USERS' <<< "$secrets"; then ok "Sunucunun yapay zekâ anahtarı seçtiğin hesaplarla sınırlı (LLM_PROJECT_KEY_USERS tanımlı)"
   elif grep -qE '(OPENROUTER|OPENAI|GEMINI)_API_KEY' <<< "$secrets"; then
     bad "LLM_PROJECT_KEY_USERS tanımlı değil: sunucudaki anahtarı sen de kullanamazsın" "npx supabase secrets set LLM_PROJECT_KEY_USERS=<hesap kimliğin> (Supabase › Authentication › Users)"

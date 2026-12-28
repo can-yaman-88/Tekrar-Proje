@@ -106,6 +106,7 @@ cd web; and npm run build               # dist/ → herhangi bir statik barınd�
 `npm run deploy:backend` şunları yapar: migration'ları gönderir, `supabase/functions/.env`
 içindeki yapay zekâ anahtarlarını proje sırrı olarak ayarlar, Edge Function'ları yayına alır.
 Terminal açmadan aynısını GitHub Actions'taki yayın iş akışı yapar: [`docs/yayin.md`](docs/yayin.md).
+Sunucuda elle, yedekten kontrole kadar sırayla: [`docs/sunucuda-yayin.md`](docs/sunucuda-yayin.md).
 
 **Sıra önemli:** yeni web sürümü yeni RPC'leri çağırabilir. Önce `npm run deploy:backend`, sonra
 web. Şema değiştiyse `npm run db:types` ile tipleri yeniden üret.
