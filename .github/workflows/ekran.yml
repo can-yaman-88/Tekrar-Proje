@@ -45,8 +45,7 @@ jobs:
         working-directory: ekran
         run: |
           npm init -y > /dev/null
-          npm install --no-save playwright
-          npx playwright install --with-deps chromium
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --no-save playwright
           curl -sf --retry 20 --retry-connrefused --retry-delay 1 http://127.0.0.1:4173 > /dev/null
           node cek.mjs
       # Görüntüler bu geçici dala konur; dal işi bitince silinir.

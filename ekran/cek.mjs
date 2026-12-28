@@ -6,7 +6,7 @@ const BASE = 'http://127.0.0.1:4173';
 const OUT = process.env.OUT ?? 'cikti';
 mkdirSync(OUT, { recursive: true });
 // Tarih kutuları tarayıcının kendi dilini kullanır.
-const browser = await chromium.launch({ args: ['--lang=tr-TR'], env: { ...process.env, LANG: 'tr_TR.UTF-8', LANGUAGE: 'tr' } });
+const browser = await chromium.launch({ channel: 'chrome', args: ['--lang=tr-TR'], env: { ...process.env, LANG: 'tr_TR.UTF-8', LANGUAGE: 'tr' } });
 const notes = [];
 
 async function run(name, viewport, scale, isMobile) {
