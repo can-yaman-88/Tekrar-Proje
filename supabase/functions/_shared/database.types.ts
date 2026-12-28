@@ -6000,6 +6000,8 @@ export type Database = {
           interval_days: number
           is_general: boolean
           last_reviewed_at: string | null
+          loop_credited_at: string | null
+          loop_credited_review_on: string | null
           loop_preserved_steps: string[]
           loop_skipped_steps: string[]
           loop_style: string | null
@@ -6025,6 +6027,8 @@ export type Database = {
           interval_days?: number
           is_general?: boolean
           last_reviewed_at?: string | null
+          loop_credited_at?: string | null
+          loop_credited_review_on?: string | null
           loop_preserved_steps?: string[]
           loop_skipped_steps?: string[]
           loop_style?: string | null
@@ -6050,6 +6054,8 @@ export type Database = {
           interval_days?: number
           is_general?: boolean
           last_reviewed_at?: string | null
+          loop_credited_at?: string | null
+          loop_credited_review_on?: string | null
           loop_preserved_steps?: string[]
           loop_skipped_steps?: string[]
           loop_style?: string | null

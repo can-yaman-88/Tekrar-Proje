@@ -4,9 +4,11 @@
 -- Proves that a topic is finished by the rules of the student's own style, that
 -- its first review comes on that style's day and in its words, that changing
 -- style never opens a finished topic again and never deletes work, that trying
--- a style and going back changes nothing, and that nobody else can be changed.
+-- a style and going back changes nothing (whatever the topic: outside the
+-- cycle, archived, reviewed long ago), that the mark of an old style only keeps
+-- a topic finished, and that nobody else can be changed.
 begin;
-select plan(43);
+select plan(61);
 
 create extension if not exists pgtap with schema extensions;
 
@@ -149,6 +151,129 @@ select set_config('test.batch', public.apply_topic_course_batch(p_kind => 'manag
 select lives_ok($$select public.revert_undo_batch(current_setting('test.batch')::uuid)$$, 'a deleted topic comes back');
 select is((select loop_style from public.topics where id = 'a7000004-7000-4000-8000-000000000003'), 'simple', 'with the style it was finished under');
 reset role;
+
+-- ---------------------------------------------------------------------------
+-- İnceleme P1.1, P1.2: trying a style leaves no mark, whatever the topic
+--   (account 5, on the original loop; every topic studied and quizzed, no page:
+--   unfinished here, finished in standard and simple)
+--   Konu 1  in the cycle, never reviewed
+--   Konu 2  outside the study cycle
+--   Konu 3  marked "işlenmedi"
+--   Konu 4  reviewed long ago, from before the loop had an end, schedule cleared since
+--   Konu 5, 6 and three more  in an archived course
+-- ---------------------------------------------------------------------------
+insert into auth.users (id, instance_id, aud, role, email, encrypted_password, email_confirmed_at, created_at, updated_at)
+select ('5555555' || n || '-7000-4000-8000-000000000001')::uuid, '00000000-0000-0000-0000-000000000000', 'authenticated', 'authenticated',
+       'duzen-' || n || '@tekrar.test', 'x', now(), now(), now()
+  from generate_series(5, 6) n;
+update public.profiles set study_style = 'feynman', blocked_weekdays = '{}' where id = '55555555-7000-4000-8000-000000000001';
+insert into public.courses (id, user_id, name, archived_at) values
+  ('c7000005-7000-4000-8000-000000000001', '55555555-7000-4000-8000-000000000001', 'Statik', null),
+  ('c0000005-7000-4000-8000-000000000001', '55555555-7000-4000-8000-000000000001', 'Eski ders', now()); -- first by course id
+insert into public.topics (id, user_id, course_id, title, week_number, "position", in_study_cycle, not_covered, last_reviewed_at)
+select ('a7000005-7000-4000-8000-00000000000' || k)::uuid, '55555555-7000-4000-8000-000000000001',
+       (case when k >= 5 then 'c0000005' else 'c7000005' end || '-7000-4000-8000-000000000001')::uuid,
+       'Konu ' || k, k, 0, k <> 2, k = 3, case when k = 4 then now() - interval '40 days' end
+  from generate_series(1, 9) k;
+insert into public.topic_review_events (user_id, topic_id, reviewed_on, source, quality, ease_before, ease_after, interval_before, interval_after,
+                                        repetitions_before, repetitions_after, created_at)
+values ('55555555-7000-4000-8000-000000000001', 'a7000005-7000-4000-8000-000000000004', current_date - 40, 'task', 4, 2.5, 2.5, 0, 1, 0, 1, now() - interval '40 days');
+insert into public.tasks (id, user_id, topic_id, type, title, due_date, source, status, completed_at)
+select ('b7000005-7000-4000-8000-0000000000' || k || s.i)::uuid, '55555555-7000-4000-8000-000000000001',
+       ('a7000005-7000-4000-8000-00000000000' || k)::uuid, s.type::public.task_type, s.type, current_date - 41, 'manual', 'completed', now() - interval '41 days'
+  from generate_series(1, 9) k cross join (values (1, 'concept_note'), (3, 'quiz')) as s(i, type);
+select set_config('test.before', (select jsonb_object_agg(id, to_jsonb(tp) - 'updated_at')::text from public.topics tp where user_id = '55555555-7000-4000-8000-000000000001'), true);
+
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"55555555-7000-4000-8000-000000000001","role":"authenticated"}', true);
+select is(public.set_study_style('standard'), '{"style": "standard", "changed": true, "kept": 0, "started": 2}'::jsonb,
+  'to standard: only the topics that get reviews start one, never an archived course''s');
+select results_eq(
+  $$select right(id::text, 1), next_review_on - current_setting('test.today')::date from public.topics
+     where user_id = '55555555-7000-4000-8000-000000000001' and next_review_on is not null order by id$$,
+  $$values ('1', 3), ('4', 3)$$, 'archived topics take no place in the three a day');
+select public.set_study_style('simple');
+select is(public.set_study_style('feynman'), '{"style": "feynman", "changed": true, "kept": 0, "started": 0}'::jsonb, 'back again, through a third style');
+select is(
+  (select jsonb_object_agg(id, to_jsonb(tp) - 'updated_at') from public.topics tp where user_id = '55555555-7000-4000-8000-000000000001'),
+  current_setting('test.before')::jsonb, 'no topic is called finished for having been tried in another style, old reviews or not');
+reset role;
+select is((select count(*)::integer from public.topics tp where user_id = '55555555-7000-4000-8000-000000000001'
+             and public.topic_loop_finished(tp.user_id, tp.id)), 0, 'so their missing step is planned again');
+
+-- What was finished in a style stays finished, an archived course's too, and is told once it is active.
+update public.profiles set study_style = 'standard' where id = '55555555-7000-4000-8000-000000000001';
+set local role authenticated;
+select is(public.set_study_style('feynman') ->> 'kept', '4', 'finished under standard: the four of the active course are told');
+reset role;
+select is((select count(*)::integer from public.topics where user_id = '55555555-7000-4000-8000-000000000001' and loop_style = 'standard'), 9,
+  'and all nine stay finished');
+
+-- ---------------------------------------------------------------------------
+-- P1.5: the mark keeps a topic finished, it never finishes one
+-- ---------------------------------------------------------------------------
+set local role authenticated;
+select public.set_task_status('b7000005-7000-4000-8000-000000000013', 'pending');
+set constraints all immediate;
+set constraints all deferred;
+select is((select loop_style from public.topics where id = 'a7000005-7000-4000-8000-000000000001'), null, 'unticked: the topic is open again, in today''s style');
+delete from public.tasks where id = 'b7000005-7000-4000-8000-000000000021';
+set constraints all immediate;
+set constraints all deferred;
+select is((select loop_style from public.topics where id = 'a7000005-7000-4000-8000-000000000002'), null, 'so does a deleted one');
+reset role;
+update public.topics set loop_preserved_steps = '{concept_note,quiz}' where id = 'a7000005-7000-4000-8000-000000000003';
+delete from public.tasks where topic_id = 'a7000005-7000-4000-8000-000000000003';
+set constraints all immediate;
+set constraints all deferred;
+select is((select loop_style from public.topics where id = 'a7000005-7000-4000-8000-000000000003'), 'standard', 'but not one whose finished steps were kept');
+set local role authenticated;
+select set_config('test.batch', public.reset_topic_loop_steps(
+  '[{"topic_id": "a7000005-7000-4000-8000-000000000003", "steps": ["quiz"]}]'::jsonb, 'Sıfırla') ->> 'batch_id', true);
+set constraints all immediate;
+set constraints all deferred;
+select is((select loop_style from public.topics where id = 'a7000005-7000-4000-8000-000000000003'), null, 'a reset step opens the topic');
+select public.revert_undo_batch(current_setting('test.batch')::uuid);
+set constraints all immediate;
+set constraints all deferred;
+select is((select loop_style from public.topics where id = 'a7000005-7000-4000-8000-000000000003'), 'standard', 'and its undo finishes it again');
+
+-- P1.4: the mark is the app's to write.
+select throws_ok($$update public.topics set loop_style = 'simple' where id = 'a7000005-7000-4000-8000-000000000001'$$,
+  '42501', null, 'the student''s own session cannot write the mark');
+select throws_ok($$update public.topics set loop_credited_at = now() where id = 'a7000005-7000-4000-8000-000000000001'$$,
+  '42501', null, 'nor the moment behind it');
+select lives_ok($$update public.topics set title = 'Konu 1 (yeni ad)' where id = 'a7000005-7000-4000-8000-000000000001'$$, 'the rest of a topic is theirs');
+reset role;
+
+-- ---------------------------------------------------------------------------
+-- P1.6: an old homework score is not the sitting's
+-- ---------------------------------------------------------------------------
+update public.profiles set study_style = 'simple', review_push_hour = extract(hour from (now() at time zone timezone))::smallint
+ where id = '55555556-7000-4000-8000-000000000001';
+insert into public.courses (id, user_id, name) values ('c7000006-7000-4000-8000-000000000001', '55555556-7000-4000-8000-000000000001', 'Tarih');
+insert into public.topics (id, user_id, course_id, title, week_number, "position", in_study_cycle)
+values ('a7000006-7000-4000-8000-000000000001', '55555556-7000-4000-8000-000000000001', 'c7000006-7000-4000-8000-000000000001', 'Konu 1', 1, 0, true);
+insert into public.tasks (id, user_id, topic_id, type, title, due_date, source, status, completed_at, target_count, completed_count, correct_count)
+values ('b7000006-7000-4000-8000-000000000010', '55555556-7000-4000-8000-000000000001', 'a7000006-7000-4000-8000-000000000001',
+        'problem_set', 'Ödev 1', current_date - 3, 'homework', 'completed', now() - interval '3 days', 10, 10, 2),
+       ('b7000006-7000-4000-8000-000000000011', '55555556-7000-4000-8000-000000000001', 'a7000006-7000-4000-8000-000000000001',
+        'concept_note', 'Çalış', current_date, 'manual', 'pending', null, null, 0, null);
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"55555556-7000-4000-8000-000000000001","role":"authenticated"}', true);
+select public.set_task_status('b7000006-7000-4000-8000-000000000011', 'completed', null, 4::smallint);
+reset role;
+select is((select next_review_on - public.user_today(user_id) from public.topics where id = 'a7000006-7000-4000-8000-000000000001'), 2,
+  'simple: first review two days out, whatever an old homework scored');
+
+-- P1.2: no reminder about a course that is put away.
+insert into public.push_tokens (user_id, token, platform) values ('55555556-7000-4000-8000-000000000001', 'ExponentPushToken[duzen-6]', 'ios');
+update public.topics set next_review_on = public.user_today(user_id) where id = 'a7000006-7000-4000-8000-000000000001';
+update public.courses set archived_at = now() where id = 'c7000006-7000-4000-8000-000000000001';
+select is(public.send_review_reminders(), 0, 'an archived course sends no reminder');
+update public.courses set archived_at = null where id = 'c7000006-7000-4000-8000-000000000001';
+update public.profiles set review_push_sent_on = null where id = '55555556-7000-4000-8000-000000000001';
+select is(public.send_review_reminders(), 1, 'the same topic does once the course is back');
 
 select * from finish();
 rollback;
