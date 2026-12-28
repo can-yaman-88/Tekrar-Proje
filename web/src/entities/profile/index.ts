@@ -21,4 +21,4 @@ export {
   useSetQuizSettings,
   useSetTimezone,
 } from './model/profile.queries';
-export { useHiddenModules } from './model/useHiddenModules';
+export { useHiddenModules, useModuleOpen } from './model/useHiddenModules';

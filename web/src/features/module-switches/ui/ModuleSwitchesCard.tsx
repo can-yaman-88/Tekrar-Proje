@@ -11,8 +11,8 @@ export const MODULES_SECTION_ID = 'bolumler';
 
 /**
  * Modül kapatma: one switch per optional part of the app. Off hides it from
- * the menu, Ctrl+K and its pages; nothing is deleted and the server keeps
- * running it, so switching it back on brings everything back as it was.
+ * the menu, Ctrl+K and its pages, and the server makes no more work for it;
+ * nothing is deleted, so switching it back on brings everything back as it was.
  */
 export function ModuleSwitchesCard() {
   const location = useLocation();
@@ -66,7 +66,7 @@ export function ModuleSwitchesCard() {
           description={
             missing
               ? 'Bu ayar için veritabanı güncellemesi gerekiyor (supabase db push).'
-              : 'Kullanmadığın bölümleri kapat, menüden ve Ctrl+K aramasından kalksın. Hiçbir şey silinmez: açınca her şey kaldığı gibi geri gelir.'
+              : 'Kullanmadığın bölümleri kapat: menüden kalkar, senin için görev de hatırlatma da üretmez. Hiçbir şey silinmez, açınca her şey kaldığı gibi geri gelir.'
           }
         />
         {rows(APP_MODULES.filter((module) => !module.advanced))}
@@ -83,7 +83,8 @@ export function ModuleSwitchesCard() {
           {rows(advanced)}
         </details>
         <p className="px-4 py-3 text-xs text-fg-muted">
-          Kapattığın bölümün arka plandaki işleri (ör. tekrar hatırlatmaları) şimdilik çalışmaya devam eder.
+          Kapattığın bölüm için bağlı bir yapay zekâ da işlem yapamaz, “bu bölüm kapalı” cevabını alır. Bugün listende duran eski
+          görevler kalır, istersen silersin.
         </p>
       </Card>
     </div>

@@ -189,6 +189,7 @@ export async function previewWeek(deps: WeekPreviewDeps, ask: WeekPreviewRequest
     bookedCardsByDate: context.booked.cardsByDate,
     sideReservedByDate: context.sideReservedByDate,
     dateBudgets: context.dateBudgets,
+    reviewsOpen: context.reviewsOpen,
   });
   log.info('planned', {
     userId,

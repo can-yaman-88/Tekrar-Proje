@@ -2,6 +2,7 @@ import { WINDOW_DAYS } from '@domain/workload';
 import { useLastCheckinDate } from '@entities/daily-log';
 import { nextExamDaysByCourse, useUpcomingExams } from '@entities/exam';
 import { openQuestions, useStudentQuestions } from '@entities/outside-ai';
+import { useModuleOpen } from '@entities/profile';
 import { useSetupGuide } from '@entities/setup-guide';
 import { isMixedSet, useMissionTasks, useWeekTasks, type Task } from '@entities/task';
 import { useRunningSession, useSessionsSince } from '@entities/task-session';
@@ -109,11 +110,12 @@ export function useTodayPage() {
   );
 
   // A review that comes due today lands on today's board, within what is left
-  // of today's budget — not on next Monday's plan.
+  // of today's budget — not on next Monday's plan. None with Aralıklı tekrar turned off.
   const radar = useReviewRadar();
+  const reviewsOpen = useModuleOpen('spaced_review');
   const dueReviews = useMemo(
-    () => (radar.data ?? []).filter((topic) => topic.nextReviewOn !== null && topic.nextReviewOn <= today).length,
-    [radar.data, today],
+    () => (reviewsOpen ? (radar.data ?? []) : []).filter((topic) => topic.nextReviewOn !== null && topic.nextReviewOn <= today).length,
+    [radar.data, reviewsOpen, today],
   );
   useEnsureReviewTasks(today, dueReviews, load === null ? null : load.free);
 

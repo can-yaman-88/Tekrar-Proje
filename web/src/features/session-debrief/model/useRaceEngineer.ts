@@ -1,5 +1,6 @@
 import { type DebriefCause, type DebriefQuestionResponse, SESSION_CAUSES } from '@contracts/session-coach.contract';
 import { bookDecision, chipsFor, COACH_STEP_LABEL, MAX_OPEN_MISTAKES_PER_TOPIC, stopHeadline, templateQuestion } from '@domain/session-coach';
+import { useModuleOpen } from '@entities/profile';
 import { type PendingDebrief, useDebriefQuestion } from '@entities/session-coach';
 import { useTopicMistakes } from '@entities/topic-mistake';
 import { useMemo, useState } from 'react';
@@ -15,11 +16,12 @@ export const DEBRIEF_SENTENCE_MAX = 300;
  */
 export type EngineerPhase = 'check' | 'ask';
 
-export type EngineerHint = 'book' | 'vague' | 'session_cause' | 'chip_only' | 'topic_full' | 'empty';
+export type EngineerHint = 'book' | 'note' | 'vague' | 'session_cause' | 'chip_only' | 'topic_full' | 'empty';
 
 /** What saving will do with what is on the card now, in words the card shows. */
 export const HINT_TEXT: Record<EngineerHint, string> = {
   book: 'Hata defterine yazılır: bu konuya bir dahaki dönüşünde karşına çıkar.',
+  note: 'Akşamki değerlendirmene not olarak düşer.',
   vague: 'Genel kaldı. Deftere somut hata girer: tam olarak ne yanlış gitti? Böyle kaydedersen akşamki değerlendirmene not olarak düşer.',
   session_cause: 'Oturumla ilgili bir neden: deftere değil, akşamki değerlendirmene not olarak düşer.',
   chip_only: 'Yalnızca neden seçtin: not olarak kaydedilir. Bir cümle eklersen hata defterine de yazılabilir.',
@@ -27,9 +29,11 @@ export const HINT_TEXT: Record<EngineerHint, string> = {
   empty: 'Bir neden seç ya da bir cümle yaz.',
 };
 
-export function engineerHint(cause: DebriefCause | null, text: string, openCount: number | null): EngineerHint {
+export function engineerHint(cause: DebriefCause | null, text: string, openCount: number | null, bookOpen = true): EngineerHint {
   const decision = bookDecision(cause, text);
   if (decision === 'no_sentence' && cause === null) return 'empty';
+  // Defter turned off: whatever is written stays a note, and the book is not mentioned.
+  if (!bookOpen) return 'note';
   // A session cause never becomes an entry, with or without a sentence.
   if (cause !== null && SESSION_CAUSES.includes(cause)) return 'session_cause';
   if (decision === 'no_sentence') return 'chip_only';
@@ -73,14 +77,15 @@ export function useRaceEngineer(pending: PendingDebrief) {
 
   const openEntries = useTopicMistakes(pending.topicId).data;
   const openCount = openEntries ? openEntries.filter((entry) => entry.resolvedAt === null).length : null;
-  const hint = engineerHint(cause, text, openCount);
+  const bookOpen = useModuleOpen('notebook');
+  const hint = engineerHint(cause, text, openCount, bookOpen);
   const decision = bookDecision(cause, text);
 
   /** The note to save, under ids chosen here; null while it says nothing. */
   const toSave = (): RecordDebriefVariables | null => {
     const body = text.replace(/\s+/g, ' ').trim();
     if (cause === null && body.length < 2) return null;
-    const toBook = decision === 'book';
+    const toBook = bookOpen && decision === 'book';
     return {
       input: {
         id: crypto.randomUUID(),

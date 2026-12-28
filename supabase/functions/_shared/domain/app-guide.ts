@@ -9,6 +9,7 @@
 // Paths are the web app's own (web/src/shared/config/routes.ts); `#…` opens
 // Ayarlar on that card (SETTINGS_SECTIONS there). Rehber writes them as
 // Markdown links, which the app opens in place.
+import { isModuleOpen } from './modules.ts';
 
 /** Ayarlar's cards a link can open (/settings#…), as the Settings page names them. */
 export const GUIDE_SETTINGS_ANCHORS = {
@@ -291,7 +292,7 @@ export const GUIDE_PAGES: readonly GuidePage[] = [
     menu: 'Sağ üstteki hesap menüsü › Ayarlar',
     summary: 'Beş grup: Hesap ve veriler, Dersler ve dönem, Planlama, Görünüm ve bildirimler, Gelişmiş.',
     howTo: [
-      `Görünüm ve bildirimler › “Kullandığın bölümler” (${settings('modules')}): kullanmadığın bölümü kapatınca menüden kalkar; verilerin silinmez. Projeler, Dış Asistan, Not otomasyonu, Sınav analizi, Bilgi grafiği, Gmail radarı ve Focus Timer yeni hesapta kapalı gelir, aynı karttaki “Gelişmiş”ten açılır.`,
+      `Görünüm ve bildirimler › “Kullandığın bölümler” (${settings('modules')}): kullanmadığın bölümü kapatınca menüden kalkar ve senin için görev de hatırlatma da üretmez; verilerin silinmez. “Aralıklı tekrar” da buradan kapanır: kapalıyken tekrar görevi ve hatırlatması çıkmaz. Projeler, Dış Asistan, Not otomasyonu, Sınav analizi, Bilgi grafiği, Gmail radarı ve Focus Timer yeni hesapta kapalı gelir, aynı karttaki “Gelişmiş”ten açılır.`,
       `Dersler ve dönem › “İzlence yükle” (${settings('syllabus')}): dersin PDF izlencesi; konular eklenir, bulunan teslimler ve sınavlar “Gözden geçir” listesinde onayını bekler. Yapay zekâ anahtarı ister, taranmış PDF okunamaz.`,
       `Dersler ve dönem › “Dönem haftası” (${settings('termWeek')}): dönemin kaçıncı haftasındasın.`,
       `Dersler ve dönem › “Sabit program ve gün penceresi” (${settings('classSchedule')}): haftalık ders saatlerin.`,
@@ -335,7 +336,7 @@ export const GUIDE_FAQ: readonly GuideFaqItem[] = [
   },
   {
     question: 'Bir bölümü nasıl kapatırım ya da açarım?',
-    answer: 'Ayarlar › Görünüm ve bildirimler › Kullandığın bölümler. Kapattığın bölüm menüden kalkar; verilerin silinmez, istediğin zaman geri açarsın.',
+    answer: 'Ayarlar › Görünüm ve bildirimler › Kullandığın bölümler. Kapattığın bölüm menüden kalkar, arka planda da durur: onun için görev ya da hatırlatma çıkmaz, bağlı yapay zekâ da “bu bölüm kapalı” cevabını alır. Verilerin silinmez, istediğin zaman geri açarsın.',
   },
   {
     question: 'Yanlış bir planı ya da değerlendirmeyi nasıl geri alırım?',
@@ -421,6 +422,9 @@ export function guideText(hidden: readonly string[]): string {
     off.length === 0
       ? 'Bütün bölümler açık.'
       : `Bu öğrencide kapalı duran sayfalar: ${off.map((page) => page.title).join(', ')}. Açmak için Ayarlar › Görünüm ve bildirimler › Kullandığın bölümler (${settings('modules')}).`,
+    ...(isModuleOpen(hidden, 'spaced_review')
+      ? []
+      : [`Aralıklı tekrar kapalı: bu öğrenciye tekrar görevi ve tekrar hatırlatması çıkmaz. Aynı yerden açılır (${settings('modules')}).`]),
     '',
     'SAYFALAR',
     ...pages.flatMap((page) => [

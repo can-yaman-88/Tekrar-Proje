@@ -3066,3 +3066,22 @@ Deno.test('customWork: day çalışma günüdür, dueDate yalnız son teslim not
   assertEquals(third?.instructions, null);
   assertEquals(plan.newTasks.length, 2);
 });
+
+Deno.test('Defter kapalıyken somut hata deftere yazılmaz, zorlanma yine listelenir', () => {
+  const input = {
+    logDate: TODAY,
+    tasks,
+    topics,
+    extraction: extraction({
+      taskOutcomes: [
+        outcome({ taskId: 't-carnot', outcome: 'failed', weakConcept: 'Carnot verimi', weakDetail: 'sıcaklığı Kelvin yapmadım', weakConcrete: true }),
+      ],
+    }),
+  };
+  assertEquals(planCheckinEffects(input).topicMistakes.length, 1);
+  const plan = planCheckinEffects({ ...input, hiddenModules: ['notebook'] });
+  assertEquals(plan.topicMistakes, []);
+  assertEquals(plan.struggles.map((row) => [row.label, row.concrete]), [['Carnot verimi', false]]);
+  // The work itself goes on: the failed task still gets its retry.
+  assertEquals(plan.newTasks.length, 1);
+});

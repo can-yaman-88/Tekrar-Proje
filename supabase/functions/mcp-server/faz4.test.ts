@@ -448,6 +448,7 @@ Deno.test('7.4 quiz_settings flows into both create_quiz and create_study_materi
       openMistakes: [{ id: MISTAKE_ID, topicId: TOPIC_ID, body: 'Kelvin çevirmeyi unutma' }],
       sessionNotes: [],
       sideTasks: [],
+      hiddenModules: [],
     },
     state: { loops: {}, days: [], teachingDays: {}, termWeek: {}, examTopics: {} },
     courseCodes: new Map([[COURSE_ID, 'ME 202']]),

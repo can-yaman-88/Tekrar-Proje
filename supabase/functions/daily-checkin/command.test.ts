@@ -551,3 +551,23 @@ Deno.test('silinen grubun açık adımları bütçe uyarısında düşülür (ek
   const removed = run(topics, loops, { studySteps: steps, taskRemovals: [{ taskId: 't-grup', reason: 'gerek yok' }] }, [group, partA, partB], 60);
   assertEquals(removed.notes.some((note) => note.includes('planlı iş')), false);
 });
+
+// ---------------------------------------------------------------------------
+// Modül kapatma
+// ---------------------------------------------------------------------------
+Deno.test('Aralıklı tekrar kapalıyken istenen tekrar eklenmez, nedeni bir kez söylenir', () => {
+  const finished: TopicLoopState = { done: ['concept_note', 'feynman', 'quiz'], open: [], taught: 'taught' };
+  const input = {
+    logDate: TODAY,
+    tasks: [],
+    topics: [topic('k1'), topic('k2')],
+    commandState: state({ k1: finished, k2: finished }),
+    extraction: extraction({ studySteps: [step('k1', 'review'), step('k2', 'review')] }),
+  };
+  assertEquals(planCheckinEffects(input).newTasks.length, 2);
+  const plan = planCheckinEffects({ ...input, hiddenModules: ['spaced_review'] });
+  assertEquals(plan.newTasks, []);
+  assertEquals(plan.studyStepOutcomes[0]?.status, 'rejected');
+  assertEquals(plan.studyStepOutcomes[1]?.status, 'rejected');
+  assertEquals(plan.notes.filter((note) => note.includes('“Aralıklı tekrar” bölümü kapalı')).length, 1);
+});

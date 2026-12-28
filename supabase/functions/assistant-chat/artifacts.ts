@@ -40,6 +40,7 @@ import {
 } from '../_shared/contracts/assistant.contract.ts';
 import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
 import type { Json } from '../_shared/database.types.ts';
+import { isModuleOpen } from '../_shared/domain/modules.ts';
 import { HttpError } from '../_shared/errors.ts';
 import { FileTextStore, sha256Hex, toBase64 } from '../_shared/files/file-text.ts';
 import { ATTACHMENT_QUOTA_BYTES, ATTACHMENT_QUOTA_LABEL } from '../_shared/files/quota.ts';
@@ -803,12 +804,13 @@ export async function recordQuizResult(
  * themselves only when it is on. Off by default, and off when unreadable.
  */
 async function autoCardsOn(service: TypedClient, userId: string): Promise<boolean> {
-  const { data, error } = await service.from('profiles').select('cards_from_mistakes').eq('id', userId).maybeSingle();
+  const { data, error } = await service.from('profiles').select('cards_from_mistakes, hidden_modules').eq('id', userId).maybeSingle();
   if (error) {
     console.warn(JSON.stringify({ event: 'auto_cards_read_failed', message: error.message }));
     return false;
   }
-  return data?.cards_from_mistakes ?? false;
+  // With Kartlar turned off nothing is written for it, whatever the switch says.
+  return (data?.cards_from_mistakes ?? false) && isModuleOpen(data?.hidden_modules ?? [], 'cards');
 }
 
 /**

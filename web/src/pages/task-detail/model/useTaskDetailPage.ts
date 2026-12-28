@@ -1,3 +1,4 @@
+import { useModuleOpen } from '@entities/profile';
 import {
   isDeadlineWork,
   isMixedSet,
@@ -38,6 +39,8 @@ export function useTaskDetailPage(taskId: string) {
   const mistakeActions = useMistakeActions();
   const toggleStatus = useToggleTaskStatus();
   const mixedSet = useMixedSet();
+  const reviewsOpen = useModuleOpen('spaced_review');
+  const bookOpen = useModuleOpen('notebook');
 
   const { toggle } = toggleStatus;
   const { openFor: openMixedSet } = mixedSet;
@@ -75,7 +78,7 @@ export function useTaskDetailPage(taskId: string) {
     retry: () => void taskQuery.refetch(),
     task,
     header,
-    review: task
+    review: task && reviewsOpen
       ? {
           label:
             topic === null
@@ -106,7 +109,7 @@ export function useTaskDetailPage(taskId: string) {
       : null,
     // Each opens: the whole sentence, "Düzenle", and its files (the problem, the solution).
     mistakes: {
-      entries: (mistakesQuery.data ?? []).map((mistake) => mistakeEntryModel(mistake)),
+      entries: (bookOpen ? (mistakesQuery.data ?? []) : []).map((mistake) => mistakeEntryModel(mistake)),
       actions: mistakeActions,
     },
     toggleStatus,

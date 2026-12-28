@@ -6741,6 +6741,10 @@ export type Database = {
         }
         Returns: Json
       }
+      module_open: {
+        Args: { p_module: string; p_user_id: string }
+        Returns: boolean
+      }
       move_tasks: {
         Args: { p_due_date: string; p_task_ids: string[] }
         Returns: number

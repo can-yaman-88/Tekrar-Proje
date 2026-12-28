@@ -1,5 +1,6 @@
 import { readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
+import { APP_MODULE_LABELS } from '@domain/modules';
 import { describe, expect, it } from 'vitest';
 import { APP_MODULES, hiddenModuleOf, isAppModuleId, isHiddenPath, modulesOfPath } from './modules';
 import { paths, projectPath } from './routes';
@@ -51,12 +52,21 @@ describe('APP_MODULES', () => {
     expect(isAppModuleId('settings')).toBe(false);
   });
 
+  it('lists every part the server knows, under the same name', () => {
+    expect(Object.fromEntries(APP_MODULES.map((module) => [module.id, module.label]))).toEqual(APP_MODULE_LABELS);
+  });
+
   it('says the same as the database: the names it takes, and what a new account starts without', () => {
     // Vitest runs from web/.
-    const sql = readFileSync(resolve('../supabase/migrations/20261227090000_advanced_modules_off.sql'), 'utf8');
-    const list = (after: string) =>
-      [...(sql.split(after)[1] ?? '').split(']::text[]')[0]!.matchAll(/'([a-z_]+)'/g)].map((match) => match[1]).sort();
-    expect(list('hidden_modules <@ array[')).toEqual(APP_MODULES.map((module) => module.id).sort());
-    expect(list('set default array[')).toEqual(APP_MODULES.filter((module) => module.advanced).map((module) => module.id).sort());
+    const list = (migration: string, after: string) =>
+      [
+        ...(readFileSync(resolve(`../supabase/migrations/${migration}.sql`), 'utf8').split(after)[1] ?? '')
+          .split(']::text[]')[0]!
+          .matchAll(/'([a-z_]+)'/g),
+      ]
+        .map((match) => match[1])
+        .sort();
+    expect(list('20261229090000_modules_on_server', 'hidden_modules <@ array[')).toEqual(APP_MODULES.map((module) => module.id).sort());
+    expect(list('20261227090000_advanced_modules_off', 'set default array[')).toEqual(APP_MODULES.filter((module) => module.advanced).map((module) => module.id).sort());
   });
 });

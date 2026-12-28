@@ -1,5 +1,6 @@
 import { useCheckinHistory } from '@entities/daily-log';
 import { entriesBetween, summarizeByCourse, useStudyTimeSince } from '@entities/study-time';
+import { useModuleOpen } from '@entities/profile';
 import { taskGroupOf, useWeekTasks } from '@entities/task';
 import { useMeasuredWork } from '@entities/task-session';
 import { useReviewRadar } from '@entities/topic';
@@ -28,6 +29,8 @@ export function useWeeklySummary() {
   const sessionsQuery = useMeasuredWork(weekStart);
   const checkinsQuery = useCheckinHistory();
   const topicsQuery = useReviewRadar();
+  const reviewsOpen = useModuleOpen('spaced_review');
+  const cardsOpen = useModuleOpen('cards');
   // Extra detail, not a pillar of the page: if it fails, the week still shows without it.
   const studyQuery = useStudyTimeSince(weekStart);
 
@@ -65,11 +68,12 @@ export function useWeeklySummary() {
         title: topic.title,
         courseLabel: topic.courseLabel,
         easeFactor: topic.easeFactor,
-        nextReviewOn: topic.nextReviewOn,
+        // Next week's list is empty with Aralıklı tekrar turned off.
+        nextReviewOn: reviewsOpen ? topic.nextReviewOn : null,
         failedTasks: topic.failedTasks,
       })),
     });
-  }, [checkinsQuery.data, sessionsQuery.data, studyQuery.data, tasksQuery.data, topicsQuery.data, weekStart]);
+  }, [checkinsQuery.data, reviewsOpen, sessionsQuery.data, studyQuery.data, tasksQuery.data, topicsQuery.data, weekStart]);
 
   // Where the week's time went, from both clocks: the task stopwatch and Focus Timer.
   const courses = useMemo(() => {
@@ -135,6 +139,9 @@ export function useWeeklySummary() {
       title: topic.title,
       detail: `${topic.courseLabel} · ${topic.nextReviewOn ? formatLongDate(topic.nextReviewOn) : ''}`,
     })),
+    /** False with Aralıklı tekrar turned off: next week has no review list then. */
+    reviewsOpen,
+    cardsOpen,
     hasMeasuredTime: summary.hasMeasuredTime,
   };
 }

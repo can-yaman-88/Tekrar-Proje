@@ -14,6 +14,7 @@ import {
 import type { EngineeringCardsDraft } from '../_shared/contracts/cards.contract.ts';
 import type { TablesInsert } from '../_shared/database.types.ts';
 import { mistakeCardGate } from '../_shared/domain/mistake-quality.ts';
+import { isModuleOpen } from '../_shared/domain/modules.ts';
 import { HttpError } from '../_shared/errors.ts';
 import type { LlmProvider } from '../_shared/llm/provider.ts';
 import type { TypedClient } from '../_shared/supabase.ts';
@@ -87,9 +88,10 @@ export interface MistakeDeps {
 }
 
 async function autoCardsOn(service: TypedClient, userId: string): Promise<boolean> {
-  const { data, error } = await service.from('profiles').select('cards_from_mistakes').eq('id', userId).maybeSingle();
+  const { data, error } = await service.from('profiles').select('cards_from_mistakes, hidden_modules').eq('id', userId).maybeSingle();
   if (error) return false;
-  return data?.cards_from_mistakes ?? false;
+  // With Kartlar turned off nothing is written for it, whatever the switch says.
+  return (data?.cards_from_mistakes ?? false) && isModuleOpen(data?.hidden_modules ?? [], 'cards');
 }
 
 async function pendingCount(user: TypedClient): Promise<number> {

@@ -1,6 +1,7 @@
 import { teachingWeekOf } from '@domain/term';
 import { courseAccent, useCourse, useCourseTerms, useDeleteCourse, useSetCourseArchived, useSetGeneralStudy } from '@entities/course';
 import { EXAM_KIND_LABEL, useCourseExams } from '@entities/exam';
+import { useModuleOpen } from '@entities/profile';
 import { entriesBetween, summarizeByTopic, totalMinutes, useCourseStudyTime } from '@entities/study-time';
 import { isWeak, MASTERY_LABEL, masteryOf, type Topic, type TopicRowModel, useCourseTopics, useSetAdvancedMaterial } from '@entities/topic';
 import { useExamEditor } from '@features/exam-edit';
@@ -17,7 +18,7 @@ import { useNavigate } from 'react-router';
 /** Topics listed under "Çalışma süresi"; the rest show their time in the topic list. */
 const STUDY_ROWS = 8;
 
-function toRowModel(topic: Topic, today: string, currentWeek: number | null, studiedMinutes: number): TopicRowModel {
+function toRowModel(topic: Topic, today: string, currentWeek: number | null, studiedMinutes: number, reviewsOpen: boolean): TopicRowModel {
   const mastery = masteryOf(topic);
   const weekLabel = topic.weekNumber === null ? null : `${topic.weekNumber}. hafta`;
   if (!topic.inStudyCycle) {
@@ -39,7 +40,7 @@ function toRowModel(topic: Topic, today: string, currentWeek: number | null, stu
   if (topic.solvedProblems > 0) stats.push(`${topic.solvedProblems} problem`);
   if (topic.openTasks > 0) stats.push(`${topic.openTasks} açık görev`);
   if (studiedMinutes > 0) stats.push(`${formatMinutes(studiedMinutes)} çalışıldı`);
-  const reviewIsDue = topic.nextReviewOn !== null && topic.nextReviewOn <= today;
+  const reviewIsDue = reviewsOpen && topic.nextReviewOn !== null && topic.nextReviewOn <= today;
   return {
     id: topic.id,
     title: topic.title,
@@ -51,7 +52,7 @@ function toRowModel(topic: Topic, today: string, currentWeek: number | null, stu
     mastery,
     masteryLabel: MASTERY_LABEL[mastery],
     reviewLabel:
-      topic.nextReviewOn === null
+      topic.nextReviewOn === null || !reviewsOpen
         ? null
         : reviewIsDue
           ? 'Tekrar zamanı geldi'
@@ -74,6 +75,7 @@ export function useCourseDetailPage(courseId: string) {
   const examsQuery = useCourseExams(courseId);
   const studyQuery = useCourseStudyTime(courseId);
   const terms = useCourseTerms();
+  const reviewsOpen = useModuleOpen('spaced_review');
   const advanced = useSetAdvancedMaterial();
   const studyCycle = useTopicStudyCycle();
   const topicWrites = useTopicWrites(courseId);
@@ -107,7 +109,7 @@ export function useCourseDetailPage(courseId: string) {
     const studyRows = summarizeByTopic(entries);
     const minutesByTopic = new Map(studyRows.map((row) => [row.topicId, row.minutes]));
     const longest = Math.max(1, ...studyRows.map((row) => row.minutes));
-    const rowModel = (topic: Topic) => toRowModel(topic, today, currentWeek, minutesByTopic.get(topic.id) ?? 0);
+    const rowModel = (topic: Topic) => toRowModel(topic, today, currentWeek, minutesByTopic.get(topic.id) ?? 0, reviewsOpen);
     const weeks = new Map<number | null, TopicRowModel[]>();
     for (const topic of allTopics) weeks.set(topic.weekNumber, [...(weeks.get(topic.weekNumber) ?? []), rowModel(topic)]);
     const solid = inCycle.filter((topic) => masteryOf(topic) === 'solid').length;
@@ -156,7 +158,7 @@ export function useCourseDetailPage(courseId: string) {
         hasTopics: exam.topicCount > 0,
       })),
     };
-  }, [courseQuery.data, topicsQuery.data, examsQuery.data, studyQuery.data, studyQuery.isError, studyQuery.isPending, today, currentWeek]);
+  }, [courseQuery.data, topicsQuery.data, examsQuery.data, studyQuery.data, studyQuery.isError, studyQuery.isPending, today, currentWeek, reviewsOpen]);
 
   return {
     isLoading: queries.some((query) => query.isPending && query.data === undefined),

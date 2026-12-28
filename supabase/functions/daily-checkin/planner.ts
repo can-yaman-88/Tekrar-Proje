@@ -35,6 +35,7 @@ import { addDays, diffInDays, isoWeekday } from '../_shared/domain/dates.ts';
 import { type ClearanceStrategy, type ClearedTask, planDayClearance } from '../_shared/domain/day-clearance.ts';
 import { containerTaskIds } from '../_shared/domain/day-work.ts';
 import { effortOf, stepCopy, taskTypeOf } from '../_shared/domain/loop-tasks.ts';
+import { isModuleOpen, moduleClosedText } from '../_shared/domain/modules.ts';
 import { isLoopFinished, learningTitle, type LoopTaskFacts, loopStepsOf, REVIEW_TASK } from '../_shared/domain/study-loop.ts';
 import { bySyllabusOrder } from '../_shared/domain/syllabus-order.ts';
 import { planWeekShape, type ShapeDay, type ShapeMove, type ShapeTask, studyStepOf } from '../_shared/domain/week-shape.ts';
@@ -652,6 +653,8 @@ export interface PlanInput {
   includePrerequisites?: boolean;
   /** Study-step indices that explicitly disable prerequisite auto-add. */
   studyStepNoPrereqs?: ReadonlySet<number>;
+  /** The parts of the app the student turned off (profiles.hidden_modules): no work is made for them. */
+  hiddenModules?: readonly string[];
 }
 
 export interface ExtraTaskEditRequest {
@@ -977,7 +980,10 @@ export function planCheckinEffects({
   noNewTopicBeforeExam = false,
   includePrerequisites = true,
   studyStepNoPrereqs,
+  hiddenModules = [],
 }: PlanInput): CheckinPlan {
+  const reviewsOpen = isModuleOpen(hiddenModules, 'spaced_review');
+  const bookOpen = isModuleOpen(hiddenModules, 'notebook');
   const taskById = new Map(tasks.map((t) => [t.id, t]));
   const topicById = new Map(topics.map((t) => [t.id, t]));
 
@@ -1052,7 +1058,8 @@ export function planCheckinEffects({
     const label = clamp(struggle.label, 120);
     if (!label) return;
     const detail = clamp(struggle.detail, 300);
-    const concrete = struggle.concrete && detail !== null;
+    // With Defter off there is no book to write into: the difficulty is still named, never filed.
+    const concrete = bookOpen && struggle.concrete && detail !== null;
     if (concrete) noteMistake(struggle.topic_id, detail, label, struggle.task_id, struggle.resolved);
     // Once a topic and label: the task's line and a struggle with the same name are one difficulty.
     const key = `${struggle.topic_id}|${label.toLocaleLowerCase('tr')}`;
@@ -1740,6 +1747,8 @@ export function planCheckinEffects({
 
     let rows = 0;
     let rowCapNoted = false;
+    /** Aralıklı tekrar is off: said once, however many reviews were asked for. */
+    let closedNoted = false;
     for (const target of ordered) {
       const topic = topicById.get(target.topicId);
       if (!topic) {
@@ -1762,6 +1771,13 @@ export function planCheckinEffects({
       const reason = target.reason;
 
       if (target.asked.has('review')) {
+        if (!reviewsOpen) {
+          const msg = `${topic.title}: tekrar eklenmedi. ${moduleClosedText('spaced_review')}`;
+          if (!closedNoted) notes.push(msg);
+          closedNoted = true;
+          markAll(target, { status: 'rejected', reason: msg });
+          continue;
+        }
         if (!isLoopFinished(loop.done)) {
           const msg = `${topic.title}: döngüsü bitmeden tekrar eklenmez.`;
           notes.push(msg);
@@ -2928,6 +2944,7 @@ export function planCheckinEffects({
       capacityByWeekday,
       dateBudgets,
       committedByDate: context.committedByDate,
+      reviewsOpen,
     });
     notes.push(...cram.notes);
     const addOnly = addOnlySprintExamIds.includes(exam.id);

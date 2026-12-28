@@ -1,5 +1,6 @@
 import { bySyllabusOrder } from '@domain/syllabus-order';
 import { byTopic, recallOf, type RecallTally, useCardReviews, useCards } from '@entities/card';
+import { useModuleOpen } from '@entities/profile';
 import {
   accuracyLabel,
   isWeak,
@@ -90,7 +91,12 @@ export function useReviewRadarPage() {
     return map;
   }, [cardRows.data, cardReviews.data]);
 
-  const topics = useMemo(() => query.data ?? [], [query.data]);
+  // With Aralıklı tekrar turned off no date is shown: the page is about what is weak, not what is due.
+  const reviewsOpen = useModuleOpen('spaced_review');
+  const topics = useMemo(
+    () => (query.data ?? []).map((topic) => (reviewsOpen ? topic : { ...topic, nextReviewOn: null })),
+    [query.data, reviewsOpen],
+  );
 
   const sections = useMemo<RadarSection[]>(() => {
     const latest = latestReviewByTopic(recent.data ?? []);
@@ -152,7 +158,8 @@ export function useReviewRadarPage() {
     error: query.data === undefined && query.isError ? describeError(query.error) : null,
     retry,
     isEmpty: topics.length === 0,
-    sections,
+    sections: reviewsOpen ? sections : sections.filter((section) => section.key === 'weak' || section.key === 'untouched'),
+    reviewsOpen,
     dueCount: sections.find((s) => s.key === 'due')?.data.length ?? 0,
   };
 }

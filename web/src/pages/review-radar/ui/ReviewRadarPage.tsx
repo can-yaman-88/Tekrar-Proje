@@ -19,7 +19,11 @@ export function ReviewRadarPage() {
   return (
     <Page
       title="Zayıf konular"
-      description="Unutulmak üzere olan konular. Tekrar günü gelen konunun görevi o gün Bugün’e düşer. Konuya tıkla: son çalışman, güven puanın ve tekrar geçmişin açılır."
+      description={
+        vm.reviewsOpen
+          ? 'Unutulmak üzere olan konular. Tekrar günü gelen konunun görevi o gün Bugün’e düşer. Konuya tıkla: son çalışman, güven puanın ve tekrar geçmişin açılır.'
+          : 'Takıldığın ve henüz başlamadığın konular. Konuya tıkla: son çalışman ve güven puanın açılır.'
+      }
       width="wide"
     >
       {vm.isLoading ? (

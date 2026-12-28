@@ -7,6 +7,7 @@ import type { TypedClient } from '../_shared/supabase.ts';
 import type { StudyStep } from '../_shared/contracts/enums.contract.ts';
 import { learningTitle, loopStepState, loopStepsOf, REVIEW_TASK } from '../_shared/domain/study-loop.ts';
 import { resolveTermStarts } from '../_shared/domain/term.ts';
+import { isModuleOpen } from '../_shared/domain/modules.ts';
 import {
   type CapacityProfile,
   localDateIn,
@@ -74,6 +75,8 @@ export interface PlanContext {
   booked: { minutesByDate: Record<IsoDate, number>; cardsByDate: Record<IsoDate, number> };
   /** MAS deep work on each day of the week (read-only): it comes off the study budget. */
   sideReservedByDate: Record<IsoDate, number>;
+  /** False when the student turned Aralıklı tekrar off: no review is planned. */
+  reviewsOpen: boolean;
 }
 
 /** A standing directive as stored, with the words it was saved under. */
@@ -290,7 +293,7 @@ export class WeeklyPlanRepository {
           .not('course_id', 'is', null),
         this.service
           .from('profiles')
-          .select('blocked_weekdays, capacity_overrides, timezone')
+          .select('blocked_weekdays, capacity_overrides, timezone, hidden_modules')
           .eq('id', this.userId)
           .maybeSingle(),
         this.service
@@ -520,6 +523,7 @@ export class WeeklyPlanRepository {
     });
 
     return {
+      reviewsOpen: isModuleOpen(profileResult.data?.hidden_modules ?? [], 'spaced_review'),
       generalCourses,
       classLoad,
       courseClassDays,

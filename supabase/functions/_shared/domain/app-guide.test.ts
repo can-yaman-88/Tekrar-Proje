@@ -23,3 +23,8 @@ Deno.test('a hidden part leaves the guide and is named as off', () => {
   assert(text.includes('kapalı duran sayfalar: '));
   assert(guideText([]).includes('Bütün bölümler açık.'));
 });
+
+Deno.test('Aralıklı tekrar turned off is told in words: it has no page of its own', () => {
+  assert(guideText(['spaced_review']).includes('Aralıklı tekrar kapalı'));
+  assert(!guideText([]).includes('Aralıklı tekrar kapalı'));
+});

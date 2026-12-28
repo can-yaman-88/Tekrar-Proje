@@ -730,3 +730,33 @@ Deno.test('hiç konu yokken plan nedenini söyler', () => {
   assertEquals(slots, []);
   assertEquals(notes, ['Derslerinde planlanacak konu yok. Ders sayfasından konularını ekle ya da dersi konusuz planla.']);
 });
+
+// ---------------------------------------------------------------------------
+// Modül kapatma: Aralıklı tekrar kapalı
+// ---------------------------------------------------------------------------
+Deno.test('Aralıklı tekrar kapalıyken vakti gelen konuya tekrar planlanmaz, döngü işleri sürer', () => {
+  const input = {
+    weekStart: MONDAY,
+    topics: [
+      topic('biten', { completedSteps: ['concept_note', 'feynman', 'quiz'], nextReviewOn: MONDAY }),
+      topic('yeni'),
+    ],
+    exams: [],
+  };
+  assertEquals(planWeek(input).slots.some((slot) => slot.type === 'spaced_review'), true);
+  const { slots, notes } = planWeek({ ...input, reviewsOpen: false });
+  assertEquals([...new Set(slots.map((slot) => slot.topicId))], ['yeni']);
+  assertEquals(notes.some((note) => note.includes('Aralıklı tekrar')), false);
+});
+
+Deno.test('kapalıyken tekrar istenirse plan nedenini söyler', () => {
+  const { slots, notes } = planWeek({
+    weekStart: MONDAY,
+    topics: [topic('biten', { completedSteps: ['concept_note', 'feynman', 'quiz'], nextReviewOn: MONDAY })],
+    exams: [exam()],
+    reviewsOpen: false,
+    directives: { ...EMPTY_DIRECTIVES, reviews: 'prioritize', pinnedTopicIds: ['biten'], examFocusIds: ['e1'] },
+  });
+  assertEquals(slots, []);
+  assertEquals(notes.some((note) => note.includes('“Aralıklı tekrar” bölümü kapalı')), true);
+});

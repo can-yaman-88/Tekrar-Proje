@@ -1,6 +1,7 @@
 import type { IsoDate } from '@contracts/enums.contract';
 import { mistakeCardGate } from '@domain/mistake-quality';
 import { bySyllabusOrder } from '@domain/syllabus-order';
+import { useModuleOpen } from '@entities/profile';
 import {
   accuracyLabel,
   latestReviewByTopic,
@@ -164,7 +165,9 @@ function buildMistakeGroups(
 export function useNotebookPage() {
   const today = useToday();
   const [params, setParams] = useSearchParams();
-  const tab: NotebookTab = params.get('tab') === 'mistakes' ? 'mistakes' : 'reviews';
+  // With Aralıklı tekrar turned off the notebook is the mistake book alone.
+  const reviewsOpen = useModuleOpen('spaced_review');
+  const tab: NotebookTab = params.get('tab') === 'mistakes' || !reviewsOpen ? 'mistakes' : 'reviews';
   const setTab = useCallback(
     (next: NotebookTab) =>
       setParams(
@@ -300,6 +303,7 @@ export function useNotebookPage() {
     tab,
     onTab: setTab,
     reviews: {
+      open: reviewsOpen,
       sections: reviewSections,
       counts: reviewCounts,
       studiedTopics,

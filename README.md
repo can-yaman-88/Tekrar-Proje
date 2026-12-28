@@ -623,6 +623,10 @@ son çalışma, son güven puanı, son isabet, aralık / başarılı tekrar / ko
 geçmişi, takıldığın yerler ve konunun görevleri. Görev olmadan çalıştıysan **Bugün tekrar
 ettim** ile kaydedersin. Değerlendirme sonucu da hangi konunun hangi güne yazıldığını söyler.
 
+Tekrar istemiyorsan **Ayarlar › Görünüm ve bildirimler › Kullandığın bölümler**den **Aralıklı
+tekrar**ı kapat: tekrar görevi de hatırlatması da çıkmaz. Takvim silinmez, açınca kaldığı yerden
+sürer.
+
 ## Defter
 
 **Defter** (`/notebook`) iki bölümlü:

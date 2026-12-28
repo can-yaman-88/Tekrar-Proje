@@ -16,7 +16,7 @@ export function NotebookPage() {
 
   const dueNow = vm.reviews.counts.late + vm.reviews.counts.today;
   const tabs: { value: NotebookTab; label: string }[] = [
-    { value: 'reviews', label: dueNow > 0 ? `Tekrarlar (${dueNow})` : 'Tekrarlar' },
+    ...(vm.reviews.open ? [{ value: 'reviews' as const, label: dueNow > 0 ? `Tekrarlar (${dueNow})` : 'Tekrarlar' }] : []),
     {
       value: 'mistakes',
       label: vm.mistakes.openCount > 0 ? `Takıldığım yerler (${vm.mistakes.openCount})` : 'Takıldığım yerler',
@@ -26,15 +26,12 @@ export function NotebookPage() {
   return (
     <Page
       title="Defter"
-      description="Aralıklı tekrar takvimin ve çalışırken takıldığın yerlerin kaydı."
+      description={vm.reviews.open ? 'Aralıklı tekrar takvimin ve çalışırken takıldığın yerlerin kaydı.' : 'Çalışırken takıldığın yerlerin kaydı.'}
     >
       <div className="space-y-6">
-        <SegmentedControl<NotebookTab>
-          label="Defter bölümü"
-          options={tabs}
-          value={vm.tab}
-          onChange={vm.onTab}
-        />
+        {tabs.length > 1 ? (
+          <SegmentedControl<NotebookTab> label="Defter bölümü" options={tabs} value={vm.tab} onChange={vm.onTab} />
+        ) : null}
 
         {vm.isLoading ? (
           <div className="space-y-3" aria-busy>

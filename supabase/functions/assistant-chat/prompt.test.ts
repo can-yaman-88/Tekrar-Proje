@@ -61,6 +61,7 @@ function snapshot(topics: CandidateTopic[], tasks: CandidateTask[] = []): Studen
       openMistakes: [],
       sessionNotes: [],
       sideTasks: [],
+      hiddenModules: [],
     },
     state: {
       loops: {},
@@ -349,4 +350,12 @@ Deno.test('NOTES: durum gönderilince notlar yalnızca adlarıyla listelenir; me
   assert(on.includes('"Gizli gövde" | not | - | genel |'));
   const off = buildTurnPrompt(input({ snapshot: withNotes, sendState: false, question: 'Merhaba' })).prompt;
   assertFalse(off.includes('NOTES — '));
+});
+
+Deno.test('kapalı bölümler modele adıyla söylenir; hepsi açıkken satır yok', () => {
+  const base = snapshot([topic(1, PHYS, 1)], []);
+  assertFalse(buildTurnPrompt(input({ snapshot: base })).prompt.includes('CLOSED PARTS'));
+  const closed = { ...base, context: { ...base.context, hiddenModules: ['cards', 'spaced_review', 'note_graph'] as const } };
+  const { prompt } = buildTurnPrompt(input({ snapshot: closed }));
+  assert(prompt.includes('CLOSED PARTS (the student turned these off): Aralıklı tekrar, Kartlar.'), 'yalnızca iş çıkarabilen bölümler');
 });

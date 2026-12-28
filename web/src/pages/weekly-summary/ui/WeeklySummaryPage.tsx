@@ -169,29 +169,30 @@ export function WeeklySummaryPage() {
               )}
             </Card>
 
-            <Card>
-              <CardHeader icon={RefreshCcw} title="Gelecek haftanın tekrarları" />
-              {vm.nextWeek.length === 0 ? (
-                <p className="border-t border-border px-4 py-4 text-sm text-fg-muted">Gelecek hafta için planlanmış tekrar yok.</p>
-              ) : (
-                <ul className="divide-y divide-border border-t border-border">
-                  {vm.nextWeek.map((topic) => (
-                    <li key={topic.id}>
-                      <Link
-                        to={topicPath(topic.id)}
-                        className="block px-4 py-3 transition-colors hover:bg-surface-hover"
-                      >
-                        <p className="text-sm font-medium text-fg">{topic.title}</p>
-                        <p className="text-xs text-fg-muted">{topic.detail}</p>
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+            {vm.reviewsOpen ? (
+              <Card>
+                <CardHeader icon={RefreshCcw} title="Gelecek haftanın tekrarları" />
+                {vm.nextWeek.length === 0 ? (
+                  <p className="border-t border-border px-4 py-4 text-sm text-fg-muted">Gelecek hafta için planlanmış tekrar yok.</p>
+                ) : (
+                  <ul className="divide-y divide-border border-t border-border">
+                    {vm.nextWeek.map((topic) => (
+                      <li key={topic.id}>
+                        <Link
+                          to={topicPath(topic.id)}
+                          className="block px-4 py-3 transition-colors hover:bg-surface-hover"
+                        >
+                          <p className="text-sm font-medium text-fg">{topic.title}</p>
+                          <p className="text-xs text-fg-muted">{topic.detail}</p>
+                        </Link>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+              </Card>
+            ) : null}
 
-              )}
-            </Card>
-
-            <WeekCardsCard weekStart={vm.weekStart} weekEnd={vm.weekEnd} />
+            {vm.cardsOpen ? <WeekCardsCard weekStart={vm.weekStart} weekEnd={vm.weekEnd} /> : null}
 
             <Card className="md:col-span-2 xl:col-span-2">
               <CardHeader title="Sonraki adım" description="Özet bir karar için: gelecek haftayı buna göre kur, birikeni temizle." />

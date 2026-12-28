@@ -11,6 +11,7 @@ import {
   useSetLmsAttendance,
   useSyncLms,
 } from '@entities/lms';
+import { useModuleOpen, useProfile } from '@entities/profile';
 import { useToday } from '@shared/lib/date';
 import { describeError } from '@shared/lib/errors';
 import { showToast } from '@shared/lib/toast';
@@ -55,9 +56,13 @@ export function syncMessage(result: LmsSyncResponse): { text: string; tone: 'suc
  */
 export function useLmsInbox() {
   const today = useToday();
-  const link = useLmsLink();
-  const connected = link.data?.connectedAt != null;
-  const events = useLmsEvents(link.data != null);
+  const linkQuery = useLmsLink();
+  // Okul takvimi turned off: no quiet sync, nothing waiting — as if Moodle were not connected.
+  const open = useModuleOpen('radar');
+  const profileKnown = useProfile().data !== undefined;
+  const linkData = open ? linkQuery.data : null;
+  const connected = linkData?.connectedAt != null;
+  const events = useLmsEvents(linkData != null);
   const sync = useSyncLms();
   const apply = useApplyLms();
   const dismiss = useDismissLms();
@@ -65,7 +70,7 @@ export function useLmsInbox() {
   const [unticked, setUnticked] = useState<ReadonlySet<string>>(new Set());
   const [result, setResult] = useState<LmsApplyResponse | null>(null);
 
-  const showAttendance = link.data?.showAttendance ?? false;
+  const showAttendance = linkData?.showAttendance ?? false;
   const inbox = useMemo(() => (events.data ?? []).filter((event) => isShown(event, showAttendance)), [events.data, showAttendance]);
   const hiddenAttendance = useMemo(
     () => (events.data ?? []).filter((event) => inInbox(event) && !isShown(event, showAttendance)).length,
@@ -75,11 +80,12 @@ export function useLmsInbox() {
 
   const { mutate: syncNow } = sync;
   useEffect(() => {
-    if (autoSyncStarted || !wantsAutoSync(link.data)) return;
+    // The profile first: a part turned off must not be synced once before that is known.
+    if (autoSyncStarted || !profileKnown || !wantsAutoSync(linkData)) return;
     autoSyncStarted = true;
     // Quiet: what went wrong is kept on the connection and shown on the Radar page.
     syncNow(today);
-  }, [link.data, syncNow, today]);
+  }, [linkData, profileKnown, syncNow, today]);
 
   const runSync = useCallback(() => {
     sync.mutate(today, {
@@ -150,9 +156,9 @@ export function useLmsInbox() {
   );
 
   return {
-    link: link.data ?? null,
-    linkLoading: link.isPending,
-    linkError: link.error,
+    link: linkData ?? null,
+    linkLoading: linkQuery.isPending,
+    linkError: linkQuery.error,
     connected,
     inbox,
     showAttendance,
@@ -160,7 +166,7 @@ export function useLmsInbox() {
     savingAttendance: attendance.isPending,
     /** Attendance sessions waiting in the inbox but hidden by the switch. */
     hiddenAttendance,
-    loading: events.isPending && link.data != null,
+    loading: events.isPending && linkData != null,
     error: events.error,
     selectedIds: new Set(selected.map((event) => event.id)),
     selectedCount: selected.length,

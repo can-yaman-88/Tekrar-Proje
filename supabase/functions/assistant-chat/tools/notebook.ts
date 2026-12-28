@@ -15,6 +15,7 @@ import {
 import type { IsoDate } from '../../_shared/contracts/enums.contract.ts';
 import { DirectiveParseSchema, type PlanDirectives } from '../../_shared/contracts/weekly-plan.contract.ts';
 import { addDays } from '../../_shared/domain/dates.ts';
+import { isModuleOpen, moduleClosedText } from '../../_shared/domain/modules.ts';
 import type { Env } from '../../_shared/env.ts';
 import { HttpError } from '../../_shared/errors.ts';
 import { assertPromptSize } from '../../_shared/llm/guards.ts';
@@ -124,6 +125,9 @@ export async function manageMistakes(
   corrections: AssistantStep['mistakeCorrections'] = [],
 ): Promise<string[]> {
   if (record.length === 0 && resolve.length === 0 && corrections.length === 0) return [];
+  if (!isModuleOpen(ctx.snapshot.context.hiddenModules, 'notebook')) {
+    return [resultBlock('manage_mistakes', [moduleClosedText('notebook')])];
+  }
   const items: CardItem[] = [];
   const lines: string[] = [];
   await ctx.answer.run('manage_mistakes', 'Hata defteri güncelleniyor', [], async () => {

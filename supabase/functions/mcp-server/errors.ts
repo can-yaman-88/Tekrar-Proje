@@ -7,6 +7,7 @@ import { HttpError, LlmError } from '../_shared/errors.ts';
 export const MCP_ERROR_CODES = [
   'INVALID_PARAMS',
   'WRITE_DISABLED',
+  'MODULE_CLOSED',
   'NOT_FOUND',
   'TASK_IS_GROUP',
   'DUPLICATE_EXAM',

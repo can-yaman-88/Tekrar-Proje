@@ -1,4 +1,5 @@
 import { OutsideAiButton } from '@entities/outside-ai';
+import { useModuleOpen } from '@entities/profile';
 import { assistantAskPath } from '@shared/config';
 import { Badge, buttonStyles, Card, CardHeader } from '@shared/ui';
 import { CircleAlert, Search } from 'lucide-react';
@@ -12,6 +13,7 @@ import { type CheckinStruggle, diagnosisPrompt, sortStruggles } from '../domain/
  * here it offers to find where exactly it goes wrong.
  */
 export function CheckInStruggles({ struggles }: { struggles: readonly CheckinStruggle[] }) {
+  const bookOpen = useModuleOpen('notebook');
   if (struggles.length === 0) return null;
   const vague = struggles.filter((struggle) => !struggle.inMistakeBook && !struggle.resolved).length;
   return (
@@ -20,9 +22,11 @@ export function CheckInStruggles({ struggles }: { struggles: readonly CheckinStr
         icon={CircleAlert}
         title="Zorlandığın yerler"
         description={
-          vague > 0
-            ? 'Somut hatalar hata defterine yazıldı. Genel zorlanmalar deftere girmez; tekrarlarını öne aldım. Nerede takıldığını kısa bir sınavla bulalım, yanlışların deftere somut olarak geçsin.'
-            : 'Hepsi somut: hata defterine yazıldı.'
+          !bookOpen
+            ? 'Raporundan okuduklarım. Nerede takıldığını kısa bir sınavla bulabiliriz.'
+            : vague > 0
+              ? 'Somut hatalar hata defterine yazıldı. Genel zorlanmalar deftere girmez; tekrarlarını öne aldım. Nerede takıldığını kısa bir sınavla bulalım, yanlışların deftere somut olarak geçsin.'
+              : 'Hepsi somut: hata defterine yazıldı.'
         }
       />
       <ul className="divide-y divide-border border-t border-border">

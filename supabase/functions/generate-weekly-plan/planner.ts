@@ -24,6 +24,7 @@ import {
   sideWorkNote,
 } from '../_shared/domain/capacity.ts';
 import { addDays, diffInDays, isoWeekday } from '../_shared/domain/dates.ts';
+import { moduleClosedText } from '../_shared/domain/modules.ts';
 import { isLoopFinished } from '../_shared/domain/study-loop.ts';
 import { bySyllabusOrder } from '../_shared/domain/syllabus-order.ts';
 import { isTaughtBy, teachingWeekOf } from '../_shared/domain/term.ts';
@@ -181,6 +182,8 @@ export interface PlanInput {
    * is about study time and stays as it is.
    */
   sideReservedByDate?: Readonly<Record<IsoDate, number>>;
+  /** False when the student turned Aralıklı tekrar off: the week gets no review. Defaults to on. */
+  reviewsOpen?: boolean;
 }
 
 export interface PlanResult {
@@ -284,6 +287,7 @@ function planTopic(
   weekStart: IsoDate,
   weekEnd: IsoDate,
   d: PlanDirectives,
+  reviewsOpen: boolean,
 ): TopicPlan | null {
   let bestPressure = 0;
   let pressingExam: PlanExam | null = null;
@@ -311,6 +315,7 @@ function planTopic(
     topic.reviewSuppressedUntil > weekEnd;
   const scheduled = topic.nextReviewOn !== null && topic.nextReviewOn <= weekEnd;
   const reviewDue =
+    reviewsOpen &&
     !reviewSuppressed &&
     ((d.reviews !== 'postpone' && topic.nextReviewOn !== null && topic.nextReviewOn <= reviewHorizon) ||
       ((pinned || focusedExam !== null) && finishedFirstCycle(topic)));
@@ -475,6 +480,7 @@ export function planWeek({
   bookedMinutesByDate = {},
   bookedCardsByDate = {},
   sideReservedByDate = {},
+  reviewsOpen = true,
 }: PlanInput): PlanResult {
   const fallbackCapacity = dailyCapacityMinutes ?? DEFAULT_DAILY_CAPACITY;
   const weekEnd = addDays(weekStart, DAYS - 1);
@@ -504,6 +510,9 @@ export function planWeek({
     notes.push(`${notYetTaught.length} konu henüz işlenmediği için plana alınmadı; ders haftası gelince girecek.`);
   }
 
+  // Asked for by name while the part is off: said once, never weekly.
+  if (!reviewsOpen && d.reviews === 'prioritize') notes.push(`Tekrarlar plana konmadı: ${moduleClosedText('spaced_review')}`);
+
   // What the student left out of this week. A pinned topic is in whatever else
   // was said about its course: it was named on purpose.
   const shareTotal = d.courseShares.reduce((sum, share) => sum + share.percent, 0);
@@ -521,7 +530,7 @@ export function planWeek({
 
   const candidates = topics
     .filter((topic) => !heldBack.has(topic.id) && wanted(topic))
-    .map((topic) => planTopic(topic, plannedExams, weekStart, weekEnd, d))
+    .map((topic) => planTopic(topic, plannedExams, weekStart, weekEnd, d, reviewsOpen))
     .filter((plan): plan is TopicPlan => plan !== null);
 
   // A course leaned on — by name, or through the exam being prepared for —

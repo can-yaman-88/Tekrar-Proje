@@ -157,7 +157,7 @@ export function TopicReviewPage() {
         </div>
         <div className="flex flex-wrap items-center gap-2">
           <Badge tone={MASTERY_BADGE[status.mastery] ?? 'neutral'}>{status.masteryLabel}</Badge>
-          <Badge tone={MEMORY_BADGE[status.memory] ?? 'neutral'}>{status.memoryLabel}</Badge>
+          {vm.review.open ? <Badge tone={MEMORY_BADGE[status.memory] ?? 'neutral'}>{status.memoryLabel}</Badge> : null}
           {vm.advanced.hasAdvancedMaterial ? (
             <Badge tone="primary">
               <Sparkles className="size-3" aria-hidden />
@@ -173,12 +173,12 @@ export function TopicReviewPage() {
           <TopicBriefingCard topicId={topicId} />
           {vm.cycle.inStudyCycle ? <ReviewStatusCard vm={vm} /> : null}
           <ReviewHistoryCard vm={vm} />
-          <MistakesCard topicId={topicId} vm={vm} />
+          {vm.mistakes.open ? <MistakesCard topicId={topicId} vm={vm} /> : null}
           <TasksCard vm={vm} />
         </div>
 
         <aside className="space-y-3" aria-label="Konu ayarları ve ekler">
-          {vm.cycle.inStudyCycle && vm.review.loopFinished ? (
+          {vm.cycle.inStudyCycle && vm.review.open && vm.review.loopFinished ? (
             <Card className="p-4">
               <Button
                 fullWidth
@@ -197,7 +197,7 @@ export function TopicReviewPage() {
             </Card>
           ) : null}
 
-          <TopicCardsCard topicId={topicId} />
+          {vm.cardsOpen ? <TopicCardsCard topicId={topicId} /> : null}
           <TopicSwitchesCard vm={vm} />
           <AttachmentSection topicId={topicId} title="Konunun ekleri" />
           <NotesSection topicId={topicId} courseId={vm.header.courseId} title="Konunun notları" />
@@ -244,41 +244,49 @@ function ReviewStatusCard({ vm }: { vm: TopicReviewController }) {
   if (!status) return null;
   return (
     <Card>
-      <CardHeader icon={RefreshCcw} title="Tekrar durumu" />
+      <CardHeader icon={RefreshCcw} title={vm.review.open ? 'Tekrar durumu' : 'Çalışma durumu'} />
       <dl className="border-t border-border">
-        <CardRow label="Sıradaki tekrar">
-          <span className={cn(status.isDue && 'font-medium text-warning')}>{status.nextLabel}</span>
-        </CardRow>
-        <CardRow label="Aralık ilerlemesi">
-          <div className="flex items-center gap-3">
-            <ProgressBar
-              value={status.elapsed}
-              tone={MEMORY_BAR[status.memory]}
-              label={`Tekrar aralığının yüzde ${status.elapsedPercent}'i geçti`}
-              className="h-2 flex-1"
-            />
-            <span className="shrink-0 text-xs font-medium text-fg-muted tabular-nums">%{status.elapsedPercent}</span>
-          </div>
-        </CardRow>
+        {vm.review.open ? (
+          <>
+            <CardRow label="Sıradaki tekrar">
+              <span className={cn(status.isDue && 'font-medium text-warning')}>{status.nextLabel}</span>
+            </CardRow>
+            <CardRow label="Aralık ilerlemesi">
+              <div className="flex items-center gap-3">
+                <ProgressBar
+                  value={status.elapsed}
+                  tone={MEMORY_BAR[status.memory]}
+                  label={`Tekrar aralığının yüzde ${status.elapsedPercent}'i geçti`}
+                  className="h-2 flex-1"
+                />
+                <span className="shrink-0 text-xs font-medium text-fg-muted tabular-nums">%{status.elapsedPercent}</span>
+              </div>
+            </CardRow>
+          </>
+        ) : null}
         <CardRow label="Son çalışma">{status.lastLabel}</CardRow>
         <CardRow label="Son güven puanı">{status.confidenceLabel}</CardRow>
         <CardRow label="Son isabet">{status.accuracyLabel}</CardRow>
         <CardRow label="Çalışma süresi">{vm.studyLabel}</CardRow>
       </dl>
 
-      <dl className="grid grid-cols-3 gap-3 border-t border-border bg-surface-muted/30 px-4 py-4">
-        {status.stats.map((stat) => (
-          <div key={stat.label} className="text-center">
-            <dt className="text-xs text-fg-muted">{stat.label}</dt>
-            <dd className="mt-0.5 text-lg font-semibold text-fg tabular-nums">{stat.value}</dd>
-          </div>
-        ))}
-      </dl>
+      {vm.review.open ? (
+        <dl className="grid grid-cols-3 gap-3 border-t border-border bg-surface-muted/30 px-4 py-4">
+          {status.stats.map((stat) => (
+            <div key={stat.label} className="text-center">
+              <dt className="text-xs text-fg-muted">{stat.label}</dt>
+              <dd className="mt-0.5 text-lg font-semibold text-fg tabular-nums">{stat.value}</dd>
+            </div>
+          ))}
+        </dl>
+      ) : null}
 
       <p className="border-t border-border px-4 py-3 text-xs text-fg-muted">
-        {vm.review.loopFinished
-          ? 'Tekrar günü geldiğinde 5 soruluk tekrar görevi Bugün’e kendiliğinden düşer. Vaktinden önce çalışırsan aralık uzamaz, saat yeniden başlar; takılırsan konu ertesi güne döner.'
-          : 'Tekrarlar döngü bitince başlar. Feynman sayfası ve 10 soruluk sınav bitince ilk tekrar 6 gün sonraya kurulur; sınavda soruların %60’ından azını doğru yaptıysan ertesi güne.'}
+        {!vm.review.open
+          ? 'Aralıklı tekrar kapalı, bu konu için tekrar görevi çıkmaz. Ayarlar’daki “Kullandığın bölümler”den açınca takvim kaldığı yerden sürer.'
+          : vm.review.loopFinished
+            ? 'Tekrar günü geldiğinde 5 soruluk tekrar görevi Bugün’e kendiliğinden düşer. Vaktinden önce çalışırsan aralık uzamaz, saat yeniden başlar; takılırsan konu ertesi güne döner.'
+            : 'Tekrarlar döngü bitince başlar. Feynman sayfası ve 10 soruluk sınav bitince ilk tekrar 6 gün sonraya kurulur; sınavda soruların %60’ından azını doğru yaptıysan ertesi güne.'}
       </p>
     </Card>
   );

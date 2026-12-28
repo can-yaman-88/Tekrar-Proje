@@ -1,4 +1,5 @@
 import { isLoopFinished, loopStepsOf } from '@domain/study-loop';
+import { useModuleOpen } from '@entities/profile';
 import { totalMinutes, useTopicStudyTime } from '@entities/study-time';
 import { isOpen, TASK_STATUS_LABEL, taskLabelOf, useTopicTasks, type Task } from '@entities/task';
 import {
@@ -123,6 +124,11 @@ export function useTopicReviewPage(topicId: string) {
   const [isRating, setRating] = useState(false);
   const [isAdding, setAdding] = useState(false);
 
+  /** Off in Ayarlar: the page tells how the topic was studied, not when it is due. */
+  const reviewsOpen = useModuleOpen('spaced_review');
+  const bookOpen = useModuleOpen('notebook');
+  const cardsOpen = useModuleOpen('cards');
+
   const topic = topicQuery.data ?? null;
   const events = useMemo(() => reviewsQuery.data ?? [], [reviewsQuery.data]);
   const tasks = useMemo(() => tasksQuery.data ?? [], [tasksQuery.data]);
@@ -212,6 +218,7 @@ export function useTopicReviewPage(topicId: string) {
         }
       : null,
     status,
+    cardsOpen,
     studyLabel,
     history: events.map(historyRow),
     openTasks: tasks.filter(isOpen).sort((a, b) => a.dueDate.localeCompare(b.dueDate)).map((t) => taskRow(t, today)),
@@ -220,6 +227,8 @@ export function useTopicReviewPage(topicId: string) {
       .slice(0, 8)
       .map((t) => taskRow(t, today)),
     mistakes: {
+      /** False with Defter turned off. */
+      open: bookOpen,
       entries: [...mistakes].sort((a, b) => Number(a.resolvedAt !== null) - Number(b.resolvedAt !== null)).map((mistake) => mistakeEntryModel(mistake)),
       openCount: mistakes.filter((mistake) => mistake.resolvedAt === null).length,
       actions: mistakeActions,
@@ -228,6 +237,7 @@ export function useTopicReviewPage(topicId: string) {
       onStopAdding: () => setAdding(false),
     },
     review: {
+      open: reviewsOpen,
       loopFinished,
       openTaskTitle: openReviewTask?.title ?? null,
       isSaving: logReview.isPending,

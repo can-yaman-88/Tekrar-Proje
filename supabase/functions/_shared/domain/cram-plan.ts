@@ -200,10 +200,11 @@ export const masteryOf = (risk: number): Mastery => (risk >= 60 ? 'weak' : risk 
  * An unfinished loop is finished, in the weekly plan's order (concept page →
  * Feynman → quiz). A finished one gets the one kind of review there is: five
  * questions. A shaky topic gets more of them through the mixed sets, which
- * weigh weak topics heavier.
+ * weigh weak topics heavier. With Aralıklı tekrar turned off a finished topic
+ * gets no review of its own; the mixed sets still reach it.
  */
-function stepsFor(topic: CramTopic): { steps: StudyStep[]; isReview: boolean } {
-  if (isLoopFinished(topic.completedSteps)) return { steps: ['quiz'], isReview: true };
+function stepsFor(topic: CramTopic, reviewsOpen: boolean): { steps: StudyStep[]; isReview: boolean } {
+  if (isLoopFinished(topic.completedSteps)) return { steps: reviewsOpen ? ['quiz'] : [], isReview: true };
   const done = new Set(topic.completedSteps);
   return {
     steps: (['concept_note', 'feynman', 'quiz'] as const).filter((step) => !done.has(step)),
@@ -225,6 +226,8 @@ export interface CramPlanInput {
    * as if it were empty.
    */
   committedByDate?: Readonly<Record<IsoDate, number>>;
+  /** False when the student turned Aralıklı tekrar off. Defaults to on. */
+  reviewsOpen?: boolean;
 }
 
 export function buildCramPlan({
@@ -234,12 +237,13 @@ export function buildCramPlan({
   capacityByWeekday,
   dateBudgets = {},
   committedByDate = {},
+  reviewsOpen = true,
 }: CramPlanInput): CramPlan {
   const notes: string[] = [];
   const readiness = topics
     .map((topic) => {
       const risk = riskOf(topic, examDate);
-      return { ...topic, risk, mastery: masteryOf(risk), ...stepsFor(topic) };
+      return { ...topic, risk, mastery: masteryOf(risk), ...stepsFor(topic, reviewsOpen) };
     })
     // Equal risk goes in syllabus order — never alphabetical.
     .sort((a, b) => b.risk - a.risk || bySyllabusOrder(a, b));
@@ -318,6 +322,10 @@ export function buildCramPlan({
 
   if (dropped > 0) {
     notes.push(`${dropped} adım kalan günlere sığmadı; en zayıf konulara öncelik verildi.`);
+  }
+  const unreviewed = readiness.filter((topic) => topic.isReview && topic.steps.length === 0).length;
+  if (unreviewed > 0) {
+    notes.push(`Aralıklı tekrar kapalı: ${unreviewed} bitmiş konuya kısa tekrar konmadı, onlar yalnızca karışık setlerde.`);
   }
   if (readiness.length === 0) {
     notes.push('Bu sınava bağlı konu yok. Ders sayfasından konuları sınava bağlayabilirsin.');

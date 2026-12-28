@@ -34,10 +34,12 @@ import {
   type ScheduleException,
   shortTime,
 } from '../_shared/domain/schedule.ts';
+import { isModuleOpen } from '../_shared/domain/modules.ts';
 import { effectiveLoopSteps, loopStepState, loopStepsOf, REVIEW_TASK } from '../_shared/domain/study-loop.ts';
 import { isTaughtBy, resolveTermStarts, teachingWeekOf } from '../_shared/domain/term.ts';
 import { HttpError } from '../_shared/errors.ts';
 import { readSideLoad } from '../_shared/mas-load.ts';
+import { DEFAULT_PREFERENCES, readPreferences } from '../_shared/preferences.ts';
 import type { TypedClient } from '../_shared/supabase.ts';
 import { selectCandidateTasks } from '../daily-checkin/candidates.ts';
 import type {
@@ -293,7 +295,7 @@ export class SnapshotRepository {
         .select('id, label')
         .order('created_at', { ascending: true })
         .limit(MAX_DIRECTIVES),
-      this.loadNoteIndex(),
+      isModuleOpen(context.hiddenModules, 'notes') ? this.loadNoteIndex() : Promise.resolve<NoteIndexRow[]>([]),
     ]);
     if (memories.error) throw dbError('load memories', memories.error);
     if (directives.error) throw dbError('load standing directives', directives.error);
@@ -349,6 +351,8 @@ export class SnapshotRepository {
       want.has('calendar');
     const needTopics = want.has('tasks') || want.has('topics') || want.has('mistakes');
     const needClassSessions = want.has('calendar') || want.has('courses');
+    // What the student turned off only matters to the lists it can empty.
+    const needPreferences = needTopics || want.has('notes') || want.has('calendar');
     const lastDay = addDays(today, 13);
 
     const [
@@ -369,6 +373,7 @@ export class SnapshotRepository {
       directivesRes,
       noteIndex,
       attachmentsRes,
+      preferences,
     ] = await Promise.all([
       needCourses ? this.loadSelectiveCourses(want.has('courses')) : Promise.resolve(null),
       needTopics
@@ -469,6 +474,7 @@ export class SnapshotRepository {
             .order('created_at', { ascending: false })
             .limit(100)
         : Promise.resolve(null),
+      needPreferences ? readPreferences(this.user, this.userId) : Promise.resolve(DEFAULT_PREFERENCES),
     ]);
 
     if (topicsRes?.error) throw dbError('load topics', topicsRes.error);
@@ -573,8 +579,10 @@ export class SnapshotRepository {
       }
     }
 
+    // A part the student turned off is not listed: nothing is suggested from it.
+    const bookOpen = isModuleOpen(preferences.hiddenModules, 'notebook');
     const openMistakes: CandidateMistake[] = (mistakesRes?.data ?? [])
-      .filter((m) => activeTopicIds.has(m.topic_id))
+      .filter((m) => bookOpen && activeTopicIds.has(m.topic_id))
       .map((m) => ({ id: m.id, topicId: m.topic_id, body: m.body }));
 
     const termStarts = courseRows
@@ -706,6 +714,7 @@ export class SnapshotRepository {
         openMistakes,
         sessionNotes: [],
         sideTasks: sideRes?.tasks ?? [],
+        hiddenModules: preferences.hiddenModules,
       },
       state: {
         loops,
@@ -725,7 +734,7 @@ export class SnapshotRepository {
       pastQuestions: [],
       pointedCards: [],
       notes: [],
-      noteIndex,
+      noteIndex: isModuleOpen(preferences.hiddenModules, 'notes') ? noteIndex : [],
       quizzes: [],
       pointed: [],
       files: [...input.files],

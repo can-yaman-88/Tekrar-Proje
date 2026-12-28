@@ -22,6 +22,7 @@ export interface RaceEngineerDialogProps {
 
 const HINT_TONE = {
   book: 'text-primary',
+  note: 'text-fg-muted',
   vague: 'text-warning',
   topic_full: 'text-warning',
   session_cause: 'text-fg-muted',

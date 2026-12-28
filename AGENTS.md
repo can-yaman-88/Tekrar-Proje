@@ -14,7 +14,14 @@ Since 2026-12-14 the user wants no branches: commit and push straight to `main`.
 
 ## Parts of the app and new accounts (2026-12-27)
 
-`APP_MODULES` (`web/src/shared/config/modules.ts`) names every part a student can hide; the `advanced` ones (Projeler/MAS, Dış Asistan, Not otomasyonu, Sınav analizi, Bilgi grafiği ve beyaz tahta, Gmail radarı, Focus Timer) are off on a **new** account through the column default of `profiles.hidden_modules` (migration `20261227090000_advanced_modules_off.sql`; a test keeps the two lists equal). Older accounts keep their own list. Radar is a part of its own, not MAS's: it holds the school calendar. A button or card that belongs to an advanced part asks `useHiddenModules()` first.
+`APP_MODULES` (`web/src/shared/config/modules.ts`) names every part a student can turn off; the `advanced` ones (Projeler/MAS, Dış Asistan, Not otomasyonu, Sınav analizi, Bilgi grafiği ve beyaz tahta, Gmail radarı, Focus Timer) are off on a **new** account through the column default of `profiles.hidden_modules` (migration `20261227090000_advanced_modules_off.sql`; a test keeps the two lists equal). Older accounts keep their own list. Radar is a part of its own, not MAS's: it holds the school calendar. A button or card that belongs to an advanced part asks `useHiddenModules()` first.
+
+**Off means off on the server too** (2026-12-29, migration `20261229090000_modules_on_server.sql`). Ids and labels are shared (`_shared/domain/modules.ts`: `APP_MODULE_LABELS`, `isModuleOpen`, `moduleClosedText`); a new part goes into that list, the check of a new migration and `APP_MODULES`. Everyone asks the one question: `module_open(user, module)` in SQL, `isModuleOpen(hiddenModules, module)` in the functions (`readPreferences`, `CheckinContext.hiddenModules`), `useModuleOpen(module)` on the web. Whoever makes work, a reminder or an entry for a part asks it first and makes nothing when it is off; data is never deleted and the review schedule keeps running silently, so turning a part on again goes on from where it was.
+
+- `spaced_review` (Aralıklı tekrar) is a part of its own with no page: off, there is no review task (`create_due_review_tasks`, the weekly plan, a review asked for in words, the exam sprint's short review; mixed sets stay) and no reminder (`send_review_reminders`). It is separate from `notebook` on purpose: hiding the Defter page before this release must not cost anyone their reviews.
+- `notebook` off: check-ins and session notes write nothing into the mistake book. `mas` off: old project tasks take no minutes off study days (`readSideLoad`, `useCapacityBudget`). `cards` off: no automatic cards. `radar` off: no quiet Moodle sync.
+- The outside AI: `mcp-server/modules.ts` says which tool works on which part; a closed one answers `MODULE_CLOSED` in kind words. A new tool of an optional part goes into that map (a test holds every `mas_` tool to it). The built-in assistant is told the closed parts in `CLOSED PARTS`.
+- pgTAP `modules_on_server`; Deno `modules.test.ts`, `mcp-server/modules.test.ts`.
 
 ## Setting up by hand (2026-12-27)
 

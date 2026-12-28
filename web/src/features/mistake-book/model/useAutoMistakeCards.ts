@@ -1,5 +1,5 @@
 import { usePendingMistakeCards, useWriteMistakeCards } from '@entities/card';
-import { useProfile } from '@entities/profile';
+import { useModuleOpen, useProfile } from '@entities/profile';
 import { showToast } from '@shared/lib/toast';
 import { useEffect, useRef, useState } from 'react';
 
@@ -15,7 +15,8 @@ const MIN_GAP_MS = 2 * 60_000;
  */
 export function useAutoMistakeCards(): void {
   const profile = useProfile();
-  const enabled = profile.data?.cardsFromMistakes === true;
+  const cardsOpen = useModuleOpen('cards');
+  const enabled = cardsOpen && profile.data?.cardsFromMistakes === true;
   const pending = usePendingMistakeCards(enabled);
   const { mutate, isPending } = useWriteMistakeCards({ background: true });
   const lastRun = useRef(0);

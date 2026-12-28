@@ -45,6 +45,23 @@ describe('buildCramPlan', () => {
     expect(plan.readiness[1]?.mastery).toBe('solid');
   });
 
+  it('Aralıklı tekrar kapalıyken bitmiş konuya kısa tekrar koymaz, karışık sette tutar', () => {
+    const input = {
+      today: '2026-09-24',
+      examDate: '2026-09-30',
+      topics: [
+        topic({ id: 'a', title: 'A', completedSteps: [...DONE] }),
+        topic({ id: 'b', title: 'B', completedSteps: [...DONE] }),
+      ],
+    };
+    const open = buildCramPlan(input);
+    expect(open.days.flatMap((day) => day.items).map((item) => item.type)).toEqual(['spaced_review', 'spaced_review']);
+    const closed = buildCramPlan({ ...input, reviewsOpen: false });
+    expect(closed.days.flatMap((day) => day.items)).toEqual([]);
+    expect(closed.mixedSets.length).toBeGreaterThan(0);
+    expect(closed.notes.join(' ')).toContain('Aralıklı tekrar kapalı');
+  });
+
   it('yarım kalan döngüyü sırasıyla tamamlatır', () => {
     const plan = buildCramPlan({
       today: '2026-09-25',

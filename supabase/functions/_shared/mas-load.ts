@@ -9,9 +9,15 @@
 // A MAS read that fails — a deployment whose database has not had the MAS
 // migration yet, a hiccup — must not cost the student their plan: the study
 // side then plans as if there were no side work, and says so in the log.
+//
+// A student who turned Projeler off (profiles.hidden_modules) has no side work
+// either: old project tasks they no longer see must not take minutes off their
+// study days. The check is made here, so no reader can forget it.
 import type { IsoDate } from './contracts/enums.contract.ts';
 import { localDateIn, type SideTaskLoad, type SideWork } from './domain/capacity.ts';
+import { isModuleOpen } from './domain/modules.ts';
 import { type RoutineLoadRule, unwrittenRoutineDays } from './domain/mas-day.ts';
+import { DEFAULT_PREFERENCES, readPreferences } from './preferences.ts';
 import type { TypedClient } from './supabase.ts';
 
 /** A MAS task as the study side may show it (G1… to a model): read-only. */
@@ -51,17 +57,22 @@ export async function readSideLoad(
   // A day of slack before the history: the cut is made on the local calendar below.
   const historyStart = new Date(`${window.historyFrom}T00:00:00Z`);
   historyStart.setUTCDate(historyStart.getUTCDate() - 1);
-  const { data, error } = await client
-    .from('mas_tasks')
-    .select('id, title, scheduled_date, start_time, routine_id, estimated_minutes, consumes_capacity, status, completed_at, project:mas_projects!mas_tasks_project_fk(title)')
-    .eq('user_id', userId)
-    .or(
-      `and(status.eq.done,consumes_capacity.is.true,completed_at.gte.${historyStart.toISOString()}),` +
-        `and(scheduled_date.gte.${window.from},scheduled_date.lte.${window.to})`,
-    )
-    .order('scheduled_date', { ascending: true, nullsFirst: false })
-    .limit(MAX_ROWS);
+  // Read beside the tasks, so the check costs no extra wait. Unreadable, it counts as on: as before the setting.
+  const [preferences, { data, error }] = await Promise.all([
+    readPreferences(client, userId).catch(() => DEFAULT_PREFERENCES),
+    client
+      .from('mas_tasks')
+      .select('id, title, scheduled_date, start_time, routine_id, estimated_minutes, consumes_capacity, status, completed_at, project:mas_projects!mas_tasks_project_fk(title)')
+      .eq('user_id', userId)
+      .or(
+        `and(status.eq.done,consumes_capacity.is.true,completed_at.gte.${historyStart.toISOString()}),` +
+          `and(scheduled_date.gte.${window.from},scheduled_date.lte.${window.to})`,
+      )
+      .order('scheduled_date', { ascending: true, nullsFirst: false })
+      .limit(MAX_ROWS),
+  ]);
 
+  if (!isModuleOpen(preferences.hiddenModules, 'mas')) return EMPTY_SIDE_LOAD;
   if (error) {
     console.warn(JSON.stringify({ event: 'mas_read_unavailable', code: error.code, message: error.message }));
     return EMPTY_SIDE_LOAD;

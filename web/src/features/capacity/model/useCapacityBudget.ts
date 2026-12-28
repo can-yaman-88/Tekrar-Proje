@@ -1,7 +1,7 @@
 import { LOOKBACK_WEEKS, planningBudget, resolveCapacity, sideWorkReservations, type WeekdayCapacity } from '@domain/capacity';
 import { sessionMinutes, useClassSchedule, WEEKDAYS } from '@entities/class-session';
 import { useMasTasks } from '@entities/mas';
-import { useProfile } from '@entities/profile';
+import { useModuleOpen, useProfile } from '@entities/profile';
 import { useCompletedSince } from '@entities/task';
 import { useLooseStudySince, useSessionsSince } from '@entities/task-session';
 import { addDays, localDateOf, useToday } from '@shared/lib/date';
@@ -38,9 +38,11 @@ export function useCapacityBudget(): CapacityBudget {
   const schedule = useClassSchedule();
   const profile = useProfile();
   const mas = useMasTasks();
+  // Projeler turned off: old project tasks take nothing off the study days (mas-load.ts on the server).
+  const masOpen = useModuleOpen('mas');
 
   const { budgetByWeekday, minutesByWeekday, reservedByDate } = useMemo(() => {
-    const masTasks = mas.data ?? [];
+    const masTasks = masOpen ? (mas.data ?? []) : [];
     const capacity = resolveCapacity({
       today,
       // Finished MAS deep work was productive time too (read-only).
@@ -82,7 +84,7 @@ export function useCapacityBudget(): CapacityBudget {
       minutesByWeekday: Object.fromEntries(days.map(([weekday, day]) => [weekday, day.minutes])) as Record<number, number>,
       reservedByDate: sideWorkReservations(masTasks, today, addDays(today, RESERVATION_DAYS)),
     };
-  }, [finished.data, loose.data, mas.data, profile.data, schedule.data, sessions.data, today]);
+  }, [finished.data, loose.data, mas.data, masOpen, profile.data, schedule.data, sessions.data, today]);
 
   return {
     budgetByWeekday,

@@ -19,6 +19,7 @@ import {
 } from '../../_shared/contracts/cards.contract.ts';
 import type { TablesInsert } from '../../_shared/database.types.ts';
 import { clozeAnswer, clozeNumbers, clozePlain, clozeSplitsMath, normalizeCloze, renderCloze } from '../../_shared/domain/cloze.ts';
+import { isModuleOpen, moduleClosedText } from '../../_shared/domain/modules.ts';
 import { stripChoices } from '../../_shared/cards/engineering.ts';
 import { sanitiseForPrompt } from '../../_shared/llm/guards.ts';
 import { resultBlock } from '../prompt.ts';
@@ -123,6 +124,7 @@ export function cardCount(asked: number | null): number {
 
 export async function runFlashcards(ctx: ToolContext, requests: AssistantStep['flashcards'], done: Set<string>): Promise<string[]> {
   if (requests.length === 0) return [];
+  if (!isModuleOpen(ctx.snapshot.context.hiddenModules, 'cards')) return [resultBlock('generate_cards', [moduleClosedText('cards')])];
   if (done.has('flashcards')) return [resultBlock('generate_cards', ['Bu cevap kartları zaten yazdı; yenileri için öğrenci ayrıca istesin.'])];
   done.add('flashcards');
   const request = requests[0]!;

@@ -18,6 +18,7 @@ import {
 } from '../_shared/contracts/assistant.contract.ts';
 import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
 import { diffInDays, isoWeekday } from '../_shared/domain/dates.ts';
+import { APP_MODULE_LABELS, type AppModuleId, isModuleOpen, MODULES_WHERE } from '../_shared/domain/modules.ts';
 import { canvasText, isCanvasBody } from '../_shared/domain/note-canvas.ts';
 import { foldTr, readableNoteText } from '../_shared/domain/note-links.ts';
 import { MAX_PROMPT_CHARS, promptAttribute, sanitiseForPrompt } from '../_shared/llm/guards.ts';
@@ -189,6 +190,17 @@ const MAX_TURN_CHARS = 1_500;
 const MAX_HISTORY_TURNS = 12;
 /** A week of side work is a handful of rows; past this the section is cut. */
 const MAX_SIDE_TASKS = 40;
+/** The optional parts an answer could make work for: named in the prompt when the student turned them off. */
+const CLOSED_PARTS_SHOWN: readonly AppModuleId[] = [
+  'spaced_review',
+  'notebook',
+  'cards',
+  'notes',
+  'study_time',
+  'radar',
+  'exam_analysis',
+  'mas',
+];
 
 const cell = (value: string | number | null): string =>
   value === null ? '-' : sanitiseForPrompt(String(value), MAX_CELL_CHARS);
@@ -558,6 +570,15 @@ export function buildTurnPrompt(input: TurnPromptInput): BuiltTurnPrompt {
             'pointed at, the topics their question names, memory and files. Telemetry reads still fetch their data. If the ' +
             'answer needs their plan, tasks or exams and no read gives it, say that turning on "📋 Durumu gönder" lets you see them.',
       ];
+
+  const closed = CLOSED_PARTS_SHOWN.filter((module) => !isModuleOpen(context.hiddenModules, module));
+  if (closed.length > 0) {
+    head.push(
+      '',
+      `CLOSED PARTS (the student turned these off): ${closed.map((module) => APP_MODULE_LABELS[module]).join(', ')}. ` +
+        `Make no work for them and do not suggest them. If the student asks for one, say it is closed and opens from ${MODULES_WHERE}.`,
+    );
+  }
 
   const courses = want('courses')
     ? context.courses.map((course) => {

@@ -1,6 +1,7 @@
 import type { FeynmanReviewArtifact } from '@contracts/assistant.contract';
 import type { Mentionables } from '@entities/assistant';
 import { useAttachmentsByIds } from '@entities/attachment';
+import { useModuleOpen } from '@entities/profile';
 import { useAddMistake } from '@entities/topic-mistake';
 import { useChatActions } from '@features/assistant-cards';
 import { type NoteDraft, SaveNoteDialog, useNoteActions } from '@features/file-library';
@@ -42,6 +43,7 @@ const PRE_Q_VERDICT: Record<'correct' | 'partial' | 'wrong' | 'missing', { label
 /** The verdict on one explanation: what it carried, what it left out, what it got wrong. */
 function Review({ artifact, topicTitle, messageId }: { artifact: FeynmanReviewArtifact; topicTitle: string; messageId: string | null }) {
   const addMistake = useAddMistake();
+  const bookOpen = useModuleOpen('notebook');
   const noteActions = useNoteActions();
   const photos = useAttachmentsByIds(artifact.attachmentIds);
   const [noteDraft, setNoteDraft] = useState<NoteDraft | null>(null);
@@ -221,7 +223,7 @@ function Review({ artifact, topicTitle, messageId }: { artifact: FeynmanReviewAr
         </section>
       ) : null}
 
-      {artifact.suggestedMistakes.length > 0 ? (
+      {bookOpen && artifact.suggestedMistakes.length > 0 ? (
         <section className="rounded-xl border border-primary/25 bg-primary-muted/30 p-3">
           <h3 className="mb-2 flex items-center gap-2 text-sm font-semibold text-fg">
             <BookMarked className="size-4 text-fg-muted" aria-hidden /> Hata defterine yazılacaklar

@@ -23,11 +23,13 @@
 import { getEnv } from '../_shared/env.ts';
 import { HttpError } from '../_shared/errors.ts';
 import { type Logger, readBodyText } from '../_shared/http.ts';
+import { readPreferences } from '../_shared/preferences.ts';
 import { enforceRateLimit } from '../_shared/rate-limit.ts';
 import { createServiceClient } from '../_shared/supabase.ts';
 import { readUserLlmSettings } from '../_shared/user-model.ts';
 import { authenticateMcp, bearerOf, type McpCaller, protectedResourceMetadata, unauthorized } from './auth.ts';
 import { errorStructured, McpToolError, normalizeToolError } from './errors.ts';
+import { closedModuleError } from './modules.ts';
 import { getPrompt, INSTRUCTIONS, listPrompts, RESOURCES, SERVER_INFO } from './guide.ts';
 import {
   acceptsEventStream,
@@ -125,7 +127,17 @@ async function callTool(scope: RequestScope, params: unknown): Promise<ToolResul
   const service = createServiceClient(env);
   try {
     await enforceRateLimit(service, caller.userId, 'mcp');
-    const [session, settings] = await Promise.all([sessionOf(scope), readUserLlmSettings(service, caller.userId)]);
+    const [session, settings, preferences] = await Promise.all([
+      sessionOf(scope),
+      readUserLlmSettings(service, caller.userId),
+      readPreferences(service, caller.userId),
+    ]);
+    // A part the student turned off: said kindly, before anything is read or written.
+    const closed = closedModuleError(def.name, preferences.hiddenModules);
+    if (closed) {
+      log.info('tool_module_closed', { tool: def.name });
+      return textResult(closed.message, true, errorStructured(closed));
+    }
     const deps: CallDeps = { env, service, user: caller.userClient, userId: caller.userId, log, settings, store, connection, session };
     const plan = await def.plan(parsed.data, deps);
     const rawRequestId = (parsed.data as { requestId?: unknown } | null)?.requestId;

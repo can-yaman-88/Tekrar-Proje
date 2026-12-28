@@ -6,6 +6,7 @@ import {
   useExamMode as useExamModeQuery,
   type CramTaskInput,
 } from '@entities/exam';
+import { useModuleOpen } from '@entities/profile';
 import { taskKeys } from '@entities/task';
 import { reviewKeys, topicKeys } from '@entities/topic';
 import { mistakeLabel, useTopicMistakesFor } from '@entities/topic-mistake';
@@ -80,6 +81,7 @@ export function useExamModeScreen(examId: string, { capacityByWeekday }: ExamMod
   const query = useExamModeQuery(examId, today);
   const applyPlan = useApplyCramPlan();
   const applyRetro = useApplyExamRetro();
+  const reviewsOpen = useModuleOpen('spaced_review');
   const queryClient = useQueryClient();
   const refreshTasks = useCallback(
     () =>
@@ -106,8 +108,9 @@ export function useExamModeScreen(examId: string, { capacityByWeekday }: ExamMod
       topics: context.topics,
       capacityByWeekday,
       committedByDate: context.committedByDate,
+      reviewsOpen,
     });
-  }, [capacityByWeekday, context, today]);
+  }, [capacityByWeekday, context, reviewsOpen, today]);
 
   const days = context ? daysUntil(context.exam, today) : 0;
 
@@ -124,7 +127,9 @@ export function useExamModeScreen(examId: string, { capacityByWeekday }: ExamMod
       mastery: row.mastery,
       masteryLabel: MASTERY_LABEL[row.mastery],
       detail: row.isReview
-        ? 'Döngü bitti · 5 soruluk tekrar'
+        ? row.steps.length > 0
+          ? 'Döngü bitti · 5 soruluk tekrar'
+          : 'Döngü bitti'
         : row.steps.length === 1
           ? '1 adım kaldı'
           : `${row.steps.length} adım kaldı`,

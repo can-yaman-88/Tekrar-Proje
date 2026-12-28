@@ -22,6 +22,7 @@ import {
   DailyCheckinRequestSchema,
   type DailyCheckinResponse,
 } from '../_shared/contracts/daily-checkin.contract.ts';
+import { isModuleOpen } from '../_shared/domain/modules.ts';
 import { getEnv } from '../_shared/env.ts';
 import { HttpError, LlmError } from '../_shared/errors.ts';
 import { createHandler, jsonResponse, readJson } from '../_shared/http.ts';
@@ -271,7 +272,8 @@ Deno.serve(
           resolved: struggle.resolved,
         })),
         reviewedTopicIds: plan.topicReviews.map((r) => r.topic_id),
-        scheduledReviews: plan.topicReviews.map((review) => ({
+        // With Aralıklı tekrar turned off the schedule is kept silently: no date is told.
+        scheduledReviews: (isModuleOpen(context.hiddenModules, 'spaced_review') ? plan.topicReviews : []).map((review) => ({
           topicId: review.topic_id,
           topicTitle: context.topics.find((topic) => topic.id === review.topic_id)?.title ?? '',
           nextReviewOn: review.next_review_on,

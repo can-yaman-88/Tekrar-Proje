@@ -13,14 +13,15 @@ import {
 import { type IdempotencyBackend, runWithIdempotency } from './run.ts';
 import type { IdempotencyRecord } from './store.ts';
 
-Deno.test('MCP_ERROR_CODES lists the 14 K6 error codes and AMBIGUOUS_CODE (1.5)', () => {
-  assertEquals(MCP_ERROR_CODES.length, 15);
+Deno.test('MCP_ERROR_CODES lists the 14 K6 error codes, AMBIGUOUS_CODE (1.5) and MODULE_CLOSED', () => {
+  assertEquals(MCP_ERROR_CODES.length, 16);
   for (const code of [
     'NOT_FOUND',
     'INVALID_PARAMS',
     'AMBIGUOUS_DATE',
     'AMBIGUOUS_CODE',
     'WRITE_DISABLED',
+    'MODULE_CLOSED',
     'EMPTY_PLAN',
     'TASK_IS_GROUP',
     'VERSION_CONFLICT',

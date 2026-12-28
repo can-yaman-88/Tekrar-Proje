@@ -34,6 +34,8 @@ import {
   waivedDays,
 } from '../_shared/domain/day-budgets.ts';
 import { CRAM_WINDOW_DAYS } from '../_shared/domain/cram-plan.ts';
+import { type AppModuleId, isModuleOpen } from '../_shared/domain/modules.ts';
+import { readPreferences } from '../_shared/preferences.ts';
 import { effectiveLoopSteps, loopStepState, loopStepsOf, REVIEW_TASK } from '../_shared/domain/study-loop.ts';
 import type { ExamFormat, ExamPointTableEntry } from '../_shared/contracts/daily-checkin.contract.ts';
 import { isTaughtBy, resolveTermStarts, teachingWeekOf } from '../_shared/domain/term.ts';
@@ -221,6 +223,8 @@ export interface CheckinContext {
   sessionNotes: CandidateSessionNote[];
   /** MAS tasks of the coming week, read-only context (G… in the prompt). */
   sideTasks: SideTask[];
+  /** The parts of the app the student turned off: the planner makes no work for them. */
+  hiddenModules: readonly AppModuleId[];
 }
 
 function dbError(operation: string, cause: unknown): HttpError {
@@ -282,7 +286,7 @@ export class CheckinRepository {
       to: addDays(logDate, SIDE_TASK_DAYS - 1),
       timeZone: 'UTC',
     });
-    const [tasksResult, topicsResult, coursesResult, examsResult, mistakesResult, reviewsResult, loopResult] =
+    const [tasksResult, topicsResult, coursesResult, examsResult, mistakesResult, reviewsResult, loopResult, preferences] =
       await Promise.all([
       this.user
         .from('tasks')
@@ -325,6 +329,7 @@ export class CheckinRepository {
       // Whether each topic is still in its loop: a report about one in its
       // loop is learning, not a review.
       this.user.rpc('topic_loop_steps'),
+      readPreferences(this.user, this.userId),
     ]);
 
     if (tasksResult.error) throw dbError('load tasks', tasksResult.error);
@@ -363,6 +368,8 @@ export class CheckinRepository {
       (t) => activeCourseIds.has(t.course_id) && ((!t.is_general && t.in_study_cycle) || keep.has(t.id)),
     );
 
+    // With Defter off its entries are neither shown to a reader nor closed by a report.
+    const bookOpen = isModuleOpen(preferences.hiddenModules, 'notebook');
     return {
       tasks,
       topics: topics.map((t) => ({
@@ -402,10 +409,11 @@ export class CheckinRepository {
           pointTable: (e.point_table as ExamPointTableEntry[] | null) ?? null,
         })),
       openMistakes: mistakesResult.data
-        .filter((m) => activeTopicIds.has(m.topic_id))
+        .filter((m) => bookOpen && activeTopicIds.has(m.topic_id))
         .map((m) => ({ id: m.id, topicId: m.topic_id, body: m.body })),
       sessionNotes: await notesRead,
       sideTasks: (await sideRead).tasks,
+      hiddenModules: preferences.hiddenModules,
     };
   }
 
