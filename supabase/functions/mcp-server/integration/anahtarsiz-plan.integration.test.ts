@@ -130,7 +130,10 @@ Deno.test({
       const days = new Map<string, number>();
       for (const task of plan.tasks) days.set(task.dueDate, (days.get(task.dueDate) ?? 0) + (task.estimatedMinutes ?? 0));
       console.log(plan.tasks.map((task) => `${task.dueDate} ${task.estimatedMinutes} dk ${task.title}`).join('\n'));
-      assertEquals([...days.keys()].sort(), Array.from({ length: 6 }, (_, index) => dayAfter(weekStart, index)), 'pazartesiden cumartesiye her gün iş var, pazar boş');
+      // The planner keeps the day of a midterm free. The made-up one is 12 days away: next Saturday when today is a Monday.
+      const examDays = scenario.dersler.flatMap((course) => (course.sinav && course.sinav.tur !== 'Quiz' ? [dayAfter(f.today, course.sinav.gunSonra)] : []));
+      const openDays = Array.from({ length: 6 }, (_, index) => dayAfter(weekStart, index)).filter((day) => !examDays.includes(day));
+      assertEquals([...days.keys()].sort(), openDays, 'pazartesiden cumartesiye her gün iş var, pazar ve vize günü boş');
       for (const [day, total] of days) {
         const room = day === dayAfter(weekStart, 5) ? scenario.vakit.cumartesi : scenario.vakit.haftaIci;
         assert(total <= room, `${day}: ${total} dk, vakit ${room} dk`);
