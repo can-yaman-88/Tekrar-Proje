@@ -26,6 +26,7 @@ import {
   type LogTimeItem,
   type TaskOutcome,
 } from '../assistant-chat/tools/checkin-engine.ts';
+import { isModuleOpen } from '../_shared/domain/modules.ts';
 import { buildTaskDiff, formatTaskDiff } from '../assistant-chat/tools/task-diff.ts';
 import type { CommandState } from '../daily-checkin/planner.ts';
 import { buildUserPrompt, commandPrompt, PLAN_PROMPT, progressPrompt } from '../daily-checkin/prompt.ts';
@@ -90,7 +91,7 @@ export async function runCheckinExtraction(input: {
 
   if (command) {
     const answer = await llm.generateStructured({
-      system: commandPrompt(context.studyStyle),
+      system: commandPrompt(context.studyStyle, isModuleOpen(context.hiddenModules, 'spaced_review')),
       user: prompt,
       schema: CheckinCommandSchema,
       schemaName: 'checkin_command',

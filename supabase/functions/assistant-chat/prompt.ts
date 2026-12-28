@@ -894,7 +894,7 @@ export function buildTurnPrompt(input: TurnPromptInput): BuiltTurnPrompt {
       topic.chapter ? topic.chapter : null,
       topic.notCovered ? 'işlenmedi' : null,
       loop ? TAUGHT_LABEL[loop.taught] : null,
-      loop ? loopCell(loop, topic.nextReviewOn ?? null, today, context.studyStyle) : null,
+      loop ? loopCell(loop, topic.nextReviewOn ?? null, today, context.studyStyle, isModuleOpen(context.hiddenModules, 'spaced_review')) : null,
       topic.srs.easeFactor < 2.3 ? `kolaylık ${topic.srs.easeFactor.toFixed(2)}` : null,
     );
   };

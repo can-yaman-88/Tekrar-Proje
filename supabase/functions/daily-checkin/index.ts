@@ -108,7 +108,7 @@ Deno.serve(
       let extraction: CheckinExtraction;
       if (command) {
         const answer = await llm.generateStructured({
-          system: commandPrompt(context.studyStyle),
+          system: commandPrompt(context.studyStyle, isModuleOpen(context.hiddenModules, 'spaced_review')),
           user: prompt,
           images: attachments.images,
           schema: CheckinCommandSchema,

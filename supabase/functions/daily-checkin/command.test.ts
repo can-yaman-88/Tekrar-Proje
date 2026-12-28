@@ -607,3 +607,143 @@ Deno.test('döngü satırı ve istem öğrencinin düzenindeki adları kullanır
   assert(commandPrompt('standard').includes('konu çalışması (concept_note)'));
   assertEquals(commandPrompt('standard').includes('konsept sayfası (concept_note)'), false);
 });
+
+// ---------------------------------------------------------------------------
+// İnceleme bulguları (28 Aralık 2026): istenen adım kaybolmaz (P3.1), eski
+// düzende bitmiş konu yeni adım istemez (P3.4), yapılmış işin yerini tutan iş
+// yeniden istenmez (P3.5), kapalı bölüme görev yazılmaz (P3.2, P3.3).
+// ---------------------------------------------------------------------------
+const added = (plan: ReturnType<typeof run>) => plan.newTasks.map((t) => t.type);
+const outcomes = (plan: ReturnType<typeof run>) => Object.values(plan.studyStepOutcomes ?? {}).map((o) => o.status);
+
+Deno.test('P3.1: aynı güne istenen iki adımın ikisi de yazılır, her düzende', () => {
+  const cases: [StudyStyle, Step['step'][], string[]][] = [
+    ['simple', ['concept_note', 'quiz'], ['concept_note', 'quiz']],
+    ['simple', ['quiz', 'advanced_problems'], ['quiz', 'advanced_problems']],
+    ['standard', ['concept_note', 'quiz'], ['concept_note', 'quiz']],
+    ['standard', ['concept_note', 'feynman'], ['learning', 'concept_note', 'feynman']],
+    ['standard', ['feynman', 'quiz'], ['feynman', 'quiz']],
+    ['standard', ['quiz', 'feynman', 'concept_note'], ['learning', 'concept_note', 'feynman', 'quiz']],
+    ['feynman', ['concept_note', 'feynman'], ['learning', 'concept_note', 'feynman']],
+    ['feynman', ['concept_note', 'quiz'], ['learning', 'concept_note', 'feynman', 'quiz']],
+  ];
+  for (const [style, asked, expected] of cases) {
+    const plan = run([topic('k1')], { k1: untouched }, { studySteps: asked.map((s) => step('k1', s)) }, [], 0, style);
+    assertEquals(added(plan), expected, `${style}: ${asked.join(' + ')}`);
+    assertEquals(outcomes(plan), asked.map(() => 'applied'), `${style}: ${asked.join(' + ')}`);
+    // "applied" is said of the row it became, never of another one.
+    for (const [i, kind] of asked.entries()) {
+      const id = plan.studyStepOutcomes?.[i]?.taskId;
+      assertEquals(plan.newTasks.find((t) => t.id === id)?.type, kind);
+    }
+  }
+});
+
+Deno.test('P3.1: biri yapılmış ya da planda olan iki adımdan öteki yine yazılır', () => {
+  const quizDone: TopicLoopState = { done: ['quiz'], open: [], taught: 'taught' };
+  const plan = run([topic('k1')], { k1: quizDone }, { studySteps: [step('k1', 'concept_note'), step('k1', 'quiz')] }, [], 0, 'standard');
+  assertEquals(added(plan), ['concept_note']);
+  assertEquals(outcomes(plan), ['applied', 'skipped']);
+  assert(plan.notes.some((note) => note.includes('10 soru zaten yapılmış')));
+
+  const waiting: TopicLoopState = { done: [], open: [{ taskId: 't1', step: 'quiz', dueDate: THURSDAY }], taught: 'taught' };
+  const beside = run([topic('k1')], { k1: waiting }, { studySteps: [step('k1', 'feynman'), step('k1', 'quiz')] }, [task('t1', 'k1')], 0, 'standard');
+  assertEquals(added(beside), ['feynman']);
+  assertEquals(outcomes(beside), ['applied', 'skipped']);
+});
+
+Deno.test('P3.1: bitmiş konuda zor sorunun yanında istenen adım ek görev olur', () => {
+  for (const style of ['standard', 'simple', 'feynman'] as const) {
+    const finished: TopicLoopState = { done: ['concept_note', 'feynman', 'quiz'], open: [], taught: 'taught' };
+    const plan = run([topic('k1')], { k1: finished }, { studySteps: [step('k1', 'quiz'), step('k1', 'advanced_problems')] }, [], 0, style);
+    assertEquals(plan.newTasks.map((t) => [t.type, t.is_extra === true]), [['quiz', true], ['advanced_problems', false]], style);
+    assertEquals(outcomes(plan), ['applied', 'applied'], style);
+  }
+});
+
+Deno.test('P3.4: bıraktığı düzende bitirdiği konuya zor soru, yeni düzenin adımlarını istemez', () => {
+  const cases: [StudyStyle, StudyStyle, TopicLoopState['done']][] = [
+    ['feynman', 'standard', ['concept_note', 'quiz']],
+    ['standard', 'simple', ['concept_note']],
+  ];
+  for (const [now, before, done] of cases) {
+    const loop: TopicLoopState = { done, open: [], taught: 'taught', style: before };
+    const plan = run([topic('k1')], { k1: loop }, { studySteps: [step('k1', 'advanced_problems')] }, [], 0, now);
+    assertEquals(added(plan), ['advanced_problems'], `${before} → ${now}`);
+  }
+  // Kendi düzeniyle bitmiş konuda sıra bugünkü gibi: eksik konsept sayfası öne gelir.
+  const own: TopicLoopState = { done: ['feynman', 'quiz'], open: [], taught: 'taught' };
+  assertEquals(added(run([topic('k1')], { k1: own }, { studySteps: [step('k1', 'advanced_problems')] })), ['concept_note', 'advanced_problems']);
+});
+
+Deno.test('P3.5: anlatım çalışmanın yerini tutar: satırda eksik görünmez, yeniden eklenmez', () => {
+  const explained: TopicLoopState = { done: ['feynman'], open: [], taught: 'taught' };
+  assertEquals(loopCell(explained, null, TODAY, 'standard'), 'çalışma ✓, anlatım ✓, soru yok');
+  assertEquals(loopCell(explained, null, TODAY, 'feynman'), 'konsept yok, feynman ✓, sınav yok');
+
+  const again = run([topic('k1')], { k1: explained }, { studySteps: [step('k1', 'concept_note')] }, [], 0, 'standard');
+  assertEquals(added(again), []);
+  assert(again.notes.some((note) => note.includes('konu çalışması zaten yapılmış')));
+  assertEquals(added(run([topic('k1')], { k1: explained }, { studySteps: [step('k1', 'quiz')] }, [], 0, 'standard')), ['quiz']);
+
+  // Bekleyen anlatım da çalışmanın yerini tutar: önüne ayrıca çalışma konmaz.
+  const waiting: TopicLoopState = { done: [], open: [{ taskId: 't-f', step: 'feynman', dueDate: TODAY }], taught: 'taught' };
+  const plan = run([topic('k1')], { k1: waiting }, { studySteps: [step('k1', 'quiz', 1)] }, [task('t-f', 'k1', { type: 'feynman', dueDate: TODAY })], 0, 'standard');
+  assertEquals(added(plan), ['quiz']);
+
+  // Döngüde olmayan anlatım adıyla istenince, konu çalışılmış olsa da eklenir.
+  const studied: TopicLoopState = { done: ['concept_note'], open: [], taught: 'taught' };
+  assertEquals(added(run([topic('k1')], { k1: studied }, { studySteps: [step('k1', 'feynman')] }, [], 0, 'standard')), ['feynman']);
+});
+
+const review = (over: Partial<CheckinExtraction['plannedWork'][number]> = {}): CheckinExtraction['plannedWork'][number] => ({
+  topicId: 'k1',
+  title: 'Kinematik tekrarı',
+  type: 'spaced_review',
+  problemCount: null,
+  isHomework: false,
+  dueInDays: 1,
+  dueDate: null,
+  instructions: null,
+  subtasks: [],
+  replacesTaskIds: [],
+  fileIds: [],
+  ...over,
+});
+const planWith = (hiddenModules: readonly string[], over: Partial<CheckinExtraction>, tasks: CandidateTask[] = []) =>
+  planCheckinEffects({ logDate: TODAY, tasks, topics: [topic('k1')], extraction: extraction(over), hiddenModules });
+
+Deno.test('P3.3: Aralıklı tekrar kapalıyken sözle istenen tekrar görev olmaz, yerine geçeceği iş de silinmez', () => {
+  const replaced = task('t1', 'k1');
+  const off = planWith(['spaced_review'], { plannedWork: [review({ replacesTaskIds: ['t1'] })] }, [replaced]);
+  assertEquals(off.newTasks, []);
+  assertEquals(off.taskRemovals, []);
+  assertEquals(off.plannedWorkOutcomes?.[0]?.status, 'rejected');
+  assert(off.notes.some((note) => note.includes('“Aralıklı tekrar” bölümü kapalı')));
+
+  const on = planWith([], { plannedWork: [review({ replacesTaskIds: ['t1'] })] }, [replaced]);
+  assertEquals(on.newTasks.map((t) => t.type), ['spaced_review']);
+  assertEquals(on.taskRemovals.length, 1);
+  // Hocanın verdiği tekrar ödevi okulun işidir, bölümle kapanmaz.
+  assertEquals(planWith(['spaced_review'], { plannedWork: [review({ isHomework: true })] }).newTasks.length, 1);
+});
+
+Deno.test('P3.2: Aralıklı tekrar kapalıyken komut istemi tekrar seçtirmez, durum satırı tekrar günü göstermez', () => {
+  for (const style of ['standard', 'feynman', 'simple'] as const) {
+    assert(commandPrompt(style).includes('reviews that are due'), style);
+    const closed = commandPrompt(style, false);
+    assertEquals(/reviews that are due|tekrar günü geldi|only gets reviews/.test(closed), false, style);
+    assert(closed.includes('turned reviews (Aralıklı tekrar) OFF'), style);
+  }
+  const finished: TopicLoopState = { done: ['concept_note', 'feynman', 'quiz'], open: [], taught: 'taught' };
+  assertEquals(loopCell(finished, '2026-10-05', TODAY, 'feynman', false), 'döngü bitti');
+  const { prompt } = buildUserPrompt({
+    logDate: TODAY,
+    report: '/ matematik ekle',
+    tasks: [],
+    topics: [topic('k1', { nextReviewOn: '2026-10-05' })],
+    state: state({ k1: finished }),
+    hiddenModules: ['spaced_review'],
+  });
+  assertEquals(prompt.includes('tekrar günü'), false);
+});

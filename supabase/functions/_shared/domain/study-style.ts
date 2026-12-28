@@ -327,3 +327,12 @@ export function isStepCovered(style: StudyStyle, step: StudyStep, done: Iterable
   const steps = new Set(done);
   return doneBy(style, step).some((candidate) => steps.has(candidate));
 }
+
+/**
+ * Is there nothing left to do for this step? Done itself, or — for a step of
+ * the student's own loop — done by one that stands in for it: whoever explained
+ * a topic before moving to `standard` has studied it. A step outside the loop
+ * (an explanation asked for by name) only counts for itself.
+ */
+export const isStepDone = (style: StudyStyle, step: StudyStep, done: ReadonlySet<StudyStep>): boolean =>
+  done.has(step) || (STUDY_STYLE[style].loop.includes(step) && isStepCovered(style, step, done));

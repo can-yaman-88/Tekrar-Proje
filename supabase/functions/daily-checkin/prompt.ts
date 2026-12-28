@@ -5,8 +5,9 @@ import type { SideTask } from '../_shared/mas-load.ts';
 import { Aliases } from './aliases.ts';
 import type { PromptFile } from './attachments.ts';
 import { dayName, weekdayName } from './format.ts';
+import { isModuleOpen } from '../_shared/domain/modules.ts';
 import { isLoopFinished } from '../_shared/domain/study-loop.ts';
-import { ORIGINAL_STYLE, STUDY_STYLE, type StudyStyle } from '../_shared/domain/study-style.ts';
+import { isStepDone, ORIGINAL_STYLE, STUDY_STYLE, type StudyStyle } from '../_shared/domain/study-style.ts';
 import type {
   CandidateCourse,
   CandidateExam,
@@ -265,40 +266,52 @@ leave those statements out. "Bugün hiç çalışamadım" is about the past and 
 Rules:
 ${PLAN_RULES}`;
 
-/** The loop as a command's reader plans it, and what a topic not started yet gets first. */
-const COMMAND_LOOP: Record<StudyStyle, { loop: string; start: string }> = {
+/**
+ * The loop as a command's reader plans it, what follows its end (`reviews`),
+ * and what a topic not started yet gets first.
+ */
+const COMMAND_LOOP: Record<StudyStyle, { loop: (after: string) => string; reviews: string; start: string }> = {
   standard: {
-    loop: `THE STUDY LOOP, per topic: konu çalışması (concept_note) → 10 soru (quiz), the same day or later → zor
+    loop: (after) => `THE STUDY LOOP, per topic: konu çalışması (concept_note) → 10 soru (quiz), the same day or later → zor
 sorular (advanced_problems) only when the student asks. Once the study and the questions are done the
-loop is finished, and from then on the topic only gets reviews: one 5-question task (review), on or
-after its review day. feynman (kendi cümleleriyle anlatım) is not part of this student's loop: add it
+loop is finished, and from then on ${after} feynman (kendi cümleleriyle anlatım) is not part of this student's loop: add it
 only when they ask for it.`,
+    reviews: `the topic only gets reviews: one 5-question task (review), on or
+after its review day.`,
     start: 'concept_note',
   },
   feynman: {
-    loop: `THE STUDY LOOP, per topic: konsept sayfası (concept_note) → boş kâğıda Feynman anlatımı (feynman),
+    loop: (after) => `THE STUDY LOOP, per topic: konsept sayfası (concept_note) → boş kâğıda Feynman anlatımı (feynman),
 these two in ONE sitting on the same day → 10 soruluk sınav (quiz), the same day or later → zor
 sorular (advanced_problems) only when the student asks. Once the Feynman page and the quiz are done
-the loop is finished, and from then on the topic only gets reviews: one 5-question task (review),
+the loop is finished, and from then on ${after}`,
+    reviews: `the topic only gets reviews: one 5-question task (review),
 on or after its review day.`,
     start: 'concept_note AND feynman, the same day',
   },
   simple: {
-    loop: `THE STUDY LOOP, per topic: ONE sitting (concept_note) — the student studies the topic and writes what
+    loop: (after) => `THE STUDY LOOP, per topic: ONE sitting (concept_note) — the student studies the topic and writes what
 they remember at the end → zor sorular (advanced_problems) only when the student asks. Once that
-sitting is done the loop is finished, and from then on the topic only gets reviews: one short task of
-writing what is remembered (review), on or after its review day. quiz (10 soru) and feynman (kendi
+sitting is done the loop is finished, and from then on ${after} quiz (10 soru) and feynman (kendi
 cümleleriyle anlatım) are not part of this student's loop: add them only when they ask for them.`,
+    reviews: `the topic only gets reviews: one short task of
+writing what is remembered (review), on or after its review day.`,
     start: 'concept_note',
   },
 };
+
+/** After the loop, for a student who turned Aralıklı tekrar off: the app adds no review, so none is chosen. */
+const REVIEWS_OFF = `nothing more is planned for the topic: this
+student has turned reviews (Aralıklı tekrar) OFF. Never choose a review yourself, however long ago a
+topic was finished, and never call one due. Only when the message itself asks for a review by name,
+write it as step review: the app answers that the part is off.`;
 
 /**
  * A "/" command: not a report but a request, decided against the student's
  * whole state. The same operations as the plan reader, plus studySteps, and
  * one more thing the readers are never asked to do: choose the work.
  */
-export const commandPrompt = (style: StudyStyle = ORIGINAL_STYLE): string => `You carry out a COMMAND from an engineering student inside their study planner. The message
+export const commandPrompt = (style: StudyStyle = ORIGINAL_STYLE, reviewsOpen = true): string => `You carry out a COMMAND from an engineering student inside their study planner. The message
 starts with "/": it is NOT a report of the day — nothing in it is work done or a struggle — but a
 request to change the plan. With it you receive their whole STATE: every TOPIC with where it stands
 in the study loop, the TASKS waiting near today, their COURSES with teaching days and the current
@@ -311,7 +324,7 @@ Never invent a handle and never write anything else in an id field.
 DAYS. CALENDAR lists every day near today with the number that stands for it. Look days up there —
 never count them yourself. Today is 0; dueInDays, daysAhead and the like count from it.
 
-${COMMAND_LOOP[style].loop}
+${COMMAND_LOOP[style].loop(reviewsOpen ? COMMAND_LOOP[style].reviews : REVIEWS_OFF)}
 
 DECIDE FROM STATE — never from a course name alone:
 A. Study work on a course or a topic is studySteps: one entry per topic and step, the topics chosen
@@ -319,8 +332,8 @@ A. Study work on a course or a topic is studySteps: one entry per topic and step
    1. a step already WAITING in TASKS for that course: move it to the day asked with taskReschedules
       (never add it again);
    2. half-finished loops: the next missing step;
-   3. topics marked "işlendi" and not started: ${COMMAND_LOOP[style].start}, lowest week first;
-   4. reviews that are due (tekrar günü geldi).
+   3. topics marked "işlendi" and not started: ${COMMAND_LOOP[style].start}, lowest week first${reviewsOpen ? `;
+   4. reviews that are due (tekrar günü geldi).` : '.'}
    A topic marked "henüz işlenmedi" only when the student names it.
 B. Never add a step marked ✓ or one already waiting in TASKS. Never add review to a topic whose loop
    is not finished.
@@ -330,7 +343,7 @@ C. Fill a day up to its FREE minutes in DAYS. Go beyond only when the student as
    you fill, and do what they asked whatever the free minutes say. A day marked "sınır kaldırıldı" in DAYS
    has no limit already.
 D. Give every studySteps entry a reason taken from STATE ("dersi işlendi, başlanmadı", "sınavı yarın
-   planda", "tekrar günü geldi", "vizesi 5 gün sonra").
+   planda", ${reviewsOpen ? '"tekrar günü geldi", ' : ''}"vizesi 5 gün sonra").
 E. plannedWork is ONLY for homework, projects and work that is not a loop step. Never write a task
    like "Diferansiyel çalış": study on a course is always studySteps on its topics.
 F. Everything else — removing or moving work, emptying or lightening a day, pausing a course, notes,
@@ -406,11 +419,14 @@ export function buildUserPrompt(input: {
   state?: CommandState | null;
   /** How the student studies a topic: which steps a command's loop cells show. */
   studyStyle?: StudyStyle;
+  /** The parts the student turned off: no review day is shown while Aralıklı tekrar is one of them. */
+  hiddenModules?: readonly string[];
   /** MAS tasks of the coming week, read-only: why a day is full, never something to change. */
   sideTasks?: readonly SideTask[];
 }): BuiltPrompt {
   const aliases = new Aliases();
   const { logDate } = input;
+  const reviewsOpen = isModuleOpen(input.hiddenModules ?? [], 'spaced_review');
   const label = (t: CandidateTopic): string =>
     `${t.courseName} › ${t.title}${t.weekNumber === null ? '' : ` (hafta ${t.weekNumber})`}`;
   const topicTitle = new Map(input.topics.map((t) => [t.id, label(t)]));
@@ -436,7 +452,7 @@ export function buildUserPrompt(input: {
       `${aliases.of('D', t.courseId)} ${t.courseName}`,
       t.title,
       t.weekNumber === null ? null : `hafta ${t.weekNumber}`,
-      ...(loop ? [TAUGHT_LABEL[loop.taught], loopCell(loop, t.nextReviewOn ?? null, logDate, input.studyStyle)] : []),
+      ...(loop ? [TAUGHT_LABEL[loop.taught], loopCell(loop, t.nextReviewOn ?? null, logDate, input.studyStyle, reviewsOpen)] : []),
     );
   });
   for (const t of input.tasks) aliases.of('T', t.id);
@@ -564,12 +580,16 @@ const TAUGHT_LABEL: Record<TopicLoopState['taught'], string> = {
 
 const ALL_STEPS: readonly StudyStep[] = ['concept_note', 'feynman', 'quiz', 'advanced_problems'];
 
-/** "konsept ✓, feynman ✓, sınav bekliyor (Çarşamba …)" — or, once the loop is done, its review. */
+/**
+ * "konsept ✓, feynman ✓, sınav bekliyor (Çarşamba …)" — or, once the loop is
+ * done, its review, which is left out while Aralıklı tekrar is off.
+ */
 export function loopCell(
   loop: TopicLoopState,
   nextReviewOn: IsoDate | null,
   logDate: IsoDate,
   studyStyle: StudyStyle = ORIGINAL_STYLE,
+  reviewsOpen = true,
 ): string {
   // Most topics of a term are untouched; one word keeps a long syllabus inside the prompt.
   // A skipped step (removed without being done) is touched but not done.
@@ -589,12 +609,16 @@ export function loopCell(
     .map((step) => {
       if (done.has(step)) return `${style.steps[step].short} ✓`;
       const waiting = waitingOn(step);
+      // An explanation from before a change of style has done the study's job:
+      // called missing, it would be asked for again (review P3.5).
+      if (!waiting && isStepDone(studyStyle, step, done)) return `${style.steps[step].short} ✓`;
       if (!waiting && skipped.has(step)) return `${style.steps[step].short} atlandı`;
       return waiting ? `${style.steps[step].short} bekliyor (${dayRef(waiting, logDate)})` : `${style.steps[step].short} yok`;
     })
     .join(', ');
   if (!isLoopFinished(loop.done, studyStyle, loop.style)) return loopText;
 
+  if (!reviewsOpen) return 'döngü bitti';
   const reviewWaiting = waitingOn('review');
   const review = reviewWaiting
     ? `tekrar bekliyor (${dayRef(reviewWaiting, logDate)})`

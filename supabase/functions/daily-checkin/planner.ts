@@ -37,7 +37,7 @@ import { containerTaskIds } from '../_shared/domain/day-work.ts';
 import { effortOf, stepCopy, taskTypeOf } from '../_shared/domain/loop-tasks.ts';
 import { isModuleOpen, moduleClosedText } from '../_shared/domain/modules.ts';
 import { isLoopFinished, type LoopTaskFacts, loopStepsOf, REVIEW_TASK_TYPE, sittingCopy } from '../_shared/domain/study-loop.ts';
-import { isStepCovered, ORIGINAL_STYLE, STUDY_STYLE, type StudyStyle } from '../_shared/domain/study-style.ts';
+import { doneBy, isStepDone, ORIGINAL_STYLE, STUDY_STYLE, type StudyStyle } from '../_shared/domain/study-style.ts';
 import { bySyllabusOrder } from '../_shared/domain/syllabus-order.ts';
 import { planWeekShape, type ShapeDay, type ShapeMove, type ShapeTask, studyStepOf } from '../_shared/domain/week-shape.ts';
 import type { DayBudget } from '../_shared/domain/workload.ts';
@@ -770,7 +770,6 @@ const LOOP_RANK: Record<StudyStep | 'review', number> = {
   review: 4,
 };
 const SAME_SITTING: readonly StudyStep[] = ['concept_note', 'feynman'];
-const LOOP_ORDER: readonly (StudyStep | 'review')[] = ['concept_note', 'feynman', 'quiz', 'advanced_problems', 'review'];
 const MAX_REMOVALS = 40;
 /** "Tüm görevleri İngilizce yap" renames the whole week, not a handful. */
 const MAX_EDITS = 80;
@@ -1583,6 +1582,16 @@ export function planCheckinEffects({
       continue;
     }
 
+    // "Bir de kinematik tekrarı ekle" with Aralıklı tekrar off: nothing is made
+    // for a closed part, and what it was to replace stays. A teacher's review
+    // homework is the school's work, not the review schedule's, and goes on.
+    if (!reviewsOpen && proposal.type === REVIEW_TASK_TYPE && proposal.isHomework === false && twin === undefined) {
+      const reason = `"${title}" eklenmedi. ${moduleClosedText('spaced_review')}`;
+      notes.push(reason);
+      plannedWorkOutcomes[pwIndex] = { status: 'rejected', reason };
+      continue;
+    }
+
     for (const task of replaced) requestRemoval(task.id, `"${title}" bu görevin yerine geçti`);
 
     const count =
@@ -1818,20 +1827,22 @@ export function planCheckinEffects({
         continue;
       }
 
-      const step = LOOP_ORDER[furthest(target)] as StudyStep;
-      const label = style.steps[step].label;
+      const asked = [...target.asked]
+        .filter((s): s is StudyStep => s !== 'review')
+        .sort((a, b) => LOOP_RANK[a] - LOOP_RANK[b]);
+      /** Asked for beside a step that waits for this one anyway: that step speaks for both. */
+      const broughtBy = (s: StudyStep): StudyStep[] => asked.filter((other) => style.before[other].includes(s));
+      const labelsOf = (steps: readonly StudyStep[]): string => steps.map((s) => style.steps[s].label).join(' ve ');
+      const finished = isLoopFinished(loop.done, studyStyle, loop.style ?? topic.loopStyle);
 
       // 2.7 (R9): On a topic whose study loop is already finished, an explicit
       // concept_note / feynman / quiz request is added as extra work (is_extra: true)
       // without prerequisites and without reopening the loop.
-      if (isLoopFinished(loop.done, studyStyle, loop.style ?? topic.loopStyle) && step !== 'advanced_problems') {
-        const askedSteps = [...target.asked]
-          .filter((s): s is StudyStep => s !== 'review' && s !== 'advanced_problems')
-          .sort((a, b) => LOOP_RANK[a] - LOOP_RANK[b]);
+      const addExtraSteps = (steps: readonly StudyStep[]): void => {
         const createdByStep = new Map<StudyStep, string>();
         const skippedByStep = new Map<StudyStep, string>();
         const rejectedByStep = new Map<StudyStep, string>();
-        for (const extraStep of askedSteps) {
+        for (const extraStep of steps) {
           const extraLabel = style.steps[extraStep].label;
           if (mine.has(extraStep)) {
             skippedByStep.set(extraStep, `${topic.title}: ${extraLabel} bu çağrıda zaten eklendi.`);
@@ -1868,7 +1879,7 @@ export function planCheckinEffects({
           createdByStep.set(extraStep, id);
         }
         for (const entry of target.entries) {
-          if (entry.step === 'review') continue;
+          if (entry.step === 'review' || !steps.includes(entry.step)) continue;
           const createdId = createdByStep.get(entry.step);
           if (createdId) {
             studyStepOutcomes[entry.index] = { status: 'applied', taskId: createdId };
@@ -1881,20 +1892,21 @@ export function planCheckinEffects({
             };
           }
         }
+      };
+      if (finished && !asked.includes('advanced_problems')) {
+        addExtraSteps(asked);
         continue;
       }
 
       if (!target.includePrereqs) {
         // Explicit-only mode (MCP addWork default, KARARLAR #8): add every
         // explicitly requested step in loop order without auto-adding prerequisites.
-        const askedSteps = [...target.asked]
-          .filter((s): s is StudyStep => s !== 'review')
-          .sort((a, b) => LOOP_RANK[a] - LOOP_RANK[b]);
+        const label = style.steps[asked.at(-1)!].label;
         const chain: StudyStep[] = [];
         const skippedByStep = new Map<StudyStep, string>();
-        for (const s of askedSteps) {
+        for (const s of asked) {
           const sLabel = style.steps[s].label;
-          if (done.has(s)) {
+          if (isStepDone(studyStyle, s, done)) {
             const msg = `${topic.title}: ${sLabel} zaten yapılmış; eklenmedi.`;
             notes.push(msg);
             skippedByStep.set(s, msg);
@@ -1993,60 +2005,95 @@ export function planCheckinEffects({
         continue;
       }
 
-      if (done.has(step)) {
-        const msg = `${topic.title}: ${label} zaten yapılmış; eklenmedi.`;
-        notes.push(msg);
-        markAll(target, { status: 'skipped', reason: msg });
-        continue;
-      }
-      const waiting = waitingDay(step);
-      if (waiting !== null) {
-        const msg = `${topic.title}: ${label} zaten ${relativeDay(waiting, logDate)} günü planda; eklenmedi.`;
-        notes.push(msg);
-        markAll(target, { status: 'skipped', reason: msg });
-        continue;
-      }
-      if (mine.has(step)) {
-        markAll(target, { status: 'skipped', reason: `${topic.title}: ${label} bu çağrıda zaten eklendi.` });
-        continue;
-      }
-
-      // What has to come before it, and is neither done nor waiting by that day.
+      // Finished only in the style the student has left: nothing is missing in
+      // front of harder work, and the new style's steps are not asked for (P3.4).
+      const finishedInOldStyle = finished && !isLoopFinished(loop.done, studyStyle);
+      /** Everything this request adds to the loop, in the order it is studied. */
       const chain: StudyStep[] = [];
-      let blocked: string | null = null;
-      for (const before of style.before[step]) {
-        if (isStepCovered(studyStyle, before, done)) continue;
-        const myDay = mine.get(before);
-        if (myDay !== undefined && myDay <= target.date) continue;
-        const waitingBefore = waitingDay(before);
-        if (waitingBefore !== null && waitingBefore <= target.date) continue;
-        const later = waitingBefore ?? myDay ?? null;
-        if (later !== null) {
-          blocked = `${topic.title}: önce ${style.steps[before].label} gerekiyor, o ${relativeDay(later, logDate)} günü planda; ${label} ${day} için eklenmedi.`;
-          break;
+      /** What came of an asked step that is not added, and whether the student is told. */
+      const notAdded = new Map<StudyStep, { outcome: PlanItemOutcome; told: boolean }>();
+      // Every asked step has a turn of its own, earlier ones first (review
+      // P3.1): only the furthest used to, and in the styles where a step does
+      // not wait for the others, those were lost without a word.
+      for (const step of finished ? asked.filter((s) => s === 'advanced_problems') : asked) {
+        const label = style.steps[step].label;
+        if (isStepDone(studyStyle, step, done)) {
+          notAdded.set(step, {
+            outcome: { status: 'skipped', reason: `${topic.title}: ${label} zaten yapılmış; eklenmedi.` },
+            told: true,
+          });
+          continue;
         }
-        chain.push(before);
+        const waiting = waitingDay(step);
+        if (waiting !== null) {
+          notAdded.set(step, {
+            outcome: {
+              status: 'skipped',
+              reason: `${topic.title}: ${label} zaten ${relativeDay(waiting, logDate)} günü planda; eklenmedi.`,
+            },
+            told: true,
+          });
+          continue;
+        }
+        if (mine.has(step)) {
+          notAdded.set(step, {
+            outcome: { status: 'skipped', reason: `${topic.title}: ${label} bu çağrıda zaten eklendi.` },
+            told: false,
+          });
+          continue;
+        }
+
+        // What has to come before it, and is neither done nor waiting by that
+        // day — by the step itself or by one that does its job in this style.
+        const missing: StudyStep[] = [];
+        let blocked: string | null = null;
+        for (const before of finishedInOldStyle ? [] : style.before[step]) {
+          const standIns = doneBy(studyStyle, before);
+          if (standIns.some((s) => done.has(s) || chain.includes(s))) continue;
+          const days = [...standIns.map(waitingDay), ...standIns.map((s) => mine.get(s) ?? null)].filter(
+            (date): date is IsoDate => date !== null,
+          );
+          if (days.some((date) => date <= target.date)) continue;
+          if (days[0] !== undefined) {
+            blocked = `${topic.title}: önce ${style.steps[before].label} gerekiyor, o ${relativeDay(days[0], logDate)} günü planda; ${label} ${day} için eklenmedi.`;
+            break;
+          }
+          missing.push(before);
+        }
+        if (blocked !== null) {
+          notAdded.set(step, { outcome: { status: 'rejected', reason: blocked }, told: true });
+          continue;
+        }
+        chain.push(...missing, step);
       }
-      if (blocked !== null) {
-        notes.push(blocked);
-        markAll(target, { status: 'rejected', reason: blocked });
-        continue;
+      for (const [step, { outcome, told }] of notAdded) {
+        // One sentence for a step and what it waits for, unless this one is the news.
+        const spokenFor = broughtBy(step).some(
+          (other) => outcome.status === 'skipped' || notAdded.get(other)?.outcome.status === 'rejected',
+        );
+        if (told && !spokenFor && outcome.reason) notes.push(outcome.reason);
       }
-      chain.push(step);
+      // Asked for beside the harder set on a finished topic: extra work, as it is without that set.
+      if (finished) {
+        const extras = asked.filter((s) => s !== 'advanced_problems' && !chain.includes(s));
+        if (extras.length > 0) addExtraSteps(extras);
+      }
 
       const pair = chain.includes('concept_note') && chain.includes('feynman');
       const needed = chain.length + (pair ? 1 : 0);
-      if (rows + needed > MAX_STUDY_STEP_ROWS) {
-        const msg = `${topic.title}: bir komutta eklenebilecek görev sınırına gelindi; ${label} eklenmedi.`;
+      if (chain.length > 0 && rows + needed > MAX_STUDY_STEP_ROWS) {
+        const lost = chain.filter((s) => target.asked.has(s));
+        const named = lost.filter((s) => !broughtBy(s).some((other) => lost.includes(other)));
+        const msg = `${topic.title}: bir komutta eklenebilecek görev sınırına gelindi; ${labelsOf(named)} eklenmedi.`;
         if (!rowCapNoted) {
           notes.push(msg);
           rowCapNoted = true;
         }
-        markAll(target, { status: 'rejected', reason: msg });
-        continue;
+        for (const step of lost) notAdded.set(step, { outcome: { status: 'rejected', reason: msg }, told: true });
+        chain.length = 0;
       }
 
-      const containerId = pair ? crypto.randomUUID() : null;
+      const containerId = pair && chain.length > 0 ? crypto.randomUUID() : null;
       if (containerId !== null) {
         drafts.push({
           id: containerId,
@@ -2087,12 +2134,14 @@ export function planCheckinEffects({
         createdByStep.set(piece, id);
       }
       for (const entry of target.entries) {
-        const id = entry.step === 'review' ? undefined : createdByStep.get(entry.step) ?? createdByStep.get(step);
-        studyStepOutcomes[entry.index] = id ? { status: 'applied', taskId: id } : { status: 'skipped' };
+        if (entry.step === 'review') continue;
+        const id = createdByStep.get(entry.step);
+        if (id) studyStepOutcomes[entry.index] = { status: 'applied', taskId: id };
+        else studyStepOutcomes[entry.index] ??= notAdded.get(entry.step)?.outcome ?? { status: 'skipped' };
       }
       const unasked = chain.filter((piece) => !target.asked.has(piece));
       if (unasked.length > 0) {
-        notes.push(`${topic.title}: sıra atlanmasın diye ${unasked.map((piece) => style.steps[piece].label).join(' ve ')} de eklendi.`);
+        notes.push(`${topic.title}: sıra atlanmasın diye ${labelsOf(unasked)} de eklendi.`);
       }
     }
   }

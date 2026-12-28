@@ -20,6 +20,7 @@ import { localDateIn, LOOKBACK_WEEKS, parseCapacityOverrides, resolveCapacity } 
 import { DAY_CAPACITY_SELECT, type DayCapacityRow, dateBudgets, toDayCapacityChanges } from '../../_shared/domain/day-budgets.ts';
 import { readSideLoad } from '../../_shared/mas-load.ts';
 import { addDays, diffInDays } from '../../_shared/domain/dates.ts';
+import { isModuleOpen } from '../../_shared/domain/modules.ts';
 import { aggregatePatternAccuracy, type PatternOutcomeSample, type PatternStatSource } from '../../_shared/domain/patterns.ts';
 import { stepsDoneBy } from '../../_shared/domain/study-loop.ts';
 import { STUDY_STYLE, type StudyStyle } from '../../_shared/domain/study-style.ts';
@@ -1045,6 +1046,7 @@ function courseView(ctx: ToolContext, record: StudyRecord, courseId: string | nu
   if (!course) return { card: null, lines: ['Hangi ders olduğu bulunamadı: COURSES listesindeki bir D… gerekli.'], refs: [], detail: 'ders yok' };
   const progress = courseProgress(record).find((row) => row.courseId === course.id);
   const state = ctx.snapshot.state;
+  const reviewsOpen = isModuleOpen(ctx.snapshot.context.hiddenModules, 'spaced_review');
   const topics = record.topics.filter((topic) => topic.courseId === course.id).sort(bySyllabusOrder);
   const exams = record.exams.filter((row) => row.courseId === course.id);
   const lines = [
@@ -1058,7 +1060,7 @@ function courseView(ctx: ToolContext, record: StudyRecord, courseId: string | nu
     'konu | hafta | döngü',
     ...topics.map((topic) => {
       const loop = state.loops[topic.id];
-      return `[${ctx.handles.of('K', topic.id)}] ${topic.title} | ${topic.weekNumber ?? '-'} | ${loop ? loopCell(loop, topic.nextReviewOn, record.today, record.studyStyle) : '-'}`;
+      return `[${ctx.handles.of('K', topic.id)}] ${topic.title} | ${topic.weekNumber ?? '-'} | ${loop ? loopCell(loop, topic.nextReviewOn, record.today, record.studyStyle, reviewsOpen) : '-'}`;
     }),
     ...(course.rubricMd && course.rubricMd.trim()
       ? [
