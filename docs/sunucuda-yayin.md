@@ -5,22 +5,13 @@ Bir satır beklenenden farklı bir şey yazarsa dur: o ana kadar yaptıkların s
 
 Yaklaşık 20 dakika. Siteyi kullanan biri varsa en çok bir iki saniye boş sayfa görür.
 
-**Bu sürümde:** kapatılan bölüm sunucuda da durur, çalışma düzeni seçilir. Veritabanına iki dosya eklenir
-(`20261229090000`, `20261229100000`). Sıra önemli: önce veritabanı ve fonksiyonlar (4. adım), sonra site (5. adım).
-Tersinde yeni site çalışma düzenini bulamaz ("Bu ayar için veritabanı güncellemesi gerekiyor" yazar) ve Aralıklı
-tekrar kapatılamaz.
+**Bu sürümde:** dış yapay zekâ her sohbette yeni kayıt açmaz, sunucuya yalnız kendi siten bağlanır, dosyalı
+değerlendirme önce onay ister, Google Takvim ve Gmail bağlantısı sıkılaşır. Veritabanına üç dosya eklenir
+(`20261230090000`, `20261230100000`, `20261230110000`). Sıra önemli: önce veritabanı ve fonksiyonlar (4. adım), sonra
+site (5. adım). Tersinde yeni site onay bekleyen değerlendirmeyi ve yapay zekânın kaydını bulamaz.
 
-**Yayından önce sitede bir kez bak:** Ayarlar › Görünüm ve bildirimler › Kullandığın bölümler. Bugüne kadar
-kapalı bölüm yalnız menüden gidiyordu, arkada işini sürdürüyordu. Bu sürümden sonra gerçekten durur, eski kayıtlar silinmez:
-
-| Kapalıysa | Yayından sonra |
-|---|---|
-| Dış Asistan | Bağladığın yapay zekâ Tekrar'da hiçbir şey okuyamaz ve yazamaz. Bağlantı durur, açınca sürer. |
-| Not otomasyonu | İzlenen klasöre konan yeni not işlenmez, açılınca alınır. |
-| Defter, Kartlar | Değerlendirme ve oturum notu deftere madde yazmaz, hatalardan kart çıkmaz. |
-| Diğerleri | Bağladığın yapay zekâ o bölümü okuyamaz ve yazamaz. |
-
-Çalışmasını istediğin bir bölüm kapalı görünüyorsa yayından önce aç.
+**Bu sürümün tek şartı:** 4. adımdan önce `canli:kontrol` şunu yazmalı: `✓ Sunucuya yazılı adres bu site (TEKRAR_WEB_URL)`.
+Yeni fonksiyonlar yalnız bu adresteki siteye cevap verir. Adres yanlışsa kendi siten dışarıda kalır. 2. adımda düzeltilir.
 
 ## 1. Kodu al, duruma bak
 
@@ -44,6 +35,7 @@ Yalnız `canli:kontrol` yanına ✗ koyduysa:
 | Yazdığı | Yapılacak |
 |---|---|
 | `Supabase'e bağlanılamadı` | `npx supabase login`. Sonra yine aynısını yazıyorsa `npx supabase link --project-ref <Project ID>` ve `canli:kontrol`'ü yinele. |
+| `Tekrar'ın adresi sunucuya yazılmamış` ya da `Sunucuya yazılı adres bu site değil` | **Bunu yapmadan 4. adıma geçme.** `npx supabase secrets set TEKRAR_WEB_URL=https://tekrar.worldofthecan.uk`, sonra `canli:kontrol`'ü yinele: satır ✓ olmalı. |
 | `LLM_PROJECT_KEY_USERS tanımlı değil` | `npx supabase secrets set LLM_PROJECT_KEY_USERS=<hesap kimliğin>`. Kimlik: Supabase › Authentication › Users, kendi satırın, **User UID**. Yazmazsan sunucudaki yapay zekâ anahtarını sen de kullanamazsın. |
 | `bubblewrap` yok | `sudo apt install bubblewrap` (yalnız not otomasyonu bu sunucuda çalışıyorsa) |
 | Güvenlik başlıkları eksik | [nginx bloğu](guvenlik/nginx-guvenlik.conf). Yayını bekletmez, sonra da eklenir. |
@@ -72,16 +64,17 @@ cat ~/tekrar-eski-site/surum.json
 DRY_RUN=1 npm run deploy:backend
 ```
 
-Bu sürümde iki dosya görünmeli:
+Bu sürümde üç dosya görünmeli:
 
 ```
 Would push these migrations:
- • 20261229090000_modules_on_server.sql
- • 20261229100000_study_style.sql
+ • 20261230090000_outside_ai_one_record.sql
+ • 20261230100000_checkin_previews.sql
+ • 20261230110000_gcal_oauth_hardening.sql
 ```
 
-- `20261227` ile başlayanlar da görünürse durma sebebi değil, ama bir önceki sürümün veritabanı adımı yapılmamış
-  demektir. Aynı komut hepsini sırayla gönderir; 2. adımdaki `LLM_PROJECT_KEY_USERS` satırını mutlaka yap.
+- `20261229` ile başlayanlar da görünürse durma sebebi değil, ama bir önceki sürümün veritabanı adımı yapılmamış
+  demektir. Aynı komut hepsini sırayla gönderir.
 - `Remote database is up to date.` yazarsa veritabanı zaten yeni; yine de devam et, fonksiyonlar gidecek.
 
 Sonra gönder. Bu komutu tek başına yapıştır, çünkü bir soru sorar
@@ -115,16 +108,27 @@ npm run canli:kontrol
 ```
 
 "Yayındaki site" satırında, en üstteki "Klasördeki kod" satırındaki yedi harfli kod yazmalı, altında da
-`✓ Veritabanı bu kodla aynı (20261229100000)`. Sonra siteyi yenileyip dene:
+`✓ Veritabanı bu kodla aynı (20261230110000)`, daha aşağıda da `✓ Fonksiyonlara yalnız bu site bağlanabiliyor`. Sonra
+siteyi yenileyip dene:
 
 1. Menüde beş bölüm var, Bugün'de sıradaki iş görünüyor.
 2. Hafta açılıyor, görevlerin yerinde.
 3. Asistan'a kısa bir soru: cevap geliyor.
-4. Ayarlar › Görünüm ve bildirimler › Kullandığın bölümler: daha önce açık olanlar açık. Listede yeni bir satır
-   var, **Aralıklı tekrar**, ve o da açık.
-5. Ayarlar › Planlama › Çalışma düzeni: **Anlatarak öğren** seçili. Bu sürümden önce açılmış her hesap böyle kalır;
-   yeni hesaplar "Çalış ve soru çöz" ile başlar.
-6. Bağladığın bir yapay zekâ varsa ona Tekrar'dan bir şey sor: okuyabiliyor.
+4. Günlük değerlendirme'ye küçük bir dosya ekleyip gönder: "Planı değiştirmeden önce" başlıklı bir liste çıkıyor,
+   **Vazgeç, yazıya dön** deyince planında hiçbir şey değişmiyor.
+5. Bağladığın bir yapay zekâ varsa iki ayrı sohbetten ona Tekrar'dan bir şey sor: Asistan'da tek kayıt var, ikisi de onun
+   içinde. Eskiden açılmış kayıtlar durur, istersen tek tek silersin.
+
+**`✗ Site sunucu fonksiyonlarına bağlanamıyor` yazarsa** ya da site açılıp Asistan, değerlendirme ve plan hata veriyorsa
+adres yanlıştır. Yeniden yayın gerekmez, bir iki dakikada düzelir:
+
+```bash
+npx supabase secrets set TEKRAR_WEB_URL=https://tekrar.worldofthecan.uk
+npm run canli:kontrol
+```
+
+Siteyi `www` ile ya da başka bir adresten de açıyorsan onu da yaz (virgülle birden çok olur):
+`npx supabase secrets set TEKRAR_ALLOWED_ORIGINS=https://ikinci.adres`
 
 ## Geri dönmek
 
@@ -140,32 +144,29 @@ Site başka bir klasörden sunuluyorsa tek komut: [aşağıda](#site-başka-bir-
 
 Sorun sitede değil de asistan, değerlendirme ya da haftalık plandaysa fonksiyonları da eski sürümden gönder
 (geri-donus.md, 3. adım; eski sürümün kodu `cat ~/tekrar-eski-site/surum.json` içindeki yedi harf, bu yayında
-`bb48cc9` olmalı). Veritabanı geri alınmaz ve gerek yok.
+`96f85d2` ya da `43bdf44` olmalı). Veritabanı geri alınmaz ve gerek yok.
 
-**Eski site yeni veritabanıyla ne yapar?** Eskiden açılmış hesaplarda her şey bugünkü gibi çalışır. Üç fark kalır:
+**Eski site yeni veritabanıyla ne yapar?** Bugünkü gibi çalışır. İki fark kalır:
 
-- Eski sitede "Aralıklı tekrar" ve "Çalışma düzeni" ayarları görünmez. Aralıklı tekrarı kapattıysan kapalı kalır,
-  ama eski sitede başka bir bölümü açıp kapatırsan yeniden açılır.
-- Düzenini yeni sitede değiştirdiysen eski site konuları yine "Anlatarak öğren" adımlarıyla gösterir. Kayıtların
-  durur. En temizi, geri dönmeden önce düzeni "Anlatarak öğren"e almak.
-- Veritabanı güncellendikten sonra açılan yeni hesaplar "Çalış ve soru çöz" düzeniyle başlar: ilk tekrar günü o
-  düzene göre gelir, eski site ise eski adımları yazar.
+- Dosyalı değerlendirme yine sormadan uygulanır; onay ekranı yeni sitede.
+- Yapay zekânın bütün sohbetleri eski sitede de tek kayıtta görünür. Fonksiyonları da eskiye alırsan her sohbet yine
+  yeni kayıt açar ve sunucu her siteye cevap verir.
 
 Yeniden yeni sürüme geçmek için 5. adımı yinele. Fonksiyonları da eskiye aldıysan önce 4. adımı.
 
 ## Bu sürümde denenen ve denenemeyen
 
-Denendi, yerel bir kopyada (28 Aralık 2026, önceki sürüm `bb48cc9` üzerine):
+Denendi, yerel bir kopyada (28 Aralık 2026, önceki sürüm `96f85d2` üzerine):
 
-- 1, 3, 4, 5 ve 6. adımın komutları (`git pull` ve `yedek:al` dışında); yukarıdaki yazılar o çıktılardan. Supabase'in kendisi yerine
-  aynı göçleri taşıyan yerel bir veritabanı vardı, fonksiyonların gönderimi yalnız sayıldı.
-- İki yeni dosya dolu bir hesabın üstüne: dersler, görevler, konular ve ayarlar aynı kaldı, düzen "Anlatarak öğren" oldu.
-- Eski sürümün bütün veritabanı denemeleri (1306 doğrulama) yeni veritabanında, eski hesapların düzeniyle: hepsi geçti.
-  Eski kodun çağırdığı 178 veritabanı işlevinin hepsi yeni veritabanında duruyor.
-- Siteyi geri koyan iki komut: `surum.json` yine eski kodu yazdı.
+- Üç yeni dosya dolu bir hesabın üstüne: sohbetler, değerlendirme, takvim bağlantısı ve profil aynı kaldı.
+- Önceki sürümün bütün veritabanı denemeleri yeni veritabanında: 1394'ü geçti, 1'i bilerek değişti (takvim bağlantısı
+  kesilince takvimin kimliği artık silinmiyor, yeniden bağlanınca aynı takvime yazılsın diye). O kural yalnız sunucuyu
+  ilgilendirir; eski site Google Takvim tablosunu kendisi okumaz.
+- Yeni sürümün bütün denemeleri: site, fonksiyonlar, veritabanı, betikler ve site derlemesi.
+- `canli:kontrol`'ün adres satırları: doğru, yanlış, eksik adres ve yabancı bir site.
 
-Denenemedi: gerçek Supabase projesi, `yedek:al` (yalnız GitHub'daki denemede, yerel Supabase'le çalışıyor), nginx,
-fonksiyonları eski koddan geri göndermek, yayındaki site ve telefon uygulaması.
+Denenemedi: gerçek Supabase projesi, gerçek bir Google hesabı, nginx, yayındaki site, gerçek bir yapay zekâ ve telefon
+uygulaması. Yeni ekranlar gerçek bir tarayıcıda görülmedi.
 
 ## Sunucun farklı kurulduysa
 

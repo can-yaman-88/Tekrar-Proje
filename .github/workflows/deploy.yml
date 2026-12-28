@@ -2,8 +2,9 @@
 # "Yayına al" → Run workflow ile elle başlatılır. Varsayılan seçim "deneme":
 # gerçek projede hiçbir şeyi değiştirmeden neyin gideceğini listeler.
 #
-# Bir kez eklenecek repo sırları (Settings → Secrets and variables → Actions):
-#   SUPABASE_ACCESS_TOKEN   supabase.com → Account → Access Tokens
+# Bir kez eklenecek sırlar. Settings → Environments → yayin altında durur, repo sırlarında DEĞİL:
+# ortam yalnız ana daldan ve senin onayınla açılır, repo sırrını ise her daldaki her iş okuyabilir.
+#   SUPABASE_ACCESS_TOKEN   supabase.com → Account → Access Tokens (yalnız bu projeye kapsamlı)
 #   SUPABASE_PROJECT_REF    projenin kimliği (Project Settings → General)
 #   SUPABASE_DB_PASSWORD    veritabanı şifresi (Project Settings → Database)
 #   VITE_SUPABASE_URL       https://<ref>.supabase.co
@@ -16,9 +17,10 @@
 #                          kimlikleri virgülle, "*" herkes; boşsa kimse
 # Web'i kendi sunucuna göndermek için (yoksa derleme indirilebilir dosya olur):
 #   DEPLOY_SSH_KEY      yalnız yayın için açılmış, sınırlı bir SSH anahtarı (özel kısmı)
-#   DEPLOY_KNOWN_HOSTS  sunucunun SSH parmak izi (ssh-keyscan çıktısı)
-#   ve Variables sekmesinde DEPLOY_HOST, DEPLOY_USER (isteğe bağlı DEPLOY_PORT).
-# Sunucuda bir kez yapılacaklar ve risklerin karşılaştırması: docs/yayin.md
+#   DEPLOY_KNOWN_HOSTS  sunucunun SSH parmak izi
+#   ve ortamın değişkenlerinde DEPLOY_HOST, DEPLOY_USER (isteğe bağlı DEPLOY_PORT).
+#   Hepsini sunucuda scripts/yayin-kur.sh yazar.
+# Adım adım kurulum ve risklerin karşılaştırması: docs/yayin.md
 name: Yayına al
 
 on:
@@ -75,7 +77,7 @@ jobs:
             [[ -n "${!name}" ]] || missing+=("$name")
           done
           if (( ${#missing[@]} )); then
-            echo "::error::Eksik repo sırları: ${missing[*]}"
+            echo "::error::Eksik sırlar (Settings → Environments → yayin): ${missing[*]}"
             exit 1
           fi
       - name: Projeye bağlan
@@ -115,7 +117,10 @@ jobs:
 
   web:
     name: Web (derleme · sunucuya gönderme)
-    if: inputs.hedef != 'sunucu'
+    # "hepsi"nde site, veritabanı ve fonksiyonlar yeşil bitmeden gitmez: yeni site eskisini tanımayabilir.
+    # Yalnız "web" seçiliyse sunucu işi atlanır, bu da yol verir.
+    needs: sunucu
+    if: ${{ !cancelled() && inputs.hedef != 'sunucu' && (needs.sunucu.result == 'success' || needs.sunucu.result == 'skipped') }}
     runs-on: ubuntu-latest
     timeout-minutes: 20
     environment: yayin
@@ -143,7 +148,7 @@ jobs:
       - name: Sırlar eksik mi?
         run: |
           if [[ -z "$VITE_SUPABASE_URL" || -z "$VITE_SUPABASE_ANON_KEY" ]]; then
-            echo "::error::VITE_SUPABASE_URL ve VITE_SUPABASE_ANON_KEY repo sırları gerekli"
+            echo "::error::VITE_SUPABASE_URL ve VITE_SUPABASE_ANON_KEY sırları gerekli (Settings → Environments → yayin)"
             exit 1
           fi
       - name: Üretim derlemesi
@@ -154,28 +159,40 @@ jobs:
           name: tekrar-web
           path: web/dist
           retention-days: 7
-      # Sunucudaki anahtar rrsync ile tek klasöre ve yalnız yazmaya kısıtlı;
-      # hedef yol ("./") o klasörün kendisidir. Parmak izi önceden verildiği
-      # için başka bir makineye yanlışlıkla bağlanılmaz.
+      # Sunucudaki anahtar rrsync ile tek klasöre ve yalnız yazmaya kısıtlı (scripts/yayin-kur.sh);
+      # hedef yol ("./") o klasörün kendisidir. Parmak izi önceden verildiği için başka bir
+      # makineye yanlışlıkla bağlanılmaz.
       - name: Sunucuya gönder
         if: inputs.hedef != 'deneme' && env.DEPLOY_SSH_KEY != '' && env.DEPLOY_HOST != ''
+        # Burada, betikte değil: geri dönerken eski sürümün klasörü iner, betik onda olmayabilir.
         run: |
           set -euo pipefail
           if [[ -z "$DEPLOY_KNOWN_HOSTS" || -z "$DEPLOY_USER" ]]; then
-            echo "::error::DEPLOY_KNOWN_HOSTS sırrı ve DEPLOY_USER değişkeni gerekli"
+            echo "::error::DEPLOY_KNOWN_HOSTS sırrı ve DEPLOY_USER değişkeni gerekli (docs/yayin.md)"
             exit 1
           fi
           umask 077
           mkdir -p ~/.ssh
           printf '%s\n' "$DEPLOY_SSH_KEY" > ~/.ssh/yayin
-          printf '%s\n' "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/known_hosts
-          rsync -rlz --checksum --delete-after \
-            -e "ssh -i $HOME/.ssh/yayin -p $DEPLOY_PORT -o IdentitiesOnly=yes -o StrictHostKeyChecking=yes" \
-            dist/ "$DEPLOY_USER@$DEPLOY_HOST:./"
-          echo "::notice::Web derlemesi $DEPLOY_HOST sunucusuna gönderildi."
+          # yayin-kur.sh parmak izini adressiz yazar; ssh-keyscan satırlarında adres zaten var.
+          adres="$DEPLOY_HOST"; [[ "$DEPLOY_PORT" == 22 ]] || adres="[$DEPLOY_HOST]:$DEPLOY_PORT"
+          sed -E "s/^(ssh-|ecdsa-)/$adres \\1/" <<< "$DEPLOY_KNOWN_HOSTS" > ~/.ssh/yayin_bilinen
+          # Sunucuda hiçbir dosya silinmez: açık sekmeler eski dosyaları ister, yanlış yazılmış bir klasör
+          # de bir şey kaybetmez. index.html en son gider, adını andığı her şey yerindeyken.
+          gonder() {
+            rsync -rlz --checksum --chmod=D755,F644 \
+              -e "ssh -i $HOME/.ssh/yayin -p $DEPLOY_PORT -o IdentitiesOnly=yes -o BatchMode=yes -o ConnectTimeout=20 -o StrictHostKeyChecking=yes -o UserKnownHostsFile=$HOME/.ssh/yayin_bilinen" \
+              "$@" "$DEPLOY_USER@$DEPLOY_HOST:./"
+          }
+          if ! gonder --exclude=/index.html dist/; then
+            echo "::error::Sunucuya ulaşılamadı ya da anahtar kabul edilmedi. Site olduğu gibi duruyor (docs/yayin.md, Olmadıysa)."
+            exit 1
+          fi
+          gonder dist/index.html
+          echo "::notice::Site $DEPLOY_HOST sunucusuna gönderildi."
       - name: Anahtarı sil
         if: always()
-        run: rm -f ~/.ssh/yayin
+        run: rm -f ~/.ssh/yayin ~/.ssh/yayin_bilinen
       - name: Gönderilmediyse söyle
         if: inputs.hedef != 'deneme' && (env.DEPLOY_SSH_KEY == '' || env.DEPLOY_HOST == '')
         run: echo "::notice::Sunucu ayarları yok; derleme yalnız indirilebilir dosya (tekrar-web) olarak saklandı."

@@ -60,7 +60,7 @@ jobs:
       - name: Alan ve LLM testleri
         working-directory: supabase/functions/_shared
         run: deno test --allow-all
-      - name: Betik testleri (yedek, deneme sitesi)
+      - name: Betik testleri (yedek, deneme sitesi, yayın)
         run: npm run -s test:betikler
       - name: Fonksiyon testleri ve tip kontrolü
         working-directory: supabase/functions

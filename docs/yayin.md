@@ -1,127 +1,160 @@
-# Terminal açmadan yayına alma
+# Tek tuşla yayın
 
-GitHub'daki **Actions → Yayına al → Run workflow** düğmesi, bilgisayarından
-`npm run deploy:backend` ile yaptığın işi ve web sitesini sunucuna koyma işini
-GitHub'ın kendi makinesinde yapar. Kendiliğinden hiç çalışmaz; yalnız sen düğmeye
-basınca başlar. Aynı işi sunucuda elle yapmak için: [sunucuda-yayin.md](sunucuda-yayin.md).
+GitHub'da **Actions › Yayına al › Run workflow**: veritabanını, sunucu fonksiyonlarını ve siteyi GitHub'ın
+bilgisayarı yayına alır. Terminal açmazsın. Kendiliğinden hiç çalışmaz, yalnız sen basınca başlar.
 
-## Her yayında
+Kurmak bir kez, yaklaşık 20 dakika. Kurmasan da olur: [elle yayın](sunucuda-yayin.md) aynı işi yapar ve düğmeden sonra da
+çalışmayı sürdürür.
 
-- **deneme** (varsayılan): hiçbir şeyi değiştirmez. Supabase'e gidecek
-  migration'ları ve fonksiyonları listeler, web'i derleyip indirilebilir dosya
-  olarak saklar.
-- **sunucu**: Supabase'e şemayı, fonksiyon sırlarını ve Edge Function'ları gönderir.
-- **web**: web'i derler ve sunucundaki site klasörüne gönderir.
-- **hepsi**: ikisi birden.
+**Ne zaman kur:** bir yayının ortasında değil, [riskini](#riski-ne) okuduktan sonra.
 
-Önce **deneme** çalıştırıp listeye bakmak, sonra asıl yayını yapmak en güvenlisi.
+Üç bölüm var. 1 ve 2 veritabanı ile fonksiyonlara yeter; orada durursan site indirilebilir bir dosya olarak hazırlanır, sunucuya
+sen koyarsın. 3. bölüm siteyi de göndertir.
 
-## GitHub'da bir kez yapılacaklar
+## 1. GitHub'da kapıyı aç (3 dakika)
 
-Repo → **Settings → Secrets and variables → Actions**.
+[Depo](https://github.com/can-yaman-88/Tekrar-Proje) › **Settings › Environments › New environment**. Adı tam olarak `yayin`,
+sonra **Configure environment**. Açılan sayfada:
 
-**Secrets** sekmesine:
+1. **Required reviewers**'ı işaretle, kendi kullanıcı adını ekle. **Prevent self-review** kapalı kalsın. **Save protection rules**.
+2. **Deployment branches and tags**: **Selected branches and tags** › **Add deployment branch or tag rule** › `main`.
 
-| Ad | Nereden |
-|---|---|
-| `SUPABASE_ACCESS_TOKEN` | supabase.com → Account → Access Tokens → yeni token |
-| `SUPABASE_PROJECT_REF` | Supabase → Project Settings → General → Project ID |
-| `SUPABASE_DB_PASSWORD` | projenin veritabanı şifresi |
-| `VITE_SUPABASE_URL` | `https://<Project ID>.supabase.co` |
-| `VITE_SUPABASE_ANON_KEY` | Project Settings → API → `anon` anahtarı |
-| `DEPLOY_SSH_KEY` | aşağıda üreteceğin yayın anahtarının özel kısmı (`tekrar-yayin` dosyası) |
-| `DEPLOY_KNOWN_HOSTS` | aşağıdaki `ssh-keyscan` komutunun çıktısı |
+Böylece aşağıdaki sırları yalnız ana daldaki yayın işi, o da sen onaylayınca okuyabilir. Sırları **Settings › Secrets and variables ›
+Actions** altına yazma: oradakini her daldaki her iş okuyabilir.
 
-Sunucuda kendi yapay zekâ anahtarın da kalacaksa `LLM_PROVIDER`,
-`OPENROUTER_API_KEY` gibi sırları da ekleyebilirsin. Boş bıraktıkların atlanır,
-Supabase'deki değer olduğu gibi kalır.
+## 2. Supabase'i bağla (10 dakika)
 
-**Variables** sekmesine:
+Aynı `yayin` sayfasında, **Environment secrets › Add environment secret** ile beş sır:
 
 | Ad | Değer |
 |---|---|
-| `DEPLOY_HOST` | sunucunun adresi. Alan adın Cloudflare gibi bir vekilin arkasındaysa SSH oradan geçmez; o zaman sunucunun IP adresini yaz |
-| `DEPLOY_USER` | `tekrar-yayin` |
-| `DEPLOY_PORT` | SSH 22 dışında bir kapıdaysa o numara; değilse ekleme |
+| `SUPABASE_PROJECT_REF` | Supabase › **Project Settings › General › Project ID** |
+| `SUPABASE_ACCESS_TOKEN` | aşağıda üreteceğin anahtar |
+| `SUPABASE_DB_PASSWORD` | veritabanı şifresi. Bilmiyorsan **Database › Settings › Reset database password** ile yenile; Tekrar bu şifreyi başka yerde kullanmaz |
+| `VITE_SUPABASE_URL` | sunucudaki `web/.env` dosyasından |
+| `VITE_SUPABASE_ANON_KEY` | sunucudaki `web/.env` dosyasından |
 
-İsteğe bağlı ama önerilir: **Settings → Environments → yayin → Required reviewers**
-altına kendini ekle. Böylece düğmeye basılsa bile iş sen onaylamadan başlamaz.
+Son ikisini sunucuda şu satır yazar: `grep -h VITE_SUPABASE /var/www/tekrar-web/web/.env*`
 
-## Sunucuda bir kez yapılacaklar
+**Erişim anahtarı:** [supabase.com/dashboard/account/tokens](https://supabase.com/dashboard/account/tokens) › yeni anahtar.
 
-Amaç: GitHub'a verilen anahtar sunucuda **yalnız site klasörüne dosya yazabilsin**,
-başka hiçbir şey yapamasın (komut çalıştıramasın, başka klasöre giremesin).
+- Kapsam: yalnız Tekrar'ın projesi.
+- İzinler: **Project settings**, **API keys** ve **API key secrets** için *Read only*; **Edge Functions** ve
+  **Edge function secrets** için *Read and write*. Başka hiçbir izin verme.
+- Süre: en çok bir yıl. Bitince düğme "yetki" hatası verir, yenisini üretip aynı sırra yazarsın.
 
-1. Kendi bilgisayarında yayın için ayrı bir anahtar üret (şifresiz, yalnız bu iş için):
+Yapay zekâ anahtarlarını (`OPENROUTER_API_KEY` gibi) buraya yazmana gerek yok: Supabase'deki değerler olduğu gibi kalır.
 
-   ```bash
-   ssh-keygen -t ed25519 -N "" -C "github-yayin" -f tekrar-yayin
-   ```
+**Dene:** Actions › Yayına al › Run workflow › **deneme**. İş durup onayını bekler: **Review deployments › yayin › Approve and
+deploy**. Yeşil bitmeli ve hiçbir şeyi değiştirmez. Günlüğünde gidecek veritabanı dosyaları yazar.
 
-   `tekrar-yayin` dosyası GitHub'daki `DEPLOY_SSH_KEY` sırrına gider,
-   `tekrar-yayin.pub` sunucuya. İşin bitince ikisini de bilgisayarından silebilirsin.
+## 3. Sunucuya yol aç (5 dakika)
 
-2. Sunucuda ayrı, şifresiz girişi olmayan bir kullanıcı aç ve site klasörünü ona ver
-   (`/var/www/tekrar` yerine sitenin gerçek klasörünü yaz):
+nginx'in siteyi hangi klasörden sunduğunu bul:
 
-   ```bash
-   sudo adduser --disabled-password --gecos "" tekrar-yayin
-   sudo chown -R tekrar-yayin: /var/www/tekrar
-   ```
+```bash
+grep -rn "root " /etc/nginx/sites-enabled/
+```
 
-3. `rrsync` aracının yerini bul: `command -v rrsync`. Çıktı boşsa rsync paketinin
-   eski sürümündesin; `/usr/share/doc/rsync/scripts/rrsync` dosyasını
-   (`.gz` ile bitiyorsa önce açarak) `/usr/local/bin/rrsync` olarak kopyalayıp
-   çalıştırılabilir yap.
+Sonra o klasörü yazarak:
 
-4. Anahtarı kısıtlamalarla ekle (`/usr/bin/rrsync` yerine 3. adımdaki yolu yaz):
+```bash
+cd /var/www/tekrar-web
+sudo bash scripts/yayin-kur.sh /sitenin/klasoru
+```
 
-   ```bash
-   sudo mkdir -p /home/tekrar-yayin/.ssh
-   echo "command=\"/usr/bin/rrsync -wo /var/www/tekrar\",restrict $(cat tekrar-yayin.pub)" \
-     | sudo tee /home/tekrar-yayin/.ssh/authorized_keys
-   sudo chown -R tekrar-yayin: /home/tekrar-yayin/.ssh
-   sudo chmod 700 /home/tekrar-yayin/.ssh && sudo chmod 600 /home/tekrar-yayin/.ssh/authorized_keys
-   ```
+Komut yalnız bu iş için `tekrar-yayin` adlı bir kullanıcı açar, site klasörünü ona verir, yalnız o klasöre yazabilen bir anahtar
+üretir ve GitHub'a yazacaklarını ekrana döker. Hepsi `yayin` sayfasına gider:
 
-   `command=` bu anahtarla girişte yalnız `rrsync`'in çalışmasını sağlar, `restrict`
-   terminal açmayı ve yönlendirmeleri kapatır, `rrsync -wo` de yalnız o klasöre
-   yazmaya izin verir.
+- **Environment variables:** `DEPLOY_HOST` (sunucuya ssh ile bağlanırken yazdığın IP adresi; site adresi değil), `DEPLOY_USER`.
+  `DEPLOY_PORT` yalnız komut yazdıysa.
+- **Environment secrets:** `DEPLOY_KNOWN_HOSTS` ve `DEPLOY_SSH_KEY` (BEGIN ve END satırlarıyla birlikte).
 
-5. Kendi bilgisayarında sunucunun parmak izini al ve `DEPLOY_KNOWN_HOSTS` sırrına yapıştır:
+Kopyalayınca `clear` yaz. Gizli anahtar sunucuda kalmaz ve bir daha gösterilmez.
 
-   ```bash
-   ssh-keyscan -p 22 <DEPLOY_HOST>
-   ```
+"Projenin kendisi de duruyor" deyip durursa: [Site projenin içinden sunuluyorsa](#site-projenin-içinden-sunuluyorsa).
 
-6. Web sunucun (nginx, Caddy…) bilinmeyen yolları `index.html`'e düşürmeli. Site şu an
-   çalışıyorsa bu büyük ihtimalle zaten ayarlı (nginx'te `try_files $uri /index.html;`).
+## Her yayında
 
-Not otomasyonu (`automation/`) ve sunucudaki başka hiçbir şey bu düğmeden etkilenmez.
+1. Sunucuda `npm run canli:kontrol`. **"Sunucuya yazılı adres bu site" satırı ✓ olmadan devam etme**: adres yanlışsa yeni
+   fonksiyonlar kendi siteni dışarıda bırakır. Düzeltmesi hemen altında yazar.
+2. `npm run yedek:al`.
+3. **Run workflow › deneme**. Listede yalnız beklediğin veritabanı dosyaları olmalı.
+4. **Run workflow › hepsi**, onayla. Önce veritabanı ve fonksiyonlar gider, sonra site için bir onay daha ister.
+5. Siteyi yenile, sürümü gör: Ayarlar › Oturum. Bir şey bozulduysa: [geri-donus.md](geri-donus.md).
 
-## SSH anahtarını GitHub'a vermek ne kadar riskli?
+| Seçenek | Ne yapar |
+|---|---|
+| **deneme** | Hiçbir şeyi değiştirmez, neyin gideceğini yazar |
+| **sunucu** | Veritabanı ve fonksiyonlar |
+| **web** | Yalnız site |
+| **hepsi** | İkisi, sırayla: sunucu kısmı yeşil bitmezse site gitmez. Site sırası gelince bir kez daha onay ister |
 
-GitHub sırları şifreli durur ve iş günlüklerinde gizlenir. Repo herkese açık olsa da
-başkalarının açtığı PR'lar bu sırları göremez; düğmeye yalnız repoya yazma yetkisi
-olanlar basabilir. Asıl risk, GitHub hesabın ele geçirilirse anahtarın da kullanılabilmesi.
-Yukarıdaki kısıtlamalarla o durumda bile yapılabilecek en kötü şey site klasörünün
-üzerine yazmak olur; sunucunun geri kalanına girilemez.
+## Olmadıysa
 
-| | GitHub sunucuya gönderir (bu PR) | Sunucu kendisi çeker |
+| Yazan | Yapılacak |
+|---|---|
+| `Eksik sırlar` | Adı yazan sır `yayin` ortamında yok. Repo sırlarına yazılmışsa oraya taşı. |
+| Supabase yetki hatası (401, 403) | Anahtarın süresi bitmiş ya da izni eksik: 2. bölümdeki izinlerle yenisini üret. |
+| `password authentication failed` | `SUPABASE_DB_PASSWORD` yanlış. |
+| `Sunucuya ulaşılamadı ya da anahtar kabul edilmedi` | `DEPLOY_HOST` IP adresi mi? SSH kapısı dışarı açık mı? Anahtarı `yayin-kur.sh` ile yenile. Site bu sırada olduğu gibi durur. |
+| `Sunucu ayarları yok` | 3. bölüm yapılmamış. Derleme işin sayfasında **tekrar-web** dosyası olarak durur. |
+
+Veritabanı gidip fonksiyonlar yarıda kaldıysa korkma: eski site yeni veritabanıyla çalışır. Nedenini düzeltip **sunucu**'yu yinele.
+
+## Riski ne?
+
+Düğme, bugün yalnız sende olan üç anahtarı GitHub'a da koyar. GitHub hesabını ele geçiren biri bunları kullanabilir:
+
+| Anahtar | En kötü ihtimal | Neyle sınırlı |
 |---|---|---|
-| Nasıl | GitHub, sınırlı anahtarla dosyaları sunucuya yazar | Sunucudaki bir zamanlayıcı birkaç dakikada bir GitHub'daki son derlemeyi indirip klasöre koyar |
-| GitHub'da duran | sunucuya giriş anahtarı (yalnız bir klasöre yazabilen) | sunucuya dair hiçbir şey |
-| Kurulum | yukarıdaki 6 adım | sunucuya küçük bir betik ve zamanlayıcı, GitHub'a yayın paketi üreten bir adım |
-| Ne zaman yayında | düğmeye basınca hemen | bir sonraki kontrolde |
-| Ne zaman seçilir | şimdilik, kısa sürede kurmak için | GitHub'a hiçbir sunucu anahtarı vermek istemiyorsan ya da site okulun sunucusuna taşınınca okulun bilgi işlemi böyle isterse |
+| Veritabanı şifresi | Bütün verin okunur, değiştirilir ya da silinir | Yalnız senin onayınla ve yalnız ana daldan |
+| Supabase erişim anahtarı | Fonksiyonların ve sırlarının değişmesi | Tek proje, beş izin, süreli |
+| Sunucu anahtarı | Site klasörünün üzerine yazılması: sahte bir giriş sayfası | Tek klasör, yalnız yazma; komut çalıştıramaz, dosya okuyamaz |
 
-Supabase tarafı iki yolda da aynı: GitHub'da bir Supabase kişisel erişim anahtarı
-durur ve bu anahtar hesabındaki projelere erişebilir. Hesabında Tekrar dışında projeler
-varsa, Tekrar'ı ayrı bir Supabase hesabına almak bu riski küçültür.
+- **En çok işe yarayan önlem:** GitHub hesabında iki adımlı giriş (Settings › Password and authentication) ve depoya senden başka
+  kimsenin yazma yetkisi olmaması. Onay adımı, senin adına kod gönderen bir programın yayın yapmasını engeller; hesabın kendisi
+  çalınırsa engellemez.
+- **Sunucu tarafı:** GitHub'ın adresleri değiştiği için bu yol SSH'ın dışarıdan ulaşılabilir olmasını ister; SSH'a yalnız
+  anahtarla girilmeli. SSH dışarıya kapalıysa 1. ve 2. bölüm yine çalışır, siteyi elle koyarsın.
+- Bu anahtarın sınırlı olması sunucunun geri kalanını korumaz: güvenlik duvarı, güncel yazılım ve kapalı yönetim panelleri her
+  sunucuda ayrıca gerekir.
+- Depo herkese açık olduğu için bu işin günlüğünü herkes okuyabilir. Sırlar günlükte gizlenir; başkasının açtığı bir PR onları göremez.
+
+**Daha az riskli yol** düğmeyi hiç kurmamaktır: elle yayın aynı işi yapar. Düğmenin kazandırdığı, terminal açmamak ve adım atlamamak.
+
+## Vazgeçersen
+
+1. Sunucuda: `sudo bash scripts/yayin-kur.sh --kaldir`. Anahtar o an geçmez olur, kullanıcı silinir, site yerinde kalır.
+2. Supabase › Access Tokens: anahtarı sil. Veritabanı şifresini yenile.
+3. GitHub › Settings › Environments › `yayin` › **Delete environment**.
+
+## Site projenin içinden sunuluyorsa
+
+nginx'in klasörü projenin kendisiyse (`/var/www/tekrar-web`) GitHub'daki anahtar oraya yazamamalı: aynı yerde `.env` dosyaları ve
+gece çalışan betikler var. Siteye ayrı bir klasör ver:
+
+```bash
+sudo mkdir -p /var/www/tekrar-site
+sudo cp -r /var/www/tekrar-web/web/dist/. /var/www/tekrar-site/
+```
+
+nginx'teki site bloğunda `root` satırını `root /var/www/tekrar-site;` yap, sonra `sudo nginx -t && sudo systemctl reload nginx`.
+Siteyi yenile: aynı görünmeli. Artık `sudo bash scripts/yayin-kur.sh /var/www/tekrar-site`. Elle yayında derlemeyi bu klasöre
+kopyalarsın ([nasıl](sunucuda-yayin.md#site-başka-bir-klasörden-sunuluyor)).
+
+Klasör `web/dist`'in kendisiyse taşımak gerekmez, ama siteyi elle derlerken ya da geri koyarken başına `sudo` gerekir; geri
+koyduktan sonra `yayin-kur.sh`'i yeniden çalıştır.
+
+## Denenen ve denenemeyen
+
+Denendi (28 Aralık 2026, gerçek bir SSH sunucusuyla; GitHub'daki testlerde her değişiklikte yinelenir): kurulum, siteyi gönderme,
+anahtarın komut çalıştıramaması, dosya okuyamaması ve klasörün dışına çıkamaması, yanlış parmak izinde durma, kaldırma.
+
+Denenemedi: düğmenin kendisi hiç basılmadı. Supabase'in izin listesi Supabase'in belgelerinden alındı, gerçek projede ilk kez senin
+**deneme** ve **sunucu** çalıştırmanla görülecek.
 
 ## Güvenlik başlıkları (nginx)
 
-Web sitesini sunan nginx, tarayıcıya güvenlik başlıkları da göndermeli
-(güvenlik raporu R-08). Hazır blok ve adımlar:
-[`docs/guvenlik/nginx-guvenlik.conf`](guvenlik/nginx-guvenlik.conf). Bunu
-GitHub'daki yayın düğmesi yapmaz; sunucuda bir kez sen eklersin.
+Siteyi sunan nginx tarayıcıya güvenlik başlıkları da göndermeli (güvenlik raporu R-08). Hazır blok ve adımlar:
+[`docs/guvenlik/nginx-guvenlik.conf`](guvenlik/nginx-guvenlik.conf). Bunu düğme yapmaz; sunucuda bir kez sen eklersin.
