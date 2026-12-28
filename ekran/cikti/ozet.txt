@@ -1,0 +1,2 @@
+eski: 96f85d2 Git deposu olmayan sunucu klasörü için kodu getirme, doğru veritabanı denetimi
+yeni: 0281ff3 Yayın rehberi tek yayını anlatıyor, dış yapay zekâ penceresi bağlantıyı kendi adıyla söylüyor

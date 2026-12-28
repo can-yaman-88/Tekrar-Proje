@@ -1,0 +1,23 @@
+== Yayındaki sürüm: bağlantı kurulur
+  kaynak: Tekrar | http://kong:8000/functions/v1/mcp-server | http://kong:8000/auth/v1
+✓ bağlandı | {"name":"tekrar","title":"Tekrar","version":"1.2.0"}
+✓ durumu okudu | 8533 harf, 91 araç
+✓ site bir soru devretti
+  yapay zekânın kaydı: 2
+== Bu sürüm, site daha eskiyken: aynı anahtar, aynı oturum
+✓ araçların adı ve sırası aynı | 91
+✓ eski oturum durumu okuyor | 8533 harf
+✓ eski sürümde verilen "Tekrar devri" kodu açılıyor | # Tekrar devri TJCKWV (claimed)
+✓ yazabiliyor (not) | Not oluşturuldu: [Nd64484e2] "Yayından sonra yazılan not". /  / Rondelet'te adım adım: http://127.0.0.1:3000/dis-asistan?konusma=c871f4f3-382a-4a59-ae84-70f8cce694b0&oturum=fd9232be-c16d-4a48-8d22-c0511c8
+✓ yeni sohbet açılıyor | {"name":"tekrar","title":"Tekrar","version":"1.2.0"}
+  rehberin ilk satırı: Rondelet is the study planner of one engineering student (it was called Tekrar until December 2026: older notes, and
+✓ yeni sohbet durumu okuyor
+✓ tekrar://guide okunuyor ve Rondelet diyor
+✓ süresi dolan anahtar kendiliğinden yenileniyor
+✓ yenilenen anahtarla okuyor
+✓ bağlantı listesinde tek satır, yeniden bağlanmak gerekmedi | [{"client_id":"fec55ce0-ebd7-47a3-878f-054bc87b404d","client_name":"claude-ai","can_write":true}]
+✓ belge yazıldı | [generate_material] / "Newton yasaları: özet" (Konu özeti) tuvalde açıldı. Bölümler: Üç yasa. / Öğrenci "Eklere kaydet" ile PDF olarak konunun eklerine koyabilir. B
+✓ belge kütüphaneye kaydedildi | "Newton yasaları: özet" PDF olarak [E87eaff18] koduyla (2 sayfa, standard / A4) [K3f1854cb] eklerine kaydedildi.
+== Bu sürümün sitesinde yeni bir bağlantı
+  kaynak: Tekrar | http://kong:8000/functions/v1/mcp-server | http://kong:8000/auth/v1
+✓ yeni bağlanan okuyabiliyor

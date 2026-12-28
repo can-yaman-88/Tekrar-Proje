@@ -1,0 +1,836 @@
+
+### genis | bugun | Bugün · Tekrar | /
+İçeriğe geç
+Tekrar
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+28 Aralık Pazartesi
+Görev ekle
+
+2/6 görev tamam · 2 sa 45 dk kaldı
+
+Sıradaki iş
+
+Sürtünme ve eğik düzlem: 10 soru
+
+FIZ 101 · Sürtünme ve eğik düzlem
+
+Yaklaşık 50 dk
+
+Başla
+Görevi aç
+Sonraki işler
+İntegral teknikleri: ders notlarını çalış
+MAT 101 · İntegral teknikleri
+45 dk
+Fonksiyonlar: 6 soru
+BIL 110 · Fonksiyonlar
+30 dk
+Koşullu olasılık: 8 soru
+IST 201 · Koşullu olasılık
+40 dk
+Bitenler (2)
+En yakın sınav ya da teslim
+Ödev 4: listeler
+Teslim · BIL 110 · Çar 30 Ara
+2 gün
+Sonraki 4 tarih
+Bugün çalıştığın süre
+
+1 sa 5 dk
+
+Günü kapat
+
+Ne yaptığını, nerede takıldığını birkaç cümleyle yaz; yarının planı ona göre düzelir.
+
+Günü kapat
+[etiketler] Tekrar ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · 6 görevden 2 tanesi tamam · Sıradaki iş · "İntegral teknikleri: ders notlarını çalış" görevini tamamla · "Fonksiyonlar: 6 soru" görevini tamamla · "Koşullu olasılık: 8 soru" görevini tamamla · Bitenler · Yaklaşanlar ve günün sonu · Çalışma süresi · Günü kapat
+
+### genis | hafta | Hafta · Tekrar | /week
+İçeriğe geç
+Tekrar
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Hafta
+Okul takvimi
+Haftalık özet
+Gidişat
+Çalışma süreleri
+Projeler
+Bu hafta
+
+28 Aralık Pazartesi – 3 Ocak Pazar
+
+Bu haftayı planla
+Haftayı düzenle
+Görev ekle
+Asistanla planla
+Claude ile
+Haftalık özet
+Pano
+Liste
+Tümü
+Çalışma
+4
+Soru
+4
+Ödev
+1
+
+2/9 tamam · 6 sa 15 dk iş
+
+28 Aralık Pazartesi
+bugün
+2/6 tamam
+3 sa 50 dk / 1 sa · +2 sa 50 dk
+Sürtünme ve eğik düzlem: 10 soru
+Acil
+
+FIZ 101 · Sürtünme ve eğik düzlem
+
+0/10
+Soru
+50 dk
+İntegral teknikleri: ders notlarını çalış
+
+MAT 101 · İntegral teknikleri
+
+Öğrenme
+45 dk
+Fonksiyonlar: 6 soru
+
+BIL 110 · Fonksiyonlar
+
+0/6
+Soru
+30 dk
+Koşullu olasılık: 8 soru
+
+IST 201 · Koşullu olasılık
+
+0/8
+Soru
+40 dk
+Vektörler: 5 soruluk tekrar
+
+FIZ 101 · Vektörler
+
+Soru
+25 dk
+Türev uygulamaları: konu tekrarı
+
+MAT 101 · Türev uygulamaları
+
+Çalışma
+40 dk
+29 Aralık Salı
+0/1 tamam
+40 dk / 1 sa
+Momentum ve çarpışmalar: yarım kalan konuyu bitir
+
+FIZ 101 · Momentum ve çarpışmalar
+
+Öğrenme
+40 dk
+30 Aralık Çarşamba
+0/2 tamam
+1 sa 45 dk / 2 sa 30 dk
+Dönme hareketi: ders notlarını çalış
+
+FIZ 101 · Dönme hareketi
+
+Öğrenme
+45 dk
+Ödev 4: listeler
+
+BIL 110 · Döngüler ve listeler
+
+Ödev
+1 sa
+31 Aralık Perşembe
+boş
+1 sa 30 dk yer var
+1 Ocak Cuma
+boş
+1 sa yer var
+2 Ocak Cumartesi
+boş
+2 sa 30 dk yer var
+3 Ocak Pazar
+boş
+2 sa 30 dk yer var
+[etiketler] Tekrar ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Plan sekmeleri · Önceki hafta · Sonraki hafta · Bu soruyu Claude ile aç; yaptığı Tekrar'da canlı izlenir · Görünüm · Etikete göre filtrele · Haftanın ilerlemesi · 3 sa 50 dk / 1 sa · +2 sa 50 dk · 28 Aralık Pazartesi için çalışma bütçesi · "Sürtünme ve eğik düzlem: 10 soru" görevini tamamla · FIZ 101 · Sürtünme ve eğik düzlem · "İntegral teknikleri: ders notlarını çalış" görevini tamamla · MAT 101 · İntegral teknikleri · "Fonksiyonlar: 6 soru" görevini tamamla · BIL 110 · Fonksiyonlar · "Koşullu olasılık: 8 soru" görevini tamamla · IST 201 · Koşullu olasılık · "Vektörler: 5 soruluk tekrar" görevini geri al · FIZ 101 · Vektörler · "Türev uygulamaları: konu tekrarı" görevini geri al · MAT 101 · Türev uygulamaları · 40 dk / 1 sa · 29 Aralık Salı için çalışma bütçesi · "Momentum ve çarpışmalar: yarım kalan konuyu bitir" görevini tamamla · FIZ 101 · Momentum ve çarpışmalar · 1 sa 45 dk / 2 sa 30 dk · 30 Aralık Çarşamba için çalışma bütçesi · "Dönme hareketi: ders notlarını çalış" görevini tamamla · FIZ 101 · Dönme hareketi · "Ödev 4: listeler" görevini tamamla · BIL 110 · Döngüler ve listeler · 1 sa 30 dk yer var · 31 Aralık Perşembe için çalışma bütçesi · 1 sa yer var · 1 Ocak Cuma için çalışma bütçesi · 2 sa 30 dk yer var · 2 Ocak Cumartesi için çalışma bütçesi · 3 Ocak Pazar için çalışma bütçesi
+
+### genis | gidisat | Gidişat · Tekrar | /progress
+İçeriğe geç
+Tekrar
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Hafta
+Okul takvimi
+Haftalık özet
+Gidişat
+Çalışma süreleri
+Projeler
+Gidişat
+
+Her ders için: kaç konunun döngüsü bitti, sıradaki sınava ne kadar kaldı ve son üç haftanın hızıyla yetişip yetişmediğin. Yeterli veri yoksa uydurulmaz.
+
+Deftere dön
+Fizik I · FIZ 101
+
+0/7 konu hazır · 5 yarım
+
+isabet %81
+Veri az
+Derse git ›
+%0
+Final · 8 Oca · 0/7 hazır
+Sınav modu ›
+
+Final 11 gün sonra: 7 konu kaldı, haftada 4,5 konu gerekiyor. Hız için yeterli geçmiş yok.
+
+Kalkülüs I · MAT 101
+
+1/3 konu hazır · 1 yarım
+
+isabet %80
+Veri az
+Derse git ›
+%33
+Final · 5 Oca · 1/3 hazır
+Sınav modu ›
+
+Final 8 gün sonra: 2 konu kaldı, haftada 1,8 konu gerekiyor. Hız için yeterli geçmiş yok.
+
+Olasılık ve İstatistik · IST 201
+
+0/2 konu hazır · 1 yarım
+
+isabet %80
+Veri az
+Derse git ›
+%0
+Final · 13 Oca · 0/2 hazır
+Sınav modu ›
+
+Final 16 gün sonra: 2 konu kaldı, haftada 0,9 konu gerekiyor. Hız için yeterli geçmiş yok.
+
+Programlamaya Giriş · BIL 110
+
+0/2 konu hazır · 2 yarım
+
+isabet %80
+Veri az
+Derse git ›
+%0
+Final · 11 Oca · 0/2 hazır
+Sınav modu ›
+
+Final 14 gün sonra: 2 konu kaldı, haftada 1 konu gerekiyor. Hız için yeterli geçmiş yok.
+
+Arşivdeki Kimya · KIM 101
+
+0/2 konu hazır
+
+Sınav yok
+Derse git ›
+%0
+
+0/2 konu hazır. Sınav tarihi girilmemiş.
+[etiketler] Tekrar ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Plan sekmeleri · 0/7 konu hazır · 5 yarım · 1/3 konu hazır · 1 yarım · 0/2 konu hazır · 1 yarım · 0/2 konu hazır · 2 yarım · 0/2 konu hazır
+
+### genis | asistan | Asistan · Tekrar | /assistant
+İçeriğe geç
+Tekrar
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Sohbet
+Dış Asistan
+Yeni sohbet
+Dış yapay zekâ sohbetleri (1) artık Dış Asistan'da
+
+Henüz sohbet yok.
+
+Arşivi göster
+Asistan
+gpt-5-mini
+· varsayılan
+Düşünme:
+Orta
+· varsayılan
+Bugün ne çalışalım?
+
+Derslerini, görevlerini, hata defterini ve sınavlarını görüyorum. Plan değiştirmeden önce sorarım; her değişiklik geri alınabilir.
+
+Henüz değerlendirme yok
+Ne yaptığını yazmadan plan, yapılan işi bilemiyor.
+
+HAZIR SORULAR · MESAJ KUTUSUNDA / YAZ
+
+Vize planı
+Eksik analizi
+Gecikenleri dağıt
+Feynman kontrolü
+Çalışma kâğıdı
+Kart çıkar
+Günü boşalt
+Asistana sor
+Durum yok
+Salt Okunur Tavsiye
+Web kapalı
+Dosya üretimi kapalı
+MCP kapalı
+
+Asistan tarih saymaz, puan hesaplamaz, görev yazmaz: hepsini Tekrar'ın planlayıcıları yapar. Her değişiklik geri alınabilir.
+[etiketler] Tekrar ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Asistan sekmeleri · Sohbet listesini gizle · Sohbetlerde ara · Yeni grup · Yeni grup: sohbetleri bir araya topla · Sohbetler · Sohbetler (gizli) · Sohbet listesini göster · Yeni sohbet · Sohbet listesi · Bu sohbetin modeli · Bu sohbette modelin ne kadar düşüneceği · Hafıza ve kalıcı kurallar · Çalışma tuvalini aç · Sınava kadar çalışma planı; kapsam eksikse önce sorar. · Hata defteri, isabet ve tekrar radarından zayıf konular. · Biriken işleri boş kapasiteye yayar. · Anlatımını izlenceyle karşılaştırır, eksikleri bulur. · Özet, formüller ve çözümlü sorularla bir kâğıt. · Konudan taslak kartlar; Kartlar sayfasında onaylarsın. · O günün işlerini diğer günlere dağıtır. · Sor ya da yaz…  @ ders/konu/sınav/görev · # ek/hata · / hazır sorular · Dosya ekle (PDF ya da görsel) · Dosya ekle — sürükle-bırak ya da Ctrl+V da olur · Dosyalarımdan ekle · Dosyalarımdan ekle — kütüphanendeki PDF ve fotoğraflar · Notlarımdan ekle · Notlarımdan ekle — kaydettiğin cevaplar ve kendi notların · Asistanın yetenekleri · 📋 Durum gönderilmiyor · 📋 Durum gönderilmiyor — Açıkken derslerin, sınavların, günlerin, görevlerin, konuların ve hata defterin her mesajla modele gider — plan ve gidişat soruları için. Kapalıyken yalnızca andıkların (@, #), sorunun adını verdiği konular, hafıza ve dosyalar gider: istem küçülür, cevap hızlanır. · 🔒 Salt Okunur Tavsiye · 🔒 Salt Okunur Tavsiye — Açıkken asistan plan önizlemesi, değişiklik önerisi ve geri alınabilir değişiklik yapabilir. · 🌐 Web kapalı · 🌐 Web kapalı — Açıkken web ve akademik kaynaklarda arar, sayfa okur, derin araştırma yapar. · 📄 Dosya üretimi kapalı · 📄 Dosya üretimi kapalı — Açıkken çalışma kâğıdı, formül özeti, deneme ve tuvalde çözülen mini sınav hazırlar. · 🔌 MCP kapalı · 🔌 MCP kapalı — Açıkken Ayarlar'dan bağladığın MCP araçlarını kullanabilir. · Gönder · Gönder (Enter) · yeni satır: Shift+Enter
+
+### genis | dis-asistan | Dış Asistan · Tekrar | /dis-asistan
+İçeriğe geç
+Tekrar
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Sohbet
+Dış Asistan
+Dış Asistan
+
+Bağladığın yapay zekâların (Claude, ChatGPT…) Tekrar’da ne yaptığı ve senden onay bekleyenler.
+
+Bağlantılar
+
+8
+
+Bugünkü işlem
+
+4
+
+Bugünkü değişiklik
+
+0
+
+Bugünkü hata
+
+0
+
+Seni bekleyen
+
+Günlükte ara
+Bugün
+Dün
+Son 7 gün
+Son 30 gün
+Tümü
+Süz
+Claude ile konuşma
+7 yeni
+7 işlem
+· Bugün · 21:28–21:29 · 7 işlem
+İzle
+Sohbeti aç
+Claude ile konuşma
+1 yeni
+1 işlem
+· Bugün · 21:29 · 1 işlem
+İzle
+Sohbeti aç
+Bekleyen onaylar
+Bekleyen onay yok
+
+Dış yapay zekâ bir plan ya da değişiklik önerdiğinde burada kart olarak görünür; Uygula, Geri al ya da Vazgeç diyebilirsin.
+[etiketler] Tekrar ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Asistan sekmeleri · Dış Asistan ayarları · Bölüm · Günlükte ara… · Zaman aralığı · Günlük işlemleri · Claude ile konuşma · Bekleyen onaylar
+
+### genis | notlar | Notlar · Tekrar | /notes
+İçeriğe geç
+Tekrar
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Dersler
+Notlar
+Dosyalar
+Sınav analizi
+Not otomasyonu
+Notlar
+
+Ders notların, kavramların, Feynman kağıtların ve günlük notların; birbirine [[bağlantılarla]] bağlı.
+
+Grafik
+Bugünün notu
+Yeni not
+Günlük notlar
+Sal 22 Ara
+Çar 23 Ara
+Per 24 Ara
+Cum 25 Ara
+Cmt 26 Ara
+Paz 27 Ara
+Pzt 28 Ara
+Günlük not tarihi seç
+Hepsi
+
+KAYITLI GÖRÜNÜMLER
+
+Bu görünümü kaydet
+
+GÖRÜNÜM
+
+Tüm notlar
+2
+Yıldızlılar
+0
+Günlük notlar
+0
+Bağlantısız notlar
+2
+
+TÜR
+
+Ders notları
+0
+Kavram notları
+0
+Feynman kağıtları
+0
+Genel notlar
+2
+Beyaz tahtalar
+0
+
+DERS
+
+Fizik I
+1
+Genel
+1
+
+ARŞİV
+
+Arşiv
+0
+Notlarda ara
+Liste
+Tablo
+Pano
+Galeri
+Takvim
+Son değişen
+Süzgeç
+Yayından sonra yazılan not
+Bağlantı yazabiliyor.
+Not
+Asistanın cevabından
+Genel · Bugün
+Newton yasaları özeti
+Üç yasa Eylemsizlik 
+𝐹
+=
+𝑚
+𝑎
+F=maEtki ve tepki
+Not
+Kendi notun
+Fizik I › Newton yasaları · Bugün
+[etiketler] Tekrar ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Dersler sekmeleri · Sal 22 Ara için not yaz · Çar 23 Ara için not yaz · Per 24 Ara için not yaz · Cum 25 Ara için not yaz · Cmt 26 Ara için not yaz · Paz 27 Ara için not yaz · Pzt 28 Ara için not yaz · Herhangi bir tarih için günlük not aç · Herhangi bir geçmiş veya gelecek tarih için günlük not aç · Not görünümleri · Ara: başlık, metin, #etiket… · Düzen · Yayından sonra yazılan not için seçenekler · Newton yasaları özeti için seçenekler
+
+### genis | dosyalar | Dosyalar · Tekrar | /files
+İçeriğe geç
+Tekrar
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Dersler
+Notlar
+Dosyalar
+Sınav analizi
+Not otomasyonu
+Dosyalar
+
+PDF’lerin, fotoğrafların, linklerin ve notların: derslere ve konulara göre klasörlerde, içinde geçen sözle aranabilir.
+
+Alan
+27 KB / 1 GB
+Yeni not
+Link ekle
+Yükle
+Dosyalarda ara
+Tarih: en yeni
+Tarih: en eski
+Ad: A → Z
+Ad: Z → A
+Boyut: en büyük
+Boyut: en küçük
+Türe göre
+Derse göre
+Liste
+Kutular
+Tümü
+PDF
+Görsel
+Link
+Not
+Tüm dersler
+Arşivdeki Kimya
+Fizik I
+Kalkülüs I
+Olasılık ve İstatistik
+Programlamaya Giriş
+Genel (derssiz)
+Yıldızlı
+Tümü
+Özet
+1
+SON EKLENENLER
+Newton yasaları: özet
+Fizik I › Newton yasaları
+PDF · 27 KB · Bugün
+YAKLAŞAN SINAVLAR
+
+Sınavın konularındaki ve dersin genelindeki her şey, tek klasörde
+
+Kalkülüs I · Final
+8 gün kaldı · 0 dosya
+Fizik I · Final
+11 gün kaldı · 1 dosya
+Programlamaya Giriş · Final
+14 gün kaldı · 0 dosya
+Olasılık ve İstatistik · Final
+16 gün kaldı · 0 dosya
+KLASÖRLER
+Fizik I
+1 dosya · 27 KB
+Arşivdeki Kimya
+Boş — yükleyebilirsin
+Kalkülüs I
+Boş — yükleyebilirsin
+Olasılık ve İstatistik
+Boş — yükleyebilirsin
+Programlamaya Giriş
+Boş — yükleyebilirsin
+Notlar
+2 not · cevaplar ve kendi notların
+Asistanın hazırladıkları
+1 belge
+TÜM DOSYALAR · 1
+AD
+YER
+TÜR
+EKLENME
+Newton yasaları: özet
+Özet
+Yalnızca metin
+Fizik I › Newton yasaları
+PDF · 27 KB
+2 sayfa
+Bugün
+SON NOTLAR
+· 2
+Yeni not
+Yayından sonra yazılan not
+Bağlantı yazabiliyor.
+Not
+Asistanın cevabından
+Genel · Bugün
+Newton yasaları özeti
+Üç yasa Eylemsizlik 
+𝐹
+=
+𝑚
+𝑎
+F=maEtki ve tepki
+Not
+Kendi notun
+Fizik I › Newton yasaları · Bugün
+[etiketler] Tekrar ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Dersler sekmeleri · Dosya alanın: her dosya 20 MB’a kadar, toplam 1 GB · Kullanılan dosya alanı · Ara: dosya adı, ders, konu ya da içinde geçen bir söz… · Sırala · Görünüm · Dosya türü · Ders · Kategori · Hepsini seç · Newton yasaları: özet seç · El yazısı yok: asistan basılı metnini okur, taramaya para ödenmez. · Newton yasaları: özet için seçenekler · Notlar · Yayından sonra yazılan not için seçenekler · Newton yasaları özeti için seçenekler
+
+### genis | ayarlar-gorunum | Ayarlar · Tekrar | /settings
+İçeriğe geç
+Tekrar
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Ayarlar
+Hesap ve veriler
+E-posta, şifre, verini indirme, çıkış
+Dersler ve dönem
+Dersler, izlence, dönem haftası, ders saatleri
+Planlama
+Çalışma düzeni, günlük kapasite, kendiliğinden plan
+Görünüm ve bildirimler
+Açık ya da koyu, kullandığın bölümler, takvim
+Gelişmiş
+Yapay zekâ anahtarı ve modeli, bağlantılar
+Görünüm ve bildirimler
+Görünüm
+
+“Sistem” cihazının açık/koyu ayarını izler. Seçim yalnızca bu tarayıcıda saklanır.
+
+Sistem
+Açık
+Koyu
+
+Yeşil neon tema
+
+Bütün ekranlar, MAS ve zamanlayıcı koyu zeminde yeşil neonla çizilir; üst çubuktaki ⚡ ile de açılıp kapanır.
+
+Kullandığın bölümler
+
+Kullanmadığın bölümleri kapat: menüden kalkar, senin için görev de hatırlatma da üretmez. Hiçbir şey silinmez, açınca her şey kaldığı gibi geri gelir.
+
+Notlar
+
+Not merkezi: ders notların, kavram kağıtların ve günlük notların.
+
+Kartlar
+
+Ezber kartları ve aralıklı kart tekrarı.
+
+Aralıklı tekrar
+
+Biten konuların tekrar günleri, tekrar görevleri ve hatırlatmaları. Kapatınca hiçbiri çıkmaz.
+
+Defter
+
+Tekrar takviminin ve takıldığın yerlerin (hata defteri) sayfası. Kapatınca deftere bir şey yazılmaz.
+
+Zayıf konular
+
+Unutulmaya yüz tutan konuların listesi.
+
+Çalışma süreleri
+
+Sayaçla tuttuğun sürelerin istatistikleri.
+
+Okul takvimi
+
+Moodle takvimindeki ödev teslimleri ve sınavlar.
+
+Gelişmiş
+Ders planlamak için gerekmeyen bölümler. 7 bölümden 7 tanesi açık.
+
+Kapattığın bölüm için bağlı bir yapay zekâ da işlem yapamaz, “bu bölüm kapalı” cevabını alır. Bugün listende duran eski görevler kalır, istersen silersin.
+
+Google Takvim eşitlemesi
+
+Sınavlarını (90 dk ve 30 dk bildirimle), ödev/lab teslimlerini ve istersen sabit ders programını ayrı bir "Tekrar" takvimine tek yönlü eşitler. Kişisel takvimlerine erişmez.
+
+Bağlı değil
+
+Önce Google OAuth istemcisi gerekiyor
+
+Takvim bağlantısı Gmail radarıyla aynı Google OAuth istemcisini kullanır. Okul takvimi sayfasından istemci kimliği ve sırrını kaydettikten sonra buradan bağlanabilirsin.
+
+Takvim: Rondelet
+
+Son eşitleme: henüz yapılmadı
+
+Google Takvim'i bağla
+[etiketler] Tekrar ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Ayar grupları · Görünüm ve bildirimler · Tema
+
+### genis | ayarlar-gelismis | Ayarlar · Tekrar | /settings
+İçeriğe geç
+Tekrar
+Bugün
+Plan
+Dersler
+Tekrar
+Asistan
+Ara
+Ctrl K
+D
+Ayarlar
+Hesap ve veriler
+E-posta, şifre, verini indirme, çıkış
+Dersler ve dönem
+Dersler, izlence, dönem haftası, ders saatleri
+Planlama
+Çalışma düzeni, günlük kapasite, kendiliğinden plan
+Görünüm ve bildirimler
+Açık ya da koyu, kullandığın bölümler, takvim
+Gelişmiş
+Yapay zekâ anahtarı ve modeli, bağlantılar
+Gelişmiş
+Yapay zekâ anahtarı
+
+Tekrar'ın kendi yapay zekâ özellikleri (asistan, değerlendirme, izlence okuma) senin OpenRouter anahtarınla çalışır ve ücreti senin hesabından düşer. Anahtar sunucuda şifreli saklanır; uygulamaya bir daha inmez, bu yüzden kutucuk her zaman boş açılır.
+
+Henüz anahtar girmedin. Tekrar’ın kendi içindeki yapay zekâ özellikleri (asistan, günlük değerlendirme, izlence okuma) için buraya anahtarını gir.
+
+OpenRouter anahtarı
+Anahtarı kaydet
+Anahtarı nasıl alırım?
+openrouter.ai
+’de bir hesap aç.
+API anahtarları sayfasında
+ “Create”e bas ve anahtara bir ad ver (ör. “Tekrar”). İstersen “Credit limit” ile bu anahtarın harcayabileceği en yüksek tutarı da belirle.
+sk-or- ile başlayan anahtarı hemen kopyala ve aşağıdaki alana yapıştır. OpenRouter tam anahtarı yalnızca bir kez gösterir.
+Ücretli modeller için Credits sayfasından
+ hesabına bakiye yükle. Ücreti senin hesabından düşer; Tekrar ücret almaz.
+
+Model listesinde ücretsiz yazan modeller bakiyesiz de çalışır, ama daha zayıftır ve OpenRouter bunları bakiye yüklemeyen hesaplarda günde 50 istekle sınırlar.
+
+Anahtar girmezsem ne olur?
+
+Anahtar sunucuda şifreli saklanır, ekranda bir daha gösterilmez ve kimseyle paylaşılmaz. Bir yerde göründüğünü düşünürsen OpenRouter’da sil ve buraya yenisini gir.
+
+Bakiye yetmezse çağrılar “bakiye yetmedi” hatasıyla döner.
+
+Yapay zekâ modeli
+
+Değerlendirme, izlence okuma, haftalık plan ve asistan bu modelle ve bu düşünme seviyesiyle çalışır. Anahtar sunucuda kalır; burada yalnızca model ve seviye seçilir.
+
+Şu an kullanılan
+
+gpt-5-mini
+
+Proje varsayılanı
+
+Düşünme seviyesi: Orta · modelin varsayılanı
+
+En az
+Düşük
+Orta
+Yüksek
+
+Dengeli: çoğu soru için iyi bir hız–özen dengesi.
+
+Model değişince seviye korunur; yeni model o seviyeyi almıyorsa en yakını kullanılır. Asistanda her sohbetin kendi seviyesi olabilir.
+
+Model ara (3 uygun model)
+GPT-5 mini
+gpt-5-mini
+GPT-5
+gpt-5
+GPT-4.1 mini
+gpt-4.1-mini
+Seçili modeli dene
+
+Sınavları otomatik PDF olarak kaydet
+
+Kapalı: sınavlar yalnızca tuvaldeki “Eklere kaydet” ile kaydedilir.
+
+Sınav ve materyal tercihleri
+
+Mini sınav, çalışma kâğıdı ve deneme sınavı yazım talimatlarına otomatik eklenen varsayılan tercihlerin.
+
+Alt şık yok (a/b/c bölme)
+Sorular a/b/c alt parçalarına ayrılmaz; her soru tek bütün hâlinde yazılır.
+Varsayılan soru sayısı (3–24)
+Azami süre (dk, isteğe bağlı)
+Varsayılan belge dili
+İngilizce
+Türkçe
+Tercihleri kaydet
+
+BOOX PDF sayfa boyutu
+
+BOOX düzeninde üretilen deneme ve çalışma kâğıtlarında (her soru ayrı sayfada, altında çözüm alanı) kullanılacak sayfa boyutu.
+
+A4
+A5
+Letter
+Dış yapay zekâ bağlantıları (MCP)
+
+Claude, ChatGPT, Gemini CLI, Claude Code ya da Cursor Tekrar'a bağlanır ve asistanın yapabildiği her şeyi yapar (üyeliğin dışarıdan bağlantıya izin veriyorsa; ChatGPT’de her üyelik vermez); MAS tarafında da Projeler, Günüm, rutinler, aylık hedefler, sayaç ve Gmail radarı dahil elle yapabildiğin her şeyi. Yaptıkları açık Tekrar sekmesinde canlı görünür; her ekrandaki 🔌 düğmesi soruyu onlara devreder.
+
+Sunucu adresi
+
+http://127.0.0.1:54321/functions/v1/mcp-server
+
+Anahtar kopyalamak yok: yapay zekâ bağlanırken Tekrar hesabınla giriş yapıp izin verirsin.
+
+Nasıl bağlanır?
+
+Claude (claude.ai ve masaüstü)
+ChatGPT
+Claude Code
+Gemini CLI
+Cursor
+Diğerleri (Codex, VS Code, MCP Inspector…)
+
+Bağlı yapay zekâlar
+
+Claude
+
+claude-ai · son görülme az önce
+
+Değişiklik yapabilir
+Notlar eşitlemesi
+
+Bilgisayarındaki Notlar klasörünü (memory/**, _Genel/** ve üretilen PDF'ler) Tekrar ile iki yönlü eşitler. Jeton yalnızca bu uçta çalışır; başka hiçbir uçta geçerli değildir.
+
+Henüz eşitlenmedi
+Cihaz etiketi
+Jeton oluştur
+
+Etkin eşitleme jetonları
+
+Henüz eşitleme jetonu yok. Yeni bir jeton oluşturup aşağıdaki kurulum komutunu bilgisayarında çalıştır.
+
+Kurulum komutu
+
+python3 automation/tekrar-sync/tekrar_sync.py --setup --server-url http://127.0.0.1:54321/functions/v1/agent-sync
+python3 automation/tekrar-sync/tekrar_sync.py --once --verbose
+
+Depo klasöründe çalıştır; ilk komut jetonu görünmeden sorar ve 600 izniyle kaydeder. Ayrıntılı systemd kurulumu: automation/tekrar-sync/README.md
+
+MCP bağlantıları
+
+Asistanın çağırabileceği dış araçlar (Model Context Protocol). Sohbette 🔌 anahtarı açıkken kullanılır.
+
+Ekle
+
+Henüz bağlantı yok. En çok 10 sunucu eklenebilir; adresler https olmalı.
+
+Focus Timer cihaz bağlantısı
+
+Focus Timer'da ders, konu ya da görev seçip çalıştığında süre buraya gelir; ders ve konu ekranlarında, haftalık özette görünür. Timer'ı en fazla 5 cihazda kullanabilirsin. Bağlantı yalnızca ders, konu ve görev adlarını okuyup çalışma süresi yazabilir.
+
+Bağlı cihaz yok.
+
+Başka bir cihaz için kod al
+[etiketler] Tekrar ana sayfa · Ana menü · Menüyü daralt · Ara ve komutlar (Ctrl+K) · Ara (Ctrl+K) · Rehber: bu sayfa ne işe yarıyor? · Yeşil neon temaya geç · Hesap menüsü · Ayar grupları · Gelişmiş · sk-or-v1-… · Şifreyi göster · Düşünme seviyesi · gemini, gpt, claude… · 10 · örn. 50 · 210 × 297 mm · varsayılan · 148 × 210 mm · kompakt tablet · 216 × 279 mm · Adresi kopyala · Yeniden adlandır · Kapalıyken plana, görevlere, hata defterine, notlara ve MAS'a (projeler, Günüm) dokunamaz; yalnızca okur ve önerir. · Değişiklik yapabilir · Bağlantıyı kes · örn. Linux dizüstü · Kurulum komutunu kopyala
