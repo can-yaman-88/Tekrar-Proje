@@ -46,7 +46,7 @@ async function run(name, viewport, scale, isMobile) {
       let box = element.parentElement;
       while (box && box.scrollHeight <= box.clientHeight + 1) box = box.parentElement;
       const target = box ?? document.scrollingElement;
-      target.scrollTop += element.getBoundingClientRect().top - 240;
+      target.scrollTop += element.getBoundingClientRect().top - 156;
     });
     await shot('4-defter');
   } catch (error) {
