@@ -14,7 +14,7 @@
 import { AGENT_SYNC_TOKEN_RE } from '../_shared/domain/agent-files.ts';
 import type { Env } from '../_shared/env.ts';
 import { createUserClient, type TypedClient } from '../_shared/supabase.ts';
-import { jsonBody, MCP_CORS_HEADERS } from './protocol.ts';
+import { jsonBody } from './protocol.ts';
 
 export interface McpCaller {
   userId: string;
@@ -63,7 +63,7 @@ export function unauthorized(env: Pick<Env, 'SUPABASE_URL' | 'MCP_SERVER_URL'>, 
         : 'Tekrar hesabınla giriş yapman gerekiyor.',
     },
     401,
-    { ...MCP_CORS_HEADERS, 'WWW-Authenticate': challenge },
+    { 'WWW-Authenticate': challenge },
   );
 }
 

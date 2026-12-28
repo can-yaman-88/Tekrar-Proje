@@ -87,9 +87,16 @@ const EnvSchema = z
     GOOGLE_OAUTH_BASE_URL: z.url().optional(),
     /**
      * The web app's public address ("https://tekrar.example.com"): the MCP
-     * server's answers link to the live canvas there. Unset, they carry no link.
+     * server's answers link to it, and its pages are the ones a browser lets
+     * call the functions. Unset, answers carry no link and every site may call.
      */
     TEKRAR_WEB_URL: z.url().optional(),
+    /**
+     * More sites that may call the functions from a browser, separated by
+     * commas; TEKRAR_WEB_URL's own is always one of them. With neither set,
+     * every site may (_shared/cors.ts).
+     */
+    TEKRAR_ALLOWED_ORIGINS: z.string().optional(),
     /**
      * The MCP server's own public address, as outside AIs reach it. Defaults
      * to SUPABASE_URL/functions/v1/mcp-server, which is right on the hosted

@@ -20,6 +20,7 @@
 // verify_jwt is off for this function (config.toml): the gateway's 401 would
 // carry no WWW-Authenticate challenge, and a client could never find out how
 // to sign in. The token is checked here instead, on every request.
+import { OUTSIDE_AI_ORIGINS, withCors } from '../_shared/cors.ts';
 import { getEnv } from '../_shared/env.ts';
 import { HttpError } from '../_shared/errors.ts';
 import { type Logger, readBodyText } from '../_shared/http.ts';
@@ -250,17 +251,19 @@ async function answer(scope: RequestScope, message: JsonRpcMessage & { id: strin
   }
 }
 
-Deno.serve(async (req) => {
+Deno.serve(async (req) =>
+  withCors(req, req.method === 'OPTIONS' ? new Response(null, { status: 204 }) : await handle(req), MCP_CORS_HEADERS, OUTSIDE_AI_ORIGINS),
+);
+
+async function handle(req: Request): Promise<Response> {
   const requestId = req.headers.get('x-request-id') ?? crypto.randomUUID();
   const log = createLogger(requestId);
-  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: MCP_CORS_HEADERS });
-
   const env = getEnv();
   const path = new URL(req.url).pathname;
   if (path.endsWith('/.well-known/oauth-protected-resource')) return jsonBody(protectedResourceMetadata(env));
   // No stream of the server's own: it never sends anything unasked.
-  if (req.method === 'GET') return new Response(null, { status: 405, headers: { ...MCP_CORS_HEADERS, Allow: 'POST, DELETE' } });
-  if (req.method !== 'POST' && req.method !== 'DELETE') return new Response(null, { status: 405, headers: MCP_CORS_HEADERS });
+  if (req.method === 'GET') return new Response(null, { status: 405, headers: { Allow: 'POST, DELETE' } });
+  if (req.method !== 'POST' && req.method !== 'DELETE') return new Response(null, { status: 405 });
 
   const token = bearerOf(req);
   if (!token) return unauthorized(env, false);
@@ -273,7 +276,7 @@ Deno.serve(async (req) => {
     if (req.method === 'DELETE') {
       const sessionId = req.headers.get('mcp-session-id');
       if (sessionId && /^[0-9a-f-]{36}$/i.test(sessionId)) await store.endSession(sessionId);
-      return new Response(null, { status: 204, headers: MCP_CORS_HEADERS });
+      return new Response(null, { status: 204 });
     }
 
     let body: unknown;
@@ -293,7 +296,7 @@ Deno.serve(async (req) => {
     const messages = parsed.map((item) => item.data!);
     const requests = messages.filter(isRequest);
     // Notifications (initialized, cancelled) and the client's own responses need no answer.
-    if (requests.length === 0) return new Response(null, { status: 202, headers: MCP_CORS_HEADERS });
+    if (requests.length === 0) return new Response(null, { status: 202 });
 
     const initializing = requests.some((message) => message.method === 'initialize');
     const connection = initializing
@@ -321,4 +324,4 @@ Deno.serve(async (req) => {
     const message = error instanceof HttpError && error.status < 500 ? error.message : 'Sunucuda beklenmeyen bir sorun çıktı.';
     return jsonBody(rpcError(null, new RpcError(RPC_ERRORS.internal, message)), error instanceof HttpError ? error.status : 500);
   }
-});
+}

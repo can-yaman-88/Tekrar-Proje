@@ -368,9 +368,13 @@ konularını denetler, karışık setin A B C A B A sırasını kurar, puanı ke
 
 ```fish
 npm run deploy:backend        # migration'lar + mcp-server fonksiyonu
-# İsteğe bağlı: araç sonuçlarında canlı tuval bağlantısı
+# Sitenin adresi: sunucuya yalnız bu site bağlanır, araç sonuçları da buraya bağlantı verir
 npx supabase secrets set TEKRAR_WEB_URL=https://<web adresin>
 ```
+
+Adres yazılmazsa her site bağlanabilir (eskisi gibi). Yanlış yazılırsa sitenin kendisi bağlanamaz: `npm run canli:kontrol`
+ikisini de söyler. İkinci bir site için virgülle: `TEKRAR_ALLOWED_ORIGINS`. Telefon uygulaması, Focus Timer, bağlı yapay
+zekâlar ve not otomasyonu tarayıcıdan bağlanmaz, bu listeden etkilenmez.
 
 `deploy:backend` CLI 2.x (package.json) ile de 3.x ile de çalışır: kök `node_modules` kurulu değilken `npx`
 en yenisini indirir ve 3.0'dan beri `db push` `--remote` verilmezse yerel veritabanına bağlanır; betik sürüme

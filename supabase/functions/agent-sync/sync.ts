@@ -20,8 +20,8 @@ import type { TypedClient } from '../_shared/supabase.ts';
 /** Security R-14: one agent file and its envelope, at most. */
 const MAX_AGENT_BODY_BYTES = 2 * 1024 * 1024;
 
+/** Beside Access-Control-Allow-Origin, which _shared/cors.ts decides for each caller. */
 export const SYNC_CORS_HEADERS: Record<string, string> = {
-  'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, content-type',
   'Access-Control-Allow-Methods': 'GET, PUT, POST, OPTIONS',
 };
@@ -342,7 +342,7 @@ export function createSupabaseSyncBackend(service: TypedClient): SyncBackend {
 function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...SYNC_CORS_HEADERS, 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json' },
   });
 }
 
@@ -412,7 +412,7 @@ const HeartbeatBodySchema = z.object({
 
 /** Main HTTP request handler (pure over `SyncBackend`, easy to test). */
 export async function handleAgentSyncRequest(req: Request, backend: SyncBackend): Promise<Response> {
-  if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: SYNC_CORS_HEADERS });
+  if (req.method === 'OPTIONS') return new Response(null, { status: 204 });
 
   const caller = await authenticateSyncToken(req, backend);
   if (!caller) {
@@ -591,7 +591,6 @@ export async function handleAgentSyncRequest(req: Request, backend: SyncBackend)
       return new Response(found.bytes as unknown as BodyInit, {
         status: 200,
         headers: {
-          ...SYNC_CORS_HEADERS,
           'Content-Type': 'application/pdf',
           'Content-Disposition': contentDispositionOf(found.row.title),
           ...(found.row.sha256 ? { 'X-File-Sha256': found.row.sha256 } : {}),

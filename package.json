@@ -10,7 +10,7 @@
     "yedek:al": "node scripts/yedek/al.mjs",
     "yedek:kur": "node scripts/yedek/kur.mjs",
     "yedek:geri-yukle": "node scripts/yedek/geri-yukle.mjs",
-    "test:betikler": "node --test scripts/yedek/*.test.mjs scripts/deneme-sitesi/*.test.mjs"
+    "test:betikler": "node --test scripts/yedek/*.test.mjs scripts/deneme-sitesi/*.test.mjs scripts/kontrol/*.test.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.109.0",

@@ -41,6 +41,29 @@ if secrets="$(supa secrets list 2>/dev/null)"; then
   elif grep -qE '(OPENROUTER|OPENAI|GEMINI)_API_KEY' <<< "$secrets"; then
     bad "LLM_PROJECT_KEY_USERS tanımlı değil: sunucudaki anahtarı sen de kullanamazsın" "npx supabase secrets set LLM_PROJECT_KEY_USERS=<hesap kimliğin> (Supabase › Authentication › Users)"
   else ok "Sunucuda ortak yapay zekâ anahtarı yok; herkes kendi anahtarını kullanır"; fi
+
+  # Supabase shows a secret's SHA-256, never the secret. A wrong address here would shut the site itself out
+  # once functions with the allowed-sites list (_shared/cors.ts) are live, so it is looked at before that.
+  site_fix="npx supabase secrets set TEKRAR_WEB_URL=$SITE"
+  hash_of() { printf '%s' "$1" | sha256sum | cut -d ' ' -f 1; }
+  if ! grep -q 'TEKRAR_WEB_URL' <<< "$secrets"; then bad "Tekrar'ın adresi sunucuya yazılmamış (TEKRAR_WEB_URL): her site bağlanabilir" "$site_fix"
+  elif grep -qiE "$(hash_of "$SITE")|$(hash_of "$SITE/")" <<< "$secrets"; then ok "Sunucuya yazılı adres bu site (TEKRAR_WEB_URL)"
+  else bad "Sunucuya yazılı adres bu site değil (TEKRAR_WEB_URL): yayından önce düzelt, yoksa site sunucuya bağlanamaz" "$site_fix"; fi
+fi
+
+# What a browser is told when a page asks to call the functions: this site, and one that has no business here.
+project="$(cat supabase/.temp/project-ref 2>/dev/null || true)"
+if [[ -n "$project" ]]; then
+  lets_in() {
+    curl -sS --max-time 20 -o /dev/null -D - -X OPTIONS -H "Origin: $1" -H 'Access-Control-Request-Method: POST' \
+      "https://$project.supabase.co/functions/v1/llm-models" 2>/dev/null | tr -d '\r' | sed -nE 's/^access-control-allow-origin: *//Ip'
+  }
+  here="$(lets_in "$SITE")"
+  stranger="$(lets_in 'https://tekrar-disi.example')"
+  if [[ "$here" != "$SITE" && "$here" != '*' ]]; then bad "Site sunucu fonksiyonlarına bağlanamıyor" "npx supabase secrets set TEKRAR_WEB_URL=$SITE"
+  elif [[ "$stranger" == '*' ]]; then echo "• Fonksiyonlar her siteye cevap veriyor: adres yazılı ve yeni fonksiyonlar yayında olunca yalnız bu siteye verir."
+  elif [[ -z "$stranger" ]]; then ok "Fonksiyonlara yalnız bu site bağlanabiliyor"
+  else bad "Fonksiyonlar yabancı bir siteye cevap veriyor ($stranger)"; fi
 fi
 
 if command -v bwrap > /dev/null; then ok "Not otomasyonunun güvenlik paketi kurulu (bubblewrap)"

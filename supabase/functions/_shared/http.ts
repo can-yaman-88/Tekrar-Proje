@@ -1,11 +1,12 @@
 import { ZodError } from 'zod';
 import type { ApiErrorResponse } from './contracts/http.contract.ts';
+import { withCors } from './cors.ts';
 import { getEnv } from './env.ts';
 import { errorMessage, HttpError, LlmError } from './errors.ts';
 import { createServiceClient } from './supabase.ts';
 
-export const corsHeaders: Record<string, string> = {
-  'Access-Control-Allow-Origin': '*',
+/** Beside Access-Control-Allow-Origin, which cors.ts decides for each caller. */
+const CORS_HEADERS: Record<string, string> = {
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
   'Access-Control-Allow-Methods': 'POST, OPTIONS',
 };
@@ -45,7 +46,7 @@ function createLogger(requestId: string, fn: string): Logger {
 export function jsonResponse(body: unknown, status = 200): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...corsHeaders, 'Content-Type': 'application/json' },
+    headers: { 'Content-Type': 'application/json' },
   });
 }
 
@@ -100,7 +101,7 @@ export function keepAliveJsonResponse(work: () => Promise<unknown>, onError: (er
       clearInterval(timer);
     },
   });
-  return new Response(body, { status: 200, headers: { ...corsHeaders, 'Content-Type': 'application/json' } });
+  return new Response(body, { status: 200, headers: { 'Content-Type': 'application/json' } });
 }
 
 /** Security R-14: a request body larger than this is refused before it is parsed. */
@@ -182,9 +183,7 @@ export function createHandler(
   fn: string,
   handler: (req: Request, ctx: RequestContext) => Promise<Response>,
 ): (req: Request) => Promise<Response> {
-  return async (req) => {
-    if (req.method === 'OPTIONS') return new Response(null, { status: 204, headers: corsHeaders });
-
+  const answer = async (req: Request): Promise<Response> => {
     const requestId = req.headers.get('x-request-id') ?? crypto.randomUUID();
     const log = createLogger(requestId, fn);
     let userId: string | null = null;
@@ -207,4 +206,5 @@ export function createHandler(
       return jsonResponse(body, httpError.status);
     }
   };
+  return async (req) => withCors(req, req.method === 'OPTIONS' ? new Response(null, { status: 204 }) : await answer(req), CORS_HEADERS);
 }

@@ -70,9 +70,8 @@ export function rpcError(id: JsonRpcId | null, error: unknown): RpcResponse {
   return { jsonrpc: '2.0', id, error: { code: RPC_ERRORS.internal, message: 'Sunucuda beklenmeyen bir sorun çıktı.' } };
 }
 
-/** Headers every MCP response carries, CORS included (browser-based clients and inspectors). */
+/** What a browser-based client may send and read; which sites those are, _shared/cors.ts says. */
 export const MCP_CORS_HEADERS: Record<string, string> = {
-  'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers':
     'authorization, content-type, accept, mcp-session-id, mcp-protocol-version, last-event-id, x-client-info, apikey',
   'Access-Control-Expose-Headers': 'mcp-session-id, mcp-protocol-version, www-authenticate',
@@ -82,7 +81,7 @@ export const MCP_CORS_HEADERS: Record<string, string> = {
 export function jsonBody(body: unknown, status = 200, headers: Record<string, string> = {}): Response {
   return new Response(JSON.stringify(body), {
     status,
-    headers: { ...MCP_CORS_HEADERS, 'Content-Type': 'application/json', ...headers },
+    headers: { 'Content-Type': 'application/json', ...headers },
   });
 }
 
@@ -128,7 +127,7 @@ export function streamedResponse(work: Promise<RpcResponse>, headers: Record<str
   });
   return new Response(body, {
     status: 200,
-    headers: { ...MCP_CORS_HEADERS, 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', ...headers },
+    headers: { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-cache', ...headers },
   });
 }
 
