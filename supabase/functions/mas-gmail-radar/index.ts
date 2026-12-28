@@ -18,6 +18,7 @@ import { getEnv } from '../_shared/env.ts';
 import { HttpError } from '../_shared/errors.ts';
 import { createHandler, jsonResponse, readJson } from '../_shared/http.ts';
 import { authenticate, createServiceClient } from '../_shared/supabase.ts';
+import { SPENT_STATE } from '../_shared/google-oauth.ts';
 import { checkRedirect, consentUrl, exchangeCode, type Fetch, pkcePair, profileEmail } from './gmail.ts';
 import { dbFailure, readCredentials, runGmailScan } from './scan.ts';
 
@@ -85,7 +86,7 @@ Deno.serve(
         // Security R-13: the state is matched and spent in one statement, so
         // two exchanges with the same state cannot both pass.
         const { data: spent, error } = await links
-          .update({ oauth_state_hash: null, oauth_state_expires_at: null, oauth_code_verifier: null })
+          .update(SPENT_STATE)
           .eq('user_id', userId)
           .eq('oauth_state_hash', await sha256Hex(body.state))
           .gt('oauth_state_expires_at', new Date().toISOString())

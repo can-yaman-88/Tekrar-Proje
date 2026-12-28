@@ -1,4 +1,9 @@
-import { GCAL_STATE_PREFIX, type GoogleCalendarRunResponse, type GoogleCalendarStatus } from '@contracts/gcal.contract';
+import {
+  GCAL_STATE_PREFIX,
+  type GoogleCalendarDisconnectResponse,
+  type GoogleCalendarRunResponse,
+  type GoogleCalendarStatus,
+} from '@contracts/gcal.contract';
 import { absoluteUrl, paths } from '@shared/config';
 import { describeError } from '@shared/lib/errors';
 import { showToast } from '@shared/lib/toast';
@@ -12,8 +17,22 @@ export const googleCalendarKeys = {
   status: () => [...googleCalendarKeys.all, 'status'] as const,
 };
 
-/** Registered OAuth redirect URI (shared with Gmail radar; MasLayout forwards state=gcal:* here). */
+/** Registered OAuth redirect URI (shared with Gmail radar; googleReturnPath forwards state=gcal:* here). */
 export const googleCalendarRedirectUri = (): string => absoluteUrl(paths.mas);
+
+/** What is left of the permission at Google, said plainly: it may be shared with the Gmail radar. */
+export function disconnectedText(googleAccess: GoogleCalendarDisconnectResponse['googleAccess']): string {
+  switch (googleAccess) {
+    case 'removed':
+      return 'Google Takvim bağlantısı kesildi, Google’daki izin de kaldırıldı.';
+    case 'kept_for_gmail':
+      return 'Google Takvim bağlantısı kesildi. Google’daki izin duruyor, çünkü Gmail radarın da onu kullanıyor.';
+    case 'unknown':
+      return 'Google Takvim bağlantısı kesildi ama Google’daki izin kaldırılamadı. Google hesabının güvenlik ayarlarından kaldırabilirsin.';
+    default:
+      return 'Google Takvim bağlantısı kesildi.';
+  }
+}
 
 export function useGoogleCalendar() {
   const queryClient = useQueryClient();
@@ -130,7 +149,7 @@ export function useGoogleCalendar() {
 
   const onDisconnect = useCallback(() => {
     disconnect.mutate(undefined, {
-      onSuccess: () => showToast('Google Takvim bağlantısı kesildi.', 'info'),
+      onSuccess: ({ googleAccess }) => showToast(disconnectedText(googleAccess), 'info'),
       onError: (error) => showToast(describeError(error).message, 'danger'),
     });
   }, [disconnect]);

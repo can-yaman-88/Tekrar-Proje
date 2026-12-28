@@ -1,18 +1,16 @@
-import { useHiddenModules } from '@entities/profile';
 import { useSetupGuide } from '@entities/setup-guide';
 import { useAutoMistakeCards } from '@features/mistake-book';
-import { MODULES_SECTION_ID } from '@features/module-switches';
-import { hiddenModuleOf, paths } from '@shared/config';
+import { paths } from '@shared/config';
 import { useDocumentTitle, useRouteTitle } from '@shared/lib/router';
-import { EmptyState, TestSiteStrip } from '@shared/ui';
+import { TestSiteStrip } from '@shared/ui';
 import { BottomNav, SectionTabs, SideNav } from '@widgets/app-nav';
 import { AppTopBar } from '@widgets/app-topbar';
 import { CommandPalette } from '@widgets/command-palette';
 import { MasTimerHost } from '@widgets/mas-timer-bar';
 import { OutsideAiLiveHost } from '@widgets/outside-ai-live';
 import { SessionDebriefHost } from '@widgets/session-debrief';
-import { EyeOff } from 'lucide-react';
-import { Navigate, Outlet, useLocation, useNavigate } from 'react-router';
+import { Navigate } from 'react-router';
+import { ModuleGate } from './ModuleGate';
 
 /**
  * The frame around every signed-in screen. The five sections are on the left
@@ -56,27 +54,5 @@ export function AppShell() {
       {/* Ctrl/⌘+K: open any page, start a note, search everything. */}
       <CommandPalette />
     </div>
-  );
-}
-
-/**
- * Modül kapatma: a page of a module the student hid (an old link, a bookmark)
- * says so and how to bring it back, instead of opening.
- */
-function ModuleGate() {
-  const { pathname } = useLocation();
-  const navigate = useNavigate();
-  const hidden = useHiddenModules();
-  const current = hiddenModuleOf(pathname, hidden);
-  if (current === null) return <Outlet />;
-  return (
-    <EmptyState
-      icon={EyeOff}
-      title={`${current.label} kapalı`}
-      message="Bu bölüm hesabında kapalı duruyor. Ayarlar’dan açabilirsin; varsa eski verilerin olduğu gibi gelir."
-      action={{ label: 'Ayarlar’dan aç', onClick: () => navigate(`${paths.settings}#${MODULES_SECTION_ID}`) }}
-      secondaryAction={{ label: 'Bugün', onClick: () => navigate(paths.home) }}
-      className="min-h-[60vh]"
-    />
   );
 }

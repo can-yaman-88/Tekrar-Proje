@@ -5,6 +5,8 @@
 import type { IsoDate } from '../_shared/contracts/enums.contract.ts';
 import { GCAL_SCOPE } from '../_shared/contracts/gcal.contract.ts';
 import type { Env } from '../_shared/env.ts';
+import { HttpError } from '../_shared/errors.ts';
+import { TESTING_HINT } from '../_shared/google-oauth.ts';
 import { addDays } from '../_shared/domain/dates.ts';
 import {
   isScheduleBlockActiveOn,
@@ -37,6 +39,7 @@ export function buildGoogleAuthUrl(input: {
   clientId: string;
   redirectUri: string;
   state: string;
+  codeChallenge: string;
 }): string {
   const params = new URLSearchParams({
     client_id: input.clientId,
@@ -45,8 +48,11 @@ export function buildGoogleAuthUrl(input: {
     scope: GCAL_SCOPE,
     access_type: 'offline',
     prompt: 'consent',
-    include_granted_scopes: 'true',
+    // The client is shared with the Gmail radar: the calendar's token carries the calendar and nothing else.
+    include_granted_scopes: 'false',
     state: input.state,
+    code_challenge: input.codeChallenge,
+    code_challenge_method: 'S256',
   });
   return `${GOOGLE_AUTH_URL}?${params.toString()}`;
 }
@@ -300,10 +306,15 @@ export function computeSyncDiff(
 // Google OAuth & Calendar v3 HTTP client
 // ---------------------------------------------------------------------------
 
+/** One call to Google may not hold the function longer than this. */
+const TIMEOUT_MS = 15_000;
+
+/** Its message is written for the student: it goes to the card in Settings and to an outside AI. */
 export class GoogleCalendarApiError extends Error {
   constructor(
     readonly status: number,
     message: string,
+    /** Google ended the permission: trying again cannot help, connecting again does. */
     readonly revocable = false,
   ) {
     super(message);
@@ -311,13 +322,28 @@ export class GoogleCalendarApiError extends Error {
   }
 }
 
-async function readErrorBody(res: Response): Promise<string> {
-  try {
-    const text = await res.text();
-    return text.slice(0, 300);
-  } catch {
-    return '';
-  }
+export const ACCESS_ENDED = `Google Takvim izninin süresi dolmuş ya da izin kaldırılmış. Yeniden bağla. ${TESTING_HINT}`;
+
+const API_CLOSED =
+  'Google projende "Google Calendar API" açık değil. Google Cloud Console\'da projeni seçip etkinleştir, sonra yeniden dene.';
+
+/**
+ * Google's one-word reason for a refusal ("rateLimitExceeded", "invalid_grant").
+ * Nothing else of its answer is kept: the body can carry the request back, and
+ * what is shown or stored must not depend on what Google writes in it.
+ */
+async function refusalReason(res: Response): Promise<string | null> {
+  const body: unknown = await res.json().catch(() => null);
+  if (typeof body !== 'object' || body === null) return null;
+  const error = (body as { error?: unknown }).error;
+  const nested = typeof error === 'object' && error !== null ? (error as { errors?: { reason?: unknown }[]; status?: unknown }) : null;
+  const reason = nested ? (nested.errors?.[0]?.reason ?? nested.status) : error;
+  return typeof reason === 'string' && /^[A-Za-z_]{2,60}$/.test(reason) ? reason : null;
+}
+
+function refusal(what: string, status: number, reason: string | null): GoogleCalendarApiError {
+  if (reason === 'accessNotConfigured' || reason === 'SERVICE_DISABLED') return new GoogleCalendarApiError(status, API_CLOSED);
+  return new GoogleCalendarApiError(status, `${what} (Google ${status}${reason ? `: ${reason}` : ''}).`);
 }
 
 export interface GoogleCalendarClient {
@@ -326,12 +352,15 @@ export interface GoogleCalendarClient {
     clientSecret: string;
     code: string;
     redirectUri: string;
-  }): Promise<{ accessToken: string; refreshToken: string | null }>;
+    codeVerifier: string | null;
+  }): Promise<{ accessToken: string; refreshToken: string }>;
   refreshAccessToken(input: {
     clientId: string;
     clientSecret: string;
     refreshToken: string;
   }): Promise<string>;
+  /** Gives the permission back to Google. True once it is gone (also when it already was). */
+  revoke(token: string): Promise<boolean>;
   ensureCalendar(input: {
     accessToken: string;
     existingCalendarId: string | null;
@@ -353,6 +382,14 @@ export function createGoogleCalendarClient(
   urls: GoogleBaseUrls,
   fetchImpl: typeof fetch = fetch,
 ): GoogleCalendarClient {
+  const call = async (url: string, init: RequestInit): Promise<Response> => {
+    try {
+      return await fetchImpl(url, { ...init, signal: AbortSignal.timeout(TIMEOUT_MS) });
+    } catch {
+      throw new GoogleCalendarApiError(504, 'Google\'a ulaşılamadı. Biraz sonra yeniden denenecek.');
+    }
+  };
+
   const authHeaders = (accessToken: string) => ({
     Authorization: `Bearer ${accessToken}`,
     'Content-Type': 'application/json',
@@ -363,7 +400,7 @@ export function createGoogleCalendarClient(
     calendarId: string,
     payload: GoogleEventPayload,
   ): Promise<string> => {
-    const res = await fetchImpl(
+    const res = await call(
       `${urls.apiBase}/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events`,
       {
         method: 'POST',
@@ -372,7 +409,7 @@ export function createGoogleCalendarClient(
       },
     );
     if (!res.ok) {
-      throw new GoogleCalendarApiError(res.status, `Etkinlik oluşturulamadı (HTTP ${res.status}): ${await readErrorBody(res)}`);
+      throw refusal('Etkinlik oluşturulamadı', res.status, await refusalReason(res));
     }
     const data = (await res.json()) as { id?: string };
     if (!data.id) throw new GoogleCalendarApiError(502, 'Google Takvim etkinlik kimliği döndürmedi.');
@@ -381,7 +418,7 @@ export function createGoogleCalendarClient(
 
   return {
     async exchangeCode(input) {
-      const res = await fetchImpl(`${urls.oauthBase}/token`, {
+      const res = await call(`${urls.oauthBase}/token`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({
@@ -390,20 +427,33 @@ export function createGoogleCalendarClient(
           code: input.code,
           redirect_uri: input.redirectUri,
           grant_type: 'authorization_code',
+          ...(input.codeVerifier ? { code_verifier: input.codeVerifier } : {}),
         }),
       });
       if (!res.ok) {
-        throw new GoogleCalendarApiError(res.status, `Google OAuth kodu takas edilemedi (HTTP ${res.status}): ${await readErrorBody(res)}`);
+        const reason = await refusalReason(res);
+        if (reason === 'invalid_client') {
+          throw new HttpError('bad_request', 'Google istemciyi tanımadı: Okul takvimi sayfasındaki istemci kimliğini ve gizli anahtarı kontrol et.');
+        }
+        throw new HttpError('bad_request', 'Google onayı geçersiz ya da süresi dolmuş. "Google Takvim\'i bağla" ile yeniden dene.');
       }
-      const data = (await res.json()) as { access_token?: string; refresh_token?: string };
-      if (!data.access_token) {
-        throw new GoogleCalendarApiError(502, 'Google OAuth erişim jetonu döndürmedi.');
+      const data = (await res.json().catch(() => null)) as { access_token?: string; refresh_token?: string; scope?: string } | null;
+      if (!data?.access_token) {
+        throw new GoogleCalendarApiError(502, 'Google beklenmeyen bir yanıt verdi.');
       }
-      return { accessToken: data.access_token, refreshToken: data.refresh_token ?? null };
+      // The consent screen lets the student untick a permission: a token without
+      // the calendar would connect and then fail at every sync.
+      if (!(data.scope ?? '').split(/\s+/).includes(GCAL_SCOPE)) {
+        throw new HttpError('bad_request', 'Takvim izni verilmedi. Onay ekranında takvim erişimini işaretleyip yeniden dene.');
+      }
+      if (!data.refresh_token) {
+        throw new HttpError('bad_request', 'Google kalıcı erişim vermedi. Google hesabındaki eski Tekrar iznini kaldırıp yeniden bağla.');
+      }
+      return { accessToken: data.access_token, refreshToken: data.refresh_token };
     },
 
     async refreshAccessToken(input) {
-      const res = await fetchImpl(`${urls.oauthBase}/token`, {
+      const res = await call(`${urls.oauthBase}/token`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({
@@ -414,26 +464,37 @@ export function createGoogleCalendarClient(
         }),
       });
       if (!res.ok) {
-        const body = await readErrorBody(res);
-        const revocable = res.status === 400 && /invalid_grant/i.test(body);
-        throw new GoogleCalendarApiError(
-          res.status,
-          revocable
-            ? 'Google Takvim izni iptal edilmiş veya süresi dolmuş; Ayarlar\'dan yeniden bağla.'
-            : `Google erişim jetonu yenilenemedi (HTTP ${res.status}).`,
-          revocable,
-        );
+        const reason = await refusalReason(res);
+        // invalid_grant: expired or taken back. unauthorized_client: the token was
+        // given to another client (the student replaced the one in the Vault).
+        if (reason === 'invalid_grant' || reason === 'unauthorized_client') {
+          throw new GoogleCalendarApiError(res.status, ACCESS_ENDED, true);
+        }
+        throw refusal('Google oturumu yenilenemedi', res.status, reason);
       }
-      const data = (await res.json()) as { access_token?: string };
-      if (!data.access_token) {
-        throw new GoogleCalendarApiError(502, 'Google erişim jetonu alınamadı.');
+      const data = (await res.json().catch(() => null)) as { access_token?: string } | null;
+      if (!data?.access_token) {
+        throw new GoogleCalendarApiError(502, 'Google beklenmeyen bir yanıt verdi.');
       }
       return data.access_token;
     },
 
+    async revoke(token) {
+      try {
+        const res = await call(`${urls.oauthBase}/revoke`, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({ token }),
+        });
+        return res.ok || (await refusalReason(res)) === 'invalid_token';
+      } catch {
+        return false;
+      }
+    },
+
     async ensureCalendar(input) {
       if (input.existingCalendarId) {
-        const check = await fetchImpl(
+        const check = await call(
           `${urls.apiBase}/calendar/v3/calendars/${encodeURIComponent(input.existingCalendarId)}`,
           {
             method: 'GET',
@@ -442,11 +503,11 @@ export function createGoogleCalendarClient(
         );
         if (check.ok) return input.existingCalendarId;
         if (check.status !== 404 && check.status !== 410) {
-          throw new GoogleCalendarApiError(check.status, `Takvim kontrol edilemedi (HTTP ${check.status}).`);
+          throw refusal('Takvim kontrol edilemedi', check.status, await refusalReason(check));
         }
       }
 
-      const created = await fetchImpl(`${urls.apiBase}/calendar/v3/calendars`, {
+      const created = await call(`${urls.apiBase}/calendar/v3/calendars`, {
         method: 'POST',
         headers: authHeaders(input.accessToken),
         body: JSON.stringify({
@@ -456,7 +517,7 @@ export function createGoogleCalendarClient(
         }),
       });
       if (!created.ok) {
-        throw new GoogleCalendarApiError(created.status, `"${input.summary}" takvimi oluşturulamadı (HTTP ${created.status}): ${await readErrorBody(created)}`);
+        throw refusal(`"${input.summary}" takvimi oluşturulamadı`, created.status, await refusalReason(created));
       }
       const data = (await created.json()) as { id?: string };
       if (!data.id) throw new GoogleCalendarApiError(502, 'Google Takvim kimliği döndürmedi.');
@@ -469,11 +530,12 @@ export function createGoogleCalendarClient(
       for (let page = 0; page < 10; page++) {
         const params = new URLSearchParams({ maxResults: '250', singleEvents: 'true', showDeleted: 'false' });
         if (pageToken) params.set('pageToken', pageToken);
-        const res = await fetchImpl(
+        const res = await call(
           `${urls.apiBase}/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events?${params.toString()}`,
           { method: 'GET', headers: { Authorization: `Bearer ${accessToken}` } },
         );
-        if (!res.ok) break;
+        // A list cut short looks like "no events yet" and everything would be created twice.
+        if (!res.ok) throw refusal('Takvimdeki etkinlikler okunamadı', res.status, await refusalReason(res));
         const data = (await res.json()) as {
           items?: { id?: string; extendedProperties?: { private?: { tekrarId?: string } } }[];
           nextPageToken?: string;
@@ -491,7 +553,7 @@ export function createGoogleCalendarClient(
     insertEvent,
 
     async patchEvent(accessToken, calendarId, eventId, payload) {
-      const res = await fetchImpl(
+      const res = await call(
         `${urls.apiBase}/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}`,
         {
           method: 'PATCH',
@@ -504,14 +566,14 @@ export function createGoogleCalendarClient(
         return { id: newId, recreated: true };
       }
       if (!res.ok) {
-        throw new GoogleCalendarApiError(res.status, `Etkinlik güncellenemedi (HTTP ${res.status}): ${await readErrorBody(res)}`);
+        throw refusal('Etkinlik güncellenemedi', res.status, await refusalReason(res));
       }
       const data = (await res.json()) as { id?: string };
       return { id: data.id ?? eventId, recreated: false };
     },
 
     async deleteEvent(accessToken, calendarId, eventId) {
-      const res = await fetchImpl(
+      const res = await call(
         `${urls.apiBase}/calendar/v3/calendars/${encodeURIComponent(calendarId)}/events/${encodeURIComponent(eventId)}`,
         {
           method: 'DELETE',
@@ -519,7 +581,7 @@ export function createGoogleCalendarClient(
         },
       );
       if (res.status === 404 || res.status === 410 || res.ok) return;
-      throw new GoogleCalendarApiError(res.status, `Etkinlik silinemedi (HTTP ${res.status}): ${await readErrorBody(res)}`);
+      throw refusal('Etkinlik silinemedi', res.status, await refusalReason(res));
     },
   };
 }

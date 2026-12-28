@@ -4,6 +4,7 @@ import {
   GoogleCalendarExchangeResponseSchema,
   GoogleCalendarRunResponseSchema,
   GoogleCalendarStatusSchema,
+  type GoogleCalendarDisconnectResponse,
   type GoogleCalendarExchangeResponse,
   type GoogleCalendarRunResponse,
   type GoogleCalendarStatus,
@@ -44,8 +45,8 @@ export class GoogleCalendarRepository {
     );
   }
 
-  async disconnect(): Promise<void> {
-    await invokeEdgeFunction('google-calendar-sync', { action: 'disconnect' }, GoogleCalendarDisconnectResponseSchema);
+  disconnect(): Promise<GoogleCalendarDisconnectResponse> {
+    return invokeEdgeFunction('google-calendar-sync', { action: 'disconnect' }, GoogleCalendarDisconnectResponseSchema);
   }
 }
 

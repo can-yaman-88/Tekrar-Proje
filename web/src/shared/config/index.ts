@@ -26,6 +26,7 @@ export {
   examPath,
   filePath,
   filesPath,
+  googleReturnPath,
   guidePath,
   masMonthPath,
   masWeekPath,

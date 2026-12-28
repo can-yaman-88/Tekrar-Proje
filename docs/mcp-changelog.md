@@ -167,10 +167,18 @@ R1–R18 senaryolarının tamamı Faz 1a–3b entegrasyon testlerinde (`mcp-serv
 ## 4. Google Cloud Console'da Yapılacaklar (5.2 Google Takvim)
 
 1. Gmail radarı için zaten kurulu olan Google Cloud projesini aç.
+   - **Audience** sayfasında durum "Testing" ise **Publish app**'e bas. "Testing"de Google her izni 7 günde bir düşürür
+     (takvim de Gmail radarı da durur). Yayında Google "doğrulanmamış uygulama" uyarısı gösterir; kendi projen olduğu için geçebilirsin.
+   - Projeyi yeni açıyorsan kullanıcı türü olarak **Personal** da olur: yalnız projeyi açan Google hesabı bağlanabilir, uyarı ve
+     7 gün sınırı yoktur. Bu seçim sonradan değişmez, eski bir proje de Personal'a çevrilemez.
+     Kaynak: https://support.google.com/cloud/answer/15549945
+   - Herkes kendi projesini kullanır (istemci hesaba özeldir). Sunucuya tek bir istemci (`GMAIL_CLIENT_ID`,
+     `GMAIL_CLIENT_SECRET`) koyup herkese açmak istersen Personal olmaz: External ve yayında olmalı, doğrulanmamış bir
+     uygulama ömrü boyunca en çok 100 yeni kişiye izin verebilir, fazlası Google'ın doğrulamasını ister.
 2. **APIs & Services → Library** altında **Google Calendar API**'yi bulup **Enable** et.
 3. **APIs & Services → OAuth consent screen → Data Access / Scopes** ekranında şu kapsamı ekle:
    - `https://www.googleapis.com/auth/calendar.app.created`
-4. **Authorized redirect URIs** listesine **yeni adres eklemeye gerek yoktur**; Gmail radarı için kayıtlı olan `https://<web-alan-adin>/mas` adresi kullanılır (`MasLayout` `state` `gcal:` ile başladığında yönlendirmeyi otomatik olarak `/settings#google-takvim` sayfasına aktarır).
+4. **Authorized redirect URIs** listesine **yeni adres eklemeye gerek yoktur**; Gmail radarı için kayıtlı olan `https://<web-alan-adin>/mas` adresi kullanılır (`ModuleGate`, `state` `gcal:` ile başladığında yönlendirmeyi otomatik olarak `/settings#google-takvim` sayfasına aktarır).
 5. Tekrar web uygulamasında **Ayarlar → Google Takvim** kartına gelip **Google Takvim'i bağla** düğmesine bas, izin ver ve dilersen **Sabit ders programını da eşitle** anahtarını aç.
 
 ---

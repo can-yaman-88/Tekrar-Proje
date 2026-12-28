@@ -312,9 +312,10 @@ select ok(
       and (creds ->> 'client_id') = '9876543210.apps.googleusercontent.com'
      from (select public.read_gcal_credentials('aaaaaaaa-0000-4000-8000-0000000004a1') as creds) s)
   and (select count(*)::int from public.google_calendar_events where user_id = 'aaaaaaaa-0000-4000-8000-0000000004a1') = 0
-  and (select connected_at is null and calendar_id is null
+  -- the calendar's id stays: connecting again returns to the same calendar (20261230110000)
+  and (select connected_at is null and calendar_id is not null
          from public.google_calendar_links where user_id = 'aaaaaaaa-0000-4000-8000-0000000004a1'),
-  'clear_gcal_credentials clears calendar token and mappings while preserving shared Google OAuth client'
+  'clear_gcal_credentials clears calendar token and mappings while preserving the shared Google OAuth client and the calendar id'
 );
 
 -- 19

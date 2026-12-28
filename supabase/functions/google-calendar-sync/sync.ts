@@ -17,6 +17,7 @@ import {
   computeSyncDiff,
   createGoogleCalendarClient,
   type ExistingCalendarMapping,
+  GoogleCalendarApiError,
   type GoogleCalendarClient,
   resolveGoogleBaseUrls,
   SCHEDULE_SYNC_HORIZON_DAYS,
@@ -26,6 +27,8 @@ export interface StoredGcalCredentials {
   clientId: string | null;
   clientSecret: string | null;
   refreshToken: string | null;
+  /** The Gmail radar holds a permission from the same client. */
+  gmailConnected: boolean;
 }
 
 /** Reads OAuth client (shared Vault secret or env fallback) + calendar refresh token (service role only). */
@@ -38,11 +41,12 @@ export async function readCalendarCredentials(
   if (error) {
     throw new Error(`Takvim kimlik bilgileri okunamadı: ${error.message}`);
   }
-  const raw = (data ?? {}) as { client_id?: string | null; client_secret?: string | null; refresh_token?: string | null };
+  const raw = (data ?? {}) as { client_id?: string | null; client_secret?: string | null; refresh_token?: string | null; gmail_connected?: boolean };
   return {
     clientId: raw.client_id ?? env.GMAIL_CLIENT_ID ?? null,
     clientSecret: raw.client_secret ?? env.GMAIL_CLIENT_SECRET ?? null,
     refreshToken: raw.refresh_token ?? null,
+    gmailConnected: raw.gmail_connected === true,
   };
 }
 
@@ -63,7 +67,7 @@ export async function getCalendarStatus(deps: {
       .select('id', { count: 'exact', head: true })
       .eq('user_id', deps.userId),
     readCalendarCredentials(deps.service, deps.env, deps.userId).catch(
-      (): StoredGcalCredentials => ({ clientId: null, clientSecret: null, refreshToken: null }),
+      (): StoredGcalCredentials => ({ clientId: null, clientSecret: null, refreshToken: null, gmailConnected: false }),
     ),
   ]);
 
@@ -83,6 +87,28 @@ export async function getCalendarStatus(deps: {
 }
 
 const EXAM_LOOKBACK_DAYS = 30;
+/** How long a sync holds its student's link; a sync that died frees it by itself. */
+const SYNC_HOLD_MS = 5 * 60_000;
+
+/**
+ * The lock above works inside one worker only, and the five-minute job, a write's
+ * own sync and "Şimdi eşitle" may each run in another: two of them reading "not
+ * there yet" at once would create the same event twice. One update decides.
+ */
+async function holdLink(service: TypedClient, userId: string): Promise<boolean> {
+  const now = Date.now();
+  const { data, error } = await service
+    .from('google_calendar_links')
+    .update({ syncing_until: new Date(now + SYNC_HOLD_MS).toISOString() })
+    .eq('user_id', userId)
+    .or(`syncing_until.is.null,syncing_until.lt.${new Date(now).toISOString()}`)
+    .select('user_id');
+  if (error) throw new Error(`calendar link could not be held: ${error.message}`);
+  return data.length > 0;
+}
+
+const releaseLink = (service: TypedClient, userId: string) =>
+  service.from('google_calendar_links').update({ syncing_until: null }).eq('user_id', userId);
 
 /** Serializes overlapping sync calls for the same user inside one worker isolate. */
 const syncTailByUser = new Map<string, Promise<void>>();
@@ -144,7 +170,7 @@ async function executeCalendarSync(deps: {
       unchanged: 0,
       calendarId: null,
       lastSyncAt: null,
-      error: `Takvim bağlantısı okunamadı: ${linkErr.message}`,
+      error: 'Takvim bağlantısı okunamadı. Biraz sonra yeniden dene.',
     };
   }
   if (!link?.connected_at) {
@@ -179,6 +205,19 @@ async function executeCalendarSync(deps: {
   const api = deps.client ?? createGoogleCalendarClient(resolveGoogleBaseUrls(env));
   let calendarId = link.calendar_id;
 
+  if (!(await holdLink(service, userId))) {
+    return {
+      synced: false,
+      created: 0,
+      updated: 0,
+      deleted: 0,
+      unchanged: 0,
+      calendarId,
+      lastSyncAt: link.last_sync_at,
+      error: 'Eşitleme şu an sürüyor. Birazdan biter.',
+    };
+  }
+
   try {
     const accessToken = await api.refreshAccessToken({
       clientId: creds.clientId,
@@ -203,6 +242,10 @@ async function executeCalendarSync(deps: {
       timeZone,
     });
     if (calendarId !== link.calendar_id) {
+      // A new, empty calendar (the old one was deleted at Google): the old one's event list
+      // would make every event look already written and leave the new one empty.
+      const { error: forgetError } = await service.from('google_calendar_events').delete().eq('user_id', userId);
+      if (forgetError) throw new Error(forgetError.message);
       await service.from('google_calendar_links').update({ calendar_id: calendarId }).eq('user_id', userId);
     }
 
@@ -336,7 +379,7 @@ async function executeCalendarSync(deps: {
 
     for (const item of diff.toCreate) {
       const googleEventId = await api.insertEvent(accessToken, calendarId, item.payload);
-      await service.from('google_calendar_events').upsert(
+      const { error: keepError } = await service.from('google_calendar_events').upsert(
         {
           user_id: userId,
           tekrar_key: item.key,
@@ -345,6 +388,11 @@ async function executeCalendarSync(deps: {
         },
         { onConflict: 'user_id,tekrar_key' },
       );
+      if (keepError) {
+        // Not remembered here, it would be written again next time: take it back.
+        await api.deleteEvent(accessToken, calendarId, googleEventId).catch(() => undefined);
+        throw new Error(keepError.message);
+      }
       created += 1;
     }
 
@@ -400,12 +448,19 @@ async function executeCalendarSync(deps: {
       error: null,
     };
   } catch (error) {
-    const message = (error instanceof Error ? error.message : String(error)).slice(0, 900);
-    await service
-      .from('google_calendar_links')
-      .update({ last_error: message })
-      .eq('user_id', userId);
-    deps.log?.error('gcal_sync_failed', { userId, message });
+    // Google's refusals are written for the student; a database error is not, and stays in the log.
+    const fromGoogle = error instanceof GoogleCalendarApiError;
+    const message = fromGoogle ? error.message : 'Eşitleme tamamlanamadı. Biraz sonra yeniden denenecek.';
+    if (fromGoogle && error.revocable) {
+      await service.rpc('lose_gcal_connection', { p_user_id: userId, p_refresh_token: creds.refreshToken, p_error: message });
+    } else {
+      await service.from('google_calendar_links').update({ last_error: message }).eq('user_id', userId);
+    }
+    deps.log?.error('gcal_sync_failed', {
+      userId,
+      message: (error instanceof Error ? error.message : String(error)).slice(0, 900),
+      lost: fromGoogle && error.revocable,
+    });
     return {
       synced: false,
       created: 0,
@@ -416,6 +471,8 @@ async function executeCalendarSync(deps: {
       lastSyncAt: link.last_sync_at,
       error: message,
     };
+  } finally {
+    await releaseLink(service, userId);
   }
 }
 

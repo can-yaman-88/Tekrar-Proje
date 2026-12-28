@@ -21,6 +21,7 @@ import {
   shortTime,
 } from '../_shared/domain/schedule.ts';
 import { HttpError } from '../_shared/errors.ts';
+import { enforceRateLimit } from '../_shared/rate-limit.ts';
 import { getCalendarStatus, runCalendarSync, triggerCalendarSyncInBackground } from '../google-calendar-sync/sync.ts';
 import { isValidIsoDate } from './dates.ts';
 import { formatItemResults, type ItemResult, McpToolError } from './errors.ts';
@@ -516,6 +517,7 @@ const calendarSync = tool({
       };
     }
 
+    await enforceRateLimit(service, userId, 'gcal');
     const result = await runCalendarSync({ service, env, userId, log });
     if (!result.synced) {
       return {

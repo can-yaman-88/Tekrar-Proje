@@ -316,3 +316,16 @@ export type SettingsSection = keyof typeof SETTINGS_SECTIONS;
 
 /** Ayarlar, scrolled to one of its cards. */
 export const settingsPath = (section: SettingsSection): string => `${paths.settings}#${SETTINGS_SECTIONS[section]}`;
+
+/**
+ * Google sends the student back to /mas, the one address registered with the
+ * OAuth client. The state says whose return it is: "gcal:" belongs to the
+ * calendar's card on Ayarlar, the rest to the Gmail radar on Okul takvimi.
+ * Null when the address is not a return from Google.
+ */
+export function googleReturnPath(pathname: string, search: string): string | null {
+  const params = new URLSearchParams(search);
+  const state = params.get('state');
+  if (pathname !== paths.mas || state === null || !(params.has('code') || params.has('error'))) return null;
+  return state.startsWith('gcal:') ? `${paths.settings}${search}#google-takvim` : `${paths.radar}${search}`;
+}

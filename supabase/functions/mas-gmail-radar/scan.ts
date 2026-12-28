@@ -9,6 +9,7 @@ import type { Env } from '../_shared/env.ts';
 import { HttpError } from '../_shared/errors.ts';
 import type { Logger } from '../_shared/http.ts';
 import { createLlmProvider } from '../_shared/llm/index.ts';
+import { TESTING_HINT } from '../_shared/google-oauth.ts';
 import { enforceRateLimit } from '../_shared/rate-limit.ts';
 import type { TypedClient } from '../_shared/supabase.ts';
 import { readUserLlmSettings } from '../_shared/user-model.ts';
@@ -143,7 +144,7 @@ export async function runGmailScan(input: {
   } catch (error) {
     if (error instanceof GmailAuthRevoked) {
       await links
-        .update({ connected_at: null, last_scan_error: 'Gmail erişimi geri alınmış ya da süresi dolmuş. Yeniden bağla.' })
+        .update({ connected_at: null, last_scan_error: `Gmail erişimi geri alınmış ya da süresi dolmuş. Yeniden bağla. ${TESTING_HINT}` })
         .eq('user_id', userId);
       throw new HttpError('conflict', 'Gmail erişimi geri alınmış ya da süresi dolmuş. "Gmail\'i bağla" ile yeniden bağla.');
     }

@@ -78,5 +78,11 @@ export type GoogleCalendarExchangeResponse = z.infer<typeof GoogleCalendarExchan
 
 export const GoogleCalendarDisconnectResponseSchema = z.object({
   disconnected: z.literal(true),
+  /**
+   * What became of the permission at Google. Google ends a project's whole
+   * permission at once, so while the Gmail radar lives on the same client it is
+   * kept. Absent when there was none to give back.
+   */
+  googleAccess: z.enum(['removed', 'kept_for_gmail', 'unknown']).optional(),
 });
 export type GoogleCalendarDisconnectResponse = z.infer<typeof GoogleCalendarDisconnectResponseSchema>;

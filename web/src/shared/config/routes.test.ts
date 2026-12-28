@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { askPermission, assistantAskPath, assistantThreadPath, guidePath, inAppAskToken, outsideConversationPath, settingsPath } from './routes';
+import { askPermission, assistantAskPath, assistantThreadPath, googleReturnPath, guidePath, inAppAskToken, outsideConversationPath, settingsPath } from './routes';
 
 const paramsOf = (path: string) => new URLSearchParams(path.slice(path.indexOf('?') + 1));
 
@@ -84,5 +84,19 @@ describe('dış yapay zekâ sohbetinin adresi', () => {
   it('sohbeti istenen mesajda açar', () => {
     expect(assistantThreadPath('kayit', 'mesaj-1')).toBe('/assistant/kayit?mesaj=mesaj-1');
     expect(assistantThreadPath('kayit')).toBe('/assistant/kayit');
+  });
+});
+
+describe('googleReturnPath', () => {
+  it('takes the calendar\'s return to its card and the rest to the Gmail radar', () => {
+    expect(googleReturnPath('/mas', '?state=gcal%3Aabc&code=k')).toBe('/settings?state=gcal%3Aabc&code=k#google-takvim');
+    expect(googleReturnPath('/mas', '?state=gcal%3Aabc&error=access_denied')).toBe('/settings?state=gcal%3Aabc&error=access_denied#google-takvim');
+    expect(googleReturnPath('/mas', '?state=abc&code=k')).toBe('/radar?state=abc&code=k');
+  });
+
+  it('leaves every other address alone', () => {
+    expect(googleReturnPath('/mas', '')).toBeNull();
+    expect(googleReturnPath('/mas', '?state=abc')).toBeNull();
+    expect(googleReturnPath('/settings', '?state=gcal%3Aabc&code=k')).toBeNull();
   });
 });

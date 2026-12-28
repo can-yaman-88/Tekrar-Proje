@@ -31,6 +31,8 @@ export const RATE_LIMITS = {
   mas_assist: { limit: 60, windowSeconds: 3600, message: 'MAS asistanına bir saatte en fazla 60 soru sorulabilir. Biraz sonra tekrar dene.' },
   // MAS goals: a month cut into four weeks, a milestone's tasks named — one model call each.
   mas_plan: { limit: 60, windowSeconds: 3600, message: 'MAS planlayıcısı bir saatte en fazla 60 kez çalışabilir. Biraz sonra tekrar dene.' },
+  // Google Calendar: connecting, "Şimdi eşitle" and its settings; each talks to Google (the 5-minute job is not counted).
+  gcal: { limit: 60, windowSeconds: 3600, message: 'Google Takvim bir saatte en fazla 60 kez eşitlenebilir. Biraz sonra tekrar dene.' },
   // Okul radarı: connecting tries a password or a key against the school's site — few, so it is no guessing machine.
   lms_connect: { limit: 20, windowSeconds: 3600, message: 'Okul bağlantısı bir saatte en fazla 20 kez denenebilir. Biraz sonra tekrar dene.' },
   // Okul radarı: a sync reads the matched courses and asks a model once about what is new.

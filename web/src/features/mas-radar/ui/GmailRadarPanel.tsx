@@ -228,8 +228,19 @@ function GmailSetup({ radar }: { radar: GmailRadarController }) {
       }}
     >
       <ol className="list-decimal space-y-2 pl-5 text-xs text-fg-muted marker:text-primary">
-        <li>Google Cloud Console'da bir proje aç, Gmail API'yi etkinleştir.</li>
-        <li>OAuth izin ekranında kapsam olarak yalnızca <code className="font-mono text-primary">gmail.readonly</code> ekle, kendini test kullanıcısı yap.</li>
+        <li>
+          Radarın okuyacağı Google hesabıyla Google Cloud Console'da bir proje aç, Gmail API'yi etkinleştir. Google Takvim'i de bağlayacaksan
+          Google Calendar API'yi de.
+        </li>
+        <li>
+          Yeni projede kullanıcı türü olarak <strong className="text-fg">Personal</strong> seç: yalnızca projeyi açan hesap bağlanabilir ve izin
+          kendiliğinden düşmez. Bu seçim sonradan değişmez.
+        </li>
+        <li>
+          Projen eskiyse ya da <strong className="text-fg">External</strong> seçtiysen Audience sayfasında{' '}
+          <strong className="text-fg">Publish app</strong>'e bas. "Testing" durumunda kalırsa Google izni 7 günde bir düşürür. Bağlanırken
+          "doğrulanmamış uygulama" uyarısı çıkar; uygulama kendi projen olduğu için devam edebilirsin.
+        </li>
         <li>
           "Web uygulaması" türünde bir OAuth istemcisi oluştur; yetkili yönlendirme adresi:
           <code className="mt-1 block rounded-md bg-background px-2 py-1 font-mono text-xs break-all text-primary">{radar.redirectUri}</code>

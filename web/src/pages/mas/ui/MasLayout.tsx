@@ -7,7 +7,7 @@ import { formatLongDate, useToday } from '@shared/lib/date';
 import { Button, Callout } from '@shared/ui';
 import { CalendarRange, Plus, Target, Zap, type LucideIcon } from 'lucide-react';
 import { useCallback, useMemo, useState } from 'react';
-import { Navigate, NavLink, Outlet, useLocation } from 'react-router';
+import { NavLink, Outlet } from 'react-router';
 import { goalMonths, handlesOf, milestoneOptions, projectHandles } from '../model/mas-plan';
 import type { MasShell } from '../model/useMasShell';
 
@@ -47,19 +47,6 @@ export function MasLayout() {
     () => ({ openTask, openProject, milestoneOptions: options, handles, projectHandles: pHandles }),
     [handles, openProject, openTask, options, pHandles],
   );
-
-  // Google still sends the student back to /mas (the address registered with
-  // the OAuth client); state prefixed with "gcal:" belongs to Google Calendar
-  // on Settings, while Gmail radar callbacks go to the Radar page.
-  const location = useLocation();
-  const search = new URLSearchParams(location.search);
-  if (search.has('state') && (search.has('code') || search.has('error'))) {
-    const state = search.get('state') ?? '';
-    const target = state.startsWith('gcal:')
-      ? `${paths.settings}${location.search}#google-takvim`
-      : `${paths.radar}${location.search}`;
-    return <Navigate to={target} replace />;
-  }
 
   return (
     <div>

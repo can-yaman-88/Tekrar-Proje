@@ -2793,9 +2793,11 @@ export type Database = {
           dirty_at: string | null
           last_error: string | null
           last_sync_at: string | null
+          oauth_code_verifier: string | null
           oauth_state_expires_at: string | null
           oauth_state_hash: string | null
           sync_schedule: boolean
+          syncing_until: string | null
           updated_at: string
           user_id: string
         }
@@ -2807,9 +2809,11 @@ export type Database = {
           dirty_at?: string | null
           last_error?: string | null
           last_sync_at?: string | null
+          oauth_code_verifier?: string | null
           oauth_state_expires_at?: string | null
           oauth_state_hash?: string | null
           sync_schedule?: boolean
+          syncing_until?: string | null
           updated_at?: string
           user_id: string
         }
@@ -2821,9 +2825,11 @@ export type Database = {
           dirty_at?: string | null
           last_error?: string | null
           last_sync_at?: string | null
+          oauth_code_verifier?: string | null
           oauth_state_expires_at?: string | null
           oauth_state_hash?: string | null
           sync_schedule?: boolean
+          syncing_until?: string | null
           updated_at?: string
           user_id?: string
         }
@@ -6796,6 +6802,10 @@ export type Database = {
       }
       loop_finished_by: {
         Args: { p_steps: string[]; p_style: string }
+        Returns: boolean
+      }
+      lose_gcal_connection: {
+        Args: { p_error: string; p_refresh_token: string; p_user_id: string }
         Returns: boolean
       }
       mark_gcal_dirty_for_user: {

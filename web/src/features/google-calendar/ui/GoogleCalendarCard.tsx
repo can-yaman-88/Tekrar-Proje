@@ -1,4 +1,5 @@
 import { seenLabel } from '@entities/outside-ai';
+import { useModuleOpen } from '@entities/profile';
 import { confirmAction } from '@shared/lib/confirm';
 import { paths } from '@shared/config';
 import { Badge, Button, Callout, Card, CardBody, CardHeader, Skeleton } from '@shared/ui';
@@ -14,6 +15,7 @@ import { useGoogleCalendar } from '../model/useGoogleCalendar';
 export function GoogleCalendarCard() {
   const cal = useGoogleCalendar();
   const status = cal.status;
+  const gmailOpen = useModuleOpen('gmail_radar');
 
   return (
     <Card id="google-takvim">
@@ -48,10 +50,11 @@ export function GoogleCalendarCard() {
               <Callout tone="info" title="Önce Google OAuth istemcisi gerekiyor">
                 <p className="text-xs text-fg-muted">
                   Takvim bağlantısı Gmail radarıyla aynı Google OAuth istemcisini kullanır.{' '}
+                  {gmailOpen ? null : 'Gmail radarı hesabında kapalı: önce yukarıdaki “Kullandığın bölümler”den aç. '}
                   <Link to={paths.radar} className="font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg">
                     Okul takvimi sayfasından
                   </Link>{' '}
-                  istemci kimliği ve sırrını kaydettikten sonra buradan bağlanabilirsin.
+                  istemci kimliği ve sırrını kaydettikten sonra buradan bağlanabilirsin. Kurarken Google Calendar API’yi de etkinleştir.
                 </p>
               </Callout>
             ) : null}
@@ -87,7 +90,7 @@ export function GoogleCalendarCard() {
                         void confirmAction({
                           title: 'Google Takvim bağlantısı kesilsin mi?',
                           message:
-                            'Tekrar artık Google Takvim\'e yazmaz ve takvim jetonu kasadan silinir. Google Takvim\'de oluşmuş "Tekrar" takvimi kalır.',
+                            'Tekrar artık Google Takvim\'e yazmaz, takvim anahtarı kasadan silinir ve Google\'daki izin geri verilir (Gmail radarın da bağlıysa izin onunla ortak olduğu için kalır). Google Takvim\'de oluşmuş "Tekrar" takvimi durur; yeniden bağlanırsan aynı takvime yazılır.',
                           confirmLabel: 'Bağlantıyı kes',
                           tone: 'danger',
                         }).then((ok) => {

@@ -38,6 +38,7 @@ Deno.test('5.2 resolveGoogleBaseUrls respects env overrides and buildGoogleAuthU
       clientId: '12345.apps.googleusercontent.com',
       redirectUri: 'https://tekrar.app/mas',
       state: 'gcal:abcdef123456',
+      codeChallenge: 'challenge',
     }),
   );
   assertEquals(url.searchParams.get('scope'), GCAL_SCOPE);
