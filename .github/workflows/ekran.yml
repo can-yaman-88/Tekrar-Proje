@@ -1,0 +1,87 @@
+# Geçici: Rondelet'i gerçek tarayıcıda görmek ve yayındaki sürümden bu sürüme geçişi denemek için.
+# Yalnız bu makinedeki yerel veritabanı ve uydurma veriyle çalışır. İş bitince dal silinir.
+name: Rondelet ekran denemesi
+
+on:
+  push:
+    branches: [claude/rondelet-ekran]
+
+concurrency:
+  group: rondelet-ekran
+  cancel-in-progress: true
+
+permissions:
+  contents: write
+
+env:
+  ESKI: 96f85d2
+  YENI: claude/rondelet-adi
+
+jobs:
+  ekran:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.117.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Araçlar
+        working-directory: ekran
+        run: |
+          npm init -y > /dev/null
+          PLAYWRIGHT_SKIP_BROWSER_DOWNLOAD=1 npm install --no-save playwright
+          mkdir -p cikti
+      - name: Yayındaki sürüm (eski)
+        run: bash ekran/surum.sh eski "$ESKI"
+      - name: Bu sürüm (yeni), aynı veritabanının üstüne
+        if: always()
+        run: bash ekran/surum.sh yeni "origin/$YENI"
+      - name: Görüntüleri dala koy
+        if: always()
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f ekran/cikti
+          git commit -q -m "Ekran görüntüleri"
+          git push -q origin HEAD:claude/rondelet-ekran
+
+  baglanti:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        surum: [eski, yeni]
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+      - run: git checkout -q --detach "${{ matrix.surum == 'eski' && env.ESKI || format('origin/{0}', env.YENI) }}"
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.117.0
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - uses: denoland/setup-deno@v2
+        with:
+          deno-version: v2.x
+      - run: npm ci --no-audit --no-fund --ignore-scripts
+      - name: Yerel Supabase
+        run: |
+          printf 'GOOGLE_API_BASE_URL=http://172.17.0.1:56698\nGOOGLE_OAUTH_BASE_URL=http://172.17.0.1:56698\n' > supabase/functions/.env
+          supabase start > /dev/null
+      - name: Dış yapay zekâ bağlantısının bütün canlı denemeleri
+        run: |
+          eval "$(supabase status -o env)"
+          export TEKRAR_IT_URL="$API_URL" TEKRAR_IT_ANON_KEY="$ANON_KEY" TEKRAR_IT_SERVICE_KEY="$SERVICE_ROLE_KEY"
+          cd supabase/functions/mcp-server
+          deno test --allow-all integration/ 2>&1 | tee "$RUNNER_TEMP/sonuc.txt" | tail -400
+          exit "${PIPESTATUS[0]}"
