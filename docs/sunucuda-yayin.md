@@ -5,6 +5,23 @@ Bir satır beklenenden farklı bir şey yazarsa dur: o ana kadar yaptıkların s
 
 Yaklaşık 20 dakika. Siteyi kullanan biri varsa en çok bir iki saniye boş sayfa görür.
 
+**Bu sürümde:** kapatılan bölüm sunucuda da durur, çalışma düzeni seçilir. Veritabanına iki dosya eklenir
+(`20261229090000`, `20261229100000`). Sıra önemli: önce veritabanı ve fonksiyonlar (4. adım), sonra site (5. adım).
+Tersinde yeni site çalışma düzenini bulamaz ("Bu ayar için veritabanı güncellemesi gerekiyor" yazar) ve Aralıklı
+tekrar kapatılamaz.
+
+**Yayından önce sitede bir kez bak:** Ayarlar › Görünüm ve bildirimler › Kullandığın bölümler. Bugüne kadar
+kapalı bölüm yalnız menüden gidiyordu, arkada işini sürdürüyordu. Bu sürümden sonra gerçekten durur, eski kayıtlar silinmez:
+
+| Kapalıysa | Yayından sonra |
+|---|---|
+| Dış Asistan | Bağladığın yapay zekâ Tekrar'da hiçbir şey okuyamaz ve yazamaz. Bağlantı durur, açınca sürer. |
+| Not otomasyonu | İzlenen klasöre konan yeni not işlenmez, açılınca alınır. |
+| Defter, Kartlar | Değerlendirme ve oturum notu deftere madde yazmaz, hatalardan kart çıkmaz. |
+| Diğerleri | Bağladığın yapay zekâ o bölümü okuyamaz ve yazamaz. |
+
+Çalışmasını istediğin bir bölüm kapalı görünüyorsa yayından önce aç.
+
 ## 1. Kodu al, duruma bak
 
 ```bash
@@ -17,6 +34,8 @@ npm run canli:kontrol
 
 - `git status --short` hiçbir şey yazmamalı.
 - `canli:kontrol` yalnız bakar. "Veritabanı bu koddan geride" yazması normal, 4. adım onu düzeltir.
+- Kendi terminalinde çalıştır. Bir yapay zekâ ajanı çalıştırırsa veritabanı güncelken de "geride" yazar: Supabase
+  aracı ajanlara başka biçimde cevap verir.
 
 ## 2. Eksik varsa tamamla
 
@@ -53,15 +72,27 @@ cat ~/tekrar-eski-site/surum.json
 DRY_RUN=1 npm run deploy:backend
 ```
 
-Bu sürümde dört dosya görünmeli, hepsi `20261227` ile başlar. Daha çok görünürse durma sebebi değil ama
-bir önceki sürüm hiç yayına çıkmamış demektir: 2. adımdaki `LLM_PROJECT_KEY_USERS` satırını mutlaka yap.
-Sonra gönder, sorunca `y`:
+Bu sürümde iki dosya görünmeli:
+
+```
+Would push these migrations:
+ • 20261229090000_modules_on_server.sql
+ • 20261229100000_study_style.sql
+```
+
+- `20261227` ile başlayanlar da görünürse durma sebebi değil, ama bir önceki sürümün veritabanı adımı yapılmamış
+  demektir. Aynı komut hepsini sırayla gönderir; 2. adımdaki `LLM_PROJECT_KEY_USERS` satırını mutlaka yap.
+- `Remote database is up to date.` yazarsa veritabanı zaten yeni; yine de devam et, fonksiyonlar gidecek.
+
+Sonra gönder. Bu komutu tek başına yapıştır, çünkü bir soru sorar
+(`Do you want to push these migrations to the remote database?`): `y` yaz.
 
 ```bash
 npm run deploy:backend
 ```
 
-Sonunda `✓ Backend yayında` yazar. Buraya kadar site eski görünümünde çalışmayı sürdürür.
+Sonunda `✓ Backend yayında` yazar. Arada "A new version of Supabase CLI is available" derse güncelleme, geç.
+Buraya kadar site eski görünümünde çalışmayı sürdürür.
 
 ## 5. Site
 
@@ -81,16 +112,56 @@ oraya kopyala. Hangisi olduğunu görmek için: `grep -rn "root " /etc/nginx/sit
 npm run canli:kontrol
 ```
 
-"Yayındaki site" satırında, en üstteki "Klasördeki kod" satırındaki yedi harfli kod yazmalı. Sonra siteyi yenileyip dene:
+"Yayındaki site" satırında, en üstteki "Klasördeki kod" satırındaki yedi harfli kod yazmalı, altında da
+`✓ Veritabanı bu kodla aynı (20261229100000)`. Sonra siteyi yenileyip dene:
 
 1. Menüde beş bölüm var, Bugün'de sıradaki iş görünüyor.
 2. Hafta açılıyor, görevlerin yerinde.
 3. Asistan'a kısa bir soru: cevap geliyor.
-4. Ayarlar › Görünüm ve bildirimler › Kullandığın bölümler: daha önce açık olanlar açık.
+4. Ayarlar › Görünüm ve bildirimler › Kullandığın bölümler: daha önce açık olanlar açık. Listede yeni bir satır
+   var, **Aralıklı tekrar**, ve o da açık.
+5. Ayarlar › Planlama › Çalışma düzeni: **Anlatarak öğren** seçili. Bu sürümden önce açılmış her hesap böyle kalır;
+   yeni hesaplar "Çalış ve soru çöz" ile başlar.
+6. Bağladığın bir yapay zekâ varsa ona Tekrar'dan bir şey sor: okuyabiliyor.
 
 ## Geri dönmek
 
-[geri-donus.md](geri-donus.md). Site için iki komut, veri değişmez.
+Genel yol: [geri-donus.md](geri-donus.md). Site için iki komut yeter, veri değişmez:
+
+```bash
+cd /var/www/tekrar-web
+mv web/dist ~/tekrar-yeni-site
+cp -a ~/tekrar-eski-site web/dist
+```
+
+Sorun sitede değil de asistan, değerlendirme ya da haftalık plandaysa fonksiyonları da eski sürümden gönder
+(geri-donus.md, 3. adım; eski sürümün kodu `cat ~/tekrar-eski-site/surum.json` içindeki yedi harf, bu yayında
+`bb48cc9` olmalı). Veritabanı geri alınmaz ve gerek yok.
+
+**Eski site yeni veritabanıyla ne yapar?** Eskiden açılmış hesaplarda her şey bugünkü gibi çalışır. Üç fark kalır:
+
+- Eski sitede "Aralıklı tekrar" ve "Çalışma düzeni" ayarları görünmez. Aralıklı tekrarı kapattıysan kapalı kalır,
+  ama eski sitede başka bir bölümü açıp kapatırsan yeniden açılır.
+- Düzenini yeni sitede değiştirdiysen eski site konuları yine "Anlatarak öğren" adımlarıyla gösterir. Kayıtların
+  durur. En temizi, geri dönmeden önce düzeni "Anlatarak öğren"e almak.
+- Veritabanı güncellendikten sonra açılan yeni hesaplar "Çalış ve soru çöz" düzeniyle başlar: ilk tekrar günü o
+  düzene göre gelir, eski site ise eski adımları yazar.
+
+Yeniden yeni sürüme geçmek için 5. adımı yinele. Fonksiyonları da eskiye aldıysan önce 4. adımı.
+
+## Bu sürümde denenen ve denenemeyen
+
+Denendi, yerel bir kopyada (28 Aralık 2026, önceki sürüm `bb48cc9` üzerine):
+
+- 1, 3, 4, 5 ve 6. adımın komutları (`git pull` ve `yedek:al` dışında); yukarıdaki yazılar o çıktılardan. Supabase'in kendisi yerine
+  aynı göçleri taşıyan yerel bir veritabanı vardı, fonksiyonların gönderimi yalnız sayıldı.
+- İki yeni dosya dolu bir hesabın üstüne: dersler, görevler, konular ve ayarlar aynı kaldı, düzen "Anlatarak öğren" oldu.
+- Eski sürümün bütün veritabanı denemeleri (1306 doğrulama) yeni veritabanında, eski hesapların düzeniyle: hepsi geçti.
+  Eski kodun çağırdığı 178 veritabanı işlevinin hepsi yeni veritabanında duruyor.
+- Siteyi geri koyan iki komut: `surum.json` yine eski kodu yazdı.
+
+Denenemedi: gerçek Supabase projesi, `yedek:al` (yalnız GitHub'daki denemede, yerel Supabase'le çalışıyor), nginx,
+fonksiyonları eski koddan geri göndermek, yayındaki site ve telefon uygulaması.
 
 ## Sunucuyu taşıyorsan
 
