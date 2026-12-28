@@ -153,6 +153,7 @@ export function AssistantPage() {
                 messages={vm.messages}
                 leafId={vm.leafId}
                 pending={vm.pending}
+                focusMessageId={vm.focusMessageId}
                 mentionables={vm.mentionables}
                 onSwitchLeaf={vm.onSwitchLeaf}
                 onEditQuestion={vm.onEditQuestion}

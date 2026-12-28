@@ -12,6 +12,7 @@ import {
   type AssistantMessage,
   assistantRepository,
   branchOf,
+  leafShowing,
   mentionFor,
   type MentionOption,
   openChatFile,
@@ -38,7 +39,7 @@ import type { ComposerDraft, ComposerHandle } from '@features/assistant-omnibox'
 import type { CanvasSelection } from '@widgets/assistant-canvas';
 import type { PendingQuestion } from '@widgets/assistant-chat';
 import type { MemoryTab } from '@widgets/assistant-memory';
-import { askPermission, assistantThreadPath, cardsPath, coursePath, examAnalysisPath, examPath, filePath, filesPath, notePath, paths, taskPath, topicPath } from '@shared/config';
+import { askPermission, assistantThreadPath, cardsPath, coursePath, examAnalysisPath, examPath, filePath, filesPath, notePath, paths, taskPath, THREAD_MESSAGE_PARAM, topicPath } from '@shared/config';
 import { useToday } from '@shared/lib/date';
 import { describeError } from '@shared/lib/errors';
 import { localStore } from '@shared/lib/storage';
@@ -168,7 +169,12 @@ export function useAssistantPage(composerRef: RefObject<ComposerHandle | null>) 
   /** The conversation's own thinking level; null follows Settings. */
   const effort = thread ? thread.llmEffort : draftEffort;
   const latest = latestOf(messages);
-  const leafId = followNewest ? (latest?.id ?? null) : (thread?.activeLeafId ?? null);
+  const [searchParams, setSearchParams] = useSearchParams();
+  /** ?mesaj=: the message a link points at, until a question of the student's own takes them to the end. */
+  const focusMessageId = followNewest ? null : searchParams.get(THREAD_MESSAGE_PARAM);
+  const chosenLeafId = thread?.activeLeafId ?? null;
+  const pointedLeafId = useMemo(() => leafShowing(messages, chosenLeafId, focusMessageId), [messages, chosenLeafId, focusMessageId]);
+  const leafId = followNewest ? (latest?.id ?? null) : pointedLeafId;
   const branch = useMemo(() => branchOf(messages, leafId), [messages, leafId]);
   const answers = useMemo(() => branch.filter((message) => message.role === 'assistant'), [branch]);
   const running = messages.find((message) => message.role === 'assistant' && isAnswerInProgress(message.status)) ?? null;
@@ -178,7 +184,6 @@ export function useAssistantPage(composerRef: RefObject<ComposerHandle | null>) 
   useEffect(() => localStore.set(CANVAS_OPEN_KEY, canvasOpen), [canvasOpen]);
 
   // "Asistana sor" from another screen: the question arrives in the address, put in the box once.
-  const [searchParams, setSearchParams] = useSearchParams();
   const askText = searchParams.get('ask');
   const askRefs = searchParams.getAll('ref').join(',');
   // Only the app's own links may send at once or turn a toggle on; a link from outside only fills the box (R-02).
@@ -255,7 +260,9 @@ export function useAssistantPage(composerRef: RefObject<ComposerHandle | null>) 
   if ((artifact?.id ?? null) !== seenArtifact) {
     setSeenArtifact(artifact?.id ?? null);
     // An outside AI's conversation is watched, not asked: what it opens comes forward by itself.
-    if (artifact && lastAnswer && (followNewest || thread?.outsideClient)) {
+    // Not when a link opened the conversation at an older message: that one is what the student came for.
+    const cameForAnother = focusMessageId !== null && focusMessageId !== lastAnswer?.id && seenArtifact === null;
+    if (artifact && lastAnswer && !cameForAnother && (followNewest || thread?.outsideClient)) {
       setCanvas({ tab: CANVAS_TAB_OF[artifact.kind], messageId: lastAnswer.id });
       setCanvasOpen(true);
     }
@@ -502,6 +509,7 @@ export function useAssistantPage(composerRef: RefObject<ComposerHandle | null>) 
     branch,
     answers,
     leafId,
+    focusMessageId,
     pending,
     busy,
     running,
@@ -539,6 +547,8 @@ export function useAssistantPage(composerRef: RefObject<ComposerHandle | null>) 
     onSwitchLeaf: (leaf: string) => {
       if (!threadId) return;
       setFollowNewest(false);
+      // Another branch was chosen: the message a link pointed at no longer decides what shows.
+      if (focusMessageId) setSearchParams({}, { replace: true });
       updateThread.mutate({ threadId, activeLeafId: leaf });
     },
     onEditQuestion: (question: AssistantMessage) => {

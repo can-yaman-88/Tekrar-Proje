@@ -10,6 +10,7 @@ import {
   groupLog,
   logToCsv,
   logToMarkdown,
+  movesOn,
   type OutsideLogRow,
   pendingApprovals,
   readableDetail,
@@ -169,6 +170,19 @@ describe('sortLog and groupLog', () => {
     expect(groups[2]!.subtitle).toMatch(/^Dün · /);
   });
 
+  it('tells the chats of one AI apart in the one record they share, and says where each begins', () => {
+    const shared = collapseLog([
+      row({ callId: 'x1', threadId: 'record', sessionId: 'chat-1', messageId: 'm1', createdAt: at(TODAY, 9) }),
+      row({ callId: 'x2', threadId: 'record', sessionId: 'chat-1', messageId: 'm2', createdAt: at(TODAY, 10) }),
+      row({ callId: 'x3', threadId: 'record', sessionId: 'chat-2', messageId: null, createdAt: at(TODAY, 11) }),
+    ]);
+    const groups = groupLog(sortLog(shared, 'newest'), 'conversation', TODAY);
+    expect(groups.map((g) => [g.threadId, g.sessionId, g.messageId, g.entries.length])).toEqual([
+      ['record', 'chat-2', null, 1],
+      ['record', 'chat-1', 'm1', 2],
+    ]);
+  });
+
   it('groups by day or not at all', () => {
     expect(groupLog(sortLog(entries, 'newest'), 'day', TODAY).map((g) => g.title)).toEqual(['Sabitlenenler', 'Bugün', 'Dün']);
     expect(groupLog(sortLog(entries, 'newest'), 'none', TODAY).map((g) => g.entries.length)).toEqual([1, 3]);
@@ -276,6 +290,26 @@ describe('conversationLog', () => {
     expect(conversation.running).toBe(true);
     expect(conversation.startedAt).toBe(at(TODAY, 12, 0));
     expect(conversation.client).toBe('Claude');
+  });
+
+  it('follows one chat of an AI whose chats share a thread; a link without a chat shows them all', () => {
+    const entries = collapseLog([
+      row({ callId: 'd1', threadId: 'record', sessionId: 'chat-1', messageId: 'm1', createdAt: at(TODAY, 9) }),
+      row({ callId: 'd2', threadId: 'record', sessionId: 'chat-2', messageId: 'm2', createdAt: at(TODAY, 10) }),
+    ]);
+    const one = conversationLog(entries, 'record', 'chat-2');
+    expect(one.entries.map((entry) => entry.callId)).toEqual(['d2']);
+    expect(one.messageId).toBe('m2');
+    expect(conversationLog(entries, 'record').entries).toHaveLength(2);
+  });
+
+  it('moves a following tab on when the AI starts another chat in the same thread', () => {
+    const here = { threadId: 'record', sessionId: 'chat-1' };
+    expect(movesOn(here, { threadId: 'record', sessionId: 'chat-1' })).toBe(false);
+    expect(movesOn(here, { threadId: 'record', sessionId: 'chat-2' })).toBe(true);
+    expect(movesOn(here, { threadId: 'handoff', sessionId: 'chat-1' })).toBe(true);
+    // A hand-off's link names only its thread: it stays with whoever opens it.
+    expect(movesOn({ threadId: 'handoff', sessionId: null }, { threadId: 'handoff', sessionId: 'chat-3' })).toBe(false);
   });
 
   it('is empty, not missing, for a conversation the log does not hold yet', () => {

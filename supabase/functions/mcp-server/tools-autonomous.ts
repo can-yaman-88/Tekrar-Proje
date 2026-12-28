@@ -205,6 +205,12 @@ export interface PendingCardItem extends PendingCardCandidate {
   expiresAt: null;
 }
 
+/** Who left a card: what its answer says, else what its thread tells (rows from before outside_actor). */
+export function cardActorOf(outsideActor: string | null, threadActor: ChangeEventActor | undefined): ChangeEventActor {
+  if (outsideActor === 'claude_chat' || outsideActor === 'claude_scheduled') return outsideActor;
+  return threadActor ?? 'tekrar_assistant';
+}
+
 export function filterPendingCards(
   candidates: readonly PendingCardCandidate[],
   options: { kind?: PendingCardKind; olderThanHours?: number; nowMs?: number } = {},
@@ -261,7 +267,7 @@ const listPendingCards = tool({
       needMessages
         ? service
             .from('assistant_messages')
-            .select('id, thread_id, cards, created_at, usage')
+            .select('id, thread_id, cards, created_at, usage, outside_actor')
             .eq('user_id', userId)
             .eq('role', 'assistant')
             .order('created_at', { ascending: false })
@@ -332,7 +338,8 @@ const listPendingCards = tool({
     const coveredDraftCardIds = new Set<string>();
 
     for (const row of messageRows) {
-      const actor = threadActorMap.get(row.thread_id) ?? 'tekrar_assistant';
+      // An AI's chats and scheduled jobs share one thread: the answer says which wrote it; older rows ask the thread.
+      const actor = cardActorOf(row.outside_actor, threadActorMap.get(row.thread_id));
       const cards = parseEach(AssistantCardSchema, row.cards);
       for (const card of cards) {
         if (card.type === 'plan_diff' && card.status === 'preview') {

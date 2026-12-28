@@ -215,7 +215,7 @@ export function LogEntryItem({
             ) : null}
             {entry.threadId && showWatch ? (
               <Link
-                to={outsideConversationPath(entry.threadId)}
+                to={outsideConversationPath(entry.threadId, entry.sessionId)}
                 className="inline-flex h-8 items-center gap-2 rounded-md px-3 text-xs text-primary hover:bg-primary-muted"
               >
                 <ScrollText className="size-4" aria-hidden /> Bu konuşmayı izle
@@ -223,7 +223,7 @@ export function LogEntryItem({
             ) : null}
             {entry.threadId ? (
               <Link
-                to={assistantThreadPath(entry.threadId)}
+                to={assistantThreadPath(entry.threadId, entry.messageId)}
                 className="inline-flex h-8 items-center gap-2 rounded-md px-3 text-xs text-fg-muted hover:bg-surface-hover hover:text-fg"
               >
                 <MessagesSquare className="size-4" aria-hidden /> Sohbette aç

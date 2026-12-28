@@ -1,6 +1,7 @@
 import { assistantKeys, refreshChanged } from '@entities/assistant';
 import {
   OutsideAiDialogHost,
+  movesOn,
   type OutsideLiveEvent,
   outsideAiKeys,
   readableDetail,
@@ -9,7 +10,7 @@ import {
   useOutsideLiveEvents,
 } from '@entities/outside-ai';
 import { selectUserId, useSessionStore } from '@entities/session';
-import { OUTSIDE_CONVERSATION_PARAM, outsideConversationPath, paths } from '@shared/config';
+import { OUTSIDE_CONVERSATION_PARAM, OUTSIDE_SESSION_PARAM, outsideConversationPath, paths } from '@shared/config';
 import { isBoolean, localStore } from '@shared/lib/storage';
 import { Spinner } from '@shared/ui';
 import { useQueryClient } from '@tanstack/react-query';
@@ -59,9 +60,10 @@ export function OutsideAiLiveHost() {
       if (next.status !== 'running') void refreshChanged(queryClient, next.invalidate);
       // A Dış Asistan tab following a conversation moves on to the one the AI is working in now.
       const { path, search } = where.current;
-      const watching = path === paths.outsideAssistant ? new URLSearchParams(search).get(OUTSIDE_CONVERSATION_PARAM) : null;
-      if (following.current && watching && watching !== next.threadId) {
-        navigate(outsideConversationPath(next.threadId), { replace: true });
+      const query = path === paths.outsideAssistant ? new URLSearchParams(search) : null;
+      const watching = query?.get(OUTSIDE_CONVERSATION_PARAM);
+      if (following.current && watching && movesOn({ threadId: watching, sessionId: query?.get(OUTSIDE_SESSION_PARAM) ?? null }, next)) {
+        navigate(outsideConversationPath(next.threadId, next.sessionId), { replace: true });
       }
       setEvent(next);
     },
@@ -77,7 +79,7 @@ export function OutsideAiLiveHost() {
     return () => clearTimeout(timer);
   }, [event]);
 
-  const logPath = event ? outsideConversationPath(event.threadId) : null;
+  const logPath = event ? outsideConversationPath(event.threadId, event.sessionId) : null;
   // The Dış Asistan page shows it all, live.
   const pill = event && location.pathname !== paths.outsideAssistant ? event : null;
 

@@ -308,7 +308,9 @@ function ThreadRow({
           onSelect={async () => {
             const ok = await confirmAction({
               title: 'Sohbet silinsin mi?',
-              message: `"${thread.title}" ve içindeki bütün mesajlar silinir. Uygulanmış planlar ve değişiklikler yerinde kalır.`,
+              message: thread.outsideClient
+                ? `"${thread.title}" ve içindeki bütün mesajlar silinir; ${thread.outsideClient} ile hazırlanan kartlar, sınavlar ve belgeler de bunların içinde. Uygulanmış planlar ve değişiklikler yerinde kalır.`
+                : `"${thread.title}" ve içindeki bütün mesajlar silinir. Uygulanmış planlar ve değişiklikler yerinde kalır.`,
               confirmLabel: 'Sil',
               tone: 'danger',
             });

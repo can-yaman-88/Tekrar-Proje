@@ -393,24 +393,51 @@ export class McpStore {
     if (error) throw dbError('bind thread', error);
   }
 
-  /** The thread a session writes into: made on its first visible call, named for the AI. */
-  async createThread(connection: ConnectionRow, title: string, capabilities: AssistantCapabilities): Promise<string> {
-    const { data, error } = await this.service
-      .from('assistant_threads')
-      .insert({
-        user_id: this.userId,
-        title: title.replace(/\s+/g, ' ').trim().slice(0, 100) || connection.name,
-        capabilities: capabilities satisfies Json,
-        mcp_connection_id: connection.id,
-        outside_client: connection.name.slice(0, 60),
-      })
-      .select('id')
-      .single();
+  /**
+   * The thread this session's next call writes into: the one it has while
+   * there is room, else its connection's record — one thread per connected
+   * AI, not one per chat. The database picks (or opens) it under a lock.
+   */
+  async callThread(connection: ConnectionRow, sessionId: string, capabilities: AssistantCapabilities): Promise<string> {
+    const { data, error } = await this.service.rpc('mcp_call_thread', {
+      p_user_id: this.userId,
+      p_connection_id: connection.id,
+      p_session_id: sessionId,
+      p_client: connection.name,
+      p_capabilities: capabilities satisfies Json,
+    });
     if (error) {
       if (error.code === '23514') throw new HttpError('conflict', error.message, { cause: error });
-      throw dbError('create thread', error);
+      if (error.code === 'P0002') throw new HttpError('not_found', error.message, { cause: error });
+      throw dbError('open the record', error);
     }
-    return data.id;
+    return data;
+  }
+
+  /** One call's question and its (still empty) answer, at the end of the thread. */
+  async appendCall(call: {
+    threadId: string;
+    text: string;
+    refs: readonly ContextRef[];
+    capabilities: AssistantCapabilities;
+    actor: McpActorKind;
+  }): Promise<{ questionId: string; answerId: string }> {
+    const { data, error } = await this.service
+      .rpc('mcp_append_call', {
+        p_user_id: this.userId,
+        p_thread_id: call.threadId,
+        p_text: call.text,
+        p_refs: [...call.refs] satisfies Json,
+        p_capabilities: call.capabilities satisfies Json,
+        p_actor: call.actor,
+      })
+      .single();
+    if (error) {
+      if (error.code === '23514') throw new HttpError('conflict', 'Bu işlem sohbete eklenemedi; tekrar dene.', { cause: error });
+      if (error.code === 'P0002') throw new HttpError('not_found', error.message, { cause: error });
+      throw dbError('write the call', error);
+    }
+    return { questionId: data.question_id, answerId: data.answer_id };
   }
 
   /**

@@ -32,7 +32,7 @@ import { confirmAction } from '@shared/lib/confirm';
 import { localDateOf, useToday } from '@shared/lib/date';
 import { describeError } from '@shared/lib/errors';
 import { localStore } from '@shared/lib/storage';
-import { OUTSIDE_CONVERSATION_PARAM } from '@shared/config';
+import { OUTSIDE_CONVERSATION_PARAM, OUTSIDE_SESSION_PARAM } from '@shared/config';
 import { showToast } from '@shared/lib/toast';
 import { useQueryClient } from '@tanstack/react-query';
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -115,16 +115,21 @@ export function useOutsideAssistantPage() {
 
   const entries = useMemo(() => collapseLog(log.data?.rows ?? []), [log.data]);
 
-  // --- One conversation, followed (?konusma=<thread>): what replaced the live canvas ---------
+  // --- One conversation, followed (?konusma=<thread>&oturum=<chat>): what replaced the live canvas ---------
   const [params, setParams] = useSearchParams();
   const watching = params.get(OUTSIDE_CONVERSATION_PARAM);
-  const conversation = useMemo(() => (watching ? conversationLog(entries, watching) : null), [entries, watching]);
+  const watchingSession = params.get(OUTSIDE_SESSION_PARAM);
+  const conversation = useMemo(
+    () => (watching ? conversationLog(entries, watching, watchingSession) : null),
+    [entries, watching, watchingSession],
+  );
   const stopWatching = useCallback(
     () =>
       setParams(
         (current) => {
           const next = new URLSearchParams(current);
           next.delete(OUTSIDE_CONVERSATION_PARAM);
+          next.delete(OUTSIDE_SESSION_PARAM);
           return next;
         },
         { replace: true },

@@ -58,6 +58,7 @@ export {
   durationText,
   filterLog,
   groupLog,
+  movesOn,
   LOG_RANGE_LABEL,
   logToCsv,
   logToMarkdown,

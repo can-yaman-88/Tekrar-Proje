@@ -8,6 +8,7 @@ describe('toLiveEvent', () => {
         id: 7,
         thread_id: 't1',
         message_id: 'm1',
+        session_id: 's1',
         client: 'Claude',
         label: 'Plan önizlemesi',
         status: 'running',
@@ -19,6 +20,7 @@ describe('toLiveEvent', () => {
     ).toEqual({
       id: 7,
       threadId: 't1',
+      sessionId: 's1',
       messageId: 'm1',
       client: 'Claude',
       label: 'Plan önizlemesi',

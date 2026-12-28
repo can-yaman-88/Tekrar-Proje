@@ -15,6 +15,7 @@ export {
   durationLabel,
   INVALIDATION_ROOTS,
   type McpServer,
+  leafShowing,
   newestLeafFrom,
   sizeLabel,
   type StandingRule,

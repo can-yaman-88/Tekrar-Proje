@@ -294,6 +294,12 @@ export function branchOf(messages: readonly AssistantMessage[], leafId: string |
   return path;
 }
 
+/** The leaf to read when a link points at one message: the branch on screen when it holds it, else that message's own. */
+export function leafShowing(messages: readonly AssistantMessage[], leafId: string | null, messageId: string | null): string | null {
+  if (!messageId || !messages.some((message) => message.id === messageId)) return leafId;
+  return branchOf(messages, leafId).some((message) => message.id === messageId) ? leafId : newestLeafFrom(messages, messageId);
+}
+
 /** A line of an answer as it happened: a step it took, or a card a step found. */
 export type AnswerTimelineItem = { kind: 'step'; entry: ToolTraceEntry } | { kind: 'card'; card: AssistantCard };
 

@@ -60,13 +60,13 @@ export function LogGroupSection({ group, conversationLinks, defaultOpen, forceOp
         {conversationLinks && group.threadId ? (
           <span className="flex items-center gap-3 pr-1">
             <Link
-              to={outsideConversationPath(group.threadId)}
+              to={outsideConversationPath(group.threadId, group.sessionId)}
               className="inline-flex items-center gap-1 text-xs font-medium text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg"
             >
               <ScrollText className="size-3.5" aria-hidden /> İzle
             </Link>
             <Link
-              to={assistantThreadPath(group.threadId)}
+              to={assistantThreadPath(group.threadId, group.messageId)}
               className="inline-flex items-center gap-1 text-xs text-fg-muted hover:text-fg hover:underline"
             >
               <MessagesSquare className="size-3.5" aria-hidden /> Sohbeti aç

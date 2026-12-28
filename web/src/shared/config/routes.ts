@@ -63,12 +63,20 @@ export const routePatterns = {
 export const taskPath = (taskId: string): string => `/tasks/${encodeURIComponent(taskId)}`;
 export const topicPath = (topicId: string): string => `/topics/${encodeURIComponent(topicId)}`;
 export const examPath = (examId: string): string => `/exams/${encodeURIComponent(examId)}`;
-export const assistantThreadPath = (threadId: string): string => `/assistant/${encodeURIComponent(threadId)}`;
+/** The query parameter of a conversation that opens it at one message instead of its end. */
+export const THREAD_MESSAGE_PARAM = 'mesaj';
+/** A conversation; `messageId` opens it at that message (an outside AI's chats share one long record). */
+export const assistantThreadPath = (threadId: string, messageId?: string | null): string =>
+  `/assistant/${encodeURIComponent(threadId)}${messageId ? `?${THREAD_MESSAGE_PARAM}=${encodeURIComponent(messageId)}` : ''}`;
 /** The query parameter of the Dış Asistan page that follows one outside AI conversation. */
 export const OUTSIDE_CONVERSATION_PARAM = 'konusma';
+/** Beside it: the AI's own chat (its MCP session). The chats of one AI share a thread; without this, all of them show. */
+export const OUTSIDE_SESSION_PARAM = 'oturum';
 /** Dış Asistan, following one outside AI conversation: the readable log that replaced the live canvas. */
-export const outsideConversationPath = (threadId: string): string =>
-  `/dis-asistan?${OUTSIDE_CONVERSATION_PARAM}=${encodeURIComponent(threadId)}`;
+export const outsideConversationPath = (threadId: string, sessionId?: string | null): string =>
+  `/dis-asistan?${OUTSIDE_CONVERSATION_PARAM}=${encodeURIComponent(threadId)}${
+    sessionId ? `&${OUTSIDE_SESSION_PARAM}=${encodeURIComponent(sessionId)}` : ''
+  }`;
 export const coursePath = (courseId: string): string => `/courses/${encodeURIComponent(courseId)}`;
 /** A file of the library on its own page. */
 export const filePath = (fileId: string): string => `/files/${encodeURIComponent(fileId)}`;

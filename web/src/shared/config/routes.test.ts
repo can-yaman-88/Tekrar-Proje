@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { askPermission, assistantAskPath, guidePath, inAppAskToken, settingsPath } from './routes';
+import { askPermission, assistantAskPath, assistantThreadPath, guidePath, inAppAskToken, outsideConversationPath, settingsPath } from './routes';
 
 const paramsOf = (path: string) => new URLSearchParams(path.slice(path.indexOf('?') + 1));
 
@@ -72,5 +72,17 @@ describe('guidePath', () => {
 describe('settingsPath', () => {
   it('opens Ayarlar on a card', () => {
     expect(settingsPath('outsideAi')).toBe('/settings#dis-yapay-zeka');
+  });
+});
+
+describe('dış yapay zekâ sohbetinin adresi', () => {
+  it('kaydı ve içindeki sohbeti söyler; sohbeti bilinmeyen eski satır yalnız kaydı', () => {
+    expect(outsideConversationPath('kayit', 'sohbet')).toBe('/dis-asistan?konusma=kayit&oturum=sohbet');
+    expect(outsideConversationPath('kayit', null)).toBe('/dis-asistan?konusma=kayit');
+  });
+
+  it('sohbeti istenen mesajda açar', () => {
+    expect(assistantThreadPath('kayit', 'mesaj-1')).toBe('/assistant/kayit?mesaj=mesaj-1');
+    expect(assistantThreadPath('kayit')).toBe('/assistant/kayit');
   });
 });

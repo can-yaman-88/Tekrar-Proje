@@ -40,7 +40,7 @@ function PendingCard({
   const navigate = useNavigate();
   const queryClient = useQueryClient();
   const card = useCardAction();
-  const toThread = () => navigate(assistantThreadPath(item.threadId));
+  const toThread = () => navigate(assistantThreadPath(item.threadId, item.messageId));
 
   const actions: ChatActions = {
     threadId: item.threadId,
@@ -90,7 +90,7 @@ function PendingCard({
           </span>
         ) : null}
         <Link
-          to={assistantThreadPath(item.threadId)}
+          to={assistantThreadPath(item.threadId, item.messageId)}
           className="ml-auto inline-flex items-center gap-1 rounded px-1 text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg"
         >
           <MessagesSquare className="size-3.5" aria-hidden /> Sohbet

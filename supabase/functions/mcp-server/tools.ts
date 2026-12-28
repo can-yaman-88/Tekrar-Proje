@@ -659,7 +659,7 @@ const openHandoff = tool({
       sendState: false,
       frame: 'outside',
     });
-    const link = liveUrl(scope.deps.env, scope.threadId);
+    const link = liveUrl(scope.deps.env, scope.threadId, scope.deps.session.id);
     return {
       text: [
         `# Tekrar devri ${found.code} (${found.status})`,

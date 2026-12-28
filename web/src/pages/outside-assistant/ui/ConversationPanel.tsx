@@ -72,7 +72,7 @@ export function ConversationPanel({ conversation, loading, onBack, onOpen, onTog
                 .join(' · ')}
         </p>
         <Link
-          to={assistantThreadPath(conversation.threadId)}
+          to={assistantThreadPath(conversation.threadId, conversation.messageId)}
           className="mt-2 inline-flex items-center gap-2 text-xs text-fg underline decoration-border-strong underline-offset-2 hover:decoration-fg"
         >
           <MessagesSquare className="size-3.5" aria-hidden /> Yazdıklarını sohbet olarak gör

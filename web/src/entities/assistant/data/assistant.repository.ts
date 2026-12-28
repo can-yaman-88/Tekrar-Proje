@@ -90,14 +90,14 @@ const THREAD_COLUMNS = 'id, title, active_leaf_id, capabilities, llm_model, arch
  */
 const THREAD_COLUMN_SETS = [
   // 20261103000000: a conversation an outside AI writes over MCP.
-  { columns: `${THREAD_COLUMNS}, folder, task_id, llm_effort, outside_client`, folders: true, tasks: true, effort: true },
+  { columns: `${THREAD_COLUMNS}, folder, task_id, llm_effort, outside_client`, folders: true, tasks: true, effort: true, outside: true },
   // 20261020000000: the conversation's own thinking level.
-  { columns: `${THREAD_COLUMNS}, folder, task_id, llm_effort`, folders: true, tasks: true, effort: true },
+  { columns: `${THREAD_COLUMNS}, folder, task_id, llm_effort`, folders: true, tasks: true, effort: true, outside: false },
   // 20261019000200: the task a conversation was opened from.
-  { columns: `${THREAD_COLUMNS}, folder, task_id`, folders: true, tasks: true, effort: false },
+  { columns: `${THREAD_COLUMNS}, folder, task_id`, folders: true, tasks: true, effort: false, outside: false },
   // 20261016000000: thread groups.
-  { columns: `${THREAD_COLUMNS}, folder`, folders: true, tasks: false, effort: false },
-  { columns: THREAD_COLUMNS, folders: false, tasks: false, effort: false },
+  { columns: `${THREAD_COLUMNS}, folder`, folders: true, tasks: false, effort: false, outside: false },
+  { columns: THREAD_COLUMNS, folders: false, tasks: false, effort: false, outside: false },
 ] as const;
 /** Postgres' "undefined column": a database from before one of those migrations. */
 const UNDEFINED_COLUMN = '42703';
@@ -164,7 +164,7 @@ function extensionOf(file: File): string {
   return 'jpg';
 }
 
-class AssistantRepository extends BaseRepository {
+export class AssistantRepository extends BaseRepository {
   // --- Threads and messages -------------------------------------------------
   async listThreads(includeArchived: boolean): Promise<AssistantThread[]> {
     return this.readThreads('assistant_threads.list', { includeArchived });
@@ -181,15 +181,24 @@ class AssistantRepository extends BaseRepository {
       if (!set) break;
       // A database without the link has no task conversations to show.
       if ('taskId' in filter && !set.tasks) return [];
-      let query = this.db.from('assistant_threads').select(set.columns).order('last_message_at', { ascending: false }).limit(MAX_THREADS);
-      if ('taskId' in filter) query = query.eq('task_id', filter.taskId);
-      else if (!filter.includeArchived) query = query.is('archived_at', null);
-      const { data, error } = await query;
+      const newest = () => {
+        const query = this.db.from('assistant_threads').select(set.columns).order('last_message_at', { ascending: false }).limit(MAX_THREADS);
+        if ('taskId' in filter) return query.eq('task_id', filter.taskId);
+        return filter.includeArchived ? query : query.is('archived_at', null);
+      };
+      // The student's own chats and the outside AIs' are read apart, so a busy AI never pushes an own chat off the list.
+      const reads = await Promise.all(
+        set.outside ? [newest().is('outside_client', null), newest().not('outside_client', 'is', null)] : [newest()],
+      );
+      const error = reads.find((read) => read.error)?.error ?? null;
       if (!error) {
         threadColumnSet = index;
         foldersReady = set.folders;
         effortReady = set.effort;
-        return (data as unknown as ThreadRow[]).map(toThread);
+        return reads
+          .flatMap((read) => read.data as unknown as ThreadRow[])
+          .sort((a, b) => Date.parse(b.last_message_at) - Date.parse(a.last_message_at))
+          .map(toThread);
       }
       if (error.code !== UNDEFINED_COLUMN || index === THREAD_COLUMN_SETS.length - 1) throw fromPostgrestError(error, operation);
     }

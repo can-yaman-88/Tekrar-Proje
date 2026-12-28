@@ -1,11 +1,11 @@
 // One tool call of an outside AI, run the way the study assistant runs its
 // own tools — and shown in Tekrar while it runs.
 //
-//   1. The session is held, so two calls of one conversation never mint the
-//      same handle (assistant_threads.aliases, as in a thread of Tekrar's
-//      own assistant: a handle keeps meaning one row for the whole session).
+//   1. The session is held, so two calls of one chat never run at once.
+//      Every chat of a connected AI writes into one thread, its record
+//      (store.callThread); a hand-off keeps the thread it was made with.
 //   2. A call that does something the student should see writes a question
-//      and an answer into the session's thread — "🔌 Claude · Plan
+//      and an answer at the end of that thread — "🔌 Claude · Plan
 //      önizlemesi" — and the answer fills as the tool runs, trace line by
 //      trace line, its cards and its canvas included. The open Tekrar tab
 //      hears of it over Realtime (mcp_live_events) and shows it: that is the
@@ -152,11 +152,12 @@ export const capabilitiesOf = (connection: ConnectionRow): AssistantCapabilities
 /**
  * Where the student follows this conversation in the web app, when its address
  * is known: the Dış Asistan page's readable, step-by-step log of it (which
- * replaced the old live canvas link to the assistant chat).
+ * replaced the old live canvas link to the assistant chat). The thread is the
+ * AI's whole record; the session picks this one chat out of it.
  */
-export function liveUrl(env: Pick<Env, 'TEKRAR_WEB_URL'>, threadId: string): string | null {
+export function liveUrl(env: Pick<Env, 'TEKRAR_WEB_URL'>, threadId: string, sessionId: string): string | null {
   return env.TEKRAR_WEB_URL
-    ? `${env.TEKRAR_WEB_URL.replace(/\/+$/, '')}/dis-asistan?konusma=${encodeURIComponent(threadId)}`
+    ? `${env.TEKRAR_WEB_URL.replace(/\/+$/, '')}/dis-asistan?konusma=${encodeURIComponent(threadId)}&oturum=${encodeURIComponent(sessionId)}`
     : null;
 }
 
@@ -166,43 +167,19 @@ async function userToday(service: TypedClient, userId: string): Promise<IsoDate>
   return data as IsoDate;
 }
 
-/** The answer the next question follows: the newest finished answer of the thread, or none. */
-async function parentOf(service: TypedClient, userId: string, threadId: string): Promise<string | null> {
-  const { data, error } = await service
-    .from('assistant_messages')
-    .select('id')
-    .eq('thread_id', threadId)
-    .eq('user_id', userId)
-    .eq('role', 'assistant')
-    .not('status', 'in', '("pending","running")')
-    .order('created_at', { ascending: false })
-    .limit(1)
-    .maybeSingle();
-  if (error) throw new HttpError('internal', 'Database error during load last answer.', { cause: error });
-  return data?.id ?? null;
-}
-
-async function threadAliases(user: TypedClient, threadId: string): Promise<unknown> {
-  const { data, error } = await user.from('assistant_threads').select('aliases').eq('id', threadId).maybeSingle();
-  if (error) throw new HttpError('internal', 'Database error during load thread.', { cause: error });
-  if (!data) throw new HttpError('not_found', 'Bu oturumun sohbeti silinmiş; yeni bir sohbet başlat.');
-  return data.aliases;
-}
-
-/** The thread this call writes into: the hand-off's, the session's, or a new one named for the call. */
+/** The thread this call writes into: the hand-off's when it opens one, else the session's or its AI's record. */
 async function threadFor(deps: CallDeps, plan: CallPlan): Promise<string> {
   const { store, session, connection } = deps;
-  if (plan.threadId && plan.threadId !== session.threadId) {
-    await store.adoptThread(plan.threadId, connection);
-    await store.bindThread(session.id, plan.threadId);
-    session.threadId = plan.threadId;
+  if (plan.threadId) {
+    if (plan.threadId !== session.threadId) {
+      await store.adoptThread(plan.threadId, connection);
+      await store.bindThread(session.id, plan.threadId);
+      session.threadId = plan.threadId;
+    }
     return plan.threadId;
   }
-  if (session.threadId) return session.threadId;
-  const threadId = await store.createThread(connection, `${connection.name}: ${plan.shows ?? plan.label}`, capabilitiesOf(connection));
-  await store.bindThread(session.id, threadId);
-  session.threadId = threadId;
-  return threadId;
+  session.threadId = await store.callThread(connection, session.id, capabilitiesOf(connection));
+  return session.threadId;
 }
 
 function usageOf(deps: CallDeps, startedAt: number, invalidate: Iterable<AssistantInvalidation>): AssistantUsage {
@@ -307,22 +284,20 @@ export async function runCall(
           sessionId: deps.session.id,
         };
         const conversation = new ConversationRepository(service, user, userId);
-        const [, today] = await Promise.all([threadAliases(user, threadId), userToday(service, userId)]);
+        const today = await userToday(service, userId);
         const handles = new PermanentHandles();
         const codeResolver = createDbCodeResolver(service, user, userId);
         const capabilities = capabilitiesOf(connection);
 
         let answerId: string | null = null;
         if (plan.shows !== null) {
-          const questionId = await conversation.insertQuestion({
+          ({ answerId } = await store.appendCall({
             threadId,
-            parentId: await parentOf(service, userId, threadId),
             text: (plan.question?.trim() || `🔌 ${connection.name} · ${plan.shows}`).slice(0, 8000),
-            intent: 'chat',
             refs: plan.refs,
             capabilities,
-          });
-          answerId = await conversation.insertAnswer({ threadId, questionId, intent: 'chat' });
+            actor: deps.session.actorKind,
+          }));
         }
         const answer = new AnswerWriter(service, userId, answerId ?? crypto.randomUUID(), answerId !== null);
         if (answerId) {
@@ -404,7 +379,7 @@ export async function runCall(
             ...answer.cards.map((card) => renderCard(answerId ?? '', card)),
             ...(answer.canvas ? [renderCanvas(answer.canvas)] : []),
           ];
-          const link = answerId ? liveUrl(env, threadId) : null;
+          const link = answerId ? liveUrl(env, threadId, deps.session.id) : null;
           const text = [outcome.text.trim(), ...shown, ...(link ? [`Tekrar'da adım adım: ${link}`] : [])]
             .filter(Boolean)
             .join('\n\n');

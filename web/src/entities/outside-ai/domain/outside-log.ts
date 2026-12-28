@@ -332,6 +332,18 @@ export interface OutsideLogGroup {
   entries: OutsideLogEntry[];
   /** The conversation in Tekrar the group's calls wrote to, when there is one. */
   threadId: string | null;
+  /** The AI's own chat the group is, when it is one. */
+  sessionId: string | null;
+  /** The first answer the group's calls wrote, where the student starts reading it. */
+  messageId: string | null;
+}
+
+/** The earliest answer among some calls: where one chat begins in the AI's long record. */
+function firstMessageOf(entries: readonly OutsideLogEntry[]): string | null {
+  return entries.reduce<OutsideLogEntry | null>(
+    (first, entry) => (entry.messageId && (!first || entry.startedAt < first.startedAt) ? entry : first),
+    null,
+  )?.messageId ?? null;
 }
 
 /** "14 Aralık Pazartesi" in Turkish, for a day header. */
@@ -357,10 +369,12 @@ export function groupLog(entries: readonly OutsideLogEntry[], grouping: OutsideL
   const rest = entries.filter((entry) => !entry.pinned);
   const groups: OutsideLogGroup[] = [];
   if (pinned.length > 0) {
-    groups.push({ key: 'pinned', title: 'Sabitlenenler', subtitle: null, entries: pinned, threadId: null });
+    groups.push({ key: 'pinned', title: 'Sabitlenenler', subtitle: null, entries: pinned, threadId: null, sessionId: null, messageId: null });
   }
   if (grouping === 'none') {
-    if (rest.length > 0) groups.push({ key: 'all', title: 'Tüm işlemler', subtitle: null, entries: rest, threadId: null });
+    if (rest.length > 0) {
+      groups.push({ key: 'all', title: 'Tüm işlemler', subtitle: null, entries: rest, threadId: null, sessionId: null, messageId: null });
+    }
     return groups;
   }
   const byKey = new Map<string, OutsideLogGroup>();
@@ -373,8 +387,8 @@ export function groupLog(entries: readonly OutsideLogEntry[], grouping: OutsideL
     if (!group) {
       group =
         grouping === 'day'
-          ? { key, title: dayTitle(localDateOf(entry.startedAt), today), subtitle: null, entries: [], threadId: null }
-          : { key, title: `${entry.client} ile konuşma`, subtitle: null, entries: [], threadId: entry.threadId };
+          ? { key, title: dayTitle(localDateOf(entry.startedAt), today), subtitle: null, entries: [], threadId: null, sessionId: null, messageId: null }
+          : { key, title: `${entry.client} ile konuşma`, subtitle: null, entries: [], threadId: entry.threadId, sessionId: entry.sessionId, messageId: null };
       byKey.set(key, group);
       groups.push(group);
     }
@@ -384,6 +398,7 @@ export function groupLog(entries: readonly OutsideLogEntry[], grouping: OutsideL
   if (grouping === 'conversation') {
     for (const group of groups) {
       if (group.key === 'pinned') continue;
+      group.messageId = firstMessageOf(group.entries);
       const times = group.entries.map((entry) => entry.startedAt).sort();
       const first = times[0];
       const last = times[times.length - 1];
@@ -452,6 +467,10 @@ export function readableDetail(detail: string | null): string | null {
 /** One outside AI conversation, read as a list of steps in the order they happened. */
 export interface OutsideConversation {
   threadId: string;
+  /** The one chat followed; null shows everything written into the thread. */
+  sessionId: string | null;
+  /** Its first answer in the thread, where reading it as a chat starts. */
+  messageId: string | null;
   client: string;
   /** Its calls, oldest first, so it reads like the steps of one piece of work. */
   entries: OutsideLogEntry[];
@@ -462,13 +481,21 @@ export interface OutsideConversation {
   summary: OutsideLogSummary;
 }
 
-/** The calls of one conversation, oldest first; empty when the log holds none of it yet. */
-export function conversationLog(entries: readonly OutsideLogEntry[], threadId: string): OutsideConversation {
-  const own = entries.filter((entry) => entry.threadId === threadId).sort((a, b) => a.startedAt.localeCompare(b.startedAt));
+/**
+ * The calls of one conversation, oldest first; empty when the log holds none
+ * of it yet. The chats of one AI share a thread, so a chat is the thread and
+ * its session; a link without a session (an older one, a hand-off) shows the thread.
+ */
+export function conversationLog(entries: readonly OutsideLogEntry[], threadId: string, sessionId: string | null = null): OutsideConversation {
+  const own = entries
+    .filter((entry) => entry.threadId === threadId && (sessionId === null || entry.sessionId === sessionId))
+    .sort((a, b) => a.startedAt.localeCompare(b.startedAt));
   const first = own[0];
   const last = own[own.length - 1];
   return {
     threadId,
+    sessionId,
+    messageId: firstMessageOf(own),
     client: last?.client ?? 'Dış yapay zekâ',
     entries: own,
     startedAt: first?.startedAt ?? null,
@@ -476,6 +503,15 @@ export function conversationLog(entries: readonly OutsideLogEntry[], threadId: s
     running: own.some((entry) => entry.status === 'running'),
     summary: summarizeLog(own),
   };
+}
+
+/** Whether a tab that follows one chat should move on: the AI now works in another chat of its own, or another thread. */
+export function movesOn(
+  watching: { threadId: string; sessionId: string | null },
+  event: { threadId: string; sessionId: string | null },
+): boolean {
+  if (watching.threadId !== event.threadId) return true;
+  return watching.sessionId !== null && event.sessionId !== null && watching.sessionId !== event.sessionId;
 }
 
 /** Where to see what a call opened on the canvas: its document or quiz page. */

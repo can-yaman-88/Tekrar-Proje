@@ -54,17 +54,32 @@ export interface ConversationViewProps {
   leafId: string | null;
   /** The question on its way: shown at once, until the server's own row arrives. */
   pending: PendingQuestion | null;
+  /** Opens the conversation at this message instead of its end (a link to one step of an outside AI). */
+  focusMessageId?: string | null;
   mentionables: Mentionables | undefined;
   onSwitchLeaf: (leafId: string) => void;
   onEditQuestion: (question: AssistantMessage) => void;
   onRegenerate: (question: AssistantMessage) => void;
 }
 
+/** Where a link to one message lands. */
+const messageAnchor = (messageId: string): string => `mesaj-${messageId}`;
+
 /** Near the bottom: new lines keep the view pinned there; scrolled up, the student reads in peace. */
 const STICK_DISTANCE = 160;
 
 /** The branch on screen, question by answer, with a switcher wherever a message has siblings. */
-export function ConversationView({ threadId, messages, leafId, pending, mentionables, onSwitchLeaf, onEditQuestion, onRegenerate }: ConversationViewProps) {
+export function ConversationView({
+  threadId,
+  messages,
+  leafId,
+  pending,
+  focusMessageId = null,
+  mentionables,
+  onSwitchLeaf,
+  onEditQuestion,
+  onRegenerate,
+}: ConversationViewProps) {
   const branch = useMemo(() => branchOf(messages, leafId), [messages, leafId]);
   const questionIds = useMemo(() => branch.filter((message) => message.role === 'user').map((message) => message.id), [branch]);
   const files = useMessageFiles(threadId, questionIds);
@@ -102,10 +117,22 @@ export function ConversationView({ threadId, messages, leafId, pending, mentiona
   }, [signature]);
 
   useEffect(() => {
-    // A newly opened thread starts at its end.
+    // A newly opened thread starts at its end, unless the link points at one of its messages.
+    if (focusMessageId) return;
     stick.current = true;
     bottomRef.current?.scrollIntoView({ block: 'end' });
-  }, [threadId]);
+  }, [threadId, focusMessageId]);
+
+  // The message the link points at, once: after that the student scrolls as they like.
+  const focused = useRef<string | null>(null);
+  useLayoutEffect(() => {
+    if (!focusMessageId || focused.current === focusMessageId) return;
+    const target = document.getElementById(messageAnchor(focusMessageId));
+    if (!target) return;
+    focused.current = focusMessageId;
+    stick.current = false;
+    target.scrollIntoView({ block: 'start' });
+  }, [focusMessageId, signature]);
 
   const siblingsOf = (message: AssistantMessage) => {
     const siblings = childrenOf(messages, message.parentId);
@@ -122,32 +149,34 @@ export function ConversationView({ threadId, messages, leafId, pending, mentiona
         };
         if (message.role === 'user') {
           return (
-            <QuestionBubble
-              key={message.id}
-              message={message}
-              files={files.data?.get(message.id) ?? []}
-              mentionables={mentionables}
-              siblings={{ index, count }}
-              onSwitch={switchTo}
-              onEdit={() => onEditQuestion(message)}
-              known={quizTitles}
-            />
+            <div key={message.id} id={messageAnchor(message.id)} className="scroll-mt-4">
+              <QuestionBubble
+                message={message}
+                files={files.data?.get(message.id) ?? []}
+                mentionables={mentionables}
+                siblings={{ index, count }}
+                onSwitch={switchTo}
+                onEdit={() => onEditQuestion(message)}
+                known={quizTitles}
+              />
+            </div>
           );
         }
         const question = message.parentId ? messages.find((row) => row.id === message.parentId) : undefined;
         return (
-          <AnswerBlock
-            key={message.id}
-            message={message}
-            last={message.id === branch.at(-1)?.id}
-            siblings={{ index, count }}
-            onSwitch={switchTo}
-            onRegenerate={() => {
-              if (question) onRegenerate(question);
-            }}
-            onKeep={notesOpen ? () => setNoteDraft(noteDraftOf(message, question, mentionables, chat.linkedTask)) : undefined}
-            keptNoteId={keptAs.get(message.id) ?? null}
-          />
+          <div key={message.id} id={messageAnchor(message.id)} className="scroll-mt-4">
+            <AnswerBlock
+              message={message}
+              last={message.id === branch.at(-1)?.id}
+              siblings={{ index, count }}
+              onSwitch={switchTo}
+              onRegenerate={() => {
+                if (question) onRegenerate(question);
+              }}
+              onKeep={notesOpen ? () => setNoteDraft(noteDraftOf(message, question, mentionables, chat.linkedTask)) : undefined}
+              keptNoteId={keptAs.get(message.id) ?? null}
+            />
+          </div>
         );
       })}
       {pendingShown && pending ? (

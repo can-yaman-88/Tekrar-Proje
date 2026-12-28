@@ -6,6 +6,8 @@ import { useEffect, useRef } from 'react';
 export interface OutsideLiveEvent {
   id: number;
   threadId: string;
+  /** The AI's own chat (its MCP session); null on rows from before the log named it. */
+  sessionId: string | null;
   /** The answer it is writing (or wrote) in that thread; null for a read that shows nothing. */
   messageId: string | null;
   client: string;
@@ -36,6 +38,7 @@ export function toLiveEvent(row: Record<string, unknown>): OutsideLiveEvent | nu
   return {
     id: row.id,
     threadId: row.thread_id,
+    sessionId: typeof row.session_id === 'string' ? row.session_id : null,
     messageId: typeof row.message_id === 'string' ? row.message_id : null,
     client: typeof row.client === 'string' ? row.client : 'Dış yapay zekâ',
     label: row.label,

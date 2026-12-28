@@ -420,6 +420,7 @@ export type Database = {
           error_message: string | null
           id: string
           intent: string
+          outside_actor: string | null
           parent_id: string | null
           role: string
           status: string
@@ -440,6 +441,7 @@ export type Database = {
           error_message?: string | null
           id?: string
           intent?: string
+          outside_actor?: string | null
           parent_id?: string | null
           role: string
           status?: string
@@ -460,6 +462,7 @@ export type Database = {
           error_message?: string | null
           id?: string
           intent?: string
+          outside_actor?: string | null
           parent_id?: string | null
           role?: string
           status?: string
@@ -3689,6 +3692,7 @@ export type Database = {
           kind: string
           label: string | null
           last_seen_at: string
+          record_thread_id: string | null
           updated_at: string
           user_id: string
         }
@@ -3702,6 +3706,7 @@ export type Database = {
           kind?: string
           label?: string | null
           last_seen_at?: string
+          record_thread_id?: string | null
           updated_at?: string
           user_id: string
         }
@@ -3715,10 +3720,18 @@ export type Database = {
           kind?: string
           label?: string | null
           last_seen_at?: string
+          record_thread_id?: string | null
           updated_at?: string
           user_id?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "mcp_connections_record_thread_fk"
+            columns: ["record_thread_id", "user_id"]
+            isOneToOne: false
+            referencedRelation: "assistant_threads"
+            referencedColumns: ["id", "user_id"]
+          },
           {
             foreignKeyName: "mcp_connections_user_id_fkey"
             columns: ["user_id"]
@@ -6748,6 +6761,30 @@ export type Database = {
         Returns: undefined
       }
       mas_checklist_valid: { Args: { p_items: Json }; Returns: boolean }
+      mcp_append_call: {
+        Args: {
+          p_actor: string
+          p_capabilities: Json
+          p_refs: Json
+          p_text: string
+          p_thread_id: string
+          p_user_id: string
+        }
+        Returns: {
+          answer_id: string
+          question_id: string
+        }[]
+      }
+      mcp_call_thread: {
+        Args: {
+          p_capabilities: Json
+          p_client: string
+          p_connection_id: string
+          p_session_id: string
+          p_user_id: string
+        }
+        Returns: string
+      }
       mcp_session_lock: {
         Args: { p_seconds: number; p_session_id: string; p_user_id: string }
         Returns: boolean
