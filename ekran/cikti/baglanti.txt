@@ -1,0 +1,3 @@
+== Yayındaki sürüm: bağlantı kurulur
+  kaynak: Tekrar | http://kong:8000/functions/v1/mcp-server | http://kong:8000/auth/v1
+✓ bağlandı | {"name":"tekrar","title":"Tekrar","version":"1.2.0"}
