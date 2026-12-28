@@ -1,4 +1,4 @@
-import { APP, APP_NAME } from '@domain/app-name';
+import { AI_CONNECTION_NAME, APP, APP_NAME } from '@domain/app-name';
 import { useHiddenModules } from '@entities/profile';
 import { paths } from '@shared/config';
 import { cn } from '@shared/lib/cn';
@@ -114,7 +114,7 @@ export function OutsideAiDialogHost() {
       open={ask !== null}
       onClose={finish}
       title="Dış yapay zekâyla çalış"
-      description={`Soru ve etiketlediğin satırlar kısa bir kodla bekler; yapay zekâ onu ${APP_NAME} bağlantısıyla açar. Yaptığı her şeyi Dış Asistan sayfasında adım adım görürsün.`}
+      description={`Soru ve etiketlediğin satırlar kısa bir kodla bekler; yapay zekâ onu “${AI_CONNECTION_NAME}” bağlantısıyla açar. Yaptığı her şeyi Dış Asistan sayfasında adım adım görürsün.`}
       size="sm"
       footer={
         sent ? (

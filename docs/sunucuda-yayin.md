@@ -5,10 +5,18 @@ Bir satır beklenenden farklı bir şey yazarsa dur: o ana kadar yaptıkların s
 
 Yaklaşık 20 dakika. Siteyi kullanan biri varsa en çok bir iki saniye boş sayfa görür.
 
-**Bu sürümde:** dış yapay zekâ her sohbette yeni kayıt açmaz, sunucuya yalnız kendi siten bağlanır, dosyalı
-değerlendirme önce onay ister, Google Takvim ve Gmail bağlantısı sıkılaşır. Veritabanına üç dosya eklenir
-(`20261230090000`, `20261230100000`, `20261230110000`). Sıra önemli: önce veritabanı ve fonksiyonlar (4. adım), sonra
-site (5. adım). Tersinde yeni site onay bekleyen değerlendirmeyi ve yapay zekânın kaydını bulamaz.
+**Bu sürümde** üç iş birlikte çıkar, hepsi tek yayın:
+
+- **Yeni ad:** uygulamanın adı Rondelet, simgesi R. Site adresi, `TEKRAR_` ile başlayan ayarlar, depo ve yapay zekâ
+  bağlantısının adı aynı kalır: bağlı yapay zekâyı yeniden bağlaman gerekmez.
+- **Güvenlik ve altyapı:** dış yapay zekâ her sohbette yeni kayıt açmaz, sunucuya yalnız kendi siten bağlanır, dosyalı
+  değerlendirme önce onay ister, Google Takvim ve Gmail bağlantısı sıkılaşır.
+- **İki hesap düzeltmesi:** gitmediğin ya da dönemi bitmiş dersler günün çalışma süresinden düşmez. Gidişat, arşivlediğin
+  dersleri saymaz.
+
+Veritabanına üç dosya eklenir (`20261230090000`, `20261230100000`, `20261230110000`), üçü de güvenlik ve altyapı için.
+Sıra önemli: önce veritabanı ve fonksiyonlar (4. adım), sonra site (5. adım). Tersinde yeni site onay bekleyen
+değerlendirmeyi ve yapay zekânın kaydını bulamaz.
 
 **Bu sürümün tek şartı:** 4. adımdan önce `canli:kontrol` şunu yazmalı: `✓ Sunucuya yazılı adres bu site (TEKRAR_WEB_URL)`.
 Yeni fonksiyonlar yalnız bu adresteki siteye cevap verir. Adres yanlışsa kendi siten dışarıda kalır. 2. adımda düzeltilir.
@@ -111,13 +119,15 @@ npm run canli:kontrol
 `✓ Veritabanı bu kodla aynı (20261230110000)`, daha aşağıda da `✓ Fonksiyonlara yalnız bu site bağlanabiliyor`. Sonra
 siteyi yenileyip dene:
 
-1. Menüde beş bölüm var, Bugün'de sıradaki iş görünüyor.
-2. Hafta açılıyor, görevlerin yerinde.
-3. Asistan'a kısa bir soru: cevap geliyor.
-4. Günlük değerlendirme'ye küçük bir dosya ekleyip gönder: "Planı değiştirmeden önce" başlıklı bir liste çıkıyor,
+1. Tarayıcı sekmesinde ve (bilgisayarda) menünün üstünde **Rondelet** yazıyor, logo R. Sekmedeki küçük simge bir süre T kalabilir:
+   tarayıcı eskisini saklar, kendiliğinden değişir. Menüdeki **Tekrar** bölümü yerinde durur, o uygulamanın adı değil.
+2. Menüde beş bölüm var, Bugün'de sıradaki iş görünüyor.
+3. Hafta açılıyor, görevlerin yerinde. Gitmediğin derslerin olduğu günlerde eskisinden çok yer görünebilir.
+4. Asistan'a kısa bir soru: cevap geliyor.
+5. Günlük değerlendirme'ye küçük bir dosya ekleyip gönder: "Planı değiştirmeden önce" başlıklı bir liste çıkıyor,
    **Vazgeç, yazıya dön** deyince planında hiçbir şey değişmiyor.
-5. Bağladığın bir yapay zekâ varsa iki ayrı sohbetten ona Rondelet'ten bir şey sor: Asistan'da tek kayıt var, ikisi de onun
-   içinde. Eskiden açılmış kayıtlar durur, istersen tek tek silersin.
+6. Bağladığın bir yapay zekâ varsa, yeniden bağlamadan, iki ayrı sohbetten ona dersini sor: Asistan'da
+   tek kayıt var, ikisi de onun içinde. Eskiden açılmış kayıtlar durur, istersen tek tek silersin.
 
 **`✗ Site sunucu fonksiyonlarına bağlanamıyor` yazarsa** ya da site açılıp Asistan, değerlendirme ve plan hata veriyorsa
 adres yanlıştır. Yeniden yayın gerekmez, bir iki dakikada düzelir:
@@ -146,7 +156,7 @@ Sorun sitede değil de asistan, değerlendirme ya da haftalık plandaysa fonksiy
 (geri-donus.md, 3. adım; eski sürümün kodu `cat ~/tekrar-eski-site/surum.json` içindeki yedi harf, bu yayında
 `96f85d2` ya da `43bdf44` olmalı). Veritabanı geri alınmaz ve gerek yok.
 
-**Eski site yeni veritabanıyla ne yapar?** Bugünkü gibi çalışır. İki fark kalır:
+**Eski site yeni veritabanıyla ne yapar?** Bugünkü gibi çalışır, adı da yine Tekrar yazar. İki fark kalır:
 
 - Dosyalı değerlendirme yine sormadan uygulanır; onay ekranı yeni sitede.
 - Yapay zekânın bütün sohbetleri eski sitede de tek kayıtta görünür. Fonksiyonları da eskiye alırsan her sohbet yine
@@ -165,8 +175,19 @@ Denendi, yerel bir kopyada (28 Aralık 2026, önceki sürüm `96f85d2` üzerine)
 - Yeni sürümün bütün denemeleri: site, fonksiyonlar, veritabanı, betikler ve site derlemesi.
 - `canli:kontrol`'ün adres satırları: doğru, yanlış, eksik adres ve yabancı bir site.
 
-Denenemedi: gerçek Supabase projesi, gerçek bir Google hesabı, nginx, yayındaki site, gerçek bir yapay zekâ ve telefon
-uygulaması. Yeni ekranlar gerçek bir tarayıcıda görülmedi.
+Denendi, gerçek bir Chrome'da, örnek veriyle (GitHub'ın makinesinde önce `96f85d2`, aynı veritabanının üstüne bu sürüm):
+
+- Yeni ad ve simge: giriş, şifre sıfırlama, menü, otuz kadar sayfa, pencereler ve kaydedilen PDF. Geniş ve telefon
+  genişliği, açık ve koyu. Konsolda hata yok.
+- İki hesap düzeltmesi, eski ve yeni site yan yana.
+- Dosyalı değerlendirmenin onay ekranı: vazgeçince görevler değişmiyor, onaylayınca uygulanıyor (sahte bir yapay zekâ
+  cevabıyla).
+- Yayının ortası (4. ve 5. adımın arası): eski site yeni fonksiyonlarla hatasız açılıyor.
+- Eski sürümde bağlanmış bir yapay zekâ: yeniden bağlanmadan okuyor, yazıyor, eski kodla verilen soruyu açıyor ve
+  anahtarını kendisi yeniliyor. Araçlarının adları ve bağlantının adı aynı.
+
+Denenemedi: gerçek Supabase projesi, gerçek bir Google hesabı, nginx, yayındaki site, gerçek Claude ya da ChatGPT
+uygulaması ve gerçek bir telefon.
 
 ## Sunucun farklı kurulduysa
 
