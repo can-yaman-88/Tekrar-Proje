@@ -17,8 +17,8 @@ async function rpc(token, session, method, params) {
     body: JSON.stringify({ jsonrpc: '2.0', id: 1, method, ...(params ? { params } : {}) }),
   });
   const text = await res.text();
-  const data = text.includes('data:') ? text.split(/\r?\n/).filter((l) => l.startsWith('data:')).map((l) => l.slice(5).trim()).filter(Boolean).at(-1) : text;
-  let body = null; try { body = JSON.parse(data); } catch {}
+  const data = (res.headers.get('content-type') ?? '').includes('event-stream') ? text.split(/\r?\n/).filter((l) => l.startsWith('data:')).map((l) => l.slice(5).trim()).filter(Boolean).at(-1) : text;
+  let body = null; try { body = JSON.parse(data); } catch { say(`  okunamayan cevap ${res.status} (${method}): ${text.slice(0, 200)}`); }
   return { status: res.status, session: res.headers.get('mcp-session-id'), body, cors: res.headers.get('access-control-allow-origin') };
 }
 const tool = async (s, name, args = {}) => {

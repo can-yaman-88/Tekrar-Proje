@@ -76,7 +76,10 @@ jobs:
       - run: npm ci --no-audit --no-fund --ignore-scripts
       - name: Yerel Supabase
         run: |
-          printf 'GOOGLE_API_BASE_URL=http://172.17.0.1:56698\nGOOGLE_OAUTH_BASE_URL=http://172.17.0.1:56698\n' > supabase/functions/.env
+          printf '%s\n' GOOGLE_API_BASE_URL=http://172.17.0.1:56698 GOOGLE_OAUTH_BASE_URL=http://172.17.0.1:56698 \
+            LLM_PROVIDER=openai LLM_BASE_URL=http://172.17.0.1:56699/v1 OPENAI_API_KEY=yerel-deneme 'LLM_PROJECT_KEY_USERS=*' > supabase/functions/.env
+          git show "origin/claude/rondelet-ekran:ekran/sahte-model.mjs" > "$RUNNER_TEMP/sahte-model.mjs"
+          (node "$RUNNER_TEMP/sahte-model.mjs" > "$RUNNER_TEMP/model.log" 2>&1 &)
           supabase start > /dev/null
       - name: Dış yapay zekâ bağlantısının bütün canlı denemeleri
         run: |
@@ -84,4 +87,4 @@ jobs:
           export TEKRAR_IT_URL="$API_URL" TEKRAR_IT_ANON_KEY="$ANON_KEY" TEKRAR_IT_SERVICE_KEY="$SERVICE_ROLE_KEY"
           cd supabase/functions/mcp-server
           deno test --allow-all integration/ 2>&1 | tee "$RUNNER_TEMP/sonuc.txt" | tail -400
-          exit "${PIPESTATUS[0]}"
+          sonuc="${PIPESTATUS[0]}"; cat "$RUNNER_TEMP/model.log"; exit "$sonuc"
