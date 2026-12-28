@@ -1,4 +1,0 @@
-POST /v1/chat/completions 0
-POST /v1/chat/completions 0
-POST /v1/chat/completions 0
-POST /v1/chat/completions 0
